@@ -11,11 +11,16 @@ For each item, in order:
   1. Due?     skipped when a stored verdict exists, nothing it depended on has changed at the
               reference copy's commit, and it is younger than its risk class's maximum age.
   2. One Investigate run with the kind's skill, schema and question, and the item's briefing.
-  3. A candidate finding (the kind's `positive` rule) is confirmed: triage kinds run twice more
-     and keep it when two of three agree; discovery kinds keep any candidate. Then the kind's
-     refuter tries to disprove it.
-  4. Acceptance, by code: every cited file and line exists at the commit and every quote is
-     found within three lines of its line; above low severity a reproduction is required.
+  3. A positive answer (the kind's `positive` rule) is accepted by code: every cited file and
+     line exists at the commit and every quote is found within three lines of its line; above
+     low severity a reproduction is required. Accepted, it is a finding: a lead for the agent,
+     who verifies it by reading the code. An unresolved answer (the kind's `unresolved` values)
+     is asked once more on the next run, then set aside; it is never a verdict.
+  4. A negative answer is re-checked when the item is selected (--recheck-bands, or a
+     --recheck-negatives share chosen by a hash of the item and the commit): a second
+     investigation, told that the first found nothing, looks for what it missed. A re-check
+     that finds an accepted positive makes the item `disputed`, a lead carrying both answers.
+     The false positive costs the agent a reading; the false negative would never be seen.
   5. The verdict is stored with its dependencies (each with its hash at the commit), so the
      next run can tell what changed.
 
@@ -28,58 +33,15 @@ import hashlib
 import json
 import os
 import re
-import subprocess
 import sys
 import time
 
 import work_queue
 from dataclasses import dataclass, field
+from evidence import REFERENCE_ROOT, Reference, accept, file_hash, load_reference, text_hash  # noqa: F401
 
 PIPELINE_VERSION = "1"
-REFERENCE_ROOT = "/var/lib/magi/reference"
 DEFAULT_MAX_AGE_DAYS = {"boundary": 14, "platform": 30, "ordinary": 60}
-SEVERITY_ORDER = ["info", "low", "medium", "high", "critical"]
-QUOTE_WINDOW = 3
-
-
-# ── Reference copy ───────────────────────────────────────────────────────────
-
-
-@dataclass
-class Reference:
-    name: str
-    commit: str
-    root: str  # /var/lib/magi/reference/<name>
-
-    @property
-    def tree(self) -> str:
-        return os.path.join(self.root, "snapshots", self.commit)
-
-    @property
-    def git_dir(self) -> str:
-        return os.path.join(self.root, "mirror.git")
-
-
-def load_reference(name: str, reference_root: str = REFERENCE_ROOT) -> Reference:
-    root = os.path.join(reference_root, name)
-    with open(os.path.join(root, "status.json"), encoding="utf-8") as f:
-        commit = json.load(f)["commit"]
-    return Reference(name, commit, root)
-
-
-def file_hash(ref: Reference, path: str) -> str:
-    """The file's git blob hash at the reference commit, or "missing"."""
-    r = subprocess.run(
-        ["git", "-c", f"safe.directory={ref.git_dir}", "--git-dir", ref.git_dir,
-         "rev-parse", "--verify", "--quiet", f"{ref.commit}:{path}"],
-        capture_output=True, text=True, timeout=30, check=False,
-    )
-    return r.stdout.strip() if r.returncode == 0 else "missing"
-
-
-def text_hash(value: object) -> str:
-    data = value if isinstance(value, str) else json.dumps(value, sort_keys=True)
-    return hashlib.sha256(data.encode("utf-8")).hexdigest()[:16]
 
 
 # ── Kinds and items ──────────────────────────────────────────────────────────
@@ -91,11 +53,13 @@ class Kind:
     question: str  # a template: {field} from the item's facts
     skill: str
     schema: dict
-    mode: str  # "triage" | "discovery"
     risk: str  # "boundary" | "platform" | "ordinary"
     positive_field: str
     positive_values: list
-    refuter_skill: str | None = None
+    # Values of the positive field that settle nothing (e.g. "could-not-establish").
+    unresolved_values: list = field(default_factory=list)
+    # The instruction given to the investigator that re-checks a negative answer.
+    recheck_skill: str | None = None
     severity_field: str | None = None
     reproduction_field: str | None = None
     evidence_field: str = "evidence"
@@ -104,13 +68,18 @@ class Kind:
 
     @property
     def version(self) -> str:
-        """Changes when the descriptor, its skill or its refuter's skill change."""
+        """Changes when the descriptor, its skill or its re-check instruction change."""
         parts = [json.dumps(self.__dict__, sort_keys=True)]
-        for path in (self.skill, self.refuter_skill):
+        for path in (self.skill, self.recheck_skill):
             if path and os.path.exists(path):
                 with open(path, encoding="utf-8") as f:
                     parts.append(f.read())
         return text_hash("\n".join(parts))
+
+
+KIND_KEYS = {"kind", "question", "skill", "schema", "risk", "positive", "unresolved",
+             "recheck_skill", "severity_field", "reproduction_field", "evidence_field",
+             "max_turns", "max_usd"}
 
 
 def load_kinds(directory: str) -> dict:
@@ -120,19 +89,20 @@ def load_kinds(directory: str) -> dict:
             continue
         with open(os.path.join(directory, name), encoding="utf-8") as f:
             d = json.load(f)
-        if d.get("mode") not in ("triage", "discovery"):
-            raise ValueError(f"{name}: mode must be triage or discovery")
+        unknown = sorted(set(d) - KIND_KEYS)
+        if unknown:
+            raise ValueError(f"{name}: unknown fields {unknown}")
         if d.get("risk") not in DEFAULT_MAX_AGE_DAYS:
             raise ValueError(f"{name}: risk must be one of {sorted(DEFAULT_MAX_AGE_DAYS)}")
         pos = d["positive"]
         # A skill path may be relative to the descriptor's folder (a team skill's own files).
-        for key in ("skill", "refuter_skill"):
+        for key in ("skill", "recheck_skill"):
             if d.get(key) and not os.path.isabs(d[key]):
                 d[key] = os.path.normpath(os.path.join(directory, d[key]))
         kinds[d["kind"]] = Kind(
             kind=d["kind"], question=d["question"], skill=d["skill"], schema=d["schema"],
-            mode=d["mode"], risk=d["risk"], positive_field=pos["field"],
-            positive_values=pos["values"], refuter_skill=d.get("refuter_skill"),
+            risk=d["risk"], positive_field=pos["field"], positive_values=pos["values"],
+            unresolved_values=d.get("unresolved", []), recheck_skill=d.get("recheck_skill"),
             severity_field=d.get("severity_field"), reproduction_field=d.get("reproduction_field"),
             evidence_field=d.get("evidence_field", "evidence"), max_turns=d.get("max_turns"),
             max_usd=d.get("max_usd"),
@@ -191,68 +161,7 @@ def due(ref, kind, item, stored, max_age_days, now) -> str | None:
     return None
 
 
-# ── Acceptance ───────────────────────────────────────────────────────────────
-
-
-def _norm(s: str) -> str:
-    return " ".join(s.split())
-
-
-def _occurrences(lines: list, quote: str) -> list:
-    """The 1-based lines where `quote` starts (spanning as many lines as it has)."""
-    q, span = _norm(quote), quote.count("\n") + 1
-    hits = [i for i in range(len(lines)) if q in _norm(" ".join(lines[i:i + span]))]
-    # A window that holds the quote also matches from the line before it: keep each run's last.
-    return [i + 1 for n, i in enumerate(hits) if n + 1 == len(hits) or hits[n + 1] != i + 1]
-
-
-def accept(ref: Reference, kind: Kind, answer: dict) -> list:
-    """Why the answer is not acceptable; empty when it is."""
-    problems = []
-    evidence = answer.get(kind.evidence_field) or []
-    if not evidence:
-        problems.append("no evidence")
-    for e in evidence:
-        path, line, quote = e.get("file"), e.get("line"), e.get("quote")
-        if not isinstance(path, str) or ".." in path.split("/") or path.startswith("/"):
-            problems.append(f"bad path {path!r}")
-            continue
-        full = os.path.join(ref.tree, path)
-        if not os.path.isfile(full):
-            problems.append(f"{path} does not exist at {ref.commit[:10]}")
-            continue
-        with open(full, encoding="utf-8", errors="replace") as f:
-            lines = f.read().splitlines()
-        if not isinstance(line, int) or not 1 <= line <= len(lines):
-            problems.append(f"{path}:{line} is not a line of the file ({len(lines)} lines)")
-            continue
-        if quote:
-            lo, hi = max(0, line - 1 - QUOTE_WINDOW), min(len(lines), line + QUOTE_WINDOW)
-            if _norm(quote) not in _norm(" ".join(lines[lo:hi])):
-                found = _occurrences(lines, quote)
-                if len(found) == 1:
-                    # A real quote cited at a drifted line: correct the line, keep the evidence.
-                    e["relocated_from"], e["line"] = line, found[0]
-                elif found:
-                    problems.append(f"quote not found near {path}:{line} (it occurs {len(found)} times elsewhere)")
-                else:
-                    problems.append(f"quote not found in {path}")
-    if kind.severity_field and kind.reproduction_field:
-        sev = answer.get(kind.severity_field, "low")
-        if sev in SEVERITY_ORDER and SEVERITY_ORDER.index(sev) > SEVERITY_ORDER.index("low"):
-            if not str(answer.get(kind.reproduction_field) or "").strip():
-                problems.append(f"severity {sev} without a reproduction")
-    return problems
-
-
 # ── The pipeline ─────────────────────────────────────────────────────────────
-
-REFUTER_SCHEMA = {
-    "type": "object",
-    "required": ["refuted", "reason"],
-    "properties": {"refuted": {"type": "boolean"}, "reason": {"type": "string"}},
-}
-
 
 @dataclass
 class Budget:
@@ -289,15 +198,37 @@ class Budget:
 @dataclass
 class Outcome:
     item_id: str
-    status: str  # skipped | deferred | held | negative | finding | rejected | refuted | unconfirmed | incomplete | set-aside | over-budget | failed
+    status: str  # skipped | deferred | held | negative | finding | disputed | rejected | unresolved | incomplete | set-aside | over-budget | failed
     reason: str = ""
     answer: dict | None = None
     problems: list = field(default_factory=list)
     cost_usd: float = 0.0
+    # For a negative selected for a re-check: done | deferred | incomplete | failed | rejected.
+    recheck: str = ""
+    # For a disputed item: the first investigation's negative answer (`answer` is the re-check's).
+    first_answer: dict | None = None
 
 
 def is_positive(kind: Kind, answer: dict) -> bool:
     return answer.get(kind.positive_field) in kind.positive_values
+
+
+def is_unresolved(kind: Kind, answer: dict) -> bool:
+    return answer.get(kind.positive_field) in kind.unresolved_values
+
+
+@dataclass
+class Recheck:
+    """Which negative answers get a second investigation: every one in `bands`, and `share`
+    percent of the rest, chosen by a hash of the item and the commit (reproducible)."""
+    share: int = 0
+    bands: frozenset = frozenset()
+
+    def selects(self, item: dict, commit: str) -> bool:
+        if str(item.get("band", "")) in self.bands:
+            return True
+        digest = hashlib.sha256(f"{item['id']}@{commit}".encode()).hexdigest()
+        return int(digest[:8], 16) % 100 < self.share
 
 
 class Incomplete(Exception):
@@ -326,11 +257,12 @@ def cost_of_error(e: Exception) -> float:
         return 0.0
 
 
-def review_item(item, kind, ref, investigate, budget) -> tuple:
+def review_item(item, kind, ref, investigate, budget, recheck=None) -> tuple:
     """(Outcome, the answer to store or None); the outcome carries what its investigations cost."""
     before = budget.spent_usd
     try:
-        outcome, answer = _review_item(item, kind, ref, investigate, budget)
+        outcome, answer = _review_item(item, kind, ref, investigate, budget,
+                                       (recheck or Recheck()).selects(item, ref.commit))
     except Incomplete as e:  # never stored: the next run asks again
         outcome, answer = Outcome(item["id"], "incomplete", str(e)[:500]), None
     except OverBudget as e:  # stored as a marker: not asked again until something changes
@@ -352,7 +284,7 @@ def _charged(investigate, budget):
     return call
 
 
-def _review_item(item, kind, ref, investigate, budget) -> tuple:
+def _review_item(item, kind, ref, investigate, budget, recheck: bool) -> tuple:
     iid = item["id"]
     question = kind.question.format(**item.get("facts", {}))
     investigate = _charged(investigate, budget)
@@ -369,12 +301,12 @@ def _review_item(item, kind, ref, investigate, budget) -> tuple:
                              f"(${round(budget.spent_usd - start, 4)} so far)")
         return round(min(own or INVESTIGATE_DEFAULT_USD, left), 4)
 
-    def ask(skill, q, schema, briefing, stage="investigation"):
+    def ask(briefing, stage="investigation"):
         extra = {"max_turns": kind.max_turns} if kind.max_turns else {}
         usd = cap(stage)
         if usd:
             extra["max_usd"] = usd
-        out = investigate(question=q, answer_schema=schema, skill_file=skill,
+        out = investigate(question=question, answer_schema=kind.schema, skill_file=kind.skill,
                           briefing=briefing, reference=ref.name, **extra)
         if out.get("incomplete"):
             inc = out["incomplete"]
@@ -384,52 +316,53 @@ def _review_item(item, kind, ref, investigate, budget) -> tuple:
     if not budget.take():
         return Outcome(iid, "deferred", f"budget: {budget.stopped}"), None
     try:
-        first = ask(kind.skill, question, kind.schema, item.get("briefing", ""))
+        first = ask(item.get("briefing", ""))
     except (Incomplete, OverBudget):
         raise
     except Exception as e:  # an investigation that fails is recorded, never fatal to the run
         return Outcome(iid, "failed", str(e)[:300]), None
-    if not is_positive(kind, first):
+    if is_unresolved(kind, first):
+        return Outcome(iid, "unresolved", f"{kind.positive_field}: {first.get(kind.positive_field)}",
+                       answer=first), None
+    if is_positive(kind, first):
+        problems = accept(ref, kind, first)
+        if problems:
+            return Outcome(iid, "rejected", "acceptance", answer=first, problems=problems), first
+        return Outcome(iid, "finding", answer=first), first
+    if not recheck:
         return Outcome(iid, "negative", answer=first), first
+    return _recheck(item, kind, ref, budget, ask, first)
 
-    if kind.mode == "triage":
-        if not budget.take(2):
-            return Outcome(iid, "deferred", f"budget: {budget.stopped} (confirmation)",
-                           answer=first), None
-        votes = [first]
-        for _ in range(2):
-            try:
-                votes.append(ask(kind.skill, question, kind.schema, item.get("briefing", ""),
-                                 stage="confirmation"))
-            except (Incomplete, OverBudget):
-                raise
-            except Exception as e:
-                votes.append({"error": str(e)[:200]})
-        if sum(is_positive(kind, v) for v in votes) < 2:
-            return Outcome(iid, "unconfirmed", "1 of 3 runs", answer=first), first
 
-    problems = accept(ref, kind, first)
+def _recheck(item, kind, ref, budget, ask, first) -> tuple:
+    """A second investigation of a negative answer, told to look for what the first missed. The
+    negative stands unless the re-check finds a positive that code accepts."""
+    iid = item["id"]
+    if not budget.take():
+        return Outcome(iid, "negative", f"re-check not run: budget: {budget.stopped}",
+                       answer=first, recheck="deferred"), first
+    instruction = ""
+    if kind.recheck_skill and os.path.exists(kind.recheck_skill):
+        with open(kind.recheck_skill, encoding="utf-8") as f:
+            instruction = f.read().strip()
+    briefing = (f"{item.get('briefing', '')}\n\n## A re-check\n\n{instruction}\n\n"
+                f"The earlier investigation's answer:\n\n```json\n{json.dumps(first, indent=2)}\n```")
+    try:
+        second = ask(briefing, stage="re-check")
+    except (Incomplete, OverBudget) as e:
+        return Outcome(iid, "negative", f"re-check stopped: {str(e)[:300]}", answer=first,
+                       recheck="incomplete"), first
+    except Exception as e:
+        return Outcome(iid, "negative", f"re-check failed: {str(e)[:300]}", answer=first,
+                       recheck="failed"), first
+    if not is_positive(kind, second):
+        return Outcome(iid, "negative", answer=first, recheck="done"), first
+    problems = accept(ref, kind, second)
     if problems:
-        return Outcome(iid, "rejected", "acceptance", answer=first, problems=problems), first
-
-    if kind.refuter_skill:
-        if not budget.take():
-            return Outcome(iid, "deferred", f"budget: {budget.stopped} (refuter)",
-                           answer=first), None
-        brief = (f"{item.get('briefing', '')}\n\n## The finding to test\n\n"
-                 f"```json\n{json.dumps(first, indent=2)}\n```")
-        try:
-            verdict = ask(kind.refuter_skill,
-                          f"Try to disprove this finding about {iid}. Is it wrong?",
-                          REFUTER_SCHEMA, brief, stage="refuter")
-        except (Incomplete, OverBudget):
-            raise
-        except Exception as e:
-            return Outcome(iid, "failed", f"refuter: {str(e)[:300]}", answer=first), None
-        if verdict.get("refuted"):
-            return Outcome(iid, "refuted", verdict.get("reason", "")[:500], answer=first), first
-
-    return Outcome(iid, "finding", answer=first), first
+        return Outcome(iid, "negative", "the re-check's positive did not pass acceptance",
+                       answer=first, problems=problems, recheck="rejected"), first
+    return Outcome(iid, "disputed", "the re-check found what the first investigation did not",
+                   answer=second, recheck="done", first_answer=first), second
 
 
 def cited_files(kind: Kind, answer: dict | None) -> list:
@@ -440,21 +373,25 @@ def cited_files(kind: Kind, answer: dict | None) -> list:
 
 
 # Outcomes that leave an item on the to-do list for the next run.
-LEFT = ("deferred", "incomplete", "failed", "held")
+LEFT = ("deferred", "incomplete", "unresolved", "failed", "held")
+# Outcomes the agent is told about: leads to verify by reading the code.
+LEADS = ("finding", "disputed")
+# Answers that settle nothing: asked once more, then set aside.
+RETRIED = ("incomplete", "unresolved")
 # Stored markers (no verdict) that keep an item out of the runs until something it depends on
 # changes or the agent pins it.
 SET_ASIDE = ("over-budget", "set-aside")
-# An item that comes back incomplete this many times in a row is set aside: asking again would
-# spend the same money for the same answer, and wake the agent every run.
+# An item that comes back incomplete or unresolved this many times in a row is set aside: asking
+# again would spend the same money for the same answer, and wake the agent every run.
 MAX_INCOMPLETE = 2
 
 
 def _why_again(stored, pinned: bool) -> str | None:
-    """Why an unchanged item with a marker is due anyway: a retry after one incomplete answer, or
-    a pin after it was set aside."""
+    """Why an unchanged item with a marker is due anyway: a retry after one incomplete or
+    unresolved answer, or a pin after it was set aside."""
     status = (stored or {}).get("status")
-    if status == "incomplete" and stored.get("attempts", 1) < MAX_INCOMPLETE:
-        return "retry after incomplete"
+    if status in RETRIED and stored.get("attempts", 1) < MAX_INCOMPLETE:
+        return f"retry after {status}"
     if status in SET_ASIDE and pinned:
         return f"pinned after {status}"
     return None
@@ -469,7 +406,7 @@ def _marker(ref, kind, item, now, status, why, attempts=None) -> dict:
 
 
 def run(items, kinds, ref, store, investigate, budget, max_age_days, now, save=None,
-        overrides=None, seen=None) -> list:
+        overrides=None, seen=None, recheck=None) -> list:
     """Reviews the due items in the queue's order (work_queue.order); `save(store)` after each
     new verdict, so a run cut short keeps them."""
     outcomes, due_items = [], []
@@ -493,14 +430,16 @@ def run(items, kinds, ref, store, investigate, budget, max_age_days, now, save=N
         outcomes.append(Outcome(item["id"], "held", overrides[item["id"]]["reason"][:300]))
     for item, why in work:
         kind = kinds[item["kind"]]
-        outcome, answer = review_item(item, kind, ref, investigate, budget)
+        outcome, answer = review_item(item, kind, ref, investigate, budget, recheck)
         outcome.reason = outcome.reason or why
-        if outcome.status == "incomplete":
+        if outcome.status in RETRIED:
             prior = store.get(item["id"]) or {}
-            attempts = prior.get("attempts", 1) + 1 if why == "retry after incomplete" else 1
+            again = why.startswith("retry after ")
+            attempts = prior.get("attempts", 1) + 1 if again else 1
             if attempts >= MAX_INCOMPLETE:
+                outcome.reason = (f"{outcome.status} {attempts} times in a row; "
+                                  f"{outcome.reason}")[:500]
                 outcome.status = "set-aside"
-                outcome.reason = f"incomplete {attempts} times in a row; {outcome.reason}"[:500]
             store[item["id"]] = _marker(ref, kind, item, now, outcome.status, outcome.reason,
                                         attempts)
             if save is not None:
@@ -514,6 +453,8 @@ def run(items, kinds, ref, store, investigate, budget, max_age_days, now, save=N
                 "kind": kind.kind, "status": outcome.status, "answer": answer,
                 "commit": ref.commit, "reviewedAt": now, "why": why,
                 "deps": dependencies(ref, kind, item, cited_files(kind, answer)),
+                **({"recheck": outcome.recheck} if outcome.recheck else {}),
+                **({"firstAnswer": outcome.first_answer} if outcome.first_answer else {}),
             }
             if save is not None:
                 save(store)
@@ -522,6 +463,16 @@ def run(items, kinds, ref, store, investigate, budget, max_age_days, now, save=N
 
 
 # ── Command line ─────────────────────────────────────────────────────────────
+
+
+def recheck_counts(outcomes) -> dict:
+    """Re-checks run and how many found what the first investigation missed: their ratio is the
+    false-negative rate, the measure of whether the share re-checked is enough."""
+    done = sum(1 for o in outcomes if o.recheck == "done")
+    disputed = sum(1 for o in outcomes if o.status == "disputed")
+    return {"rechecked": done, "disputed": disputed,
+            "falseNegativeRate": round(disputed / done, 3) if done else None,
+            "recheckNotRun": sum(1 for o in outcomes if o.recheck and o.recheck != "done")}
 
 
 def _write_json(path: str, value) -> None:
@@ -545,8 +496,16 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
     ap.add_argument("--max-usd-per-item", type=float, default=None,
                     help="what all of one item's investigations may cost; past it the item is over-budget")
     ap.add_argument("--max-age", action="append", default=[], help="risk=days")
+    ap.add_argument("--recheck-negatives", type=int, default=0, metavar="PERCENT",
+                    help="share of negative answers investigated a second time (0-100)")
+    ap.add_argument("--recheck-bands", default="",
+                    help="comma-separated bands whose negative answers are always re-checked")
     ap.add_argument("--reference-root", default=reference_root, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
+    if not 0 <= a.recheck_negatives <= 100:
+        ap.error("--recheck-negatives must be between 0 and 100")
+    recheck = Recheck(a.recheck_negatives,
+                      frozenset(b.strip() for b in a.recheck_bands.split(",") if b.strip()))
 
     max_age = dict(DEFAULT_MAX_AGE_DAYS)
     for spec in a.max_age:
@@ -576,7 +535,7 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
     overrides, override_notes = work_queue.load_overrides(a.state)
     outcomes = run(items, load_kinds(a.kinds), ref, store, investigate,
                    budget, max_age, now, save=lambda s: _write_json(store_path, s),
-                   overrides=overrides, seen=seen)
+                   overrides=overrides, seen=seen, recheck=recheck)
     _write_json(store_path, store)
     by_id = {i["id"]: i for i in items}
     left = [(by_id[o.item_id], o.status) for o in outcomes
@@ -585,7 +544,7 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(now))
     out_dir = os.path.join(a.state, "runs", stamp)
     os.makedirs(out_dir, exist_ok=True)
-    findings = [o.__dict__ for o in outcomes if o.status == "finding"]
+    findings = [o.__dict__ for o in outcomes if o.status in LEADS]
     _write_json(os.path.join(out_dir, "findings.json"), findings)
     counts = {}
     for o in outcomes:
@@ -593,6 +552,7 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
     summary = {"commit": ref.commit, "items": len(outcomes), "calls": budget.used,
                "maxCalls": budget.max_calls, "counts": counts, "findings": len(findings),
                "costUsd": round(budget.spent_usd, 4),
+               **recheck_counts(outcomes),
                "backlog": work_queue.backlog(left, seen, now, day, over_budget=sum(
                    1 for i in items if store.get(i["id"], {}).get("status") == "over-budget"),
                    set_aside=sum(
@@ -603,7 +563,8 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
         for o in outcomes:
             f.write(json.dumps({"run": stamp, "commit": ref.commit, "item": o.item_id,
                                 "status": o.status, "reason": o.reason,
-                                "problems": o.problems, "costUsd": o.cost_usd}) + "\n")
+                                "problems": o.problems, "costUsd": o.cost_usd,
+                                **({"recheck": o.recheck} if o.recheck else {})}) + "\n")
     print(json.dumps(summary))
     return 0
 

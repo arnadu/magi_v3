@@ -45,8 +45,8 @@ class World:
         self.kinds = tmp / "kinds"
         self.kinds.mkdir()
         (tmp / "SKILL.md").write_text("Triage the alert.")
-        (tmp / "REFUTE.md").write_text("Disprove it.")
-        self.kind("alert", mode="triage")
+        (tmp / "RECHECK.md").write_text("Look for what the first investigation missed.")
+        self.kind("alert")
         self.answers = []
         self.calls = []
 
@@ -67,11 +67,12 @@ class World:
         (self.ref / "status.json").write_text(json.dumps({"commit": commit}))
         self.commit = commit
 
-    def kind(self, name, mode, **over):
+    def kind(self, name, **over):
         d = {"kind": name, "question": "Is alert {number} real?", "skill": str(self.tmp / "SKILL.md"),
-             "schema": SCHEMA, "mode": mode, "risk": "boundary",
+             "schema": SCHEMA, "risk": "boundary",
              "positive": {"field": "verdict", "values": ["real"]},
-             "refuter_skill": str(self.tmp / "REFUTE.md"), **over}
+             "unresolved": ["could-not-establish"],
+             "recheck_skill": str(self.tmp / "RECHECK.md"), **over}
         (self.kinds / f"{name}.json").write_text(json.dumps(d))
 
     def investigate(self, **kw):
@@ -85,11 +86,12 @@ class World:
             out["incomplete"] = nxt["incomplete"]
         return out
 
-    def run(self, items, now=1_000_000.0, max_calls=40, store=None):
+    def run(self, items, now=1_000_000.0, max_calls=40, store=None, recheck=None):
         store = {} if store is None else store
         ref = review.load_reference("repo", str(self.refroot))
         out = review.run(items, review.load_kinds(str(self.kinds)), ref, store, self.investigate,
-                         review.Budget(max_calls), review.DEFAULT_MAX_AGE_DAYS, now)
+                         review.Budget(max_calls), review.DEFAULT_MAX_AGE_DAYS, now,
+                         recheck=recheck)
         return out, store
 
 
@@ -146,30 +148,95 @@ def test_rotation_after_the_risk_class_maximum_age(w):
     assert out[0].reason == "rotation"
 
 
-def test_a_triage_finding_needs_two_of_three_then_survives_the_refuter(w):
-    w.answers = [REAL, FP, REAL, {"refuted": False, "reason": "holds"}]
+def test_a_positive_that_passes_acceptance_is_a_lead_after_one_investigation(w):
+    """work-item.lead-checked: a positive goes to the agent once code has accepted its
+    citations; no confirmation runs, no refuter."""
+    w.answers = [REAL]
+    out, store = w.run([ITEM])
+    assert out[0].status == "finding" and len(w.calls) == 1
+    assert store["cs-1"]["status"] == "finding"
+
+
+UNSURE = {"verdict": "could-not-establish", "evidence": []}
+EVERY = review.Recheck(100)
+
+
+def test_an_unresolved_answer_is_asked_once_more_then_set_aside(w):
+    """work-item.not-a-verdict: could-not-establish settles nothing; it is retried once, then
+    set aside, and never counted as a negative."""
+    w.answers = [UNSURE]
+    out, store = w.run([ITEM])
+    assert out[0].status == "unresolved" and store["cs-1"]["answer"] is None
+    w.answers = [UNSURE]
+    out, store = w.run([ITEM], store=store)
+    assert out[0].reason.startswith("unresolved 2 times in a row")
+    assert out[0].status == "set-aside" and store["cs-1"]["status"] == "set-aside"
+    out, _ = w.run([ITEM], store=store)
+    assert out[0].status == "skipped" and len(w.calls) == 2
+
+
+def test_no_negative_is_rechecked_by_default(w):
+    w.answers = [FP]
     out, _ = w.run([ITEM])
-    assert out[0].status == "finding" and len(w.calls) == 4
-    assert w.calls[3]["skill_file"].endswith("REFUTE.md")
+    assert out[0].status == "negative" and out[0].recheck == "" and len(w.calls) == 1
 
 
-def test_one_positive_of_three_is_unconfirmed(w):
-    w.answers = [REAL, FP, FP]
-    out, _ = w.run([ITEM])
-    assert out[0].status == "unconfirmed" and len(w.calls) == 3
+def test_a_rechecked_negative_that_holds_stays_negative(w):
+    """work-item.negative-sampled: a selected negative gets a second investigation, told what
+    the first answered."""
+    w.answers = [FP, FP]
+    out, store = w.run([ITEM], recheck=EVERY)
+    assert out[0].status == "negative" and out[0].recheck == "done" and len(w.calls) == 2
+    assert "Look for what the first investigation missed." in w.calls[1]["briefing"]
+    assert '"false-positive"' in w.calls[1]["briefing"]
+    assert store["cs-1"]["recheck"] == "done"
 
 
-def test_a_refuted_finding_is_dropped(w):
-    w.answers = [REAL, REAL, REAL, {"refuted": True, "reason": "the path is validated upstream"}]
-    out, _ = w.run([ITEM])
-    assert out[0].status == "refuted" and "validated upstream" in out[0].reason
+def test_a_recheck_that_finds_the_defect_makes_the_item_disputed(w):
+    w.answers = [FP, REAL]
+    out, store = w.run([ITEM], recheck=EVERY)
+    assert out[0].status == "disputed" and out[0].first_answer == FP
+    assert store["cs-1"]["status"] == "disputed" and store["cs-1"]["firstAnswer"] == FP
+    out, _ = w.run([ITEM], store=store, recheck=EVERY)
+    assert out[0].status == "skipped"
 
 
-def test_discovery_keeps_a_single_candidate_for_the_refuter(w):
-    w.kind("cell", mode="discovery")
-    w.answers = [REAL, {"refuted": False, "reason": "holds"}]
-    out, _ = w.run([{**ITEM, "id": "cell-1", "kind": "cell"}])
-    assert out[0].status == "finding" and len(w.calls) == 2
+def test_a_recheck_positive_with_invented_citations_leaves_the_negative(w):
+    w.answers = [FP, {"verdict": "real", "evidence": [{"file": "src/zz.ts", "line": 1, "quote": "x"}]}]
+    out, _ = w.run([ITEM], recheck=EVERY)
+    assert out[0].status == "negative" and out[0].recheck == "rejected" and out[0].problems
+
+
+def test_a_recheck_the_budget_cannot_afford_leaves_the_negative(w):
+    w.answers = [FP]
+    out, _ = w.run([ITEM], max_calls=1, recheck=EVERY)
+    assert out[0].status == "negative" and out[0].recheck == "deferred" and len(w.calls) == 1
+
+
+def test_a_recheck_that_runs_out_leaves_the_negative(w):
+    w.answers = [FP, {**FP, "incomplete": {"reason": "turns", "note": "unfinished"}}]
+    out, store = w.run([ITEM], recheck=EVERY)
+    assert out[0].status == "negative" and out[0].recheck == "incomplete"
+    assert store["cs-1"]["status"] == "negative"
+
+
+def test_the_recheck_selects_by_band_and_by_share():
+    """work-item.negative-sampled: every negative in a listed band; a share of the rest, chosen
+    by a hash of the item and the commit, so the choice can be reproduced."""
+    items = [{"id": f"cs-{i}", "band": "low"} for i in range(400)]
+    assert not any(review.Recheck(0).selects(i, "c1") for i in items)
+    assert all(review.Recheck(100).selects(i, "c1") for i in items)
+    chosen = sum(review.Recheck(20).selects(i, "c1") for i in items)
+    assert 50 <= chosen <= 110
+    assert review.Recheck(0, frozenset({"high"})).selects({"id": "x", "band": "high"}, "c1")
+    picks = [review.Recheck(20).selects(i, "c1") for i in items]
+    assert picks == [review.Recheck(20).selects(i, "c1") for i in items]
+
+
+def test_a_kind_with_an_unknown_field_is_refused(w):
+    w.kind("old", mode="triage")
+    with pytest.raises(ValueError, match="unknown fields"):
+        review.load_kinds(str(w.kinds))
 
 
 @pytest.mark.parametrize("evidence, problem", [
@@ -181,7 +248,7 @@ def test_discovery_keeps_a_single_candidate_for_the_refuter(w):
     ([{"file": "../etc/passwd", "line": 1, "quote": "root"}], "bad path"),
 ])
 def test_acceptance_rejects_invented_evidence(w, evidence, problem):
-    w.kind("cell", mode="discovery")
+    w.kind("cell")
     w.answers = [{"verdict": "real", "evidence": evidence}]
     out, _ = w.run([{**ITEM, "id": "cell-1", "kind": "cell"}])
     assert out[0].status == "rejected"
@@ -189,7 +256,7 @@ def test_acceptance_rejects_invented_evidence(w, evidence, problem):
 
 
 def test_above_low_severity_needs_a_reproduction(w):
-    w.kind("cell", mode="discovery", severity_field="severity", reproduction_field="reproduction")
+    w.kind("cell", severity_field="severity", reproduction_field="reproduction")
     w.answers = [{**REAL, "severity": "high", "reproduction": ""}]
     out, _ = w.run([{**ITEM, "id": "cell-1", "kind": "cell"}])
     assert out[0].status == "rejected" and "without a reproduction" in out[0].problems[0]
@@ -234,13 +301,6 @@ def test_an_incomplete_investigation_is_recorded_with_its_reason_and_not_stored(
     assert "investigation ran out of time: could not read b.ts" in out[0].reason
 
 
-def test_an_incomplete_confirmation_makes_the_item_incomplete(w):
-    w.answers = [REAL, {**REAL, "incomplete": {"reason": "turns", "note": "unfinished"}}]
-    out, store = w.run([ITEM])
-    assert out[0].status == "incomplete" and "confirmation" in out[0].reason
-    assert store["cs-1"]["answer"] is None
-
-
 def test_a_failed_investigation_is_recorded_and_not_stored(w):
     """work-item.not-a-verdict: a failed investigation is recorded, never stored as a verdict."""
     w.answers = [RuntimeError("the answer did not match the schema")]
@@ -252,27 +312,31 @@ def test_main_writes_the_store_the_findings_the_summary_and_the_ledger(w, capsys
     items = w.tmp / "items.jsonl"
     items.write_text(json.dumps(ITEM) + "\n")
     state = w.tmp / "state"
-    w.answers = [REAL, REAL, FP, {"refuted": False, "reason": "holds"}]
+    second = {**ITEM, "id": "cs-2"}
+    items.write_text(json.dumps(ITEM) + "\n" + json.dumps(second) + "\n")
+    w.answers = [REAL, FP, REAL]
     rc = review.main(["--items", str(items), "--kinds", str(w.kinds), "--state", str(state),
-                      "--reference", "repo"], investigate=w.investigate, reference_root=str(w.refroot))
+                      "--reference", "repo", "--recheck-negatives", "100"],
+                     investigate=w.investigate, reference_root=str(w.refroot))
     assert rc == 0
     summary = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
-    assert summary["findings"] == 1 and summary["calls"] == 4 and summary["commit"] == w.commit
+    assert summary["findings"] == 2 and summary["calls"] == 3 and summary["commit"] == w.commit
+    assert summary["rechecked"] == 1 and summary["disputed"] == 1
+    assert summary["falseNegativeRate"] == 1.0
     assert "cs-1" in json.loads((state / "verdicts.json").read_text())
     ledger = (state / "ledger.jsonl").read_text().splitlines()
     assert json.loads(ledger[0])["status"] == "finding"
 
 
 def test_skill_paths_may_be_relative_to_the_descriptor(w):
-    w.kind("rel", mode="triage", skill="../SKILL.md", refuter_skill="../REFUTE.md")
+    w.kind("rel", skill="../SKILL.md", recheck_skill="../RECHECK.md")
     k = review.load_kinds(str(w.kinds))["rel"]
-    assert k.skill == str(w.tmp / "SKILL.md") and k.refuter_skill == str(w.tmp / "REFUTE.md")
+    assert k.skill == str(w.tmp / "SKILL.md") and k.recheck_skill == str(w.tmp / "RECHECK.md")
 
 
 def test_a_quote_cited_at_a_drifted_line_is_relocated(w):
-    w.kind("cell", mode="discovery")
-    w.answers = [{"verdict": "real", "evidence": [{"file": "src/a.ts", "line": 3, "quote": "req.query.path"}]},
-                 {"refuted": False, "reason": "holds"}]
+    w.kind("cell")
+    w.answers = [{"verdict": "real", "evidence": [{"file": "src/a.ts", "line": 3, "quote": "req.query.path"}]}]
     out, store = w.run([{**ITEM, "id": "cell-1", "kind": "cell"}])
     assert out[0].status == "finding", out[0].problems
     ev = store["cell-1"]["answer"]["evidence"][0]
@@ -280,7 +344,7 @@ def test_a_quote_cited_at_a_drifted_line_is_relocated(w):
 
 
 def test_a_kind_sets_the_investigation_turn_budget(w):
-    w.kind("alert", mode="triage", max_turns=30)
+    w.kind("alert", max_turns=30)
     w.answers = [FP]
     w.run([ITEM])
     assert w.calls[0]["max_turns"] == 30

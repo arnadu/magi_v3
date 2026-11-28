@@ -69,7 +69,6 @@
 			}
 		}
 	},
-	"mode": "discovery",
 	"risk": "boundary",
 	"max_turns": 30,
 	"positive": {
@@ -78,7 +77,10 @@
 			"weakened"
 		]
 	},
-	"refuter_skill": "../refute.md",
+	"unresolved": [
+		"could-not-establish"
+	],
+	"recheck_skill": "../recheck.md",
 	"severity_field": "severity",
 	"reproduction_field": "reproduction"
 }

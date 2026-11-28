@@ -54,7 +54,7 @@ def test_every_item_fills_its_kind_question(tree):
 def test_the_kinds_name_skills_that_exist():
     for kind in review.load_kinds(str(SKILL / "kinds")).values():
         assert Path(kind.skill).is_file(), kind.skill
-        assert Path(kind.refuter_skill).is_file(), kind.refuter_skill
+        assert Path(kind.recheck_skill).is_file(), kind.recheck_skill
         assert kind.positive_field in kind.schema["properties"]
         assert kind.severity_field in kind.schema["properties"]
 
@@ -125,7 +125,7 @@ def summary(counts, findings=0):
 def test_the_agent_is_mailed_for_a_finding_or_trouble_and_once_a_day_otherwise():
     import notify_triage
     s, b, daily = notify_triage.decide("20261127T0500Z", summary({"finding": 1}, findings=1), "2026-11-27", "2026-11-27")
-    assert s == "Alert triage: 1 finding(s) to verify" and not daily
+    assert s == "Alert triage: 1 lead(s) to verify" and not daily
     assert "3 left (1 high, 2 low)" in b and "$0.4 spent today of $2" in b
     s, _, _ = notify_triage.decide("x", summary({"negative": 2, "incomplete": 1}), "2026-11-27", "2026-11-27")
     assert s == "Alert triage: 1 incomplete"

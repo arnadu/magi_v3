@@ -4,8 +4,8 @@
     notify_triage.py <state-dir> <agent-id>
 
 Reads the newest run's summary in <state-dir>/runs/. Mails <agent-id> (through the Tool API, as
-the job's own agent) when the run has a finding to verify, or an item that failed, was rejected,
-came back incomplete or went over its budget; otherwise once a UTC day with the backlog line.
+the job's own agent) when the run has a lead to verify (a finding, or a disputed item), or an item
+that failed, was rejected, came back incomplete or unresolved, or went over its budget; otherwise once a UTC day with the backlog line.
 Silent the rest of the time, so an hourly run does not wake the agent every hour. The mail holds counts and item ids, never an
 alert's content (the alerts are private).
 """
@@ -14,7 +14,7 @@ import os
 import sys
 import time
 
-TROUBLE = ("failed", "rejected", "incomplete", "set-aside", "over-budget")
+TROUBLE = ("failed", "rejected", "incomplete", "unresolved", "set-aside", "over-budget")
 
 
 def newest_run(state_dir):
@@ -36,6 +36,12 @@ def backlog_line(summary):
             + (f", oldest waiting since {oldest}" if oldest else "") + f"; {spent}.")
 
 
+def recheck_line(summary):
+    rate = summary.get("falseNegativeRate")
+    return (f"Re-checked {summary.get('rechecked', 0)} negative(s): {summary.get('disputed', 0)} "
+            f"disputed" + (f" (false-negative rate {rate:.0%})" if rate is not None else "") + ".")
+
+
 def decide(stamp, summary, today, last_daily):
     """(subject, body, is_daily) for the mail to send, or None to stay silent."""
     counts = summary.get("counts", {})
@@ -43,9 +49,10 @@ def decide(stamp, summary, today, last_daily):
     findings = summary.get("findings", 0)
     lines = [f"Run {stamp} at commit {summary.get('commit', '?')[:12]}: {json.dumps(counts)}.",
              backlog_line(summary),
+             recheck_line(summary),
              "Follow skill alert-triage, 'After a run'."]
     if findings:
-        return f"Alert triage: {findings} finding(s) to verify", "\n".join(lines), False
+        return f"Alert triage: {findings} lead(s) to verify", "\n".join(lines), False
     if trouble:
         what = ", ".join(f"{n} {k}" for k, n in trouble.items())
         return f"Alert triage: {what}", "\n".join(lines), False

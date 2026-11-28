@@ -310,6 +310,12 @@ About 17–21 days in all. Steps 1–2 pay off whatever else is decided; 3–4 g
 figure; 6 depends on 1 and 3.
 
 ### Progress
+- **Step 6f, the second opinion moved, 2026-11-28:** ADR-0040 amended. A positive answer with
+  accepted citations goes to the agent as a lead, with no confirmation runs and no refuter (over
+  the first 28 triage runs they disagreed once and never ran, respectively); a share of the
+  negatives, and every one in the operator's bands, is re-checked by a second investigation, and
+  a disagreement becomes a `disputed` lead. Each run reports its false-negative rate. Next: the
+  code reviewer on the same pipeline ([plan](code-review-pipeline.md)).
 - **Step 6f, appsec live on alert triage, 2026-11-26/27:** appsec's role rewritten (goals in its
   prompt, procedures in skills, work in objectives) and its tasks made **work orders** with
   check scripts ([ADR-0038](../adr/0038-tasks-as-work-orders.md)). The first live runs found

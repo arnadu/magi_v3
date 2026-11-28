@@ -73,7 +73,6 @@
 			}
 		}
 	},
-	"mode": "triage",
 	"risk": "platform",
 	"max_turns": 20,
 	"positive": {
@@ -82,7 +81,10 @@
 			"exposed"
 		]
 	},
-	"refuter_skill": "../refute.md",
+	"unresolved": [
+		"could-not-establish"
+	],
+	"recheck_skill": "../recheck.md",
 	"severity_field": "severity",
 	"reproduction_field": "reproduction"
 }

@@ -1841,3 +1841,17 @@ findings whose item id the register does not yet name, and the pipeline's backlo
 band's oldest item (`oldestByBand`). The code-review and doc-consistency skills require a
 `**Findings:**` line in each report so code can read it. Design notes:
 `docs/plans/magi-dev-requirements.md`, "The sponsor's daily brief".
+
+**The second opinion moved to the negatives, 2026-11-28 (ADR-0040, amended).** The review
+pipeline no longer confirms a positive answer twice or puts it to a refuter: a positive whose
+citations code accepts goes to the owning agent as a lead, since the agent reads every lead and
+Claude Code reads it again. Instead, a share of the negative answers (`--recheck-negatives`, 0 to
+100 percent, chosen by a hash of the item and the commit) and every one in the listed bands
+(`--recheck-bands`) is investigated a second time, shown the first answer and told to look for
+what it missed (the kind's `recheck_skill`); one that finds a problem with accepted citations is
+`disputed`, a lead with both answers. Each run reports the re-checks and the false-negative rate.
+"Could not establish" is now `unresolved` (asked once more, then set aside), no longer counted as
+a negative. Why: over appsec's first 28 runs the confirmations disagreed once, no lead reached
+the agent, the refuter never ran, and 51 negatives were never re-examined. Kinds refuse unknown
+fields, so a descriptor still carrying `mode` or `refuter_skill` fails loudly. Plan for the code
+reviewer built on this: `docs/plans/code-review-pipeline.md`.

@@ -14,8 +14,13 @@ record the result in the findings register. The pipeline narrows; it does not de
 - One item per alert and per watched guard.
 - Each item goes to a fresh investigator (`Investigate`) that reads a read-only copy of the
   repository and must answer in a fixed form, citing file, line and an exact quote.
-- A positive answer is confirmed by more runs, then another investigator tries to disprove it,
-  then code checks that every cited line exists and says what is quoted.
+- Code checks that every line a positive answer cites exists and says what is quoted; one that
+  passes is a lead for you. There are no confirmation runs: you are the second opinion on every
+  lead, by reading the code.
+- The second opinion the pipeline buys is on the negatives, where a miss would never be seen
+  again: a share of the "not a problem" answers, and every one in the bands the user chose, is
+  investigated again by an investigator told to look for what the first missed. If it finds a
+  problem whose citations check out, the item is `disputed`: a lead carrying both answers.
 - Verdicts are kept: an item is examined again only when a file it depends on changes, or when
   its verdict is older than its risk class allows.
 - The items not yet examined are a to-do list, worked highest priority first: watched guards,
@@ -32,20 +37,20 @@ Each item ends a run with one outcome:
 
 | Outcome | Meaning | What it asks of you |
 |---|---|---|
-| `finding` | survived confirmation, the refuter and the citation check | verify it (below) |
-| `negative` | the investigator found it is not real | nothing |
-| `unconfirmed` | only one of the confirmation runs said real | nothing, unless the same item stays unconfirmed three runs running: note it |
-| `refuted` | the refuter showed why it is wrong | nothing, unless you read the refutation and it is wrong |
-| `rejected` | its citations did not check out | count it (pipeline errors) |
+| `finding` | a positive answer whose citations check out | verify it (below) |
+| `disputed` | the first answer was negative; the re-check found a problem whose citations check out | verify it (below), reading both answers |
+| `negative` | the investigator found it is not real (the ledger says whether it was re-checked) | nothing |
+| `rejected` | a positive answer whose citations did not check out | count it (pipeline errors) |
+| `unresolved` | the investigator could not establish an answer | count it; the next run asks once more |
 | `incomplete` | an investigation ran out of time, turns or money; the ledger has what it did not finish | count it (pipeline errors); the next run asks once more |
-| `set-aside` | incomplete twice in a row | decide, as for `over-budget`: pin it with a reason if it is worth another try, or note it for the user under "Pipeline calibration" (its question or skill may be too broad) |
+| `set-aside` | incomplete or unresolved twice in a row | decide, as for `over-budget`: pin it with a reason if it is worth another try, or note it for the user under "Pipeline calibration" (its question or skill may be too broad) |
 | `failed` | the investigation errored | count it (pipeline errors) |
 | `deferred` | a budget ran out: the run's calls or minutes, or the day's money (the ledger says which) | nothing; the next run takes it first |
 | `held` | you put it aside with `skip_until` (below) | nothing until the date |
 | `over-budget` | its own budget (all its investigations together) ran out before a verdict | decide: pin it (it is asked again with a fresh budget) if it is worth the money, or note it for the user; it is not asked again on its own until something it depends on changes |
 | `skipped` | unchanged since its last verdict | nothing |
 
-A `finding` is a lead whose citations exist, not a vulnerability. A `negative` is the
+A `finding` or `disputed` item is a lead whose citations exist, not a vulnerability. A `negative` is the
 pipeline's best answer, not proof of safety.
 
 ## Schedule the job (once)
@@ -53,11 +58,13 @@ pipeline's best answer, not proof of safety.
 ```bash
 bash "$SHARED_DIR/skills/_platform/run-background/scripts/schedule-job.sh" --label alert-triage \
   --cron '0 * * * *' --script "$SHARED_DIR/skills/_team/alert-triage/scripts/run_triage.sh" \
-  --args "$SHARED_DIR $WORKDIR --notify $AGENT_ID --max-usd-per-day <day> --max-usd-per-item <item>"
+  --args "$SHARED_DIR $WORKDIR --notify $AGENT_ID --max-usd-per-day <day> --max-usd-per-item <item> --recheck-negatives <percent> --recheck-bands <bands>"
 ```
 
-Both budgets are the user's decision: use the figures the user gave you, and ask if there are
-none. There is no `--notify-agent`: the run mails you itself, only when there is work (below);
+The budgets and the re-check (`--recheck-negatives`: the share of negatives re-checked, 0 to
+100; `--recheck-bands`: bands always re-checked, comma-separated, from `guard`, `critical`,
+`high`, `medium`, `low`) are the user's decision: use the figures the user gave you, and ask if
+there are none. There is no `--notify-agent`: the run mails you itself, only when there is work (below);
 a run that fails is reported to the mission copilot by the platform.
 
 `run_triage.sh` runs `produce_items.py` into `$WORKDIR/review/items.jsonl`, then the pipeline
@@ -89,20 +96,22 @@ run's summary (`overrideNotes`). Remove an entry once it has served.
 
 ## After a run
 
-The run mails you ("Alert triage: …") when it has a finding to verify, when an item failed,
-was rejected or came back incomplete, and otherwise once a day with the backlog line. Runs in
+The run mails you ("Alert triage: …") when it has a lead to verify, when an item failed,
+was rejected or came back incomplete or unresolved, and otherwise once a day with the backlog line. Runs in
 between are silent: the next mail covers them. Each run has a folder
 `$WORKDIR/review/state/runs/<stamp>/`; work from the newest, and read the findings of every run
 since the last one in your map.
 
 1. **Check the run.** Read its `summary.json` (commit, items, calls, counts per outcome, cost,
-   and `backlog`: items left by band, the oldest waiting, today's spend against the budget).
-2. **Record it.** In your mental map's "Triage state": the run stamp, commit, counts, cost and
-   the backlog line. Replace the previous entry; do not keep one per run.
-3. **Queue the findings.** Add each entry of the run's `findings.json` to the "Verification
-   queue" in your map: item id, kind, one line.
-4. **Verify, oldest first.** For each queued finding, read its verdict, reasoning, evidence and
-   reproduction, then in the reference copy:
+   `rechecked`, `disputed` and `falseNegativeRate`, and `backlog`: items left by band, the
+   oldest waiting, today's spend against the budget).
+2. **Record it.** In your mental map's "Triage state": the run stamp, commit, counts, cost, the
+   re-check line and the backlog line. Replace the previous entry; do not keep one per run.
+3. **Queue the leads.** Add each entry of the run's `findings.json` (status `finding` or
+   `disputed`) to the "Verification queue" in your map: item id, kind, status, one line.
+4. **Verify, oldest first.** For each queued lead, read its verdict, reasoning, evidence and
+   reproduction (for a `disputed` lead, also the first investigation's negative answer, in
+   `first_answer`: which of the two is right is what you decide), then in the reference copy:
    - open every cited file at its line; if the reference copy has moved past the run's commit,
      check that the code is still the same;
    - check the claim, not only the quotes: does an attacker really control the input at that
@@ -119,10 +128,10 @@ since the last one in your map.
    next turn.
 5. **Watch the pipeline.** Read this run's lines in `$WORKDIR/review/state/ledger.jsonl` (one
    line per item per run, with the run's stamp, status and reason). Under "Pipeline
-   calibration", record `rejected`, `incomplete` or `failed` items that repeat (the same item in two runs,
+   calibration", record `rejected`, `incomplete`, `unresolved` or `failed` items that repeat (the same item in two runs,
    or more than five in one run), with item ids and the ledger's reasons. Do not investigate
    those alerts yourself instead: the skill or schema behind them gets fixed.
-6. **Update the KPIs** (`RecordKpi`): `K-sec4-untriaged` = this run's `deferred` + `incomplete` + `failed`, plus the backlog's
+6. **Update the KPIs** (`RecordKpi`): `K-sec4-untriaged` = this run's `deferred` + `incomplete` + `unresolved` + `failed`, plus the backlog's
    `overBudget` and `setAside`;
    `K-sec2-held` = the share of findings you verified that held, over all your verifications
    (name the register counts it comes from).

@@ -133,12 +133,16 @@ def test_an_items_budget_caps_each_investigation_and_sets_it_aside_when_spent(tm
 
     ref = review.load_reference("repo", str(w.refroot))
     kinds = review.load_kinds(str(w.kinds))
-    store = {}
-    w.answers = [REAL, REAL, REAL]
-    out = review.run([ITEM], kinds, ref, store, investigate, review.Budget(40, item_usd=0.5),
-                     review.DEFAULT_MAX_AGE_DAYS, time.time())
-    assert out[0].status == "over-budget" and "before the confirmation" in out[0].reason
+    w.answers = [FP, FP]
+    out = review.run([ITEM], kinds, ref, {}, investigate, review.Budget(40, item_usd=0.5),
+                     review.DEFAULT_MAX_AGE_DAYS, time.time(), recheck=review.Recheck(100))
+    assert out[0].status == "negative" and out[0].recheck == "done"
     assert caps == [0.5, 0.2] and out[0].cost_usd == 0.6
+
+    store = {}
+    out = review.run([ITEM], kinds, ref, store, investigate, review.Budget(40, item_usd=0.04),
+                     review.DEFAULT_MAX_AGE_DAYS, time.time())
+    assert out[0].status == "over-budget" and "before the investigation" in out[0].reason
     assert store["cs-1"]["status"] == "over-budget" and store["cs-1"]["answer"] is None
     again = review.run([ITEM], kinds, ref, store, investigate, review.Budget(40, item_usd=0.5),
                        review.DEFAULT_MAX_AGE_DAYS, time.time())
@@ -148,6 +152,21 @@ def test_an_items_budget_caps_each_investigation_and_sets_it_aside_when_spent(tm
     third = review.run([ITEM], kinds, ref, store, investigate, review.Budget(40, item_usd=0.5),
                        review.DEFAULT_MAX_AGE_DAYS, time.time(), overrides=pinned)
     assert third[0].status == "negative" and third[0].reason == "pinned after over-budget"
+
+
+def test_a_recheck_the_item_budget_cannot_afford_leaves_the_negative(tmp_path):
+    w = World(tmp_path)
+
+    def investigate(**kw):
+        return {**w.investigate(**kw), "cost_usd": 0.48}
+
+    ref = review.load_reference("repo", str(w.refroot))
+    w.answers = [FP]
+    out = review.run([ITEM], review.load_kinds(str(w.kinds)), ref, {}, investigate,
+                     review.Budget(40, item_usd=0.5), review.DEFAULT_MAX_AGE_DAYS, time.time(),
+                     recheck=review.Recheck(100))
+    assert out[0].status == "negative" and out[0].recheck == "incomplete"
+    assert "budget was spent before the re-check" in out[0].reason
 
 
 def test_an_item_incomplete_twice_in_a_row_is_set_aside_until_pinned(tmp_path):

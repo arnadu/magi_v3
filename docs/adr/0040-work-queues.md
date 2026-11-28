@@ -1,6 +1,8 @@
 # ADR-0040: Work queues — a to-do list, a priority, a daily budget, and a report of what is left
 
-**Status:** Accepted (2026-11-27).
+**Status:** Accepted (2026-11-27). Amended 2026-11-28: positives go to the agent after the
+citation check, with no confirmation runs and no refuter; a share of the negatives is re-checked
+instead (decision 6).
 **Relates to:** ADR-0039 (sub-agents bounded by time, turns and now money), the review pipeline
 (`packages/skills/review-pipeline`), MAGI DEV's alert triage. Plan and the survey of existing
 loops: [docs/plans/work-queues.md](../plans/work-queues.md).
@@ -30,19 +32,35 @@ and domain-neutral; the processing step is passed in.
    - **Per day** (`--max-usd-per-day`): each investigation reports its cost (`cost_usd`, also on
      failure); the queue keeps the day's spend and starts no investigation once it reaches the
      budget. The job runs hourly; the budget, not the schedule, sets the pace.
-   - **Per item** (`--max-usd-per-item`): all of an item's investigations together (the first,
-     two confirmations, the refuter). Each investigation's own cap (`max_usd`, a third reason for
+   - **Per item** (`--max-usd-per-item`): all of an item's investigations together (the first
+     and, for a selected negative, its re-check). Each investigation's own cap (`max_usd`, a third reason for
      ADR-0039's last step) is what is left of the item's budget, at most the kind's cap. An item
      that cannot afford its next step is **over-budget**: a marker, not a verdict, not asked again
      until something it depends on changes or the agent pins it (a pin says "worth more money").
-   Turns and time stay as safeties. An item that comes back **incomplete** twice in a row is
-   **set aside** the same way as an over-budget one: asking again would buy the same answer, and
-   wake the agent every run.
+   Turns and time stay as safeties. An item that comes back **incomplete**, or **unresolved**
+   (the investigator could not establish an answer), twice in a row is **set aside** the same way
+   as an over-budget one: asking again would buy the same answer, and wake the agent every run.
 4. **Each run reports how far behind the work is:** items left by band, the oldest waiting,
    today's spend against the budget.
-5. **The agent is woken only when there is work:** a finding to verify, an item that failed,
-   was rejected or came back incomplete, or once a day with the backlog line. An hourly job does
-   not mean an hourly agent turn.
+5. **The agent is woken only when there is work:** a lead to verify, an item that failed,
+   was rejected or came back incomplete or unresolved, or once a day with the backlog line. An
+   hourly job does not mean an hourly agent turn.
+6. **The second opinion is spent on the negatives** (amendment, 2026-11-28). A positive answer
+   whose citations code accepts is a **lead**, sent to the owning agent, which verifies it by
+   reading the code; Claude Code reads it again before fixing anything. A negative answer is
+   never looked at again until its code changes, so the queue re-checks a share of them: every
+   negative in the bands the operator lists (`--recheck-bands`), and a share of the rest
+   (`--recheck-negatives`, 0 to 100 percent, chosen by a hash of the item and the commit so a run
+   can be reproduced). The re-check is a second investigation, shown the first answer and told to
+   look for what it missed (the kind's `recheck_skill`). A re-check that finds a problem with
+   accepted citations makes the item **disputed**: a lead carrying both answers. Each run reports
+   the re-checks and the share that disagreed, the **false-negative rate**, so the operator can
+   tell whether the share is enough. "Could not establish" is **unresolved**, never a negative.
+
+   Why: over appsec's first 28 runs, the two confirmation runs disagreed once, no lead survived
+   to the agent, and the refuter never ran, while 51 negatives were never re-examined. The
+   confirmations guarded against the error that is caught downstream anyway; the citation check
+   by code, which stays, already removes the invented evidence they were added against.
 
 ## Alternatives considered
 
@@ -56,6 +74,10 @@ and domain-neutral; the processing step is passed in.
   and the per-investigation cost is now recorded (ADR-0039).
 - **A longer job.** Rejected in ADR-0039: the pace comes from the budget, not from the time one
   job may run.
+- **Keep the confirmations and the refuter** (the decision before the amendment). They cost three
+  investigations per positive and protect the agent's attention; but the agent reads every lead
+  anyway, and they did nothing for the negatives. If leads outgrow what an agent can read in a
+  day, a filter on them (a severity threshold) is the remedy, added when measured.
 
 ## Consequences
 
@@ -64,7 +86,8 @@ and domain-neutral; the processing step is passed in.
 - The budgets are the operator's decision, set per mission in the job's arguments. Today nothing
   stops the owning agent from changing them; the catalog records this as an open question
   (`work-item.within-budget`), with the mission config as the follow-up.
-- The catalog has the work item as an entity (states due, deferred, held, incomplete, set-aside,
-  failed, over-budget, judged) and journey A-11 as "Work through a backlog of items within a budget".
+- The catalog has the work item as an entity (states due, deferred, held, incomplete,
+  unresolved, set-aside, failed, over-budget, judged; invariants `work-item.lead-checked` and
+  `work-item.negative-sampled` since the amendment) and journey A-11 as "Work through a backlog of items within a budget".
 - The news digest (data factory) is the second candidate; adopting the queue there will show
   whether `work_queue.py` is generic, and is a separate slice.

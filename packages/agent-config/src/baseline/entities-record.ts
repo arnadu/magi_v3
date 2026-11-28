@@ -124,9 +124,14 @@ export const WORK_ITEM = defineEntity({
 				"An investigation ran out of time, turns or money: no verdict; a marker counts the attempts, and the next run asks once more",
 		},
 		{
+			id: "unresolved",
+			meaning:
+				"The investigation could not establish an answer: no verdict; a marker counts the attempts, and the next run asks once more",
+		},
+		{
 			id: "set-aside",
 			meaning:
-				"Incomplete twice in a row: a marker, not asked again until something it depends on changes or the agent pins it",
+				"Incomplete or unresolved twice in a row: a marker, not asked again until something it depends on changes or the agent pins it",
 		},
 		{
 			id: "failed",
@@ -141,7 +146,7 @@ export const WORK_ITEM = defineEntity({
 		{
 			id: "judged",
 			meaning:
-				"A verdict is stored: negative, unconfirmed, refuted, rejected, or a finding for the agent to verify",
+				"A verdict is stored: negative (re-checked or not), rejected (a positive whose citations did not check out), or a lead for the agent to verify: a finding, or disputed (a negative whose re-check found a problem)",
 			stored: null,
 		},
 	],
@@ -181,6 +186,24 @@ export const WORK_ITEM = defineEntity({
 			from: "due",
 			event: "an investigation runs out of time, turns or money",
 			to: "incomplete",
+			actors: ["JOB", "SUB"],
+		},
+		{
+			from: "due",
+			event: "the investigation cannot establish an answer",
+			to: "unresolved",
+			actors: ["JOB", "SUB"],
+		},
+		{
+			from: "unresolved",
+			event: "the next run, once",
+			to: "due",
+			actors: ["JOB"],
+		},
+		{
+			from: "unresolved",
+			event: "unresolved again",
+			to: "set-aside",
 			actors: ["JOB", "SUB"],
 		},
 		{
@@ -231,7 +254,7 @@ export const WORK_ITEM = defineEntity({
 	invariants: [
 		{
 			id: "work-item.within-budget",
-			text: "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that comes back incomplete twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too.",
+			text: "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that comes back incomplete or unresolved twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too.",
 			enforcedBy: [{ kind: "test" }],
 			decidedBy: "ADR-0040",
 			open: "Who may set the budgets: today the job's arguments, which the owning agent writes; the skill says they are the operator's, but nothing enforces it. A place only the operator or the mission copilot can set (the mission config) is the follow-up",
@@ -244,9 +267,22 @@ export const WORK_ITEM = defineEntity({
 		},
 		{
 			id: "work-item.not-a-verdict",
-			text: "An incomplete, set-aside, failed or over-budget outcome is recorded with its reason and never stored as a verdict.",
+			text: "An incomplete, unresolved, set-aside, failed or over-budget outcome is recorded with its reason and never stored as a verdict.",
 			enforcedBy: [{ kind: "test" }],
 			decidedBy: "ADR-0040",
+		},
+		{
+			id: "work-item.lead-checked",
+			text: "A positive answer reaches the owning agent only once code has checked that every file, line and quote it cites exists at the reviewed commit; it is a lead the agent verifies by reading the code, not a verdict on the defect.",
+			enforcedBy: [{ kind: "test" }],
+			decidedBy: "ADR-0040",
+		},
+		{
+			id: "work-item.negative-sampled",
+			text: "A share of the negative answers set by the operator (0 to 100 percent, chosen reproducibly), and every one in the bands the operator lists, is investigated a second time by an investigator shown the first answer; a re-check that finds a problem with checked citations makes the item a lead, with both answers kept. The share of re-checks that disagree is reported as the false-negative rate.",
+			enforcedBy: [{ kind: "test" }],
+			decidedBy: "ADR-0040",
+			open: "Who may set the share: today the job's arguments, like the budgets (work-item.within-budget)",
 		},
 		{
 			id: "work-item.verdict-stands",

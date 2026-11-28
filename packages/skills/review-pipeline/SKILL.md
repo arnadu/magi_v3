@@ -1,6 +1,6 @@
 ---
 name: review-pipeline
-description: Review a list of items about a codebase one by one with Investigate, and let code decide what counts: what is due, confirmation runs, a refuter, and checks that every cited file, line and quote exists. Run it as a background job.
+description: Review a list of items about a codebase one by one with Investigate, and let code decide what counts: what is due, checks that every cited file, line and quote exists, and a second investigation of a share of the negative answers. Run it as a background job.
 ---
 
 # Review pipeline
@@ -9,9 +9,11 @@ description: Review a list of items about a codebase one by one with Investigate
 
 Work through many review items (scanner alerts, open attack-matrix cells, catalog
 disagreements, changed entry points) without reading them all in your own context, and without
-trusting any single model answer. Each item gets one clean-context investigation; a possible
-finding gets confirmation runs and a refuter; code checks the evidence; unchanged items are not
-reviewed again until their risk class says so.
+trusting any single model answer. Each item gets one clean-context investigation; code checks
+the evidence of a positive answer, which then goes to you as a lead (you are its second opinion,
+by reading the code); a share of the negative answers is investigated a second time, since a
+missed problem would never be seen again; unchanged items are not reviewed again until their
+risk class says so.
 
 ## What you supply
 
@@ -35,16 +37,20 @@ since it knows what the items are.
 {"kind": "code-scanning", "question": "Is code-scanning alert {number} ({rule}) real?", "max_turns": 30,
  "skill": "/missions/.../skills/_team/triage-code-scanning/SKILL.md",
  "schema": {"type": "object", "required": ["verdict", "evidence"], "properties": {…}},
- "mode": "triage", "risk": "boundary",
+ "risk": "boundary",
  "positive": {"field": "verdict", "values": ["real"]},
- "refuter_skill": "/missions/.../skills/_team/refute/SKILL.md",
+ "unresolved": ["could-not-establish"],
+ "recheck_skill": "/missions/.../skills/_team/triage-code-scanning/recheck.md",
  "severity_field": "severity", "reproduction_field": "reproduction"}
 ```
 
-- `question` is filled from the item's `facts`. `skill` and `refuter_skill` may be relative to
-  the descriptor's folder.
-- `mode`: `triage` (is this alert real?) needs two of three runs to agree; `discovery` (find a
-  way to break this) keeps a single candidate and relies on the refuter.
+- `question` is filled from the item's `facts`. `skill` and `recheck_skill` may be relative to
+  the descriptor's folder. A field the pipeline does not know is refused.
+- `recheck_skill` is the instruction added to the briefing of a re-check: the second
+  investigation of a negative answer, which is shown the first answer and told to look for what
+  it missed.
+- `unresolved` lists the answers that settle nothing (could not establish): asked once more on
+  the next run, then set aside, never counted as negative.
 - `risk` (`boundary`, `platform`, `ordinary`) sets how long an unchanged verdict stands.
 - `positive` says which answers are candidate findings.
 - `max_turns` and `max_usd` (optional) are each investigation's turn and money budgets; without
@@ -63,8 +69,14 @@ As a background job (see `run-background`), against a reference copy kept by a p
 python3 $SHARED_DIR/skills/_platform/review-pipeline/scripts/review.py \
   --items $WORKDIR/review/items.jsonl --kinds $WORKDIR/review/kinds \
   --state $WORKDIR/review/state --reference magi-v3 \
-  --max-usd-per-day 2 --max-usd-per-item 1 --max-minutes 12 --max-calls 40
+  --max-usd-per-day 2 --max-usd-per-item 1 --max-minutes 12 --max-calls 40 \
+  --recheck-negatives 20 --recheck-bands guard,high
 ```
+
+`--recheck-negatives` (0 to 100, default 0) is the share of negative answers investigated a
+second time, chosen by a hash of the item and the commit so a run can be reproduced;
+`--recheck-bands` lists bands whose negatives are always re-checked. Like the budgets, both are
+the user's decision.
 
 Keep `--state` in your workdir: verdicts about security questions are private to you.
 
@@ -80,20 +92,26 @@ pace. To change the order with a reason, write `state/priorities.json`:
 ## What you get
 
 - `state/runs/<stamp>/summary.json`: the commit, items examined, calls used, a count per
-  outcome, the run's cost, and `backlog`: what is left by band, the oldest waiting and since
+  outcome, the run's cost, `rechecked` (negatives re-checked), `disputed` (re-checks that found
+  a problem) and `falseNegativeRate` (their ratio: whether the share re-checked is enough), and
+  `backlog`: what is left by band, the oldest waiting and since
   when, today's spend against the daily budget.
-- `state/runs/<stamp>/findings.json`: what survived. Triage these: verify each, then file it.
+- `state/runs/<stamp>/findings.json`: the leads (`finding` and `disputed`). Verify each by
+  reading the code, then file it or dismiss it; a `disputed` lead also carries the first
+  investigation's negative answer (`first_answer`).
 - `state/ledger.jsonl`: every item examined and why (new, changed, rotation), with the problems
   acceptance found and what it cost.
 - `state/verdicts.json`: the store; do not edit it.
 
-Outcomes: `finding` (survived everything), `negative`, `unconfirmed` (one run of three),
-`refuted`, `rejected` (its evidence did not check out), `skipped` (unchanged), `deferred` (a
+Outcomes: `finding` (a positive answer whose evidence checked out), `disputed` (a negative
+answer whose re-check found a problem with checked evidence), `negative` (the ledger's `recheck`
+says whether it was re-checked, and how that went), `rejected` (a positive answer whose evidence
+did not check out), `unresolved` (could not be established; asked once more), `skipped` (unchanged), `deferred` (a
 budget ran out; the ledger says which), `held` (put aside by `skip_until`), `over-budget` (the item's own budget, `--max-usd-per-item`,
 ran out before a verdict: kept as a marker and not asked again until something it depends on
 changes or you pin it), `incomplete` (an
 investigation ran out of time, turns or money; asked once more on the next run), `set-aside`
-(incomplete twice in a row: kept as a marker and not asked again until something changes or you
+(incomplete or unresolved twice in a row: kept as a marker and not asked again until something changes or you
 pin it) and `failed` (the
 investigation errored).
 
