@@ -248,7 +248,7 @@
  {
   "id": "work-item.within-budget",
   "scope": "work-item",
-  "text": "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that comes back incomplete twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too.",
+  "text": "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that comes back incomplete or unresolved twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too.",
   "enforcedBy": [
    {
     "kind": "test"
@@ -274,7 +274,7 @@
  {
   "id": "work-item.not-a-verdict",
   "scope": "work-item",
-  "text": "An incomplete, set-aside, failed or over-budget outcome is recorded with its reason and never stored as a verdict.",
+  "text": "An incomplete, unresolved, set-aside, failed or over-budget outcome is recorded with its reason and never stored as a verdict.",
   "enforcedBy": [
    {
     "kind": "test"
@@ -282,6 +282,32 @@
   ],
   "decidedBy": "ADR-0040",
   "open": null,
+  "findings": 0
+ },
+ {
+  "id": "work-item.lead-checked",
+  "scope": "work-item",
+  "text": "A positive answer reaches the owning agent only once code has checked that every file, line and quote it cites exists at the reviewed commit; it is a lead the agent verifies by reading the code, not a verdict on the defect.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0040",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "work-item.negative-sampled",
+  "scope": "work-item",
+  "text": "A share of the negative answers set by the operator (0 to 100 percent, chosen reproducibly), and every one in the bands the operator lists, is investigated a second time by an investigator shown the first answer; a re-check that finds a problem with checked citations makes the item a lead, with both answers kept. The share of re-checks that disagree is reported as the false-negative rate.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0040",
+  "open": "Who may set the share: today the job's arguments, like the budgets (work-item.within-budget)",
   "findings": 0
  },
  {
