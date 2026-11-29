@@ -6,6 +6,10 @@ import {
 } from "@magi/agent-config";
 import type { Message } from "@mariozechner/pi-ai";
 import type { Collection, Db } from "mongodb";
+import { excerptAround, matchedWords, queryWords } from "./memory-search.js";
+
+/** Most recent messages with any of a query's words that are ranked when too few have all. */
+const ANY_WORD_CANDIDATES = 200;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -91,23 +95,16 @@ export interface ConversationRepository {
 	 * reflection) for this agent+mission. Used by AnalyzeMemories to recover
 	 * content that was pruned from the in-memory context.
 	 *
-	 * Matches case-insensitively; returns at most `limit` results sorted by
-	 * savedAt descending (most recent first).
+	 * The query is a few keywords, each matched on its own, case-insensitively
+	 * (memory-search.ts): messages with every word come first, most recent
+	 * first; when too few, messages with the most of them. At most `limit`.
 	 */
 	findRelevant(
 		agentId: string,
 		missionId: string,
 		query: string,
 		limit: number,
-	): Promise<
-		Array<{
-			turnNumber: number;
-			role: string;
-			toolName?: string;
-			savedAt: Date;
-			excerpt: string;
-		}>
-	>;
+	): Promise<HistoryHit[]>;
 }
 
 // ---------------------------------------------------------------------------
@@ -279,65 +276,93 @@ export function createMongoConversationRepository(
 		},
 
 		async findRelevant(agentId, missionId, query, limit) {
-			// Escape regex metacharacters so the query is treated as a literal string.
-			const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-			const re = new RegExp(escaped, "i"); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- escaped is fully sanitized by the metachar-escape on the line above
-			// Search both string content (user/summary messages) and array content
-			// (toolResult messages have content: [{ type, text }]).
-			const docs = await col
-				.find({
-					agentId,
-					missionId,
-					$or: [
-						{ "message.content": { $regex: escaped, $options: "i" } },
-						{ "message.content.text": { $regex: escaped, $options: "i" } },
-					],
-				})
-				.sort({ savedAt: -1 })
-				.limit(limit * 3) // over-fetch so we still get `limit` results after text filtering
-				.toArray();
-
-			const results: Array<{
-				turnNumber: number;
-				role: string;
-				toolName?: string;
-				savedAt: Date;
-				excerpt: string;
-			}> = [];
-
-			for (const doc of docs) {
-				if (results.length >= limit) break;
-				const fullText = messageText(doc.message);
-				if (!re.test(fullText)) continue;
-				const idx = fullText.search(re);
-				const start = Math.max(0, idx - 100);
-				const end = Math.min(fullText.length, idx + 200);
-				const excerpt =
-					(start > 0 ? "…" : "") +
-					fullText.slice(start, end) +
-					(end < fullText.length ? "…" : "");
-				results.push({
-					turnNumber: doc.turnNumber,
-					role: doc.message.role,
-					toolName:
-						doc.message.role === "toolResult"
-							? doc.message.toolName
-							: undefined,
-					savedAt: doc.savedAt,
-					excerpt,
-				});
-			}
-			return results;
+			return searchHistory(col, { missionId, agentId }, query, limit);
 		},
 	};
 }
 
+/** One message found by a history search. */
+export interface HistoryHit {
+	agentId: string;
+	turnNumber: number;
+	role: string;
+	toolName?: string;
+	savedAt: Date;
+	excerpt: string;
+	/** How many of the query's words the message contains, of `of`. */
+	matched: number;
+	of: number;
+}
+
+/**
+ * Search stored messages, compacted and reflection ones included, for a few keywords
+ * (memory-search.ts), in one agent's history or, without `agentId`, the whole mission's.
+ * Messages with every word come first, most recent first; when too few, those with the most of
+ * them. AnalyzeMemories and the mission copilot's SearchMissionHistory both search through here.
+ */
+export async function searchHistory(
+	col: Collection<ConversationDoc>,
+	scope: { missionId: string; agentId?: string },
+	query: string,
+	limit: number,
+): Promise<HistoryHit[]> {
+	const words = queryWords(query);
+	if (words.length === 0) return [];
+	// Both string content (user/summary messages) and array content (toolResult and assistant
+	// messages: [{ type, text }]). Each word is escaped by queryWords, so it matches literally.
+	const has = (w: string) => ({
+		$or: [
+			{ "message.content": { $regex: w, $options: "i" } },
+			{ "message.content.text": { $regex: w, $options: "i" } },
+		],
+	});
+	const where = scope.agentId
+		? { missionId: scope.missionId, agentId: scope.agentId }
+		: { missionId: scope.missionId };
+	const found = await col
+		.find({ ...where, $and: words.map(has) })
+		.sort({ savedAt: -1 })
+		.limit(limit)
+		.toArray();
+	if (found.length < limit && words.length > 1) {
+		const seen = new Set(found.map((d) => String(d._id)));
+		const some = await col
+			.find({ ...where, $or: words.map(has) })
+			.sort({ savedAt: -1 })
+			.limit(ANY_WORD_CANDIDATES)
+			.toArray();
+		const ranked = some
+			.filter((d) => !seen.has(String(d._id)))
+			.map((d) => ({ d, n: matchedWords(messageText(d.message), words) }))
+			.filter((x) => x.n > 0)
+			.sort(
+				(a, b) => b.n - a.n || b.d.savedAt.getTime() - a.d.savedAt.getTime(),
+			);
+		found.push(...ranked.slice(0, limit - found.length).map((x) => x.d));
+	}
+	return found.map((doc) => {
+		const text = messageText(doc.message);
+		return {
+			agentId: doc.agentId,
+			turnNumber: doc.turnNumber,
+			role: doc.message.role,
+			toolName:
+				doc.message.role === "toolResult" ? doc.message.toolName : undefined,
+			savedAt: doc.savedAt,
+			excerpt: excerptAround(text, words),
+			matched: matchedWords(text, words),
+			of: words.length,
+		};
+	});
+}
+
 /** The searchable text of a stored message: its string content, or its text blocks joined. */
-function messageText(message: Message | SummaryMessage): string {
+export function messageText(message: Message | SummaryMessage): string {
 	const { content } = message;
 	if (typeof content === "string") return content;
 	const blocks: ReadonlyArray<{ type: string; text?: string }> = content;
 	return blocks
 		.map((b) => (b.type === "text" ? (b.text ?? "") : ""))
+		.filter(Boolean)
 		.join("\n");
 }

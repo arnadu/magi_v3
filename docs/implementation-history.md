@@ -1876,3 +1876,17 @@ set of callers, a trusted input, a development-only package), check each against
 cites, and stop. A re-check that cannot establish an answer is recorded as `unresolved`, not as
 agreeing, so the false-negative rate counts only re-checks that finished. The re-check's wording
 no longer enters a kind's version: changing it does not make every stored verdict due again.
+
+**Smaller conversation records, and a memory search that finds things, 2026-11-29.** A review of
+the MongoDB bill found that 88% of a stored assistant message was a full copy of the agent's
+mental map (`mentalMapHtml`), repeated on every message: about 650 MB of the 1 GB
+`conversationMessages` collection. A message now carries the map only when it differs from the
+last stored copy (`takeChangedMentalMap`); a call's map is the nearest copy at or before it, and
+every reader already took the latest. The same review found that `AnalyzeMemories` had never
+found anything: 58 of 58 calls since June, because the whole query was matched as one literal
+phrase while agents pass a handful of keywords; `SearchMissionHistory` failed the same way on 31
+of its last 40 calls. Both now search through one function, `searchHistory`: each word matched on
+its own, messages with all of them first, then those with most of them, with the count shown
+(`memory-search.ts`). The query is capped at 200 characters and 8 words, which closes F-022.
+Tests: `mental-map-storage.unit.test.ts`, `memory-search.unit.test.ts`, and
+`analyze-memories.integration.test.ts`, which runs the agents' kind of query against MongoDB.

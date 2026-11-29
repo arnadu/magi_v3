@@ -15,11 +15,6 @@ export function wrapTrustBoundary(label: string, content: string): string {
 	].join("\n");
 }
 
-/** Escape regex metacharacters so a search query is treated as a literal string (matches the ReDoS fix pattern already used in mailbox.ts / conversation-repository.ts). */
-export function escapeRegex(s: string): string {
-	return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 /** Shape of monitor-server.ts's serveFilePath response for a single file (subset — only what's needed here). */
 export interface FileNodeLike {
 	type: "file" | "dir";

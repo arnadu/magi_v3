@@ -56,9 +56,27 @@ import { createFileTools } from "./tools.js";
 /** Input token limit used when the model does not declare its context window. */
 const CTX_LIMIT = 200_000;
 
+/**
+ * The mental map to store with the next assistant message: the current one if it differs from
+ * the last stored copy (which it then becomes), otherwise nothing.
+ */
+export function takeChangedMentalMap(
+	state: Pick<TurnState, "mentalMapHtml" | "lastStoredMentalMap">,
+): string | undefined {
+	if (state.mentalMapHtml === state.lastStoredMentalMap) return undefined;
+	state.lastStoredMentalMap = state.mentalMapHtml;
+	return state.mentalMapHtml;
+}
+
 /** The values several phases and closures of one turn read and write. */
 export interface TurnState {
 	mentalMapHtml: string;
+	/**
+	 * The mental map as last stored with an assistant message, or null when none is stored yet.
+	 * A message carries the map only when it differs from this, so a call's map is the nearest
+	 * copy at or before it, and the copies are not repeated on every message.
+	 */
+	lastStoredMentalMap: string | null;
 	/** Conversation turn; the recovery retry moves it past the compacted history. */
 	turnNumber: number;
 	/** Which LLM call of the turn we are on: -1 before the first, then 0, 1, 2… */
@@ -102,12 +120,13 @@ export async function prepareTurn(
 	);
 	const sessionMessages = nonSummaryHistory.map((sm) => sm.message as Message);
 
+	const storedMap = await ctx.conversationRepo.loadMostRecentMentalMap(
+		agentId,
+		missionId,
+	);
 	const state: TurnState = {
-		mentalMapHtml:
-			(await ctx.conversationRepo.loadMostRecentMentalMap(
-				agentId,
-				missionId,
-			)) ?? initMentalMap(agent, sharedDir, workdir),
+		mentalMapHtml: storedMap ?? initMentalMap(agent, sharedDir, workdir),
+		lastStoredMentalMap: storedMap,
 		turnNumber: 0,
 		callSeq: -1,
 		postedToSupervisor: false,
@@ -243,12 +262,13 @@ export function createTurnHooks(
 			if (textContent && "text" in textContent && textContent.text.trim()) {
 				state.lastAssistantText = textContent.text.trim();
 			}
+			const mentalMapHtml = takeChangedMentalMap(state);
 			await ctx.conversationRepo.append(agentId, missionId, [
 				{
 					turnNumber: state.turnNumber,
 					callSeq: state.callSeq,
 					...(meta?.callId ? { callId: meta.callId } : {}),
-					mentalMapHtml: state.mentalMapHtml,
+					...(mentalMapHtml !== undefined ? { mentalMapHtml } : {}),
 					message: msg,
 				},
 			]);

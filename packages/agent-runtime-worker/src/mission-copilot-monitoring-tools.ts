@@ -1,8 +1,9 @@
 import { LATEST_MENTAL_MAP_SORT, storedCollection } from "@magi/agent-config";
 import { Type } from "@sinclair/typebox";
+import { searchHistory } from "./conversation-repository.js";
 import type { MissionCopilotToolDeps } from "./mission-copilot-tool-deps.js";
 import { err, ok, okJson } from "./mission-copilot-tool-result.js";
-import { escapeRegex, wrapTrustBoundary } from "./mission-copilot-tool-text.js";
+import { wrapTrustBoundary } from "./mission-copilot-tool-text.js";
 import type { MagiTool } from "./tools.js";
 
 // ─── Family C — Alignment & Progress Monitoring ─────────────────────────
@@ -242,37 +243,6 @@ function readMissionInteractionsTool(deps: MissionCopilotToolDeps): MagiTool {
 	};
 }
 
-/** Characters of context kept on each side of a SearchMissionHistory match. */
-const EXCERPT_CONTEXT = 150;
-
-/**
- * The text around the first case-insensitive match of `query` in a stored
- * message (string content, or the text of its content blocks), with an
- * ellipsis where it is cut (MC5: the tool promised excerpts and returned only
- * where the match was).
- */
-export function matchExcerpt(message: unknown, query: string): string {
-	const content = (message as { content?: unknown })?.content;
-	const text =
-		typeof content === "string"
-			? content
-			: Array.isArray(content)
-				? content
-						.map((b) =>
-							typeof (b as { text?: unknown }).text === "string"
-								? (b as { text: string }).text
-								: "",
-						)
-						.filter(Boolean)
-						.join("\n")
-				: "";
-	const at = text.toLowerCase().indexOf(query.toLowerCase());
-	if (at < 0) return "";
-	const from = Math.max(0, at - EXCERPT_CONTEXT);
-	const to = Math.min(text.length, at + query.length + EXCERPT_CONTEXT);
-	return `${from > 0 ? "…" : ""}${text.slice(from, to)}${to < text.length ? "…" : ""}`;
-}
-
 function searchMissionHistoryTool(deps: MissionCopilotToolDeps): MagiTool {
 	const { db, missionId } = deps;
 	return {
@@ -281,7 +251,10 @@ function searchMissionHistoryTool(deps: MissionCopilotToolDeps): MagiTool {
 		description:
 			"Keyword search across every agent's conversation history in this mission (not just one agent's, unlike the standard AnalyzeMemories tool) — returns matching excerpts, not full messages. Defaults to 20 results. Prefer this over ReadMissionMailboxAll/ReadAgentSessionDetail whenever you're looking for something specific rather than reviewing broadly. Output wrapped in trust-boundary markers.",
 		parameters: Type.Object({
-			query: Type.String({ description: "Keyword or phrase to search for" }),
+			query: Type.String({
+				description:
+					"A few keywords (at most 8 are used), each matched on its own: messages with all of them come first, then those with most of them",
+			}),
 			limit: Type.Optional(
 				Type.Number({ description: "Max results to return (default 20)" }),
 			),
@@ -289,24 +262,19 @@ function searchMissionHistoryTool(deps: MissionCopilotToolDeps): MagiTool {
 		async execute(_id, args) {
 			const query = args.query as string;
 			const limit = Math.min((args.limit as number | undefined) ?? 20, 100);
-			const escaped = escapeRegex(query);
-			const docs = await storedCollection(db, "conversationMessages")
-				.find({
-					missionId,
-					$or: [
-						{ "message.content": { $regex: escaped, $options: "i" } },
-						{ "message.content.text": { $regex: escaped, $options: "i" } },
-					],
-				})
-				.sort({ savedAt: -1 })
-				.limit(limit)
-				.toArray();
-			const excerpts = docs.map((d) => ({
-				agentId: d.agentId as string,
-				turnNumber: d.turnNumber as number,
-				role: (d.message as { role: string })?.role,
-				savedAt: d.savedAt as Date,
-				excerpt: matchExcerpt(d.message, query),
+			const hits = await searchHistory(
+				storedCollection(db, "conversationMessages"),
+				{ missionId },
+				query,
+				limit,
+			);
+			const excerpts = hits.map((h) => ({
+				agentId: h.agentId,
+				turnNumber: h.turnNumber,
+				role: h.role,
+				savedAt: h.savedAt,
+				matched: `${h.matched} of ${h.of} words`,
+				excerpt: h.excerpt,
 			}));
 			return ok(
 				wrapTrustBoundary(

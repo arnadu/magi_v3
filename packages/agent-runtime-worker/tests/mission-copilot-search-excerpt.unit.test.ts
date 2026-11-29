@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { matchExcerpt } from "../src/mission-copilot-monitoring-tools.js";
+import { messageText } from "../src/conversation-repository.js";
+import { excerptAround, queryWords } from "../src/memory-search.js";
 
-describe("SearchMissionHistory excerpts (MC5)", () => {
+describe("history search excerpts (MC5)", () => {
 	it("returns the text around a match in string content, case-insensitively", () => {
 		const text = `${"a".repeat(300)} the COMEX close was 2,410 ${"b".repeat(300)}`;
-		const excerpt = matchExcerpt(
-			{ role: "user", content: text },
-			"comex close",
-		);
+		const excerpt = excerptAround(text, queryWords("comex close"));
 		expect(excerpt).toContain("the COMEX close was 2,410");
 		expect(excerpt.startsWith("…")).toBe(true);
 		expect(excerpt.endsWith("…")).toBe(true);
@@ -22,14 +20,9 @@ describe("SearchMissionHistory excerpts (MC5)", () => {
 				{ type: "text", text: "Gold closed above the 200-day average." },
 			],
 		};
-		expect(matchExcerpt(message, "200-day")).toBe(
+		const text = messageText(message as never);
+		expect(excerptAround(text, queryWords("200-day"))).toBe(
 			"Gold closed above the 200-day average.",
 		);
-	});
-
-	it("is empty when the match is not in the message text", () => {
-		expect(
-			matchExcerpt({ role: "user", content: "nothing here" }, "gold"),
-		).toBe("");
 	});
 });

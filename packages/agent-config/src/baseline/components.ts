@@ -315,6 +315,7 @@ export const COMPONENTS: readonly Component<ComponentId>[] = [
 		paths: [
 			"mailbox.ts",
 			"conversation-repository.ts",
+			"memory-search.ts",
 			"mission-config*",
 			"objectives/",
 			"anomaly*",

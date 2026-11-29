@@ -28,7 +28,8 @@ export function createAnalyzeMemoriesTool(
 			"Use this to recover content that was removed from context to save space.",
 		parameters: Type.Object({
 			query: Type.String({
-				description: "Keywords to search for (case-insensitive).",
+				description:
+					"A few keywords (at most 8 are used), each matched on its own, case-insensitively: messages with all of them come first, then those with most of them.",
 			}),
 			limit: Type.Optional(
 				Type.Number({
@@ -60,7 +61,7 @@ export function createAnalyzeMemoriesTool(
 			const lines = results.map((r) => {
 				const who = r.toolName ? `${r.role}/${r.toolName}` : r.role;
 				const when = r.savedAt.toISOString().slice(0, 16);
-				return `[turn ${r.turnNumber} | ${who} | ${when}]\n${r.excerpt}`;
+				return `[turn ${r.turnNumber} | ${who} | ${when} | ${r.matched} of ${r.of} words]\n${r.excerpt}`;
 			});
 			return {
 				content: [{ type: "text", text: lines.join("\n\n---\n\n") }],
