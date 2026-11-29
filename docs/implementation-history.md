@@ -1855,3 +1855,15 @@ a negative. Why: over appsec's first 28 runs the confirmations disagreed once, n
 the agent, the refuter never ran, and 51 negatives were never re-examined. Kinds refuse unknown
 fields, so a descriptor still carrying `mode` or `refuter_skill` fails loudly. Plan for the code
 reviewer built on this: `docs/plans/code-review-pipeline.md`.
+
+**One findings register for every reviewer, 2026-11-28.** Appsec's single `register.md` becomes a
+folder, `shared/reports/register/`, with one file per finding named by its id: `MD-` security,
+`CR-` code, `DC-` documentation, `QA-` journeys. Each reviewer writes only its own prefix, so
+concurrent turns never overwrite each other's entries, and code-review and documentation findings
+gain the status and resolution record they lacked. Entries add Owner, Area and Route; dismissed
+leads go to a per-owner `dismissed-<agent>.md`. The report gate now checks register entries as
+well as reports; a rejection still uncorrected a day later, or rejected twice, is reported to the
+mission copilot (so a paused author's rejections no longer sit unread); when a rejected document
+passes, the finding ids it dropped are recorded as withdrawn, in the ledger and the daily brief.
+The brief reads the folder, groups open findings by area and severity, and lists both. The gate
+gained its first tests.

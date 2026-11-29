@@ -1242,7 +1242,7 @@ new platform capability:
     ("Fix MD-012 and MD-014; for each, a test that fails before the fix") that the user copies
     into Claude Code.
 
-  The mission keeps its own register (`shared/reports/security/register.md`) of every finding
+  The mission keeps its own register (`shared/reports/register/`, one file per finding, shared by every reviewer since 2026-11-28) of every finding
   and its status. Official `F-NNN` numbers are given in the repository when a finding is
   accepted, so the two numbering schemes never collide.
 - **Getting a report into Claude Code**, simplest first:

@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
-"""The report gate: every new or changed report is checked by code before it counts.
+"""The report gate: every new or changed report and register entry is checked by code before it
+counts.
 
 Agents skipped the checks they were asked to run on their own reports, and reports with
-invented commits, tests and code were filed as verified. This job runs the citation
-checker over each report in `reports/<area>/` whose content changed since the gate last
-saw it, records the result in `reports/gate/ledger.md`, and sends each failing report back
-to its author with the references that do not exist. A report counts only once it passes.
+invented commits, tests and code were filed as verified. This job runs the citation checker over
+each report in `reports/<area>/` and each entry of the findings register (`reports/register/`)
+whose content changed since the gate last saw it, records the result in `reports/gate/ledger.md`,
+and sends each failing one back to its author with the references that do not exist. It counts
+only once it passes.
+
+A rejection is not left to its author alone: one still rejected a day later, or rejected a
+second time, is reported to the mission copilot (an author may be paused, or may not answer).
+When a rejected document passes, the finding ids it no longer contains are recorded as
+withdrawn, so a finding removed to get past the gate is seen, not lost.
 
 Usage (the job passes both): report-gate.py <shared dir> <clone> [--since YYYY-MM-DD]
   --since   gate only reports dated on or after this day (default: the day of the first run,
-            so the backlog of older reports is not re-litigated)
+            so the backlog of older reports is not re-litigated); register entries are undated
+            and always gated
 """
 import datetime
 import hashlib
@@ -21,8 +29,15 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 AREA_OWNER = {"security": "appsec", "code-review": "code-reviewer", "docs": "documenter", "qa": "qa-lead"}
+# A register entry's id prefix names the reviewer that owns it.
+REGISTER_OWNER = {"MD": "appsec", "CR": "code-reviewer", "DC": "documenter", "QA": "qa-lead"}
+REGISTER_ENTRY = re.compile(r"^(MD|CR|DC|QA)-\d{3}\.md$")
+FINDING_ID = re.compile(r"\b(?:MD|CR|DC|QA)-\d{3}\b")
 DATED = re.compile(r"^(\d{4}-\d{2}-\d{2})")
 MAX_LISTED = 30
+STALE_HOURS = 24
+ESCALATE_TO = "mission-copilot"
+STAMP = "%Y-%m-%dT%H:%MZ"
 
 
 def load_checker():
@@ -33,7 +48,7 @@ def load_checker():
 
 
 def post(shared, to, subject, body):
-    """Mail the author through the Tool API; printed instead when run by hand."""
+    """Mail through the Tool API; printed instead when run by hand."""
     if not os.environ.get("MAGI_TOOL_TOKEN"):
         print(f"[report-gate] (not sent, no tool token) to {to}: {subject}")
         return
@@ -46,7 +61,8 @@ def post(shared, to, subject, body):
         print(f"[report-gate] could not message {to} about {subject!r}: {e}", file=sys.stderr)
 
 
-def reports(shared, since):
+def documents(shared, since):
+    """(key, author, path) of every dated report since `since` and every register entry."""
     root = os.path.join(shared, "reports")
     for area in sorted(AREA_OWNER):
         d = os.path.join(root, area)
@@ -55,7 +71,57 @@ def reports(shared, since):
         for name in sorted(os.listdir(d)):
             m = DATED.match(name)
             if name.endswith(".md") and m and m.group(1) >= since:
-                yield area, name, os.path.join(d, name)
+                yield f"{area}/{name}", AREA_OWNER[area], os.path.join(d, name)
+    reg = os.path.join(root, "register")
+    if os.path.isdir(reg):
+        for name in sorted(os.listdir(reg)):
+            m = REGISTER_ENTRY.match(name)
+            if m:
+                yield f"register/{name}", REGISTER_OWNER[m.group(1)], os.path.join(reg, name)
+
+
+def gate_one(checker, clone, author, text, prior, now):
+    """The new record for one document, and its references not found."""
+    results = checker.check(text, clone)
+    bad = [r for r in results if not r[2] and r[0] not in checker.WARN_KINDS]
+    warn = [r for r in results if not r[2] and r[0] in checker.WARN_KINDS]
+    ids = sorted(set(FINDING_ID.findall(text)))
+    record = {
+        "sha": hashlib.sha256(text.encode()).hexdigest(),
+        "author": author,
+        "gated_at": now.strftime(STAMP),
+        "checked": len(results),
+        "not_found": len(bad),
+        "warnings": len(warn),
+        "status": "accepted" if not bad else "rejected",
+        "ids": ids,
+        "withdrawn": list(prior.get("withdrawn", [])),
+    }
+    if bad:
+        was_rejected = prior.get("status") == "rejected"
+        record["rejections"] = prior.get("rejections", 0) + 1
+        record["first_rejected_at"] = prior["first_rejected_at"] if was_rejected and prior.get(
+            "first_rejected_at") else record["gated_at"]
+        record["rejected_ids"] = ids
+        record["escalated"] = bool(was_rejected and prior.get("escalated"))
+    elif prior.get("status") == "rejected":
+        gone = sorted(set(prior.get("rejected_ids", prior.get("ids", []))) - set(ids))
+        record["withdrawn"] = sorted(set(record["withdrawn"]) | set(gone))
+    return record, bad
+
+
+def stale(state, now):
+    """Rejected documents to report to the mission copilot: rejected a day ago or more, or
+    rejected twice, and not reported yet."""
+    out = []
+    for key, r in sorted(state["reports"].items()):
+        if r.get("status") != "rejected" or r.get("escalated"):
+            continue
+        since = datetime.datetime.strptime(r.get("first_rejected_at", r["gated_at"]), STAMP).replace(
+            tzinfo=datetime.timezone.utc)
+        if r.get("rejections", 1) >= 2 or now - since >= datetime.timedelta(hours=STALE_HOURS):
+            out.append(key)
+    return out
 
 
 def write_ledger(gate_dir, state):
@@ -63,20 +129,80 @@ def write_ledger(gate_dir, state):
     out = [
         "# Report gate ledger",
         "",
-        "Every report since the gate began, as last checked by `report-gate.py` (code, not an agent).",
-        "A report counts only when its status is `accepted`. Written by the gate job; do not edit.",
+        "Every report and register entry since the gate began, as last checked by `report-gate.py`",
+        "(code, not an agent). It counts only when its status is `accepted`. Written by the gate",
+        "job; do not edit.",
         "",
-        "| Report | Author | Checked at | References | Not found | Warnings | Status |",
-        "|---|---|---|---|---|---|---|",
+        "| Document | Author | Checked at | References | Not found | Warnings | Status | Rejections |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for path, r in rows:
         out.append(
-            f"| {path} | {r['author']} | {r['gated_at']} | {r['checked']} | {r['not_found']} | {r['warnings']} | {r['status']} |"
+            f"| {path} | {r['author']} | {r['gated_at']} | {r['checked']} | {r['not_found']} | "
+            f"{r['warnings']} | {r['status']} | {r.get('rejections', 0)} |"
         )
+    withdrawn = [(path, r) for path, r in rows if r.get("withdrawn")]
+    if withdrawn:
+        out += ["", "## Withdrawn findings", "",
+                "Finding ids a rejected version contained and the accepted version does not: each "
+                "is read in the rejected version before it is set aside.", ""]
+        out += [f"- {path} ({r['author']}): {', '.join(r['withdrawn'])}" for path, r in withdrawn]
     tmp = os.path.join(gate_dir, ".ledger.md.tmp")
     with open(tmp, "w", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
     os.replace(tmp, os.path.join(gate_dir, "ledger.md"))
+
+
+def rejection_mail(key, bad, total):
+    listed = "\n".join(f"- {kind}: {cite} — {note}" for kind, cite, _, note in bad[:MAX_LISTED])
+    more = f"\n- … and {len(bad) - MAX_LISTED} more" if len(bad) > MAX_LISTED else ""
+    return (
+        f"Not accepted: {key}",
+        f"The report gate checked `reports/{key}` against the repository and could not find "
+        f"{len(bad)} of its {total} references:\n\n{listed}{more}\n\n"
+        "Each one is a commit, test, name, file, id or quoted code that the repository does not have. "
+        "Look each up, then correct it or remove the claim that rests on it; do not re-word around it. "
+        "A finding you remove is recorded as withdrawn. The gate checks it again on its next run, "
+        f"and it counts only once it passes (`reports/gate/ledger.md`). Still rejected in "
+        f"{STALE_HOURS} hours, it is reported to the {ESCALATE_TO}.",
+    )
+
+
+def escalation_mail(keys, state):
+    lines = [f"- `reports/{k}` ({state['reports'][k]['author']}): rejected "
+             f"{state['reports'][k].get('rejections', 1)} time(s), first at "
+             f"{state['reports'][k].get('first_rejected_at', state['reports'][k]['gated_at'])}"
+             for k in keys]
+    return (
+        f"Report gate: {len(keys)} rejection(s) not corrected",
+        "These documents were rejected by the report gate and are still rejected a day later, or "
+        "were rejected again:\n\n" + "\n".join(lines) + "\n\nTheir authors were sent the "
+        "references not found. See that each author corrects them; an author that is paused "
+        "cannot, so tell the user.",
+    )
+
+
+def run(shared, clone, state, checker, now, send):
+    gated = 0
+    for key, author, path in documents(shared, state["since"]):
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        prior = state["reports"].get(key, {})
+        if prior.get("sha") == hashlib.sha256(text.encode()).hexdigest():
+            continue
+        record, bad = gate_one(checker, clone, author, text, prior, now)
+        state["reports"][key] = record
+        gated += 1
+        print(f"[report-gate] {key}: {record['status']} ({record['checked']} references, "
+              f"{record['not_found']} not found, {record['warnings']} warnings)")
+        if bad:
+            send(author, *rejection_mail(key, bad, record["checked"]))
+    overdue = stale(state, now)
+    if overdue:
+        send(ESCALATE_TO, *escalation_mail(overdue, state))
+        for key in overdue:
+            state["reports"][key]["escalated"] = True
+    return gated, overdue
 
 
 def main(argv):
@@ -92,51 +218,16 @@ def main(argv):
         state = {"since": datetime.date.today().isoformat(), "reports": {}}
     if "--since" in argv:
         state["since"] = argv[argv.index("--since") + 1]
-
-    checker = load_checker()
-    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-    gated = 0
-    for area, name, path in reports(shared, state["since"]):
-        text = open(path, encoding="utf-8").read()
-        digest = hashlib.sha256(text.encode()).hexdigest()
-        key = f"{area}/{name}"
-        if state["reports"].get(key, {}).get("sha") == digest:
-            continue
-        results = checker.check(text, clone)
-        bad = [r for r in results if not r[2] and r[0] not in checker.WARN_KINDS]
-        warn = [r for r in results if not r[2] and r[0] in checker.WARN_KINDS]
-        status = "accepted" if not bad else "rejected"
-        state["reports"][key] = {
-            "sha": digest,
-            "author": AREA_OWNER[area],
-            "gated_at": now,
-            "checked": len(results),
-            "not_found": len(bad),
-            "warnings": len(warn),
-            "status": status,
-        }
-        gated += 1
-        print(f"[report-gate] {key}: {status} ({len(results)} references, {len(bad)} not found, {len(warn)} warnings)")
-        if bad:
-            listed = "\n".join(f"- {kind}: {cite} — {note}" for kind, cite, _, note in bad[:MAX_LISTED])
-            more = f"\n- … and {len(bad) - MAX_LISTED} more" if len(bad) > MAX_LISTED else ""
-            post(
-                shared,
-                AREA_OWNER[area],
-                f"Report not accepted: {key}",
-                f"The report gate checked `reports/{key}` against the repository and could not find "
-                f"{len(bad)} of its {len(results)} references:\n\n{listed}{more}\n\n"
-                "Each one is a commit, test, name, file, id or quoted code that the repository does not have. "
-                "Look each up, then correct it or remove the claim that rests on it; do not re-word around it. "
-                "The gate checks the report again on its next run, and it counts only once it passes "
-                "(`reports/gate/ledger.md`).",
-            )
+    now = datetime.datetime.now(datetime.timezone.utc)
+    gated, overdue = run(shared, clone, state, load_checker(), now,
+                         lambda to, subject, body: post(shared, to, subject, body))
     tmp = state_path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(state, f, indent=1)
     os.replace(tmp, state_path)
     write_ledger(gate_dir, state)
-    print(f"[report-gate] {gated} report(s) checked since the last run; ledger: {gate_dir}/ledger.md")
+    print(f"[report-gate] {gated} document(s) checked since the last run, {len(overdue)} "
+          f"escalated; ledger: {gate_dir}/ledger.md")
 
 
 if __name__ == "__main__":

@@ -119,7 +119,7 @@ owner in the aim.
 | **Spend caps and ceilings** | A mission or agent spending past its limit | Pauses | ADR-0034 | The sponsor sets caps; only the admin raises a ceiling | The sponsor |
 | **Daily resource report** | Trends: disk growth, spend, chronic upgrades | Reports | ADR-0032 | Claude Code | The sponsor |
 | **MAGI DEV's own checks (station H)** | | | | | |
-| **Report gate**<br>`report-gate.py, a scheduled job` | Reports citing files, lines, tests, commits or ids that do not exist | Rejects | MAGI DEV's invented evidence, 2026-11-22/23; Security assurance plan, step 1 | Claude Code (`check-citations.py`) | Claude Code reads only accepted reports, and verifies before acting → *rejections go back to the author* |
+| **Report gate**<br>`report-gate.py, a scheduled job` | Reports and findings-register entries citing files, lines, tests, commits or ids that do not exist | Rejects | MAGI DEV's invented evidence, 2026-11-22/23; Security assurance plan, step 1 | Claude Code (`check-citations.py`) | Claude Code reads only accepted ones, and verifies before acting; a rejection goes back to its author, and to the mission copilot when still uncorrected a day later or rejected twice; findings removed to pass are recorded as withdrawn |
 | **Alert triage**<br>`run_triage.sh, an hourly job; review-pipeline` | Every open code-scanning and Dependabot alert and every watched guard, investigated one by one: real, or not, with citations that code checks | Reports | Security assurance plan, step 6; ADR-0040 | Claude Code (the kinds, skills and scores); the sponsor sets the daily and per-item budgets | Appsec verifies each finding by reading the code and records it in its register; a new HIGH or CRITICAL is mailed to the sponsor |
 | **Task checks**<br>`a work order's check script, ADR-0038` | A task marked done whose finish line is not met | Refuses the completion | Appsec's completion notes that claimed what nobody checked, 2026-11-23 | Whoever writes the task (the sponsor, the mission copilot) | The agent, at once; the sponsor or the copilot may override, with a reason |
 | **Daily brief**<br>`daily_brief.py, a job of the mission copilot at 18:00 New York` | What the sponsor should know each day: new register entries, blocking code-review findings and wrong documentation statements, fixes verified, and the backlog by priority with ages (open findings, leads waiting for appsec, alerts not yet triaged), reviewer cursors and gate verdicts | Reports | The sponsor's request, 2026-11-27 | Claude Code (`config/teams/magi-dev/skills/daily-brief/`); built by code, no model | The sponsor, in the cockpit inbox |
@@ -133,8 +133,6 @@ owner in the aim.
   (`platform.config-in-view`, `platform.spend-in-view`, roadmap catalog gaps).
 - **Dependabot's upgrades have no builder.** Appsec triages the alerts; five upgrades that each need
   a major version are waiting.
-- **Rejected reports reach only active authors.** The report gate mails each rejection to its
-  author; the paused code reviewer and QA lead do not read theirs.
 - **Runtime alerts stop at the sponsor.** If the sponsor is away and MAGI is down, no alert leaves
   MAGI (G-5).
 

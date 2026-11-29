@@ -9,14 +9,16 @@ Scheduled in UTC at the two hours that can be 18:00 in New York (`0 22,23 * * *`
 18:00 New York time in summer and in winter.
 
 Every line comes from a record, by code; no model writes any of it:
-- major issues: new entries of the security register (`reports/security/register.md`), and the
-  blocking code-review findings and wrong documentation statements in each new report's
-  `**Findings:**` line;
+- major issues: new entries of the shared findings register (`reports/register/`, one file per
+  finding: `MD-` security, `CR-` code, `DC-` documentation, `QA-` journeys), and the blocking
+  code-review findings and wrong documentation statements in each new report's `**Findings:**`
+  line that the register does not hold yet;
 - resolved: register entries that reached `fixed, verified` since the last brief;
-- backlog: open register entries by severity with the oldest's age; the pipeline's leads waiting
+- backlog: open register entries by area and severity with the oldest's age; the pipeline's leads waiting
   for appsec's verification and the alerts not yet triaged, by band, with the oldest's age
   (`status/alert-triage.json`); each reviewer's cursor against the reference copy; the citation
-  gate's verdict on each new report (`reports/gate/state.json`).
+  gate's verdict on each new report, the rejections not corrected, and the findings withdrawn to
+  pass it (`reports/gate/state.json`).
 
 "Since the last brief" is a comparison with what the last brief saw (`$WORKDIR/daily-brief/
 state.json`), not a date filter. The first brief, with no state, takes the last 24 hours.
@@ -36,7 +38,7 @@ MAJOR_TAGS = {"blocking", "wrong"}
 STALE_HOURS = 3
 REFERENCE_STATUS = "/var/lib/magi/reference/magi-v3/status.json"
 
-HEADING = re.compile(r"^###\s+(MD-\d{3})\s*·\s*([A-Za-z]+)\s*·\s*(.+?)\s+—\s+(.+?)\s*$")
+HEADING = re.compile(r"^###\s+((?:MD|CR|DC|QA)-\d{3})\s*·\s*([A-Za-z]+)\s*·\s*(.+?)\s+—\s+(.+?)\s*$")
 DATE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 FINDINGS_LINE = re.compile(r"^\*\*Findings:\*\*\s*(.*)$", re.IGNORECASE | re.MULTILINE)
 FINDING = re.compile(r"^([A-Z]{2,4}-\d{2,4})\s*\(([^)]*)\)\s*(.*)$")
@@ -65,13 +67,32 @@ def is_resolved(status):
     return re.match(r"fixed,?\s*verified", status, re.IGNORECASE) is not None
 
 
+AREA_OF = {"MD": "Security", "CR": "Code", "DC": "Docs", "QA": "Journeys"}
+REGISTER_DIR = os.path.join("reports", "register")
+ENTRY_FILE = re.compile(r"^(?:MD|CR|DC|QA)-\d{3}\.md$")
+
+
+def area_of(entry_id):
+    return AREA_OF.get(entry_id[:2], "Other")
+
+
+def read_register(shared):
+    """Every entry of the register folder, one file per finding."""
+    folder = os.path.join(shared, REGISTER_DIR)
+    names = sorted(n for n in os.listdir(folder) if ENTRY_FILE.match(n)) if os.path.isdir(folder) else []
+    entries = []
+    for name in names:
+        entries += parse_register(read_text(os.path.join(folder, name)))
+    return entries
+
+
 def is_closed_otherwise(status):
     s = status.lower()
     return s.startswith(("accepted risk", "false positive", "duplicate"))
 
 
 def parse_register(text):
-    """One entry per `### MD-NNN · SEVERITY · status — title` section; `found` is the first
+    """One entry per `### XX-NNN · SEVERITY · status — title` section; `found` is the first
     date of its Found line, else of its History line."""
     entries, current = [], None
     for line in text.splitlines():
@@ -189,18 +210,25 @@ def ordered(keys, order):
     return sorted(keys, key=lambda k: (order.index(k) if k in order else len(order), k))
 
 
-def major_section(new, fresh, gate):
+REJECTED_NOTE = " — *rejected by the citation gate*"
+
+
+def major_section(new, fresh, gate, known_ids=frozenset()):
     lines, minor = [], {}
     rank = {s: i for i, s in enumerate(SEVERITIES)}
     for e in sorted(new, key=lambda e: rank.get(e["severity"], len(rank))):
-        lines.append(f"- **Security** {e['id']} · {e['severity']} · {e['status']} — {e['title']}"
-                     " (`reports/security/register.md`)")
+        rel = f"register/{e['id']}.md"
+        note = REJECTED_NOTE if gate.get(rel, {}).get("status") == "rejected" else ""
+        lines.append(f"- **{area_of(e['id'])}** {e['id']} · {e['severity']} · {e['status']} — "
+                     f"{e['title']} (`reports/{rel}`){note}")
     for r in fresh:
         if r["area"] == "security":
             continue
         status = gate.get(r["rel"], {}).get("status")
-        note = " — *report rejected by the citation gate*" if status == "rejected" else ""
+        note = REJECTED_NOTE if status == "rejected" else ""
         for f in r["findings"] or []:
+            if f["id"] in known_ids:  # the register's entry speaks for it
+                continue
             if f["tags"] & MAJOR_TAGS:
                 label = ", ".join(sorted(f["tags"]))
                 lines.append(f"- **{'Code review' if r['area'] == 'code-review' else 'Docs'}** "
@@ -230,13 +258,38 @@ def resolved_section(resolved, closed, first):
 def open_findings_line(register, now_utc):
     open_ = [e for e in register if not is_resolved(e["status"]) and not is_closed_otherwise(e["status"])]
     if not open_:
-        return "**Open security findings** (register): none."
-    parts = []
-    for sev in ordered({e["severity"] for e in open_}, SEVERITIES):
-        group = [e for e in open_ if e["severity"] == sev]
-        oldest = min((e["found"] for e in group if e["found"]), default=None)
-        parts.append(f"{sev} {len(group)} (oldest {age(oldest, now_utc)})")
-    return f"**Open security findings** (register, {len(open_)}): " + ", ".join(parts) + "."
+        return "**Open findings** (register): none."
+    areas = []
+    for area in ordered({area_of(e["id"]) for e in open_}, list(AREA_OF.values())):
+        in_area = [e for e in open_ if area_of(e["id"]) == area]
+        parts = []
+        for sev in ordered({e["severity"] for e in in_area}, SEVERITIES):
+            group = [e for e in in_area if e["severity"] == sev]
+            oldest = min((e["found"] for e in group if e["found"]), default=None)
+            parts.append(f"{sev} {len(group)} (oldest {age(oldest, now_utc)})")
+        areas.append(f"{area.lower()}: " + ", ".join(parts))
+    return f"**Open findings** (register, {len(open_)}): " + "; ".join(areas) + "."
+
+
+def gate_lines(gate, prev_withdrawn):
+    """Rejections left uncorrected (a day old, or rejected twice), and findings newly recorded as
+    withdrawn: a finding removed to pass the gate is named, not lost."""
+    lines = []
+    stuck = sorted(k for k, r in gate.items() if r.get("status") == "rejected"
+                   and (r.get("escalated") or r.get("rejections", 1) >= 2))
+    if stuck:
+        lines.append(f"**Rejected and not corrected:** {len(stuck)}: " + ", ".join(
+            f"`{k}` ({gate[k].get('author', '?')}, since {gate[k].get('first_rejected_at', '?')})"
+            for k in stuck[:5]) + (f", and {len(stuck) - 5} more" if len(stuck) > 5 else "") + ".")
+    fresh = sorted({i for r in gate.values() for i in r.get("withdrawn", [])} - set(prev_withdrawn))
+    if fresh:
+        lines.append("**Withdrawn to pass the gate** (read them in the rejected version): "
+                     + ", ".join(fresh) + ".")
+    return lines
+
+
+def all_withdrawn(gate):
+    return sorted({i for r in gate.values() for i in r.get("withdrawn", [])})
 
 
 def band_parts(by_band, oldest_of, now_utc):
@@ -312,7 +365,7 @@ def build(inputs, prev, now_utc, tz):
     register, reports = inputs["register"], inputs["reports"]
     new, resolved, closed, fresh = changes(register, reports, prev, now_utc)
     gate = inputs["gate"]
-    major = major_section(new, fresh, gate)
+    major = major_section(new, fresh, gate, frozenset(e["id"] for e in register))
     local = now_utc.astimezone(tz)
     since = parse_iso((prev or {}).get("lastSentAt"))
     since_text = (f"since the last brief ({since.astimezone(tz):%a %d %b %H:%M})" if since
@@ -325,16 +378,19 @@ def build(inputs, prev, now_utc, tz):
             *[x for ln in triage_lines(inputs["triage"], now_utc) for x in (ln, "")],
             reviewers_line(inputs["cursors"], inputs["reference"], now_utc), "",
             *reports_lines(fresh, gate), "",
+            *[x for ln in gate_lines(gate, (prev or {}).get("withdrawn", [])) for x in (ln, "")],
             "*Built by code from the register, the reports, the triage status, the review cursors "
             "and the citation gate (skill daily-brief); no model wrote it.*"]
     subject = (f"MAGI DEV daily brief, {local:%d %b}: {n_major} major issue(s), "
                f"{len(resolved)} verified resolved")
-    return subject, "\n".join(body), next_state(register, reports, local.date().isoformat(), now_utc)
+    state = next_state(register, reports, local.date().isoformat(), now_utc)
+    state["withdrawn"] = all_withdrawn(gate)
+    return subject, "\n".join(body), state
 
 
 def gather(shared, reference_status):
     return {
-        "register": parse_register(read_text(os.path.join(shared, "reports", "security", "register.md"))),
+        "register": read_register(shared),
         "reports": list_reports(shared),
         "gate": read_json(os.path.join(shared, "reports", "gate", "state.json"), {}).get("reports", {}),
         "triage": read_json(os.path.join(shared, "status", "alert-triage.json"), None),

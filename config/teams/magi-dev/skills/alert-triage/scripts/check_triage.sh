@@ -47,12 +47,14 @@ elif mode == "first-pass":
     counts = newest.get("counts", {})
     backlog = newest.get("backlog", {})
     over = backlog.get("overBudget", 0) + backlog.get("setAside", 0)
-    left = counts.get("deferred", 0) + counts.get("incomplete", 0) + over
+    left = counts.get("deferred", 0) + counts.get("incomplete", 0) + counts.get("unresolved", 0) + over
     if left:
-        fail(f"newest run {runs[-1]} left {left} item(s) deferred, incomplete or set aside: "
+        fail(f"newest run {runs[-1]} left {left} item(s) deferred, incomplete, unresolved or set aside: "
              "the backlog is not through yet")
-    register = os.path.join(shared, "reports", "security", "register.md")
-    text = open(register, encoding="utf-8").read() if os.path.isfile(register) else ""
+    register = os.path.join(shared, "reports", "register")
+    names = sorted(os.listdir(register)) if os.path.isdir(register) else []
+    text = "\n".join(open(os.path.join(register, n), encoding="utf-8").read()
+                     for n in names if n.endswith(".md"))
     findings = {}
     for stamp in runs:
         path = os.path.join(runs_dir, stamp, "findings.json")

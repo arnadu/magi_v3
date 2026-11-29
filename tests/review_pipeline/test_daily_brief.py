@@ -17,9 +17,7 @@ import daily_brief  # noqa: E402
 import publish_status  # noqa: E402
 
 NY = ZoneInfo("America/New_York")
-REGISTER = """# Register
-
-### MD-001 · LOW · imported — AnalyzeMemories query has no length cap
+REGISTER = """### MD-001 · LOW · imported — AnalyzeMemories query has no length cap
 - **Where:** a.ts:29
 - **History:** Sprint 28 · imported 2026-11-10 · 2026-11-27 reviewed
 
@@ -32,6 +30,15 @@ REGISTER = """# Register
 """
 
 
+def write_register(shared, text):
+    """The register folder: one file per entry, as the reviewers write it."""
+    folder = shared / "reports" / "register"
+    for old in folder.glob("*.md"):
+        old.unlink()
+    for block in text.split("### ")[1:]:
+        (folder / f"{block[:6]}.md").write_text("### " + block)
+
+
 def utc(*a):
     return dt.datetime(*a, tzinfo=dt.timezone.utc)
 
@@ -39,9 +46,9 @@ def utc(*a):
 @pytest.fixture
 def mission(tmp_path):
     shared = tmp_path / "shared"
-    for area in ("security", "code-review", "docs", "gate"):
+    for area in ("security", "code-review", "docs", "gate", "register"):
         (shared / "reports" / area).mkdir(parents=True)
-    (shared / "reports" / "security" / "register.md").write_text(REGISTER)
+    write_register(shared, REGISTER)
     (shared / "reports" / "code-review" / "2026-11-28-change-review.md").write_text(
         "# Change review\n**Findings:** CR-031 (issue, blocking) lock never released; "
         "CR-032 (suggestion) name the helper\n")
@@ -85,7 +92,7 @@ def test_the_brief_lists_the_major_issues_and_the_backlog_by_priority(mission):
     assert "CR-031 (blocking, issue) lock never released" in body
     assert "CR-032" not in body and "1 in code-review reports" in body
     assert "DC-012 (wrong)" in body and "rejected by the citation gate" in body
-    assert "HIGH 1 (oldest 23 h), MEDIUM 1 (oldest 9 days), LOW 1 (oldest 19 days)" in body
+    assert "security: HIGH 1 (oldest 23 h), MEDIUM 1 (oldest 9 days), LOW 1 (oldest 19 days)" in body
     assert "appsec at 803571f, last moved 5 days ago; documenter up to date" in body
     assert subject.endswith("3 major issue(s), 0 verified resolved")
 
@@ -93,8 +100,7 @@ def test_the_brief_lists_the_major_issues_and_the_backlog_by_priority(mission):
 def test_the_next_brief_reports_what_changed_since_the_last_one(mission):
     shared, _, _ = mission
     run(mission, utc(2026, 11, 28, 23))
-    reg = shared / "reports" / "security" / "register.md"
-    reg.write_text(reg.read_text().replace("MD-003 · HIGH · fix proposed", "MD-003 · HIGH · fixed, verified")
+    write_register(shared, REGISTER.replace("MD-003 · HIGH · fix proposed", "MD-003 · HIGH · fixed, verified")
                    .replace("MD-001 · LOW · imported", "MD-001 · LOW · accepted risk")
                    + "\n### MD-004 · CRITICAL · new — Path escapes the workdir\n- **Found:** 2026-11-10\n")
     (_, subject, body), = run(mission, utc(2026, 11, 29, 23))
@@ -103,7 +109,7 @@ def test_the_next_brief_reports_what_changed_since_the_last_one(mission):
     assert "CR-031" not in major  # that report was in the last brief
     assert "- MD-003 · HIGH — Token kept after exit (fixed, verified)" in rest
     assert "Also closed: MD-001 (accepted risk)" in rest
-    assert "CRITICAL 1" in rest and "HIGH" not in rest.split("**Open security findings**")[1].split("\n")[0]
+    assert "CRITICAL 1" in rest and "HIGH" not in rest.split("**Open findings**")[1].split("\n")[0]
     assert subject.endswith("1 major issue(s), 1 verified resolved")
 
 
@@ -149,3 +155,21 @@ def test_the_triage_status_counts_findings_the_register_does_not_name(tmp_path):
     out = tmp_path / "shared" / "status" / "alert-triage.json"
     publish_status.write_atomic(str(out), s)
     assert json.loads(out.read_text())["awaitingVerification"]["count"] == 2
+
+
+def test_register_entries_of_every_area_and_the_gate_s_escalations_are_reported(mission):
+    shared, _, _ = mission
+    (shared / "reports" / "register" / "CR-031.md").write_text(
+        "### CR-031 · HIGH · new — lock never released\n- **Found:** 2026-11-28\n")
+    (shared / "reports" / "gate" / "state.json").write_text(json.dumps({"reports": {
+        "register/CR-031.md": {"status": "rejected", "author": "code-reviewer", "rejections": 2,
+                               "first_rejected_at": "2026-11-28T10:00Z"},
+        "docs/2026-11-27-commits.md": {"status": "accepted", "withdrawn": ["DC-009"]}}}))
+    (_, _, body), = run(mission, utc(2026, 11, 28, 23))
+    major = body.split("## Verified resolved")[0]
+    assert "**Code** CR-031 · HIGH · new — lock never released" in major
+    assert "rejected by the citation gate" in major
+    assert major.count("lock never released") == 1  # the report's Findings line does not repeat it
+    assert "code: HIGH 1" in body
+    assert "**Rejected and not corrected:** 1: `register/CR-031.md` (code-reviewer" in body
+    assert "**Withdrawn to pass the gate** (read them in the rejected version): DC-009." in body

@@ -101,12 +101,14 @@ subjects from `git log`, test names from `grep -n 'it("' <file>` (in full, no `h
 by copying it.
 
 **The report gate** (`report-gate.py`, a scheduled job: code, not an agent) checks every new or
-changed report in `reports/<area>/`: names, files and lines, routes, test names, commit hashes
+changed report in `reports/<area>/`, and every new or changed entry of the findings register
+(`reports/register/`): names, files and lines, routes, test names, commit hashes
 and the subjects beside them, `TB-`/`F-`/`SC-`/`sec.*` ids, system paths, and quoted code blocks.
 A report with any reference that does not exist is **rejected**, and you are sent the list. Look
 each one up, then correct it or remove the claim that rests on it; never re-word around it. The
 gate re-checks the report on its next run. A report counts only once `reports/gate/ledger.md`
-shows it `accepted`.
+shows it `accepted`. One still rejected a day later, or rejected twice, is reported to the
+mission copilot; a finding id you remove to get it accepted is recorded as withdrawn.
 
 Run the same check yourself before you hand a report over, so it is accepted first time:
 

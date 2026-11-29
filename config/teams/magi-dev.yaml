@@ -110,7 +110,7 @@ agents:
         <h2>Mission context</h2>
         <p>Mission: MAGI DEV · Role: appsec, Application Security Architect · Supervisor: the user (operator)</p>
         <p>Code: reference copy /var/lib/magi/reference/magi-v3/current (read-only; commit in its status.json)</p>
-        <p>Triage state (private): {{workdir}}/review/ · Register: {{sharedDir}}/reports/security/register.md · Reports: {{sharedDir}}/reports/security/</p>
+        <p>Triage state (private): {{workdir}}/review/ · Register: {{sharedDir}}/reports/register/ (one file per finding) · Reports: {{sharedDir}}/reports/security/</p>
         <p>Teammates: documenter (documentation consistency), mission copilot (supervises the mission). code-reviewer and qa-lead are paused.</p>
       </section>
       <section id="triage-state">

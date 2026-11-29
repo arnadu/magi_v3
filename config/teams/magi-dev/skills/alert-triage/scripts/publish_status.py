@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """publish_status.py — after a triage run, publish the triage's counts for the rest of the team.
 
-    publish_status.py <state-dir> <items.jsonl> <register.md> <out.json>
+    publish_status.py <state-dir> <items.jsonl> <register-dir> <out.json>
 
 Writes <out.json> (normally `$SHARED_DIR/status/alert-triage.json`): the newest run's stamp,
 commit and backlog, and the pipeline's findings still waiting for the agent's verification,
 counted by band with the oldest. A finding counts as verified once its item id appears in the
-findings register (the register records the item id of every finding it takes in or dismisses).
+findings register (`reports/register/`: the entries, and the owner's dismissed list, record the
+item id of every finding taken in or dismissed).
 
 Counts, item ids and times only: never an alert's content, a verdict or an answer, which stay
 in the private state directory.
@@ -95,14 +96,22 @@ def write_atomic(path, data):
     os.replace(tmp, path)
 
 
+def register_text(folder):
+    """Every file of the register folder, entries and dismissed lists, as one text."""
+    if not os.path.isdir(folder):
+        return ""
+    parts = []
+    for name in sorted(os.listdir(folder)):
+        if name.endswith(".md"):
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                parts.append(f.read())
+    return "\n".join(parts)
+
+
 def main(argv):
-    state_dir, items_path, register_path, out = argv
-    try:
-        with open(register_path, encoding="utf-8") as f:
-            register_text = f.read()
-    except OSError:
-        register_text = ""
-    data = status(state_dir, items_path, register_text, time.time())
+    state_dir, items_path, register_dir, out = argv
+    register_text_all = register_text(register_dir)
+    data = status(state_dir, items_path, register_text_all, time.time())
     write_atomic(out, data)
     print(json.dumps({"published": out, "awaitingVerification": data["awaitingVerification"]["count"]}))
     return 0

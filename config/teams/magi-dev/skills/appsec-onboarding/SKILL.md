@@ -38,8 +38,8 @@ disagreement with file and line; those go in the onboarding report's drift secti
 
 ## 4. Register and baseline
 
-- Create `$SHARED_DIR/reports/security/register.md` and import the official tracker's open
-  findings and the open `security` issues (`findings-register`, "Importing").
+- Import into the findings register (`$SHARED_DIR/reports/register/`, one file per finding)
+  the official tracker's open findings and the open `security` issues (`findings-register`, "Importing").
 - Supply-chain baseline (`advisory-triage`): run it, triage the critical and high advisories,
   save the baseline.
 

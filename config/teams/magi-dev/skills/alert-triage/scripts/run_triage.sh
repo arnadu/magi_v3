@@ -61,7 +61,7 @@ python3 "$SHARED_DIR/skills/_platform/review-pipeline/scripts/review.py" \
   --recheck-negatives "$RECHECK_NEGATIVES" --recheck-bands "$RECHECK_BANDS"
 # Counts only, for the daily brief; the state itself stays private.
 python3 "$SK/scripts/publish_status.py" "$OUT/state" "$OUT/items.jsonl" \
-  "$SHARED_DIR/reports/security/register.md" "$SHARED_DIR/status/alert-triage.json"
+  "$SHARED_DIR/reports/register" "$SHARED_DIR/status/alert-triage.json"
 if [[ -n "$NOTIFY" ]]; then
   python3 "$SK/scripts/notify_triage.py" "$OUT/state" "$NOTIFY"
 fi
