@@ -68,12 +68,12 @@ class Kind:
 
     @property
     def version(self) -> str:
-        """Changes when the descriptor, its skill or its re-check instruction change."""
+        """Changes when the descriptor or its skill change. Not the re-check instruction: its
+        wording decides how a negative is re-checked, not whether a stored verdict stands."""
         parts = [json.dumps(self.__dict__, sort_keys=True)]
-        for path in (self.skill, self.recheck_skill):
-            if path and os.path.exists(path):
-                with open(path, encoding="utf-8") as f:
-                    parts.append(f.read())
+        if self.skill and os.path.exists(self.skill):
+            with open(self.skill, encoding="utf-8") as f:
+                parts.append(f.read())
         return text_hash("\n".join(parts))
 
 
@@ -203,7 +203,8 @@ class Outcome:
     answer: dict | None = None
     problems: list = field(default_factory=list)
     cost_usd: float = 0.0
-    # For a negative selected for a re-check: done | deferred | incomplete | failed | rejected.
+    # For a negative selected for a re-check: done | deferred | incomplete | unresolved | failed |
+    # rejected. Only `done` counts towards the false-negative rate.
     recheck: str = ""
     # For a disputed item: the first investigation's negative answer (`answer` is the re-check's).
     first_answer: dict | None = None
@@ -355,6 +356,9 @@ def _recheck(item, kind, ref, budget, ask, first) -> tuple:
     except Exception as e:
         return Outcome(iid, "negative", f"re-check failed: {str(e)[:300]}", answer=first,
                        recheck="failed"), first
+    if is_unresolved(kind, second):
+        return Outcome(iid, "negative", "the re-check could not establish an answer",
+                       answer=first, recheck="unresolved"), first
     if not is_positive(kind, second):
         return Outcome(iid, "negative", answer=first, recheck="done"), first
     problems = accept(ref, kind, second)

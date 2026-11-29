@@ -1867,3 +1867,12 @@ mission copilot (so a paused author's rejections no longer sit unread); when a r
 passes, the finding ids it dropped are recorded as withdrawn, in the ledger and the daily brief.
 The brief reads the folder, groups open findings by area and severity, and lists both. The gate
 gained its first tests.
+
+**The re-check checks the first answer's reasons, 2026-11-29.** On the first night, four of five
+re-checks ran out of turns: the instruction ("assume it missed something, look where a miss is
+easiest") sent each investigator to trace every caller and runtime behaviour, the broad question
+the pipeline exists to avoid. `recheck.md` now has it list the earlier answer's reasons (a guard, a
+set of callers, a trusted input, a development-only package), check each against the code it
+cites, and stop. A re-check that cannot establish an answer is recorded as `unresolved`, not as
+agreeing, so the false-negative rate counts only re-checks that finished. The re-check's wording
+no longer enters a kind's version: changing it does not make every stored verdict due again.

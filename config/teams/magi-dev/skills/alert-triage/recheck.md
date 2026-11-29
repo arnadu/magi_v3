@@ -1,15 +1,22 @@
 An earlier investigation of this item answered that it is not a problem; its answer is quoted
-below. Assume it may have missed something, and look where a miss is easiest:
+below. Your job is to check that answer's reasons, not to investigate the item again from the
+start.
 
-- a path to the cited code that it did not follow: another caller, another entry point, a
-  background job, a copilot tool;
-- a guard it relied on that does not cover what is actually used: a check on one value while
-  another is used, a check that runs after the use, a check skipped on an error path;
-- an input it called fixed or trusted that someone less trusted can in fact write: an agent's
-  file, a request field, a model's answer, a mission's configuration;
-- a package it called development-only that is shipped in an image, or a use it called
-  unreached that a test or a script reaches.
+1. List the reasons the earlier answer gives for its conclusion. Each is usually one of: a guard
+   that covers the case (a check at a file and line), the set of callers or entry points that
+   reach the code, an input it calls fixed or trusted, a package it calls development-only or
+   unreached.
+2. For each reason, open the code it cites and check that one claim:
+   - a guard: does it run before the use, on every path to it, including the error paths, and
+     does it check the value that is actually used?
+   - the callers: search for other callers of the cited function (`grep -rn` for its name) and
+     check each one you find;
+   - a trusted input: who can write it (an agent's file, a request field, a model's answer, a
+     mission's configuration)?
+   - development-only or unreached: is it in an image, or reached by a script or a job?
+3. Stop when each reason is checked. Do not explore beyond what the reasons rest on.
 
-Read the code yourself. Answer in the same form as the earlier investigation. Answer that it is a
-problem only when you can cite the file, line and exact text that show it; otherwise give the
-same answer as before and say what you checked.
+If every reason holds, give the same answer as the earlier investigation, with the lines you
+checked as your evidence. If a reason is wrong, answer that it is a problem, citing the file, line
+and exact text that show the reason is wrong. If you cannot check a reason, answer that you could
+not establish it, and say which.

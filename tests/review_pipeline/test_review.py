@@ -138,6 +138,14 @@ def test_a_changed_skill_brings_it_back(w):
     assert out[0].reason == "changed: kind"
 
 
+def test_a_changed_recheck_instruction_keeps_the_verdicts(w):
+    w.answers = [FP]
+    _, store = w.run([ITEM])
+    (w.tmp / "RECHECK.md").write_text("Check the earlier answer's reasons.")
+    out, _ = w.run([ITEM], store=store)
+    assert out[0].status == "skipped"
+
+
 def test_rotation_after_the_risk_class_maximum_age(w):
     w.answers = [FP]
     _, store = w.run([ITEM], now=0)
@@ -211,6 +219,13 @@ def test_a_recheck_the_budget_cannot_afford_leaves_the_negative(w):
     w.answers = [FP]
     out, _ = w.run([ITEM], max_calls=1, recheck=EVERY)
     assert out[0].status == "negative" and out[0].recheck == "deferred" and len(w.calls) == 1
+
+
+def test_a_recheck_that_cannot_establish_is_not_counted_as_agreeing(w):
+    w.answers = [FP, UNSURE]
+    out, _ = w.run([ITEM], recheck=EVERY)
+    assert out[0].status == "negative" and out[0].recheck == "unresolved"
+    assert review.recheck_counts(out)["rechecked"] == 0
 
 
 def test_a_recheck_that_runs_out_leaves_the_negative(w):
