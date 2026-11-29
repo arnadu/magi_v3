@@ -1,7 +1,7 @@
 {
  "meta": {
-  "commit": "7938c93",
-  "time": "2026-11-29T12:42:07Z"
+  "commit": "4a081d0",
+  "time": "2026-11-29T22:55:11Z"
  },
  "findings": [
   {
@@ -841,7 +841,7 @@
    "where": [
     "packages/control-plane/src/mission-resource-routes.ts:36",
     "packages/control-plane/src/platform-routes.ts:67",
-    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:63",
+    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:64",
     "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts:10",
     "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts:51",
     "packages/agent-runtime-worker/src/monitor-routes/agent-sessions.ts:145",
@@ -885,7 +885,7 @@
     },
     {
      "name": "tool ReadAgentUsage",
-     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:63",
+     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:64",
      "components": [
       "config",
       "mm-mission-copilot",
@@ -969,7 +969,7 @@
     "packages/control-plane/src/mission-resource-routes.ts:36",
     "packages/control-plane/src/mission-routes-read.ts:285",
     "packages/control-plane/src/platform-routes.ts:67",
-    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:63",
+    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:64",
     "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts:10",
     "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts:51",
     "packages/agent-runtime-worker/src/monitor-routes/agent-sessions.ts:145",
@@ -1013,7 +1013,7 @@
     },
     {
      "entryPoint": "tool ReadAgentUsage",
-     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:63",
+     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:64",
      "writes": [
       "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:81",
       "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:88",
@@ -1365,11 +1365,11 @@
     "packages/control-plane/src/copilot-router.ts:174",
     "packages/control-plane/src/copilot-visibility-routes.ts:100",
     "packages/control-plane/src/mission-routes-read.ts:287",
-    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:11",
-    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:33",
-    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:99",
-    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:127",
-    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:278",
+    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:12",
+    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:34",
+    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:100",
+    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:128",
+    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:248",
     "packages/agent-runtime-worker/src/monitor-routes/agent-sessions.ts:88",
     "packages/agent-runtime-worker/src/monitor-routes/agent-sessions.ts:113",
     "packages/agent-runtime-worker/src/monitor-routes/agent-sessions.ts:124",
@@ -1429,7 +1429,7 @@
     },
     {
      "name": "tool ReadAgentMentalMap",
-     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:11",
+     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:12",
      "components": [
       "config",
       "mm-mission-copilot",
@@ -1441,7 +1441,7 @@
     },
     {
      "name": "tool ListAgentSessions",
-     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:33",
+     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:34",
      "components": [
       "config",
       "mm-mission-copilot",
@@ -1458,7 +1458,7 @@
     },
     {
      "name": "tool ReadAgentSessionDetail",
-     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:99",
+     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:100",
      "components": [
       "mm-mission-copilot",
       "mm-tools"
@@ -1467,7 +1467,7 @@
     },
     {
      "name": "tool ReadAgentLlmCall",
-     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:127",
+     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:128",
      "components": [
       "config",
       "mm-mission-copilot",
@@ -1480,14 +1480,17 @@
     },
     {
      "name": "tool SearchMissionHistory",
-     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:278",
+     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:248",
      "components": [
       "config",
       "mm-mission-copilot",
+      "mm-state",
       "mm-tools"
      ],
      "unresolved": [
-      "collection"
+      "collection",
+      "has",
+      "push"
      ]
     },
     {
@@ -1600,8 +1603,8 @@
    "where": [
     "packages/control-plane/src/copilot-read-tools.ts:174",
     "packages/control-plane/src/mission-routes-read.ts:289",
-    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:184",
-    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:220",
+    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:185",
+    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:221",
     "packages/agent-runtime-worker/src/monitor-routes/mailbox.ts:16",
     "packages/agent-runtime-worker/src/monitor-routes/trace.ts:72",
     "packages/agent-runtime-worker/src/monitor-routes/trace.ts:102"
@@ -1633,7 +1636,7 @@
     },
     {
      "name": "tool ReadMissionMailboxAll",
-     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:184",
+     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:185",
      "components": [
       "config",
       "mm-mission-copilot",
@@ -1645,7 +1648,7 @@
     },
     {
      "name": "tool ReadMissionInteractions",
-     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:220",
+     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:221",
      "components": [
       "config",
       "mm-mission-copilot",
@@ -1703,8 +1706,8 @@
     "packages/control-plane/src/copilot-read-tools.ts:174",
     "packages/agent-runtime-worker/src/mailbox.ts:291",
     "packages/agent-runtime-worker/src/mailbox.ts:327",
-    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:184",
-    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:220",
+    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:185",
+    "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:221",
     "packages/agent-runtime-worker/src/monitor-routes/mailbox.ts:16",
     "packages/agent-runtime-worker/src/monitor-routes/trace.ts:72",
     "packages/agent-runtime-worker/src/monitor-routes/trace.ts:102"
@@ -1733,14 +1736,14 @@
     },
     {
      "entryPoint": "tool ReadMissionMailboxAll",
-     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:184",
+     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:185",
      "writes": [
       "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:224"
      ]
     },
     {
      "entryPoint": "tool ReadMissionInteractions",
-     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:220",
+     "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:221",
      "writes": [
       "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:224"
      ]
