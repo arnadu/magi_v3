@@ -320,15 +320,15 @@
      "machineSegments.insertOne@packages/control-plane/src/machine-segments.ts:221",
      "machineSegments.updateMany@packages/control-plane/src/machine-segments.ts:231",
      "missions.updateOne@packages/control-plane/src/spend-policy.ts:51",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:293",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:368",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:304",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:379",
      "scheduledMessages.deleteOne@packages/control-plane/src/resource-upgrade-notify.ts:166",
      "missions.findOneAndUpdate@packages/control-plane/src/resource-upgrade-claim.ts:39",
      "missions.updateOne@packages/control-plane/src/resource-upgrade-claim.ts:76",
      "missions.updateOne@packages/control-plane/src/resource-upgrade-claim.ts:86",
      "missions.updateOne@packages/control-plane/src/resource-upgrade-claim.ts:161",
      "missions.updateOne@packages/control-plane/src/resource-upgrade.ts:394",
-     "missions.updateOne@packages/control-plane/src/mission-lifecycle-actions.ts:44"
+     "missions.updateOne@packages/control-plane/src/mission-lifecycle-actions.ts:46"
     ],
     "unresolved": [
      "add",
@@ -378,15 +378,15 @@
      "machineSegments.insertOne@packages/control-plane/src/machine-segments.ts:221",
      "machineSegments.updateMany@packages/control-plane/src/machine-segments.ts:231",
      "missions.updateOne@packages/control-plane/src/spend-policy.ts:51",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:293",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:368",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:304",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:379",
      "scheduledMessages.deleteOne@packages/control-plane/src/resource-upgrade-notify.ts:166",
      "missions.findOneAndUpdate@packages/control-plane/src/resource-upgrade-claim.ts:39",
      "missions.updateOne@packages/control-plane/src/resource-upgrade-claim.ts:76",
      "missions.updateOne@packages/control-plane/src/resource-upgrade-claim.ts:86",
      "missions.updateOne@packages/control-plane/src/resource-upgrade-claim.ts:161",
      "missions.updateOne@packages/control-plane/src/resource-upgrade.ts:394",
-     "missions.updateOne@packages/control-plane/src/mission-lifecycle-actions.ts:44"
+     "missions.updateOne@packages/control-plane/src/mission-lifecycle-actions.ts:46"
     ],
     "unresolved": [
      "add",
@@ -449,15 +449,15 @@
      "machineSegments.insertOne@packages/control-plane/src/machine-segments.ts:221",
      "machineSegments.updateMany@packages/control-plane/src/machine-segments.ts:231",
      "missions.updateOne@packages/control-plane/src/spend-policy.ts:51",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:293",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:368",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:304",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:379",
      "scheduledMessages.deleteOne@packages/control-plane/src/resource-upgrade-notify.ts:166",
      "missions.findOneAndUpdate@packages/control-plane/src/resource-upgrade-claim.ts:39",
      "missions.updateOne@packages/control-plane/src/resource-upgrade-claim.ts:76",
      "missions.updateOne@packages/control-plane/src/resource-upgrade-claim.ts:86",
      "missions.updateOne@packages/control-plane/src/resource-upgrade-claim.ts:161",
      "missions.updateOne@packages/control-plane/src/resource-upgrade.ts:394",
-     "missions.updateOne@packages/control-plane/src/mission-lifecycle-actions.ts:44"
+     "missions.updateOne@packages/control-plane/src/mission-lifecycle-actions.ts:46"
     ],
     "unresolved": [
      "add",
@@ -505,11 +505,11 @@
      "machineSegments.insertOne@packages/control-plane/src/machine-segments.ts:215",
      "machineSegments.insertOne@packages/control-plane/src/machine-segments.ts:221",
      "missions.updateOne@packages/control-plane/src/spend-policy.ts:51",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:293",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:304",
      "missions.updateOne@packages/control-plane/src/mission-claims.ts:25",
-     "missions.updateOne@packages/control-plane/src/mission-lifecycle-actions.ts:87",
-     "missions.updateOne@packages/control-plane/src/mission-lifecycle-actions.ts:130",
-     "missions.updateOne@packages/control-plane/src/mission-lifecycle-actions.ts:160"
+     "missions.updateOne@packages/control-plane/src/mission-lifecycle-actions.ts:94",
+     "missions.updateOne@packages/control-plane/src/mission-lifecycle-actions.ts:137",
+     "missions.updateOne@packages/control-plane/src/mission-lifecycle-actions.ts:167"
     ],
     "unresolved": [
      "add",
@@ -1604,8 +1604,8 @@
      "machineSegments.updateMany@packages/control-plane/src/machine-segments.ts:231",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:244",
      "missions.updateOne@packages/control-plane/src/spend-policy.ts:51",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:293",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:368",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:304",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:379",
      "scheduledMessages.insertOne@packages/control-plane/src/resource-upgrade-notify.ts:142",
      "scheduledMessages.deleteOne@packages/control-plane/src/resource-upgrade-notify.ts:166",
      "missions.findOneAndUpdate@packages/control-plane/src/resource-upgrade-claim.ts:39",
@@ -1666,8 +1666,8 @@
      "machineSegments.insertOne@packages/control-plane/src/machine-segments.ts:221",
      "machineSegments.updateMany@packages/control-plane/src/machine-segments.ts:231",
      "missions.updateOne@packages/control-plane/src/spend-policy.ts:51",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:293",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:368",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:304",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:379",
      "scheduledMessages.deleteOne@packages/control-plane/src/resource-upgrade-notify.ts:166",
      "missions.findOneAndUpdate@packages/control-plane/src/resource-upgrade-claim.ts:39",
      "missions.updateOne@packages/control-plane/src/resource-upgrade-claim.ts:76",
@@ -1699,7 +1699,7 @@
     "kind": "trigger",
     "actor": "PLT",
     "name": "cron * * * * *",
-    "where": "packages/control-plane/src/scheduler.ts:445",
+    "where": "packages/control-plane/src/scheduler.ts:458",
     "reachesHome": true,
     "components": [
      "config",
@@ -1723,8 +1723,8 @@
      "machineSegments.insertOne@packages/control-plane/src/machine-segments.ts:221",
      "machineSegments.updateMany@packages/control-plane/src/machine-segments.ts:231",
      "missions.updateOne@packages/control-plane/src/spend-policy.ts:51",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:293",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:368",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:304",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:379",
      "scheduledMessages.deleteOne@packages/control-plane/src/resource-upgrade-notify.ts:166",
      "missions.findOneAndUpdate@packages/control-plane/src/resource-upgrade-claim.ts:39",
      "missions.updateOne@packages/control-plane/src/resource-upgrade-claim.ts:76",
@@ -1786,8 +1786,8 @@
      "machineSegments.updateMany@packages/control-plane/src/machine-segments.ts:231",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:244",
      "missions.updateOne@packages/control-plane/src/spend-policy.ts:51",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:293",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:368",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:304",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:379",
      "scheduledMessages.insertOne@packages/control-plane/src/resource-upgrade-notify.ts:142",
      "scheduledMessages.deleteOne@packages/control-plane/src/resource-upgrade-notify.ts:166",
      "missions.findOneAndUpdate@packages/control-plane/src/resource-upgrade-claim.ts:39",
@@ -1850,8 +1850,8 @@
      "machineSegments.insertOne@packages/control-plane/src/machine-segments.ts:221",
      "machineSegments.updateMany@packages/control-plane/src/machine-segments.ts:231",
      "missions.updateOne@packages/control-plane/src/spend-policy.ts:51",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:293",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:368",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:304",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:379",
      "scheduledMessages.deleteOne@packages/control-plane/src/resource-upgrade-notify.ts:166",
      "missions.findOneAndUpdate@packages/control-plane/src/resource-upgrade-claim.ts:39",
      "missions.updateOne@packages/control-plane/src/resource-upgrade-claim.ts:76",
@@ -3903,7 +3903,7 @@
     "kind": "file-request",
     "actor": "AG",
     "name": "files in dir",
-    "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:473",
+    "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:474",
     "reachesHome": false,
     "components": [
      "config",
@@ -3913,10 +3913,10 @@
      "mm-tools"
     ],
     "writes": [
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:391",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:426",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:494",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:506"
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:392",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:427",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:495",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:507"
     ],
     "unresolved": [
      "delete",
@@ -4002,7 +4002,7 @@
     "kind": "file-request",
     "actor": "AG",
     "name": "files in dir",
-    "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:473",
+    "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:474",
     "reachesHome": false,
     "components": [
      "config",
@@ -4012,10 +4012,10 @@
      "mm-tools"
     ],
     "writes": [
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:391",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:426",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:494",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:506"
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:392",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:427",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:495",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:507"
     ],
     "unresolved": [
      "delete",
@@ -4045,7 +4045,7 @@
     "kind": "trigger",
     "actor": "PLT",
     "name": "cron * * * * *: tick",
-    "where": "packages/control-plane/src/scheduler.ts:441",
+    "where": "packages/control-plane/src/scheduler.ts:454",
     "reachesHome": true,
     "components": [
      "config",
@@ -4068,16 +4068,16 @@
      "machineSegments.insertOne@packages/control-plane/src/machine-segments.ts:215",
      "machineSegments.insertOne@packages/control-plane/src/machine-segments.ts:221",
      "missions.updateOne@packages/control-plane/src/spend-policy.ts:51",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:165",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:186",
-     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:293",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:176",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:197",
+     "missions.updateOne@packages/control-plane/src/machine-lifecycle.ts:304",
      "scheduledMessages.updateOne@packages/control-plane/src/scheduler.ts:174",
      "scheduledMessages.updateMany@packages/control-plane/src/scheduler.ts:215",
-     "scheduledMessages.findOneAndUpdate@packages/control-plane/src/scheduler.ts:251",
-     "scheduledMessages.updateOne@packages/control-plane/src/scheduler.ts:264",
-     "scheduledMessages.updateOne@packages/control-plane/src/scheduler.ts:275",
-     "scheduledMessages.updateOne@packages/control-plane/src/scheduler.ts:302",
-     "scheduledMessages.updateOne@packages/control-plane/src/scheduler.ts:323"
+     "scheduledMessages.findOneAndUpdate@packages/control-plane/src/scheduler.ts:260",
+     "scheduledMessages.updateOne@packages/control-plane/src/scheduler.ts:277",
+     "scheduledMessages.updateOne@packages/control-plane/src/scheduler.ts:288",
+     "scheduledMessages.updateOne@packages/control-plane/src/scheduler.ts:315",
+     "scheduledMessages.updateOne@packages/control-plane/src/scheduler.ts:336"
     ],
     "unresolved": [
      "add",
@@ -4233,11 +4233,11 @@
     "writes": [
      "resourceAlertState.updateOne@packages/agent-runtime-worker/src/resource-alert-state.ts:150",
      "resourceAlertState.deleteOne@packages/agent-runtime-worker/src/resource-alert-state.ts:157",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:391",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:426",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:494",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:506",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:541",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:392",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:427",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:495",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:507",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:543",
      "missionResources.updateOne@packages/agent-runtime-worker/src/resource-sampler.ts:134"
     ],
     "unresolved": [

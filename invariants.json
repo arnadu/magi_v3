@@ -9,6 +9,19 @@
   "findings": 0
  },
  {
+  "id": "mission.suspend-holds",
+  "scope": "mission",
+  "text": "A suspended mission stays stopped until the operator resumes it, or the control copilot does with the operator's confirmation: no schedule, message or job starts it, and it costs nothing but its storage. A schedule that falls due meanwhile waits; at the resume each one runs once, then on its usual times, and the resume says what fell due.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0042",
+  "open": null,
+  "findings": 0
+ },
+ {
   "id": "mission.way-out",
   "scope": "mission",
   "text": "Whatever state a mission is in, the operator can get it out of that state from the cockpit: no state is a dead end.",

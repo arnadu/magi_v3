@@ -409,7 +409,7 @@
  },
  {
   "file": "packages/control-plane/src/machine-lifecycle.ts",
-  "line": 165,
+  "line": 176,
   "function": "wakeTracked",
   "method": "updateOne",
   "collection": "missions",
@@ -423,7 +423,7 @@
     "op": "any"
    }
   },
-  "fn": "packages/control-plane/src/machine-lifecycle.ts:145:8",
+  "fn": "packages/control-plane/src/machine-lifecycle.ts:147:8",
   "component": "cp-machines",
   "ownerOk": true,
   "statusCheck": {
@@ -447,7 +447,7 @@
  },
  {
   "file": "packages/control-plane/src/machine-lifecycle.ts",
-  "line": 186,
+  "line": 197,
   "function": "wakeTracked",
   "method": "updateOne",
   "collection": "missions",
@@ -461,7 +461,7 @@
     "op": "any"
    }
   },
-  "fn": "packages/control-plane/src/machine-lifecycle.ts:145:8",
+  "fn": "packages/control-plane/src/machine-lifecycle.ts:147:8",
   "component": "cp-machines",
   "ownerOk": true,
   "statusCheck": {
@@ -485,23 +485,23 @@
  },
  {
   "file": "packages/control-plane/src/machine-lifecycle.ts",
-  "line": 293,
+  "line": 304,
   "function": "provisionOnVolumeTracked",
   "method": "updateOne",
   "collection": "missions",
   "docType": "MissionDoc",
-  "fn": "packages/control-plane/src/machine-lifecycle.ts:271:8",
+  "fn": "packages/control-plane/src/machine-lifecycle.ts:282:8",
   "component": "cp-machines",
   "ownerOk": true
  },
  {
   "file": "packages/control-plane/src/machine-lifecycle.ts",
-  "line": 368,
+  "line": 379,
   "function": "recordMachine",
   "method": "updateOne",
   "collection": "missions",
   "docType": "MissionDoc",
-  "fn": "packages/control-plane/src/machine-lifecycle.ts:360:1",
+  "fn": "packages/control-plane/src/machine-lifecycle.ts:371:1",
   "component": "cp-machines",
   "ownerOk": true
  },
@@ -1224,7 +1224,7 @@
  },
  {
   "file": "packages/control-plane/src/mission-lifecycle-actions.ts",
-  "line": 44,
+  "line": 46,
   "function": "suspendMission",
   "method": "updateOne",
   "collection": "missions",
@@ -1238,7 +1238,7 @@
     "op": "any"
    }
   },
-  "fn": "packages/control-plane/src/mission-lifecycle-actions.ts:33:8",
+  "fn": "packages/control-plane/src/mission-lifecycle-actions.ts:35:8",
   "component": "cp-mission-ops",
   "ownerOk": true,
   "statusCheck": {
@@ -1265,7 +1265,7 @@
  },
  {
   "file": "packages/control-plane/src/mission-lifecycle-actions.ts",
-  "line": 87,
+  "line": 94,
   "function": "resumeMission",
   "method": "updateOne",
   "collection": "missions",
@@ -1279,7 +1279,7 @@
     "op": "any"
    }
   },
-  "fn": "packages/control-plane/src/mission-lifecycle-actions.ts:65:8",
+  "fn": "packages/control-plane/src/mission-lifecycle-actions.ts:67:8",
   "component": "cp-mission-ops",
   "ownerOk": true,
   "statusCheck": {
@@ -1303,7 +1303,7 @@
  },
  {
   "file": "packages/control-plane/src/mission-lifecycle-actions.ts",
-  "line": 130,
+  "line": 137,
   "function": "restartOnVolume",
   "method": "updateOne",
   "collection": "missions",
@@ -1317,7 +1317,7 @@
     "op": "any"
    }
   },
-  "fn": "packages/control-plane/src/mission-lifecycle-actions.ts:105:1",
+  "fn": "packages/control-plane/src/mission-lifecycle-actions.ts:112:1",
   "component": "cp-mission-ops",
   "ownerOk": true,
   "statusCheck": {
@@ -1341,7 +1341,7 @@
  },
  {
   "file": "packages/control-plane/src/mission-lifecycle-actions.ts",
-  "line": 160,
+  "line": 167,
   "function": "recordResumeFailure",
   "method": "updateOne",
   "collection": "missions",
@@ -1355,7 +1355,7 @@
     "op": "any"
    }
   },
-  "fn": "packages/control-plane/src/mission-lifecycle-actions.ts:150:1",
+  "fn": "packages/control-plane/src/mission-lifecycle-actions.ts:157:1",
   "component": "cp-mission-ops",
   "ownerOk": true,
   "statusCheck": {
@@ -1592,7 +1592,7 @@
  },
  {
   "file": "packages/control-plane/src/scheduler.ts",
-  "line": 251,
+  "line": 260,
   "function": "deliverAll",
   "method": "findOneAndUpdate",
   "collection": "scheduledMessages",
@@ -1626,7 +1626,7 @@
  },
  {
   "file": "packages/control-plane/src/scheduler.ts",
-  "line": 264,
+  "line": 277,
   "function": "deliverAll",
   "method": "updateOne",
   "collection": "scheduledMessages",
@@ -1665,7 +1665,7 @@
  },
  {
   "file": "packages/control-plane/src/scheduler.ts",
-  "line": 275,
+  "line": 288,
   "function": "deliverAll",
   "method": "updateOne",
   "collection": "scheduledMessages",
@@ -1704,7 +1704,7 @@
  },
  {
   "file": "packages/control-plane/src/scheduler.ts",
-  "line": 302,
+  "line": 315,
   "function": "deliverAll",
   "method": "updateOne",
   "collection": "scheduledMessages",
@@ -1743,7 +1743,7 @@
  },
  {
   "file": "packages/control-plane/src/scheduler.ts",
-  "line": 323,
+  "line": 336,
   "function": "deliverAll",
   "method": "updateOne",
   "collection": "scheduledMessages",
@@ -1782,34 +1782,34 @@
  },
  {
   "file": "packages/control-plane/src/scheduler.ts",
-  "line": 370,
+  "line": 383,
   "function": "pruneOldLogEntries",
   "method": "updateMany",
   "collection": "llmCallLog",
   "docType": "LlmCallLogEntry",
-  "fn": "packages/control-plane/src/scheduler.ts:366:8",
+  "fn": "packages/control-plane/src/scheduler.ts:379:8",
   "component": "cp-scheduler",
   "ownerOk": true
  },
  {
   "file": "packages/control-plane/src/scheduler.ts",
-  "line": 380,
+  "line": 393,
   "function": "pruneOldLogEntries",
   "method": "deleteMany",
   "collection": "llmCallLog",
   "docType": "LlmCallLogEntry",
-  "fn": "packages/control-plane/src/scheduler.ts:366:8",
+  "fn": "packages/control-plane/src/scheduler.ts:379:8",
   "component": "cp-scheduler",
   "ownerOk": true
  },
  {
   "file": "packages/control-plane/src/scheduler.ts",
-  "line": 385,
+  "line": 398,
   "function": "pruneOldLogEntries",
   "method": "deleteMany",
   "collection": "llmCallLog",
   "docType": "LlmCallLogEntry",
-  "fn": "packages/control-plane/src/scheduler.ts:366:8",
+  "fn": "packages/control-plane/src/scheduler.ts:379:8",
   "component": "cp-scheduler",
   "ownerOk": true
  },
@@ -2118,7 +2118,7 @@
  },
  {
   "file": "packages/agent-runtime-worker/src/schedule-ingest.ts",
-  "line": 391,
+  "line": 392,
   "function": "upsertSchedule",
   "method": "updateOne",
   "collection": "scheduledMessages",
@@ -2132,7 +2132,7 @@
     "op": "none"
    }
   },
-  "fn": "packages/agent-runtime-worker/src/schedule-ingest.ts:380:1",
+  "fn": "packages/agent-runtime-worker/src/schedule-ingest.ts:381:1",
   "component": "mm-jobs",
   "ownerOk": false,
   "statusCheck": {
@@ -2148,7 +2148,7 @@
  },
  {
   "file": "packages/agent-runtime-worker/src/schedule-ingest.ts",
-  "line": 426,
+  "line": 427,
   "function": "upsertSchedule",
   "method": "updateOne",
   "collection": "scheduledMessages",
@@ -2162,7 +2162,7 @@
     "op": "any"
    }
   },
-  "fn": "packages/agent-runtime-worker/src/schedule-ingest.ts:380:1",
+  "fn": "packages/agent-runtime-worker/src/schedule-ingest.ts:381:1",
   "component": "mm-jobs",
   "ownerOk": false,
   "statusCheck": {
@@ -2187,7 +2187,7 @@
  },
  {
   "file": "packages/agent-runtime-worker/src/schedule-ingest.ts",
-  "line": 494,
+  "line": 495,
   "function": "ingestSchedules",
   "method": "updateMany",
   "collection": "scheduledMessages",
@@ -2205,7 +2205,7 @@
     "via": "literal"
    }
   },
-  "fn": "packages/agent-runtime-worker/src/schedule-ingest.ts:461:1",
+  "fn": "packages/agent-runtime-worker/src/schedule-ingest.ts:462:1",
   "component": "mm-jobs",
   "ownerOk": false,
   "statusCheck": {
@@ -2221,23 +2221,23 @@
  },
  {
   "file": "packages/agent-runtime-worker/src/schedule-ingest.ts",
-  "line": 506,
+  "line": 507,
   "function": "ingestSchedules",
   "method": "updateMany",
   "collection": "scheduledMessages",
   "docType": "ScheduledMessageDoc",
-  "fn": "packages/agent-runtime-worker/src/schedule-ingest.ts:461:1",
+  "fn": "packages/agent-runtime-worker/src/schedule-ingest.ts:462:1",
   "component": "mm-jobs",
   "ownerOk": false
  },
  {
   "file": "packages/agent-runtime-worker/src/schedule-ingest.ts",
-  "line": 541,
+  "line": 543,
   "function": "ack",
   "method": "updateOne",
   "collection": "scheduledMessages",
   "docType": "ScheduledMessageDoc",
-  "fn": "packages/agent-runtime-worker/src/schedule-ingest.ts:540:15",
+  "fn": "packages/agent-runtime-worker/src/schedule-ingest.ts:542:15",
   "component": "mm-jobs",
   "ownerOk": false
  },
