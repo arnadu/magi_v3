@@ -279,7 +279,8 @@ def gate_lines(gate, prev_withdrawn):
                    and (r.get("escalated") or r.get("rejections", 1) >= 2))
     if stuck:
         lines.append(f"**Rejected and not corrected:** {len(stuck)}: " + ", ".join(
-            f"`{k}` ({gate[k].get('author', '?')}, since {gate[k].get('first_rejected_at', '?')})"
+            f"`{k}` ({gate[k].get('author', '?')}, since "
+            f"{gate[k].get('first_rejected_at') or gate[k].get('gated_at', '?')})"
             for k in stuck[:5]) + (f", and {len(stuck) - 5} more" if len(stuck) > 5 else "") + ".")
     fresh = sorted({i for r in gate.values() for i in r.get("withdrawn", [])} - set(prev_withdrawn))
     if fresh:

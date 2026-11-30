@@ -164,12 +164,17 @@ def test_register_entries_of_every_area_and_the_gate_s_escalations_are_reported(
     (shared / "reports" / "gate" / "state.json").write_text(json.dumps({"reports": {
         "register/CR-031.md": {"status": "rejected", "author": "code-reviewer", "rejections": 2,
                                "first_rejected_at": "2026-11-28T10:00Z"},
-        "docs/2026-11-27-commits.md": {"status": "accepted", "withdrawn": ["DC-009"]}}}))
+        "docs/2026-11-27-commits.md": {"status": "accepted", "withdrawn": ["DC-009"]},
+        # Gated before the gate recorded first_rejected_at: its check time stands in.
+        "code-review/2026-11-23-x.md": {"status": "rejected", "author": "code-reviewer",
+                                         "escalated": True, "gated_at": "2026-11-23T21:15Z"}}}))
     (_, _, body), = run(mission, utc(2026, 11, 28, 23))
     major = body.split("## Verified resolved")[0]
     assert "**Code** CR-031 · HIGH · new — lock never released" in major
     assert "rejected by the citation gate" in major
     assert major.count("lock never released") == 1  # the report's Findings line does not repeat it
     assert "code: HIGH 1" in body
-    assert "**Rejected and not corrected:** 1: `register/CR-031.md` (code-reviewer" in body
+    assert "**Rejected and not corrected:** 2:" in body
+    assert "`register/CR-031.md` (code-reviewer, since 2026-11-28T10:00Z)" in body
+    assert "`code-review/2026-11-23-x.md` (code-reviewer, since 2026-11-23T21:15Z)" in body
     assert "**Withdrawn to pass the gate** (read them in the rejected version): DC-009." in body

@@ -46,8 +46,10 @@ The file `<id>.md` holds one entry:
 - Security: the impact of exploitation (`security-judgement`).
 - Code: HIGH can lose data, money or availability, or block a release; MEDIUM is a defect with a
   workaround, or debt that will cost the next change; LOW is minor.
-- Documentation: HIGH sends a reader down a wrong path on behaviour; MEDIUM is a wrong value or
-  name; LOW is wording.
+- Documentation: HIGH is a statement that sends a reader down a wrong path on behaviour; MEDIUM
+  is a wrong value or name; LOW is wording. Something missing (a document, a section, a how-to)
+  is not a wrong statement and is never HIGH: MEDIUM when a reader cannot find how to do
+  something they need, LOW otherwise.
 
 **Route** names another reviewer a finding also concerns (a code defect with a security side:
 appsec). That reviewer adds a History line with its own view; it never edits the rest.
