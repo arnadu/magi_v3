@@ -5,8 +5,8 @@
 # Writes a JSON spec file to sharedDir/schedules/<label>.json.
 # The daemon imports it within a minute into the scheduled_messages
 # collection; the control plane delivers it on the cron and re-arms it, so the
-# schedule recurs indefinitely — including while the mission is suspended
-# (the delivery wakes the machine).
+# schedule recurs indefinitely. While the mission is suspended nothing is
+# delivered; at the resume, each schedule that fell due is delivered once.
 #
 # Re-running with the same label updates the schedule (a changed cron re-arms
 # it); `rm` the file to cancel it — the pending entry is cancelled within a

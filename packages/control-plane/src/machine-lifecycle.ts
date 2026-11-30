@@ -130,8 +130,8 @@ export interface WakeResult {
 }
 
 /**
- * Bring a mission's machine back for a wake-up (a scheduled delivery, the
- * copilot's resume): a plain start when the stopped machine still exists,
+ * Bring a mission's machine back for a wake-up (a scheduled delivery): a
+ * plain start when the stopped machine still exists,
  * otherwise a fresh provision against the mission's volume. The machine can
  * be gone for reasons the mission doc never saw — a resize that failed after
  * its delete step, or a machine removed outside MAGI (the Fly dashboard, a
@@ -140,7 +140,9 @@ export interface WakeResult {
  * disposable. Either branch leaves the mission doc saying
  * "running" with the machine that is actually up, so both callers share one
  * piece of bookkeeping instead of each updating the doc differently.
- * "local-*" machines are the developer's own daemon: nothing to start.
+ * "local-*" machines are the developer's own daemon: nothing to start. A
+ * suspended mission is never woken: a suspend is the operator's hold, ended
+ * only by a resume (mission.suspend-holds).
  */
 export async function wakeTracked(
 	db: Db,
@@ -153,6 +155,15 @@ export async function wakeTracked(
 ): Promise<WakeResult> {
 	const { missionId, machineId } = mission;
 	const missions = storedCollection(db, "missions");
+	const current = await missions.findOne(
+		{ missionId },
+		{ projection: { status: 1 } },
+	);
+	if (current?.status === "suspended") {
+		throw new Error(
+			`Mission "${missionId}" is suspended: a suspend holds until the operator resumes it, so no wake starts it (mission.suspend-holds)`,
+		);
+	}
 	if (machineId.startsWith("local-")) {
 		return { reprovisioned: false, machineId };
 	}

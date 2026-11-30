@@ -221,13 +221,25 @@ describe("destroyTracked", () => {
 });
 
 describe("wakeTracked", () => {
+	// A mission whose machine stopped without a suspend: the case a wake is for.
 	const mission = () => ({
 		missionId: "m1",
 		userId: "u1",
-		status: "suspended",
+		status: "error",
 		machineId: "mach-old",
 		volumeId: "vol-1",
 		errorMessage: "earlier failure",
+	});
+
+	it("never wakes a suspended mission: a suspend holds until a resume (mission.suspend-holds)", async () => {
+		exists.mockResolvedValue(true);
+		const { db } = fakeSegmentsDb({
+			missions: [{ ...mission(), status: "suspended" }],
+		});
+		await expect(
+			wakeTracked(db, { missionId: "m1", machineId: "mach-old" }),
+		).rejects.toThrow(/is suspended/);
+		expect(exists).not.toHaveBeenCalled();
 	});
 
 	it("starts the machine when it still exists and marks the mission running", async () => {
@@ -290,7 +302,7 @@ describe("wakeTracked", () => {
 			}),
 		).rejects.toThrow(/likely drifted/);
 		expect(provision).not.toHaveBeenCalled();
-		expect(missions[0].status).toBe("suspended");
+		expect(missions[0].status).toBe("error");
 	});
 
 	it("refuses when the machine is gone and no volumeId is recorded", async () => {

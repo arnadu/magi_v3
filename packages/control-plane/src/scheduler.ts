@@ -245,11 +245,24 @@ async function deliverAll(db: Db, timeoutMs: number): Promise<void> {
 	const now = new Date();
 
 	await reopenStaleLeases(scheduledCol, now);
+	// A suspended mission is the operator's hold (mission.suspend-holds): its
+	// due entries stay pending, untouched, and each is delivered once when the
+	// mission is resumed. Not claiming them keeps a hold from counting as
+	// failed deliveries. A mission being resumed or provisioned is held too, so
+	// its backlog is not delivered, and its machine not started, while the
+	// resume is still updating that machine.
+	const held = (await missionsCol.distinct("missionId", {
+		status: { $in: ["suspended", "provisioning"] },
+	})) as string[];
 
 	while (true) {
 		// Atomically claim one pending message under a lease.
 		const doc = await scheduledCol.findOneAndUpdate(
-			{ status: "pending", deliverAt: { $lte: now } },
+			{
+				status: "pending",
+				deliverAt: { $lte: now },
+				missionId: { $nin: held },
+			},
 			{ $set: { status: "delivering", claimedAt: now } },
 		);
 		if (!doc) break;

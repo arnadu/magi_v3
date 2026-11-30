@@ -19,9 +19,10 @@
  *      turns each stamp into one job in the daemon-private queue, named
  *      `<label>-<dueAt epoch>` so a crash between enqueue and acknowledge
  *      cannot run it twice, then clears the stamp with a compare-and-set on
- *      `dueAt`. A fire more than MAX_JOB_FIRE_LATENESS_MS late (the mission
- *      sat suspended through it) is skipped with a `scheduling-failure`
- *      anomaly instead of running stale work.
+ *      `dueAt`. A stamp left unclaimed over MAX_JOB_FIRE_LATENESS_MS is
+ *      skipped with a `scheduling-failure` anomaly. Counted from the stamp,
+ *      not the due time: a suspended mission's fires are stamped at its
+ *      resume and must run once (ADR-0042).
  *
  * Trust: a schedule file is agent-authored input acted on by the daemon. The
  * same rules as `job-runner.ts` apply — the author is the file's owner uid
@@ -536,7 +537,8 @@ async function claimJobFires(ctx: IngestContext): Promise<FireSummary> {
 		if (doc.kind !== "job" || !doc.pendingFire || !doc.label) continue;
 		const dueAt = new Date(doc.pendingFire.dueAt);
 		const at = ctx.now();
-		const lateMs = at.getTime() - dueAt.getTime();
+		const lateMs =
+			at.getTime() - new Date(doc.pendingFire.requestedAt).getTime();
 		const ack = () =>
 			ctx.col.updateOne(
 				{ _id: doc._id, "pendingFire.dueAt": dueAt },
@@ -547,7 +549,7 @@ async function claimJobFires(ctx: IngestContext): Promise<FireSummary> {
 				missionId: ctx.deps.missionId,
 				category: "scheduling-failure",
 				severity: "soft",
-				message: `Scheduled job "${doc.label}" was due at ${dueAt.toISOString()} but the mission was unavailable for ${(lateMs / 3600_000).toFixed(1)} h; that occurrence was skipped (its next cron fire runs normally).`,
+				message: `Scheduled job "${doc.label}" (due ${dueAt.toISOString()}) waited ${(lateMs / 3600_000).toFixed(1)} h for the daemon to pick it up; that occurrence was skipped (its next cron fire runs normally).`,
 			});
 			await ack();
 			summary.skippedLate.push(doc.label);

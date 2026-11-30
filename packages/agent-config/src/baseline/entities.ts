@@ -23,7 +23,8 @@ const mission = defineEntity({
 		},
 		{
 			id: "suspended",
-			meaning: "Its machine is stopped on request; its work is kept",
+			meaning:
+				"Its machine is stopped on request and stays stopped until resumed: no schedule, message or job starts it. Its work, mail and schedules are kept",
 		},
 		{
 			id: "error",
@@ -69,13 +70,6 @@ const mission = defineEntity({
 			actors: ["OP", "CC"],
 		},
 		{ from: "suspended", event: "resume", to: "running", actors: ["OP", "CC"] },
-		{
-			from: "suspended",
-			event: "a schedule falls due",
-			to: "running",
-			actors: ["PLT"],
-			note: "Woken; it stays running, and the operator is told why",
-		},
 		{
 			from: "running",
 			event: "temporary upgrade, or its revert",
@@ -125,6 +119,12 @@ const mission = defineEntity({
 			text: "A mission never runs without a spend cap, and the cap is never above its ceiling.",
 			enforcedBy: [],
 			decidedBy: "ADR-0034",
+		},
+		{
+			id: "mission.suspend-holds",
+			text: "A suspended mission stays stopped until the operator resumes it, or the control copilot does with the operator's confirmation: no schedule, message or job starts it, and it costs nothing but its storage. A schedule that falls due meanwhile waits; at the resume each one runs once, then on its usual times, and the resume says what fell due.",
+			enforcedBy: [{ kind: "test" }],
+			decidedBy: "ADR-0042",
 		},
 		{
 			id: "mission.way-out",

@@ -12,7 +12,9 @@
  * running mission to a new image or config.
  */
 
+import { storedCollection } from "@magi/agent-config";
 import { createMongoAnomalyRecorderForMission } from "@magi/agent-runtime-worker";
+import cronParser from "cron-parser";
 import type { Collection, Db } from "mongodb";
 import { volumeExists } from "./fly-machines.js";
 import { restartOnCurrentConfigTracked } from "./machine-lifecycle.js";
@@ -78,9 +80,14 @@ export async function resumeMission(
 			`Mission is already ${mission.status} — resume not needed`,
 		);
 	}
+	// Read before the resume: once the mission runs, the scheduler delivers
+	// each held schedule once and they are no longer due.
+	const held = describeHeld(await heldSchedules(db, missionId));
 	if (!(await claimStatus(col, missionId, mission.status, "provisioning"))) {
 		return refused(409, "Mission is already being resumed");
 	}
+	const resumed = (how?: string) =>
+		`Mission "${missionId}" resumed${how ? ` (${how})` : ""}${held ? `. ${held}` : ""}`;
 	try {
 		if (machineId.startsWith("local-")) {
 			// The developer's restarted daemon reads its config from `missions` at boot.
@@ -91,10 +98,10 @@ export async function resumeMission(
 					$unset: { errorMessage: "" },
 				},
 			);
-			return { ok: true, message: `Mission "${missionId}" resumed` };
+			return { ok: true, message: resumed() };
 		}
 		const how = await restartOnVolume(db, col, mission, machineId);
-		return { ok: true, message: `Mission "${missionId}" resumed (${how})` };
+		return { ok: true, message: resumed(how) };
 	} catch (e) {
 		const error = (e as Error).message;
 		await recordResumeFailure(db, col, mission, error);
@@ -173,4 +180,60 @@ async function recordResumeFailure(
 				`[missions] Failed to record resume-failure anomaly { missionId: "${missionId}", error: "${(e as Error).message}" }`,
 			),
 		);
+}
+
+/** A schedule that fell due while its mission was suspended, and how often. */
+export interface HeldSchedule {
+	label: string;
+	missed: number;
+}
+
+/** Occurrences counted past this are reported as "at least". */
+const MAX_COUNTED = 1000;
+
+/**
+ * The schedules a suspended mission held: every pending entry already due,
+ * with how many of its occurrences fell due since (a one-off counts once).
+ * Each is delivered once when the mission resumes; this says what was
+ * skipped, for the resume's report.
+ */
+export async function heldSchedules(
+	db: Db,
+	missionId: string,
+	now: Date = new Date(),
+): Promise<HeldSchedule[]> {
+	const due = await storedCollection(db, "scheduledMessages")
+		.find({ missionId, status: "pending", deliverAt: { $lte: now } })
+		.toArray();
+	return due.map((doc) => {
+		let missed = 1;
+		if (doc.cron) {
+			try {
+				const it = cronParser.parseExpression(doc.cron, {
+					tz: "UTC",
+					currentDate: doc.deliverAt,
+					endDate: now,
+				});
+				while (missed < MAX_COUNTED && it.hasNext()) {
+					it.next();
+					missed++;
+				}
+			} catch {
+				// an unparsable cron still missed its one due occurrence
+			}
+		}
+		return { label: doc.label ?? doc.subject, missed };
+	});
+}
+
+/** "alert-triage (240 occurrences), daily-brief (10 occurrences)" */
+export function describeHeld(held: HeldSchedule[]): string {
+	if (held.length === 0) return "";
+	const list = held
+		.map(
+			(h) =>
+				`${h.label} (${h.missed >= MAX_COUNTED ? `${MAX_COUNTED}+` : h.missed} occurrence${h.missed === 1 ? "" : "s"})`,
+		)
+		.join(", ");
+	return `While suspended, ${held.length} schedule(s) fell due: ${list}. Each runs once now, then on its usual times.`;
 }

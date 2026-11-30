@@ -47,7 +47,10 @@ export const MISSION_OPERATIONS = defineOperations([
 		intent: "Stop a mission's machine, keeping its work",
 		actors: ["OP", "CC"],
 		home: "cp-mission-ops",
-		rules: ["Only a running mission"],
+		rules: [
+			"Only a running mission",
+			"Holds until a resume: nothing else starts it (mission.suspend-holds)",
+		],
 	},
 	{
 		id: "mission.resume",
@@ -59,6 +62,7 @@ export const MISSION_OPERATIONS = defineOperations([
 			"Works whatever happened to the old machine; on the default machine and the existing volume",
 			"For a mission in `error`, CC diagnoses first, then may run this restore on its own, within a recovery budget the platform counts per mission",
 			"A failed attempt is never repeated without a new diagnosis",
+			"Each schedule that fell due while the mission was suspended runs once; the resume says which, and how many occurrences fell due",
 			"CC hands over to the operator, with its analysis and a plan, when the budget is spent, when it is unsure of the cause, or when the fix would change cost or size, delete anything or touch data",
 		],
 	},
@@ -84,7 +88,7 @@ export const MISSION_OPERATIONS = defineOperations([
 		home: "cp-machines",
 		rules: [
 			"Starts the machine as it is; never moves the mission to a new image or config (that is `mission.resume`)",
-			"Wakes a suspended mission too; it stays running",
+			"Never starts a suspended mission, or one being resumed: a suspend holds until a resume",
 			"The operator is told what woke it",
 		],
 		startedBy: "schedule.deliver",

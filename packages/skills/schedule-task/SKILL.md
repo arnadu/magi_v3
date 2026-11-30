@@ -9,8 +9,9 @@ description: Register a recurring scheduled message to trigger timed agent wakeu
 
 Writes a JSON schedule file to `sharedDir/schedules/<label>.json`.
 The daemon imports it within a minute into the `scheduled_messages` collection. The control
-plane then delivers the message on the cron schedule — waking the mission's machine first if
-it is suspended — and re-arms the entry after each delivery.
+plane then delivers the message on the cron schedule and re-arms the entry after each delivery.
+While the mission is suspended (the operator's hold), nothing is delivered; when it is resumed,
+each schedule that fell due is delivered once, then follows its cron again.
 
 The schedule is attributed to you (the owner of the file). Recipients must be agents of this
 mission or `user`; crons firing more often than every 5 minutes are refused (each fire is a

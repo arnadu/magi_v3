@@ -15,7 +15,7 @@ A draft is a mission in state `draft`, until editable templates replace drafts: 
 | `draft` | An editable configuration; nothing runs, nothing is spent |
 | `provisioning` | Its machine is being created |
 | `running` | Its machine runs; agents are dispatched within the spend cap |
-| `suspended` | Its machine is stopped on request; its work is kept |
+| `suspended` | Its machine is stopped on request and stays stopped until resumed: no schedule, message or job starts it. Its work, mail and schedules are kept |
 | `error` | Something failed or the machine stopped without a suspend; the reason is recorded |
 | `archived` (planned) | Ended: no costs, results readable |
 
@@ -28,7 +28,6 @@ A draft is a mission in state `draft`, until editable templates replace drafts: 
 | `provisioning` | provisioning failed | `error` | PLT |  |
 | `running` | suspend | `suspended` | OP, CC |  |
 | `suspended` | resume | `running` | OP, CC |  |
-| `suspended` | a schedule falls due | `running` | PLT | Woken; it stays running, and the operator is told why |
 | `running` | temporary upgrade, or its revert | `running` | MC, PLT | Machine replaced |
 | `running` | the machine stopped or disappeared without a suspend (crash, out of memory, provider) | `error` | PLT | With the reason; the operator is told |
 | `suspended` | the machine is found running | `running` | PLT |  |
@@ -38,6 +37,7 @@ A draft is a mission in state `draft`, until editable templates replace drafts: 
 
 Invariants:
 - `mission.capped`: A mission never runs without a spend cap, and the cap is never above its ceiling. *(not yet enforced; decided in ADR-0034)*
+- `mission.suspend-holds`: A suspended mission stays stopped until the operator resumes it, or the control copilot does with the operator's confirmation: no schedule, message or job starts it, and it costs nothing but its storage. A schedule that falls due meanwhile waits; at the resume each one runs once, then on its usual times, and the resume says what fell due. *(enforced by a test; decided in ADR-0042)*
 - `mission.way-out`: Whatever state a mission is in, the operator can get it out of that state from the cockpit: no state is a dead end. *(not yet enforced)*
 - `mission.work-kept`: A mission's volume (its work) survives every transition. Missions are not deleted: suspend is the end state until archive exists (decision D-6); archive will stop all costs and keep the results readable. *(not yet enforced)*
 - `mission.status-follows-machine`: The status the cockpit shows is the machine's real state: when a machine stops or fails on its own, the platform notices on a timer and updates the status (`mission.reconcile`). Looking at a mission never changes it. *(not yet enforced)*

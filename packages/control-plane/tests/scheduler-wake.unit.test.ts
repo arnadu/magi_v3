@@ -137,3 +137,42 @@ describe("deliver — a delivery that hangs", () => {
 		await first;
 	});
 });
+
+describe("mission.suspend-holds: deliver leaves a suspended mission alone", () => {
+	it("neither wakes it nor delivers to it, and does not count the hold as a failed delivery", async () => {
+		state.mockResolvedValue("stopped");
+		const { db, data } = scenario({ status: "suspended" });
+		await deliver(db);
+		expect(wake).not.toHaveBeenCalled();
+		expect(data.mailbox ?? []).toHaveLength(0);
+		const s = data.scheduled_messages[0];
+		expect(s.status).toBe("pending");
+		expect(s.deliveryAttempts ?? 0).toBe(0);
+	});
+
+	it("holds a mission being resumed too, so its backlog waits until it runs", async () => {
+		state.mockResolvedValue("stopped");
+		const { db, data } = scenario({ status: "provisioning" });
+		await deliver(db);
+		expect(wake).not.toHaveBeenCalled();
+		expect(data.scheduled_messages[0].status).toBe("pending");
+	});
+
+	it("delivers a held schedule once after the resume, then re-arms it on its cron", async () => {
+		state.mockResolvedValue("started");
+		const { db, data } = scenario({ status: "suspended" });
+		data.scheduled_messages[0].cron = "0 * * * *";
+		data.scheduled_messages[0].deliverAt = new Date(
+			Date.now() - 10 * 3_600_000,
+		);
+		await deliver(db);
+		expect(data.mailbox ?? []).toHaveLength(0);
+		data.missions[0].status = "running";
+		await deliver(db);
+		expect(data.mailbox).toHaveLength(1);
+		expect(data.scheduled_messages[0].status).toBe("pending");
+		expect(data.scheduled_messages[0].deliverAt.getTime()).toBeGreaterThan(
+			Date.now(),
+		);
+	});
+});

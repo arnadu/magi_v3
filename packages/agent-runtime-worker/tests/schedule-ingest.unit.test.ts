@@ -487,10 +487,23 @@ describe("claimJobFires", () => {
 		expect(existsSync(join(dirs.queue, `${id}.json`))).toBe(false);
 	});
 
-	it("skips a fire the mission slept through for more than the lateness cap and records an anomaly", async () => {
+	it("runs once a fire held while the mission was suspended: lateness counts from the stamp, not the due time (mission.suspend-holds)", async () => {
+		const { db, docs } = fakeDb();
+		const dueAt = new Date(NOW.getTime() - 10 * 24 * 3600_000); // ten days suspended
+		const ing = await seedJob(db, docs, dueAt); // stamped at the resume
+		const r = await ing.claimJobFires();
+		expect(r.fired).toEqual(["nightly.refresh"]);
+		expect(r.skippedLate).toEqual([]);
+	});
+
+	it("skips a stamp the daemon left unclaimed for more than the lateness cap and records an anomaly", async () => {
 		const { db, docs } = fakeDb();
 		const dueAt = new Date(NOW.getTime() - MAX_JOB_FIRE_LATENESS_MS - 60_000);
 		const ing = await seedJob(db, docs, dueAt);
+		docs[0].pendingFire = {
+			dueAt,
+			requestedAt: new Date(NOW.getTime() - MAX_JOB_FIRE_LATENESS_MS - 60_000),
+		};
 		const r = await ing.claimJobFires();
 		expect(r.skippedLate).toEqual(["nightly.refresh"]);
 		expect(r.fired).toEqual([]);

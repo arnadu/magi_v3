@@ -55,12 +55,12 @@ bash $SHARED_DIR/skills/_platform/run-background/scripts/schedule-job.sh \
 
 Writes `sharedDir/schedules/<label>.json` (label: lower-case slug, up to 64 chars). The daemon
 imports it within a minute and logs `[daemon:scheduler] Schedule imported: <label> → next at …`.
-The control plane keeps the clock: on each cron fire it wakes the mission's machine if it is
-suspended and hands the daemon one job to run — as you, the owner of the file (`--agent` defaults
+The control plane keeps the clock: on each cron fire it hands the daemon one job to run — as you, the owner of the file (`--agent` defaults
 to `$AGENT_ID` and may only name yourself). Each fire shows up as job `<label>-<epoch-ms>` in
 `job-status.sh` and in the completion notification. Re-running with the same label updates the
-schedule (a changed cron re-arms it). A fire the mission slept through for more than 6 hours is
-skipped and reported to the copilot rather than run late. Crons firing more often than every
+schedule (a changed cron re-arms it). While the mission is suspended nothing fires; when it is
+resumed, each job schedule that fell due runs once. A fire the daemon itself left waiting for
+more than 6 hours is skipped and reported to the copilot rather than run late. Crons firing more often than every
 5 minutes are refused.
 
 ## Check job status

@@ -1905,3 +1905,14 @@ healthy machine, and the repair action would have refused as ambiguous; and the 
 ADR-0041 counted only the top of each agent's workdir, where a few files written under a drifted
 uid made two of `meteo-textbook`'s agents claim one uid; it now counts four levels down (at most
 5,000 entries per agent).
+
+**A suspend holds (ADR-0042), 2026-11-30.** The sponsor changed the requirement that a scheduled
+job wakes a suspended mission: it left no way to stop a mission for long. A suspended mission now
+stays stopped until resumed: the scheduler does not claim its due entries (nor a mission being
+resumed), `wakeTracked` refuses it, and at the resume each schedule that fell due runs once and the
+resume says what fell due (`heldSchedules`). The daemon's six-hour limit on a late job fire now
+counts from the scheduler's stamp, since held work is stamped only at the resume; counted from the
+due time it would have skipped every held job. Catalog: invariant `mission.suspend-holds`, the
+`suspended` state reworded, the `suspended → running` "a schedule falls due" transition removed,
+`mission.wake` never starts a suspended mission. Automatic sleep for idle missions is on the
+roadmap.

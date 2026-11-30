@@ -95,6 +95,10 @@ function fakeDb(opts: {
 			}
 			if (name === "missions") {
 				return {
+					// No mission here is suspended or being resumed: nothing is held.
+					async distinct() {
+						return [];
+					},
 					async findOne(filter: { missionId: string }) {
 						return (
 							missions.find((m) => m.missionId === filter.missionId) ?? null
