@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+	listVolumes,
 	machineExists,
 	provisionLocal,
 	provisionMission,
@@ -247,5 +248,47 @@ describe("flyFetch resilience (FLY6)", () => {
 		expect(await machineExists("m")).toBe(false);
 		answer(403, { error: "forbidden" });
 		await expect(machineExists("m")).rejects.toThrow(/look up machine m: 403/);
+	});
+
+	it("volumeExists: a volume Fly still answers for while destroying it is gone", async () => {
+		const answer = (status: number, body: unknown) =>
+			vi.stubGlobal(
+				"fetch",
+				vi
+					.fn()
+					.mockResolvedValue(new Response(JSON.stringify(body), { status })),
+			);
+		answer(200, {
+			id: "v",
+			name: "household_economist",
+			state: "pending_destroy",
+		});
+		expect(await volumeExists("v")).toBe(false);
+		answer(200, { id: "v", state: "destroyed" });
+		expect(await volumeExists("v")).toBe(false);
+		answer(200, { id: "v", state: "created" });
+		expect(await volumeExists("v")).toBe(true);
+		answer(404, { error: "not found" });
+		expect(await volumeExists("v")).toBe(false);
+	});
+
+	it("listVolumes leaves out volumes being destroyed, so one mission's name matches one volume", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(
+				new Response(
+					JSON.stringify([
+						{
+							id: "vol_old",
+							name: "household_economist",
+							state: "pending_destroy",
+						},
+						{ id: "vol_new", name: "household_economist", state: "created" },
+					]),
+					{ status: 200 },
+				),
+			),
+		);
+		expect((await listVolumes()).map((v) => v.id)).toEqual(["vol_new"]);
 	});
 });

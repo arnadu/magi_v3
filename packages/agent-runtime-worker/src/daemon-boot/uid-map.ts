@@ -148,11 +148,18 @@ export interface VolumeSeed {
 	observed: Set<number>;
 }
 
+/** How deep, and how many entries, the seed reads in each agent's workdir. */
+const SEED_DEPTH = 4;
+const SEED_MAX_ENTRIES = 5000;
+
 /**
  * A volume written before uids were pinned has no map. Its users' uids are
- * then read from their own files: the uid owning most entries at the top of
- * `<homeBase>/<user>/missions/<id>/` (the daemon's own and the image's users
- * fall outside the agent range and are ignored). A user without files gets
+ * then read from their own files: the uid owning most entries in
+ * `<homeBase>/<user>/missions/<id>/`, down to four levels and at most 5,000
+ * entries per agent (the daemon's own and the image's users fall outside the
+ * agent range and are ignored). The top level alone can mislead: a few files
+ * written there under a drifted uid outnumber an agent's own top-level folders,
+ * while the folders hold most of its work. A user without files gets
  * none, and the caller allocates one that no file is owned by. A tie, or two
  * users whose files name the same uid, is an error: a guess would hand one
  * agent another's files, so the map must be written by hand.
@@ -161,20 +168,29 @@ export function seedFromVolume(
 	homeBase: string,
 	users: readonly string[],
 	ownerOf: (path: string) => number = (p) => lstatSync(p).uid,
+	isDirectory: (path: string) => boolean = (p) => lstatSync(p).isDirectory(),
 ): VolumeSeed {
 	const seed: UidMap = {};
 	const observed = new Set<number>();
 	const counts = new Map<string, Map<number, number>>();
 	for (const owner of listDir(homeBase)) {
 		const perUser = new Map<number, number>();
-		for (const mission of listDir(join(homeBase, owner, "missions"))) {
-			const dir = join(homeBase, owner, "missions", mission);
+		let budget = SEED_MAX_ENTRIES;
+		const walk = (dir: string, depth: number) => {
 			for (const entry of listDir(dir)) {
-				const uid = ownerOf(join(dir, entry));
-				if (uid < FIRST_AGENT_UID || uid > LAST_AGENT_UID) continue;
-				observed.add(uid);
-				perUser.set(uid, (perUser.get(uid) ?? 0) + 1);
+				if (budget-- <= 0) return;
+				const path = join(dir, entry);
+				const uid = ownerOf(path);
+				if (uid >= FIRST_AGENT_UID && uid <= LAST_AGENT_UID) {
+					observed.add(uid);
+					perUser.set(uid, (perUser.get(uid) ?? 0) + 1);
+				}
+				// lstat: a symlink is counted, never followed.
+				if (depth < SEED_DEPTH && isDirectory(path)) walk(path, depth + 1);
 			}
+		};
+		for (const mission of listDir(join(homeBase, owner, "missions"))) {
+			walk(join(homeBase, owner, "missions", mission), 1);
 		}
 		counts.set(owner, perUser);
 	}

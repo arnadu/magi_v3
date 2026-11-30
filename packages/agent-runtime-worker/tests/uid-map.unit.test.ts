@@ -102,6 +102,34 @@ function volume(owners: Record<string, Record<string, number>>) {
 }
 
 describe("seedFromVolume", () => {
+	it("counts an agent's files below the top level, as on meteo-textbook's volume", () => {
+		// pedagogue's top level: three files left by a drifted uid (1004) and two folders of
+		// its own (1001) holding most of its work; data-scientist's work is all 1004.
+		const home = mkdtempSync(join(tmpdir(), "uid-seed-"));
+		const owner = new Map<string, number>();
+		const put = (path: string, uid: number, dir = false) => {
+			if (dir) mkdirSync(path, { recursive: true });
+			else writeFileSync(path, "x");
+			owner.set(path, uid);
+		};
+		const ped = join(home, "pedagogue", "missions", "m1");
+		mkdirSync(ped, { recursive: true });
+		for (const f of ["a", "b", "c"]) put(join(ped, f), 1004);
+		for (const d of ["chapters", "notes"]) {
+			put(join(ped, d), 1001, true);
+			for (let i = 0; i < 10; i++) put(join(ped, d, `f${i}`), 1001);
+		}
+		const ds = join(home, "data-scientist", "missions", "m1");
+		mkdirSync(ds, { recursive: true });
+		for (let i = 0; i < 20; i++) put(join(ds, `d${i}`), 1004);
+		const { seed } = seedFromVolume(
+			home,
+			["pedagogue", "data-scientist"],
+			(p) => owner.get(p) ?? 999,
+		);
+		expect(seed).toEqual({ pedagogue: 1001, "data-scientist": 1004 });
+	});
+
 	it("reads each agent's uid from its own files, as on a volume whose uids had swapped", () => {
 		const { home, ownerOf } = volume({
 			documenter: { repos: 1003, "report-gate-tree": 1003, skills: 999 },

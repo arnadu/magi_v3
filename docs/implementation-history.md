@@ -1890,3 +1890,18 @@ its own, messages with all of them first, then those with most of them, with the
 (`memory-search.ts`). The query is capped at 200 characters and 8 words, which closes F-022.
 Tests: `mental-map-storage.unit.test.ts`, `memory-search.unit.test.ts`, and
 `analyze-memories.integration.test.ts`, which runs the agents' kind of query against MongoDB.
+
+**Dev's database moved to Atlas Flex, 2026-11-30.** The M10 (billed about $70 for November) was
+replaced by a Flex cluster ($8 base, capped at $30): change streams with MAGI's three pipelines
+and the storage monitor's commands were checked on it first, a rehearsal copy matched in every
+collection, and the cutover copied 194,144 documents in about 17 minutes
+([runbook and outcome](plans/atlas-flex-migration.md)). Point-in-time restore is given up for one
+snapshot a day. The move showed that a mission machine's secrets come from two places, the
+machine config and the missions app's own secrets, and that the app secret wins; the deployment
+guide said the opposite and is corrected. Two missions needed repairs found on the way, each now
+a fix: `volumeExists` and `listVolumes` treated a volume Fly is destroying (`pending_destroy`,
+still answered with 200) as live, so a drifted record let a resume delete `household-economist`'s
+healthy machine, and the repair action would have refused as ambiguous; and the uid seed of
+ADR-0041 counted only the top of each agent's workdir, where a few files written under a drifted
+uid made two of `meteo-textbook`'s agents claim one uid; it now counts four levels down (at most
+5,000 entries per agent).

@@ -14,10 +14,17 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { appName, flyFetch } from "./fly-api.js";
 import { type CpuKind, DEFAULT_MACHINE } from "./machine-shapes.js";
 import { deriveAppsTokenFor, deriveMonitorToken } from "./monitor-token.js";
 
-const FLY_API_BASE = "https://api.machines.dev/v1";
+export {
+	apiToken,
+	appName,
+	FLY_RETRIES,
+	FLY_TIMEOUT_MS,
+	flyFetch,
+} from "./fly-api.js";
 
 // Fly's own default is 5 days. A mission's operator may not look at a
 // long-running mission for weeks; 30 days gives real headroom to notice an
@@ -25,57 +32,6 @@ const FLY_API_BASE = "https://api.machines.dev/v1";
 // ages out — at this project's current usage (~1-2 GB/mission, incremental
 // snapshot billing), the cost difference over the default is negligible.
 export const SNAPSHOT_RETENTION_DAYS = 30;
-
-export function appName(): string {
-	const name = process.env.FLY_MISSIONS_APP_NAME;
-	if (!name) throw new Error("FLY_MISSIONS_APP_NAME is not set");
-	return name;
-}
-
-export function apiToken(): string {
-	const token = process.env.FLY_API_TOKEN_MACHINES;
-	if (!token) throw new Error("FLY_API_TOKEN_MACHINES is not set");
-	return token;
-}
-
-/** Every Fly call is bounded (FLY6): a hung call used to hang the Express handler or the scheduler tick that made it. */
-export const FLY_TIMEOUT_MS = 30_000;
-/** 429/5xx on an idempotent call (and 429 on any call — not processed) is retried this many times with backoff. */
-export const FLY_RETRIES = 3;
-
-export async function flyFetch(
-	path: string,
-	options: RequestInit = {},
-	fetchFn: typeof fetch = fetch,
-): Promise<Response> {
-	const url = `${FLY_API_BASE}${path}`;
-	const method = (options.method ?? "GET").toUpperCase();
-	const idempotent = method === "GET" || method === "DELETE";
-	let lastErr: unknown;
-	for (let attempt = 1; attempt <= FLY_RETRIES; attempt++) {
-		try {
-			const res = await fetchFn(url, {
-				...options,
-				signal: options.signal ?? AbortSignal.timeout(FLY_TIMEOUT_MS),
-				headers: {
-					Authorization: `Bearer ${apiToken()}`,
-					"Content-Type": "application/json",
-					...options.headers,
-				},
-			});
-			const retryable = res.status === 429 || (idempotent && res.status >= 500);
-			if (!retryable || attempt === FLY_RETRIES) return res;
-			lastErr = new Error(`Fly API ${res.status}`);
-		} catch (e) {
-			// Timeouts and connection errors: safe to retry only when the call
-			// cannot have been applied twice.
-			if (!idempotent || attempt === FLY_RETRIES) throw e;
-			lastErr = e;
-		}
-		await new Promise((r) => setTimeout(r, 1_000 * attempt));
-	}
-	throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
-}
 
 export interface MachineHandle {
 	machineId: string;
@@ -437,12 +393,32 @@ export async function machineExists(machineId: string): Promise<boolean> {
 export async function volumeExists(volumeId: string): Promise<boolean> {
 	const app = appName();
 	const res = await flyFetch(`/apps/${app}/volumes/${volumeId}`);
-	return res.status !== 404;
+	if (res.status === 404) return false;
+	if (!res.ok) return true; // unknown: the caller's own create fails loudly on it
+	const volume = (await res.json()) as { state?: string };
+	return !isGoneVolume(volume.state);
+}
+
+/**
+ * Fly keeps a deleted volume in its API for a while, in one of these states,
+ * and answers 200 for it; it can no longer be mounted, so an existence check
+ * that only looks for a 404 would let a resume delete a healthy machine.
+ */
+const GONE_VOLUME_STATES = new Set([
+	"scheduling_destroy",
+	"pending_destroy",
+	"destroying",
+	"destroyed",
+]);
+
+export function isGoneVolume(state: string | undefined): boolean {
+	return state !== undefined && GONE_VOLUME_STATES.has(state);
 }
 
 export interface FlyVolumeSummary {
 	id: string;
 	name: string;
+	state?: string;
 }
 
 /**
@@ -457,7 +433,11 @@ export async function listVolumes(): Promise<FlyVolumeSummary[]> {
 	const app = appName();
 	const res = await flyFetch(`/apps/${app}/volumes`);
 	if (!res.ok) throw new Error(`Failed to list volumes: ${res.status}`);
-	return (await res.json()) as FlyVolumeSummary[];
+	// A volume being destroyed is not a candidate for anything: fix_mission_volume
+	// would otherwise find two volumes under one mission's name and refuse.
+	return ((await res.json()) as FlyVolumeSummary[]).filter(
+		(v) => !isGoneVolume(v.state),
+	);
 }
 
 /** One entry of a Fly machine's retained event history (Fly keeps ~5). */

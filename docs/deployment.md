@@ -39,7 +39,7 @@ cloud path.
 
 You need:
 - **Fly.io account** — free tier covers the control plane machine; execution plane machines are billed when running (see §9)
-- **MongoDB Atlas** — the shared cluster is an M10 (10 GB, continuous backups) since 2026-10-17; a free M0 (512 MB) works for a throwaway dev setup but hit its quota twice in live use
+- **MongoDB Atlas** — dev's database is on an Atlas Flex cluster since 2026-11-30 (5 GB, one snapshot a day, no point-in-time restore; [migration](plans/atlas-flex-migration.md)); the beta environment has its own cluster. Before that, an M10 (10 GB, continuous backups) from 2026-10-17; a free M0 (512 MB) works for a throwaway dev setup but hit its quota twice in live use
 - **Anthropic API key** — missions use Claude Sonnet by default; each daily equity-research cycle costs roughly $1–5 depending on team size and research depth
 - **Optional data keys**: `BRAVE_SEARCH_API_KEY` (free tier: 2000 req/month), `FRED_API_KEY`, `FMP_API_KEY`, `NEWSAPIORG_API_KEY` — only needed for equity-research or data-factory missions
 
@@ -50,7 +50,7 @@ You need:
 | Control plane machine (512 MB, always-on) | ~$3.88/month (shared-cpu-1x 512 MB) |
 | Execution plane machine (1 GB, shared CPU) | ~$0.006/hour while running; $0 when suspended |
 | Fly Volume (10 GB per mission) | ~$1.50/month while attached |
-| MongoDB Atlas M10 (shared by every environment) | ~$57/month |
+| MongoDB Atlas Flex (dev) | $8–30/month (capped) |
 | Anthropic API | ~$1–10 per mission-day depending on workload |
 
 A typical single-mission dev environment costs under $5/month total.
@@ -158,11 +158,17 @@ minutes. On a slow connection, the Playwright/Chromium layer (~400 MB) is the bo
 The control plane app may have been created but has no machine yet. This is normal on first
 deploy — `flyctl deploy` creates the first machine. If it still fails, check `fly logs -a magi-control-dev`.
 
-**Secrets not injected into execution plane machines**  
-Fly.io app-level secrets are NOT automatically injected into machines created via the Machines
-API. `fly-machines.ts` explicitly passes all required secrets in the machine `env` at creation
-time. If you add a new secret after bootstrap, update it in `fly-machines.ts` and re-run bootstrap
-(or use `flyctl machine update <id> --env KEY=value` on a running machine).
+**Secrets on execution plane machines come from two places**  
+`fly-machines.ts` passes the required secrets in each machine's `env` when the control plane
+creates or updates the machine, from the control plane's own environment. The missions app
+(`magi-missions-{suffix}`) also has app-level secrets, and Fly injects those into its machines
+**over** the machine `env`: when the two disagree, the app secret wins. Found 2026-11-30 moving
+dev to Atlas Flex: the control plane and every machine config named the new cluster, yet the
+daemons connected to the old one until the missions app's `MONGODB_URI` was changed too. So a
+changed secret goes on both apps, and every machine then needs an update (an operator resume,
+which updates it in place): a staged app secret reaches a machine when the machine is updated,
+not when a schedule merely starts it. Check the result from the daemon's boot log, not from the
+machine config.
 
 ---
 
@@ -853,9 +859,9 @@ bash scripts/bootstrap.sh --suffix dev --reset-secrets --skip-docker --skip-depl
 ```
 This re-sets all control plane secrets and restarts the control plane automatically.
 
-**Execution plane secrets**: Fly.io app-level secrets are not propagated to existing Machines
-API machines — `fly-machines.ts` passes secrets explicitly at creation time. To update a
-running mission's environment:
+**Execution plane secrets**: set them on both the control plane and the missions app (see
+"Secrets on execution plane machines come from two places" above), then update each machine. To
+update a running mission's environment by hand:
 ```bash
 flyctl machine update <machine-id> --env KEY=value --app magi-missions-dev
 ```
@@ -887,7 +893,8 @@ when not in use.
 | Tier | Cost | Notes |
 |------|------|-------|
 | M0 Free | $0 | 512 MB storage; a throwaway dev setup only — hit its quota twice in live use |
-| M10 Dedicated (current) | ~$57/month | 10 GB, continuous backups; set `ATLAS_STORAGE_LIMIT_MB=10240` on the control plane |
+| Flex (current, dev) | $8 base, capped at $30/month | 5 GB, one snapshot a day, data transfer included; set `ATLAS_STORAGE_LIMIT_MB=5120` on the control plane. Change streams, `listDatabases`, `dbStats` and `$collStats` checked on it before the move |
+| M10 Dedicated (until 2026-11-30) | ~$57/month, $70 billed for November | 10 GB, continuous backups and point-in-time restore |
 
 The pruner (`LOG_RETENTION_DAYS` in `scheduler.ts`) was tightened to 1 day under M0; revisit it now that storage is not the constraint.
 
@@ -918,8 +925,8 @@ fly logs -a magi-missions-dev   # look for startup errors
 
 Common causes:
 - **Missing secret in machine env**: `fly-machines.ts` must pass all required env vars at
-  creation time. Check that `ANTHROPIC_API_KEY` and `MONGODB_URI` appear in the machine's env.
-  Fly app-level secrets are NOT auto-injected into Machines API machines.
+  creation time. Check that `ANTHROPIC_API_KEY` and `MONGODB_URI` appear in the machine's env,
+  and that the missions app's own secrets agree with it: those win.
 - **Bad TEAM_CONFIG path**: the path must resolve inside `/app/config/teams/` in the image.
   Check the `teamConfig` value passed to `POST /api/missions` — it should be e.g. `test/hello-world`
   not a full filesystem path.
