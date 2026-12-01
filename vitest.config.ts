@@ -36,6 +36,10 @@ export default defineConfig({
 			// scripts/audit/coverage-totals.mjs); a drop fails `npm run verify`;
 			// lowering one is the visible escape hatch (e.g. deleting well-covered
 			// code), never a `?? default`.
+			// Recalibrated 2026-11-30 for vitest 4, whose V8 coverage remaps through the AST
+			// and counts branches and functions more strictly: the same tests measured lower
+			// (agent-runtime-worker branches 84.5 → 65.8 locally). Each floor that the new
+			// measure put below its old value keeps the margin it had under what was measured.
 			thresholds: {
 				// Risk-weighted floors (#44): the modules that enforce path containment,
 				// SSRF, spend limits and authentication stay near-fully covered.
@@ -49,14 +53,14 @@ export default defineConfig({
 					functions: 89,
 				},
 				"packages/agent-config/src/**": {
-					statements: 95.4,
-					branches: 95.4,
-					functions: 91,
+					statements: 90.5,
+					branches: 91.4,
+					functions: 89.7,
 				},
 				"packages/agent-runtime-worker/src/**": {
 					statements: 61.7,
-					branches: 82.6,
-					functions: 78.2,
+					branches: 63.5,
+					functions: 59.8,
 				},
 				"packages/control-plane/src/**": {
 					statements: 57.6,
@@ -64,7 +68,7 @@ export default defineConfig({
 					// builds the whole app, loading route modules no unit test loaded before. A
 					// file never loaded adds almost no branches to the total, so loading one shows
 					// branches that were always there: more code covered, a lower percentage.
-					branches: 86.8,
+					branches: 74.9,
 					functions: 74.8,
 				},
 			},

@@ -48,7 +48,7 @@ export function extractPageText(page: mupdf.Page): {
 	text: string;
 	rawLength: number;
 } {
-	const json = JSON.parse(page.toStructuredText().asJSON()) as StextJson;
+	const json = JSON.parse(page.toStructuredText("").asJSON()) as StextJson;
 	const lines: StextLine[] = [];
 	let rawLength = 0;
 	for (const block of json.blocks) {

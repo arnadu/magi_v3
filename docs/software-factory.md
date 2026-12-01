@@ -112,7 +112,7 @@ owner in the aim.
 | **Local stack scan, our templates**<br>`Nuclei, environment B` | Cross-tenant reads, unauthenticated routes, missing headers, exposed files and source maps, leaking errors | Fails the run | Security assurance plan, step 5 | Claude Code; each template proven on a planted server | GitHub emails the sponsor a failed run; Claude Code fixes → *appsec* |
 | **Local stack scan, community and DAST**<br>`Nuclei, pinned templates` | Known exposures, misconfigurations and CVEs; fuzzing of every API route | Reports | Security assurance plan, step 5 | Claude Code (template release, tags) | Appsec, through the alert triage (its findings land in code scanning) |
 | **GitHub services** | | | | | |
-| **Dependabot alerts** | Vulnerable dependencies, including development ones | Reports | Security assurance plan, step 2 | Claude Code (`dependency_report.py`) | Set against the lockfile by code on each triage run: installed copies, development or production, the chain that pulls each in, the fix; counts in the daily brief. Reachability is not assessed, and the report says so; a production alert counts as applicable until upgraded. The upgrades themselves wait for a builder (five major versions: vitest 5, firebase-admin 14, exceljs, Stagehand's SDK, mermaid 12) |
+| **Dependabot alerts** | Vulnerable dependencies, including development ones | Reports | Security assurance plan, step 2 | Claude Code (`dependency_report.py`) | Set against the lockfile by code on each triage run: installed copies, development or production, the chain that pulls each in, the fix; counts in the daily brief. Reachability is not assessed, and the report says so; a production alert counts as applicable until upgraded. The upgrades are made by Claude Code in the repository (on 2026-11-30: a fresh lockfile, vitest 4, and npm overrides for `uuid` and mermaid's `katex` closed all 19); major versions not needed by any alert wait (vitest 5, firebase-admin 14, exceljs, Stagehand's SDK, mermaid 12) |
 | **Running MAGI (station M)** | | | | | |
 | **Daemon anomalies**<br>`crash, timeout, scheduling, repeated tool failure` | A mission misbehaving | Reports | Resilience practice; incidents | Claude Code | The mission copilot, then the sponsor → *the support agent* |
 | **Resource and machine alerts**<br>`ADR-0032, fly-events` | Disk, spend, upgrades, OOM, Atlas storage, a machine down, a scheduler stall | Reports | ADR-0032; the AI News outage (machine-down); F-083 (scheduler stall) | Claude Code (thresholds in env) | The control copilot diagnoses; the sponsor acts → *the support agent proposes, the sponsor approves* |
@@ -131,8 +131,9 @@ owner in the aim.
   arguments and appsec's workdir; the sponsor sees them only through appsec's mail and the
   daily brief
   (`platform.config-in-view`, `platform.spend-in-view`, roadmap catalog gaps).
-- **Dependabot's upgrades have no builder.** The dependency report says what each needs; five
-  upgrades that each need a major version are waiting.
+- **Dependabot's upgrades have no builder.** The dependency report says what each needs; Claude
+  Code makes them when the user asks. Nothing watches for a new alert between sessions except the
+  daily brief's count.
 - **Runtime alerts stop at the sponsor.** If the sponsor is away and MAGI is down, no alert leaves
   MAGI (G-5).
 
