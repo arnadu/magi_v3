@@ -1,7 +1,7 @@
 {
  "meta": {
-  "commit": "c13def2",
-  "time": "2026-12-01T04:08:01Z"
+  "commit": "a994052",
+  "time": "2026-12-01T21:07:10Z"
  },
  "findings": [
   {
@@ -2007,7 +2007,7 @@
    "where": [
     "packages/control-plane/src/copilot-actions.ts:161",
     "packages/agent-runtime-worker/src/mission-copilot-schedule-tools.ts:34",
-    "packages/agent-runtime-worker/src/schedule-ingest.ts:474"
+    "packages/agent-runtime-worker/src/schedule-ingest.ts:468"
    ],
    "entryPoints": [
     {
@@ -2037,7 +2037,7 @@
     },
     {
      "name": "file-request files in dir",
-     "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:474",
+     "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:468",
      "components": [
       "config",
       "mm-isolation",
@@ -2046,6 +2046,7 @@
       "mm-tools"
      ],
      "unresolved": [
+      "add",
       "delete",
       "error",
       "get",
@@ -2067,7 +2068,7 @@
    "where": [
     "packages/control-plane/src/copilot-actions.ts:161",
     "packages/agent-runtime-worker/src/mission-copilot-schedule-tools.ts:34",
-    "packages/agent-runtime-worker/src/schedule-ingest.ts:474"
+    "packages/agent-runtime-worker/src/schedule-ingest.ts:468"
    ],
    "lacks": [
     {
@@ -2075,10 +2076,10 @@
      "where": "packages/control-plane/src/copilot-actions.ts:161",
      "writes": [
       "scheduledMessages.insertOne@packages/agent-runtime-worker/src/mission-copilot-schedule-tools.ts:72",
-      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:392",
-      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:427",
-      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:495",
-      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:507"
+      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:386",
+      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:421",
+      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:489",
+      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:501"
      ]
     },
     {
@@ -2086,15 +2087,15 @@
      "where": "packages/agent-runtime-worker/src/mission-copilot-schedule-tools.ts:34",
      "writes": [
       "scheduledMessages.insertOne@packages/control-plane/src/copilot-schedule-actions.ts:75",
-      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:392",
-      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:427",
-      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:495",
-      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:507"
+      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:386",
+      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:421",
+      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:489",
+      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:501"
      ]
     },
     {
      "entryPoint": "file-request files in dir",
-     "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:474",
+     "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:468",
      "writes": [
       "scheduledMessages.insertOne@packages/control-plane/src/copilot-schedule-actions.ts:75",
       "scheduledMessages.insertOne@packages/agent-runtime-worker/src/mission-copilot-schedule-tools.ts:72"
@@ -2112,7 +2113,7 @@
     "packages/control-plane/src/copilot-actions.ts:160",
     "packages/agent-runtime-worker/src/mission-copilot-schedule-tools.ts:97",
     "packages/agent-runtime-worker/src/monitor-routes/schedule.ts:38",
-    "packages/agent-runtime-worker/src/schedule-ingest.ts:474"
+    "packages/agent-runtime-worker/src/schedule-ingest.ts:468"
    ],
    "entryPoints": [
     {
@@ -2150,7 +2151,7 @@
     },
     {
      "name": "file-request files in dir",
-     "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:474",
+     "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:468",
      "components": [
       "config",
       "mm-isolation",
@@ -2159,6 +2160,7 @@
       "mm-tools"
      ],
      "unresolved": [
+      "add",
       "delete",
       "error",
       "get",
@@ -2181,7 +2183,7 @@
     "packages/control-plane/src/copilot-actions.ts:160",
     "packages/agent-runtime-worker/src/mission-copilot-schedule-tools.ts:97",
     "packages/agent-runtime-worker/src/monitor-routes/schedule.ts:38",
-    "packages/agent-runtime-worker/src/schedule-ingest.ts:474"
+    "packages/agent-runtime-worker/src/schedule-ingest.ts:468"
    ],
    "lacks": [
     {
@@ -2190,10 +2192,10 @@
      "writes": [
       "scheduledMessages.updateOne@packages/agent-runtime-worker/src/mission-copilot-schedule-tools.ts:140",
       "scheduledMessages.deleteOne@packages/agent-runtime-worker/src/mission-copilot-schedule-tools.ts:145",
-      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:392",
-      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:427",
-      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:495",
-      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:507"
+      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:386",
+      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:421",
+      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:489",
+      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:501"
      ]
     },
     {
@@ -2201,10 +2203,10 @@
      "where": "packages/agent-runtime-worker/src/mission-copilot-schedule-tools.ts:97",
      "writes": [
       "scheduledMessages.updateOne@packages/control-plane/src/copilot-schedule-actions.ts:30",
-      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:392",
-      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:427",
-      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:495",
-      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:507"
+      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:386",
+      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:421",
+      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:489",
+      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:501"
      ]
     },
     {
@@ -2214,15 +2216,15 @@
       "scheduledMessages.updateOne@packages/control-plane/src/copilot-schedule-actions.ts:30",
       "scheduledMessages.updateOne@packages/agent-runtime-worker/src/mission-copilot-schedule-tools.ts:140",
       "scheduledMessages.deleteOne@packages/agent-runtime-worker/src/mission-copilot-schedule-tools.ts:145",
-      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:392",
-      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:427",
-      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:495",
-      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:507"
+      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:386",
+      "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:421",
+      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:489",
+      "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:501"
      ]
     },
     {
      "entryPoint": "file-request files in dir",
-     "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:474",
+     "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:468",
      "writes": [
       "scheduledMessages.updateOne@packages/control-plane/src/copilot-schedule-actions.ts:30",
       "scheduledMessages.updateOne@packages/agent-runtime-worker/src/mission-copilot-schedule-tools.ts:140",
@@ -2892,8 +2894,8 @@
    "about": "scheduledMessages",
    "text": "mm-jobs writes scheduledMessages (updateOne in upsertSchedule); its owner is cp-scheduler.",
    "where": [
-    "packages/agent-runtime-worker/src/schedule-ingest.ts:392",
-    "packages/agent-runtime-worker/src/schedule-ingest.ts:427"
+    "packages/agent-runtime-worker/src/schedule-ingest.ts:386",
+    "packages/agent-runtime-worker/src/schedule-ingest.ts:421"
    ],
    "new": false
   },
@@ -2903,8 +2905,8 @@
    "about": "scheduledMessages",
    "text": "mm-jobs writes scheduledMessages (updateMany in ingestSchedules); its owner is cp-scheduler.",
    "where": [
-    "packages/agent-runtime-worker/src/schedule-ingest.ts:495",
-    "packages/agent-runtime-worker/src/schedule-ingest.ts:507"
+    "packages/agent-runtime-worker/src/schedule-ingest.ts:489",
+    "packages/agent-runtime-worker/src/schedule-ingest.ts:501"
    ],
    "new": false
   },
@@ -2914,7 +2916,7 @@
    "about": "scheduledMessages",
    "text": "mm-jobs writes scheduledMessages (updateOne in ack); its owner is cp-scheduler.",
    "where": [
-    "packages/agent-runtime-worker/src/schedule-ingest.ts:543"
+    "packages/agent-runtime-worker/src/schedule-ingest.ts:537"
    ],
    "new": false
   },
@@ -3286,7 +3288,7 @@
    "about": "schedule",
    "text": "upsertSchedule (mm-jobs) can change a schedule status in ways the catalog does not allow: pending → pending, delivered → pending, failed → pending, cancelled → pending. Its filter does not check the current status.",
    "where": [
-    "packages/agent-runtime-worker/src/schedule-ingest.ts:427"
+    "packages/agent-runtime-worker/src/schedule-ingest.ts:421"
    ],
    "undeclared": [
     "pending → pending",

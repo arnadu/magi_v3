@@ -3903,7 +3903,7 @@
     "kind": "file-request",
     "actor": "AG",
     "name": "files in dir",
-    "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:474",
+    "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:468",
     "reachesHome": false,
     "components": [
      "config",
@@ -3913,12 +3913,13 @@
      "mm-tools"
     ],
     "writes": [
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:392",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:427",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:495",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:507"
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:386",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:421",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:489",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:501"
     ],
     "unresolved": [
+     "add",
      "delete",
      "error",
      "get",
@@ -4002,7 +4003,7 @@
     "kind": "file-request",
     "actor": "AG",
     "name": "files in dir",
-    "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:474",
+    "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:468",
     "reachesHome": false,
     "components": [
      "config",
@@ -4012,12 +4013,13 @@
      "mm-tools"
     ],
     "writes": [
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:392",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:427",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:495",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:507"
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:386",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:421",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:489",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:501"
     ],
     "unresolved": [
+     "add",
      "delete",
      "error",
      "get",
@@ -4179,7 +4181,7 @@
     "kind": "file-request",
     "actor": "AG",
     "name": "files in dirs.pending",
-    "where": "packages/agent-runtime-worker/src/job-runner.ts:291",
+    "where": "packages/agent-runtime-worker/src/job-runner.ts:272",
     "reachesHome": true,
     "components": [
      "config",
@@ -4190,6 +4192,7 @@
     ],
     "writes": [],
     "unresolved": [
+     "add",
      "claim",
      "delete",
      "end",
@@ -4233,14 +4236,15 @@
     "writes": [
      "resourceAlertState.updateOne@packages/agent-runtime-worker/src/resource-alert-state.ts:150",
      "resourceAlertState.deleteOne@packages/agent-runtime-worker/src/resource-alert-state.ts:157",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:392",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:427",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:495",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:507",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:543",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:386",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:421",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:489",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:501",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:537",
      "missionResources.updateOne@packages/agent-runtime-worker/src/resource-sampler.ts:134"
     ],
     "unresolved": [
+     "add",
      "claim",
      "collection",
      "delete",
@@ -4709,7 +4713,7 @@
     "kind": "file-request",
     "actor": "AG",
     "name": "files in dirs.requests",
-    "where": "packages/agent-runtime-worker/src/app-requests.ts:189",
+    "where": "packages/agent-runtime-worker/src/app-requests.ts:182",
     "reachesHome": true,
     "components": [
      "config",
@@ -4817,7 +4821,7 @@
     "kind": "file-request",
     "actor": "AG",
     "name": "files in dirs.requests",
-    "where": "packages/agent-runtime-worker/src/app-requests.ts:189",
+    "where": "packages/agent-runtime-worker/src/app-requests.ts:182",
     "reachesHome": true,
     "components": [
      "config",
