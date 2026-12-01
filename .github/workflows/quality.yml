@@ -288,9 +288,28 @@ jobs:
             commit --quiet -m "trace of ${GITHUB_SHA}" || { echo "no change"; exit 0; }
           git -c http.extraheader="$AUTH" push --quiet origin trace
 
+  control-image:
+    name: Control-plane image starts
+    # The deploy builds the image on Fly and learns only from a failed health check that it cannot
+    # start (2026-12-01: a package the image did not carry). Built here first, and each of its two
+    # processes must load every module and stop on its own missing-configuration message.
+    needs: [changes]
+    if: >-
+      (github.event_name == 'push' && needs.changes.outputs.control == 'true') ||
+      (github.event_name == 'workflow_dispatch' && inputs.deploy_control)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build the control-plane image
+        run: docker build -f packages/control-plane/Dockerfile -t magi-control-ci .
+      - name: Start each process with no configuration
+        run: bash scripts/ci/control-image-starts.sh magi-control-ci
+
   deploy-control-plane:
     name: Deploy control plane (dev)
-    needs: [changes, verify, semgrep, dependencies, secrets, workflows-and-shell, data-factory-python]
+    needs: [changes, verify, semgrep, dependencies, secrets, workflows-and-shell, data-factory-python, control-image]
     if: >-
       (github.event_name == 'push' && needs.changes.outputs.control == 'true') ||
       (github.event_name == 'workflow_dispatch' && inputs.deploy_control)
