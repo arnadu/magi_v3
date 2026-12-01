@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """notify_triage.py — after a triage run, mail the agent only when there is work for it.
 
-    notify_triage.py <state-dir> <agent-id>
+    notify_triage.py <state-dir> <agent-id> [<label> <skill>]
+
+<label> names the job in the subject (default "Alert triage"), <skill> the skill whose "After a
+run" the mail points to (default alert-triage): the code reviewer's queue uses the same mail.
 
 Reads the newest run's summary in <state-dir>/runs/. Mails <agent-id> (through the Tool API, as
 the job's own agent) when the run has a lead to verify (a finding, or a disputed item), or an item
@@ -42,7 +45,7 @@ def recheck_line(summary):
             f"disputed" + (f" (false-negative rate {rate:.0%})" if rate is not None else "") + ".")
 
 
-def decide(stamp, summary, today, last_daily):
+def decide(stamp, summary, today, last_daily, label="Alert triage", skill="alert-triage"):
     """(subject, body, is_daily) for the mail to send, or None to stay silent."""
     counts = summary.get("counts", {})
     trouble = {k: counts[k] for k in TROUBLE if counts.get(k)}
@@ -50,19 +53,20 @@ def decide(stamp, summary, today, last_daily):
     lines = [f"Run {stamp} at commit {summary.get('commit', '?')[:12]}: {json.dumps(counts)}.",
              backlog_line(summary),
              recheck_line(summary),
-             "Follow skill alert-triage, 'After a run'."]
+             f"Follow skill {skill}, 'After a run'."]
     if findings:
-        return f"Alert triage: {findings} lead(s) to verify", "\n".join(lines), False
+        return f"{label}: {findings} lead(s) to verify", "\n".join(lines), False
     if trouble:
         what = ", ".join(f"{n} {k}" for k, n in trouble.items())
-        return f"Alert triage: {what}", "\n".join(lines), False
+        return f"{label}: {what}", "\n".join(lines), False
     if last_daily != today:
-        return "Alert triage: daily backlog", "\n".join(lines), True
+        return f"{label}: daily backlog", "\n".join(lines), True
     return None
 
 
 def main(argv):
     state_dir, agent = argv[0], argv[1]
+    label, skill = (argv[2], argv[3]) if len(argv) >= 4 else ("Alert triage", "alert-triage")
     stamp, summary = newest_run(state_dir)
     if summary is None:
         return 0
@@ -73,7 +77,7 @@ def main(argv):
     except OSError:
         last_daily = ""
     today = time.strftime("%Y-%m-%d", time.gmtime())
-    mail = decide(stamp, summary, today, last_daily)
+    mail = decide(stamp, summary, today, last_daily, label, skill)
     if mail is None:
         return 0
     subject, body, _ = mail

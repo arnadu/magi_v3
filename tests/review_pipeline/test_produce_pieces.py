@@ -193,3 +193,30 @@ def test_imports_alone_are_wiring():
     text = "import { a,\n  b,\n} from './x';\nexport * from './y';\n\nconst z = 1;\n"
     assert pieces.only_wiring(text, [1, 2, 3, 4, 5])
     assert not pieces.only_wiring(text, [6])
+
+
+def test_the_kind_loads_and_its_question_fills_from_every_produced_item(world):
+    sys.path.insert(0, str(REPO / "packages" / "skills" / "review-pipeline" / "scripts"))
+    import review  # noqa: E402
+
+    kinds = review.load_kinds(str(REPO / "config" / "teams" / "magi-dev" / "skills" / "code-queue"
+                                  / "kinds"))
+    kind = kinds["changed-piece"]
+    assert Path(kind.skill).is_file() and Path(kind.recheck_skill).is_file()
+    assert kind.positive_field in kind.schema["properties"]
+    assert kind.severity_field in kind.schema["properties"]
+    assert kind.evidence_field in kind.schema["properties"]
+    items, _ = run(world, "--since", world["base"])
+    for item in items.values():
+        assert item["kind"] == "changed-piece"
+        assert "{" not in kind.question.format(**item["facts"])
+
+
+def test_the_notifier_names_the_job_and_its_skill():
+    sys.path.insert(0, str(REPO / "config" / "teams" / "magi-dev" / "skills" / "alert-triage" / "scripts"))
+    import notify_triage  # noqa: E402
+
+    subject, body, _ = notify_triage.decide("20261201T010000Z", {"findings": 2, "commit": "a" * 40},
+                                            "2026-12-01", "", "Code review", "code-queue")
+    assert subject == "Code review: 2 lead(s) to verify"
+    assert "Follow skill code-queue, 'After a run'." in body

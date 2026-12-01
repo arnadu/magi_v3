@@ -1,0 +1,195 @@
+{
+	"kind": "changed-piece",
+	"question": "Does `{symbol}` in `{path}` ({change}) work, fail safely, keep stored data consistent, come with a test, and leave the code easy to change?",
+	"skill": "../investigate-piece.md",
+	"recheck_skill": "../recheck-piece.md",
+	"risk": "ordinary",
+	"max_turns": 30,
+	"positive": {
+		"field": "verdict",
+		"values": [
+			"defect"
+		]
+	},
+	"unresolved": [
+		"could-not-establish"
+	],
+	"severity_field": "severity",
+	"schema": {
+		"type": "object",
+		"additionalProperties": false,
+		"required": [
+			"verdict",
+			"severity",
+			"summary",
+			"criteria",
+			"evidence",
+			"for_appsec"
+		],
+		"properties": {
+			"verdict": {
+				"enum": [
+					"defect",
+					"no-defect",
+					"could-not-establish"
+				]
+			},
+			"severity": {
+				"enum": [
+					"info",
+					"low",
+					"medium",
+					"high"
+				]
+			},
+			"summary": {
+				"type": "string",
+				"maxLength": 1500
+			},
+			"criteria": {
+				"type": "array",
+				"minItems": 14,
+				"maxItems": 14,
+				"items": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"criterion",
+						"answer",
+						"checked"
+					],
+					"properties": {
+						"criterion": {
+							"enum": [
+								"Q1 correctness",
+								"Q2 failure handling",
+								"Q5 stored data",
+								"Q7 tests",
+								"Q8 types",
+								"Q9 operability",
+								"Q10 growth",
+								"Q3 readability",
+								"comments",
+								"Q6 over-engineering",
+								"shortcuts",
+								"dead code",
+								"debt accretion",
+								"Q4 placement"
+							]
+						},
+						"answer": {
+							"enum": [
+								"ok",
+								"defect",
+								"not-applicable",
+								"could-not-establish"
+							]
+						},
+						"checked": {
+							"type": "string",
+							"maxLength": 600
+						},
+						"claim": {
+							"type": "string",
+							"maxLength": 800
+						},
+						"consequence": {
+							"type": "string",
+							"maxLength": 600
+						},
+						"fix": {
+							"type": "string",
+							"maxLength": 600
+						},
+						"evidence": {
+							"type": "array",
+							"maxItems": 6,
+							"items": {
+								"type": "object",
+								"required": [
+									"file",
+									"line",
+									"quote"
+								],
+								"additionalProperties": false,
+								"properties": {
+									"file": {
+										"type": "string",
+										"maxLength": 300
+									},
+									"line": {
+										"type": "integer",
+										"minimum": 1
+									},
+									"quote": {
+										"type": "string",
+										"maxLength": 400
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"evidence": {
+				"type": "array",
+				"maxItems": 20,
+				"items": {
+					"type": "object",
+					"required": [
+						"file",
+						"line",
+						"quote"
+					],
+					"additionalProperties": false,
+					"properties": {
+						"file": {
+							"type": "string",
+							"maxLength": 300
+						},
+						"line": {
+							"type": "integer",
+							"minimum": 1
+						},
+						"quote": {
+							"type": "string",
+							"maxLength": 400
+						}
+					}
+				}
+			},
+			"for_appsec": {
+				"type": "array",
+				"maxItems": 5,
+				"items": {
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"file",
+						"line",
+						"quote",
+						"note"
+					],
+					"properties": {
+						"file": {
+							"type": "string",
+							"maxLength": 300
+						},
+						"line": {
+							"type": "integer",
+							"minimum": 1
+						},
+						"quote": {
+							"type": "string",
+							"maxLength": 400
+						},
+						"note": {
+							"type": "string",
+							"maxLength": 400
+						}
+					}
+				}
+			}
+		}
+	}
+}
