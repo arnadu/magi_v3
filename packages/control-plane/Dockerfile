@@ -44,6 +44,11 @@ RUN npx tsc -p packages/control-plane/tsconfig.json
 # vitest, esbuild, vite) never run there, and carried most of the image scan's findings
 # (2026-11-23: 30 of 45, all 3 critical).
 RUN npm prune --omit=dev --ignore-scripts
+# npm nests a workspace's own copy of a package when the root one cannot satisfy it (mongodb's
+# peer gcp-metadata ^5 against the root's 8): the runtime copies each workspace's node_modules,
+# created here so the COPY holds when a workspace has none.
+RUN mkdir -p packages/agent-config/node_modules packages/agent-runtime-worker/node_modules \
+    packages/control-plane/node_modules
 
 # ── Stage 2: runtime ──────────────────────────────────────────────────────────
 FROM node:22-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS runtime
@@ -101,6 +106,9 @@ COPY --from=builder /app/packages/agent-runtime-worker/package.json ./packages/a
 COPY --from=builder /app/packages/agent-runtime-worker/prompts ./packages/agent-runtime-worker/prompts
 COPY --from=builder /app/packages/control-plane/dist ./packages/control-plane/dist
 COPY --from=builder /app/packages/control-plane/package.json ./packages/control-plane/package.json
+COPY --from=builder /app/packages/agent-config/node_modules ./packages/agent-config/node_modules
+COPY --from=builder /app/packages/agent-runtime-worker/node_modules ./packages/agent-runtime-worker/node_modules
+COPY --from=builder /app/packages/control-plane/node_modules ./packages/control-plane/node_modules
 
 # Copy the static UI.
 COPY packages/control-plane/public ./packages/control-plane/public
