@@ -16,27 +16,28 @@
  * Needs a build (npm run build), Docker, and OPENROUTER_API_KEY (or ANTHROPIC_API_KEY) in .env.
  * Writes <out>/report.json; prints a score table.
  */
-import { execFile, execFileSync, spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { execFile, execFileSync } from "node:child_process";
 import {
-	appendFileSync,
 	chmodSync,
 	existsSync,
 	mkdirSync,
 	readFileSync,
 	rmSync,
-	symlinkSync,
 	writeFileSync,
 } from "node:fs";
-import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { promisify } from "node:util";
+import {
+	arg,
+	buildShellImage,
+	loadKeys,
+	makeReference,
+	ROOT,
+	startToolApi,
+	W,
+} from "./bench-lib.mjs";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = join(HERE, "..", "..");
-const W = join(ROOT, "packages", "agent-runtime-worker", "dist");
 const SKILL = join(
 	ROOT,
 	"config",
@@ -45,108 +46,7 @@ const SKILL = join(
 	"skills",
 	"alert-triage",
 );
-const IMAGE = "magi-bench-shell";
-
-function arg(name, fallback) {
-	const i = process.argv.indexOf(`--${name}`);
-	return i >= 0 ? process.argv[i + 1] : fallback;
-}
-
-/** Model keys from .env, without printing them. */
-function loadKeys() {
-	const env = readFileSync(join(ROOT, ".env"), "utf8");
-	for (const name of ["OPENROUTER_API_KEY", "ANTHROPIC_API_KEY"]) {
-		const m = env.match(new RegExp(`^${name}=(.*)$`, "m"));
-		if (m && !process.env[name])
-			// The value is the first token: a line may carry a trailing comment.
-			process.env[name] = m[1]
-				.trim()
-				.split(/\s+/)[0]
-				.replace(/^["']|["']$/g, "");
-	}
-}
-
-function git(...args) {
-	return execFileSync("git", args, {
-		cwd: ROOT,
-		encoding: "utf8",
-		maxBuffer: 1 << 28,
-	}).trim();
-}
-
-/** A reference copy of the repository at `rev`, as git-mirror lays it out. */
-function makeReference(refRoot, name, rev) {
-	const commit = git("rev-parse", `${rev}^{commit}`);
-	const d = join(refRoot, name);
-	mkdirSync(join(d, "snapshots", commit), { recursive: true });
-	execFileSync("git", [
-		"clone",
-		"--quiet",
-		"--bare",
-		ROOT,
-		join(d, "mirror.git"),
-	]);
-	execFileSync("bash", [
-		"-c",
-		`git -C "${ROOT}" archive --format=tar ${commit} | tar -x -C "${join(d, "snapshots", commit)}"`,
-	]);
-	symlinkSync(join("snapshots", commit), join(d, "current"));
-	writeFileSync(
-		join(d, "status.json"),
-		JSON.stringify({ kind: "git-mirror", commit }),
-	);
-	execFileSync("chmod", ["-R", "a+rX", d]);
-	return commit;
-}
-
-/** The investigator's shell: one container per command, no network, the copies read-only. */
-function containerShell(refRoot, name, Type) {
-	return {
-		name: "Bash",
-		operation: "agent.shell",
-		description: "Execute a bash command. Returns combined stdout and stderr.",
-		parameters: Type.Object({
-			command: Type.String(),
-			timeout: Type.Optional(Type.Number()),
-		}),
-		execute: (_id, args) =>
-			new Promise((resolve) => {
-				const p = spawn("docker", [
-					"run",
-					"--rm",
-					"--network",
-					"none",
-					"--read-only",
-					"--tmpfs",
-					"/tmp",
-					"-v",
-					`${refRoot}:/var/lib/magi/reference:ro`,
-					"-w",
-					`/var/lib/magi/reference/${name}/current`,
-					IMAGE,
-					"bash",
-					"-c",
-					String(args.command),
-				]);
-				let out = "";
-				const take = (b) => {
-					if (out.length < 40_000) out += b.toString();
-				};
-				p.stdout.on("data", take);
-				p.stderr.on("data", take);
-				const timer = setTimeout(() => p.kill("SIGKILL"), 60_000);
-				p.on("close", (code) => {
-					clearTimeout(timer);
-					resolve({
-						content: [
-							{ type: "text", text: out.slice(0, 40_000) || `(exit ${code})` },
-						],
-						isError: code !== 0,
-					});
-				});
-			}),
-	};
-}
+const HERE = join(ROOT, "scripts", "magi-dev-bench");
 
 async function main() {
 	loadKeys();
@@ -154,84 +54,25 @@ async function main() {
 	const maxUsd = Number(arg("max-usd", "5"));
 	const only = arg("only", null);
 	const out = arg("out", join(tmpdir(), `magi-bench-${Date.now()}`));
-	const { resolveModel } = await import(join(W, "models.js"));
-	const { createInvestigateTool } = await import(
-		join(W, "tools", "investigate.js")
-	);
-	const { Type } = await import("@sinclair/typebox");
-	const model = resolveModel(modelId);
-
-	execFileSync(
-		"docker",
-		["build", "-q", "-t", IMAGE, "-f", join(HERE, "Dockerfile.shell"), HERE],
-		{ stdio: "ignore" },
-	);
+	buildShellImage();
 	const { cases } = JSON.parse(readFileSync(join(HERE, "cases.json"), "utf8"));
 	const refRoot = join(out, "reference");
 	rmSync(out, { recursive: true, force: true });
 	mkdirSync(refRoot, { recursive: true });
-	mkdirSync(join(out, "transcripts"), { recursive: true });
 	chmodSync(out, 0o755);
-
-	let spent = 0;
-	let calls = 0;
-	const token = randomUUID();
-	const server = createServer((req, res) => {
-		let body = "";
-		req.on("data", (c) => {
-			body += c;
-		});
-		req.on("end", async () => {
-			const send = (status, v) =>
-				res
-					.writeHead(status, { "Content-Type": "application/json" })
-					.end(JSON.stringify(v));
-			if (
-				req.headers.authorization !== `Bearer ${token}` ||
-				req.url !== "/tools/investigate"
-			)
-				return send(404, { error: "not found" });
-			if (spent >= maxUsd)
-				return send(200, { error: `benchmark budget of $${maxUsd} reached` });
-			const args = JSON.parse(body);
-			const tool = createInvestigateTool(
-				model,
-				{ agentId: "bench", linuxUser: "bench", permittedPaths: [SKILL] },
-				{
-					workdir: SKILL,
-					shell: containerShell(refRoot, args.reference, Type),
-					// Every message of every investigation, for reading what went wrong.
-					onSubLoopMessage: async (_id, msg) => {
-						appendFileSync(
-							join(out, "transcripts", `${args.reference}.jsonl`),
-							`${JSON.stringify({ call: calls, role: msg.role, stopReason: msg.stopReason, error: msg.errorMessage, content: msg.content })}\n`,
-						);
-					},
-					onSubLoopLlmCall: async (e) => {
-						spent += e.response.usage?.cost?.total ?? 0;
-					},
-				},
-			);
-			calls++;
-			try {
-				const r = await tool.execute(`bench-${calls}`, args);
-				const text = r.content.map((c) => c.text).join("");
-				send(
-					200,
-					r.isError ? { error: text } : { result: { content: r.content } },
-				);
-			} catch (e) {
-				send(500, { error: String(e) });
-			}
-		});
+	const api = await startToolApi({
+		modelId,
+		maxUsd,
+		out,
+		refRoot,
+		skillDir: SKILL,
 	});
-	await new Promise((r) => server.listen(0, "127.0.0.1", r));
-	const url = `http://127.0.0.1:${server.address().port}`;
+	const { url, token, meter } = api;
 
 	const results = [];
 	for (const c of cases.filter((x) => !only || x.id === only)) {
 		const name = `bench-${c.id}`;
-		const before = { spent, calls };
+		const before = { spent: meter.spent, calls: meter.calls };
 		const commit = makeReference(refRoot, name, c.commit);
 		const work = join(out, c.id);
 		mkdirSync(work, { recursive: true });
@@ -310,8 +151,8 @@ async function main() {
 			reason: ledger[0]?.reason,
 			problems: ledger[0]?.problems ?? [],
 			verdict: first?.verdict ?? null,
-			calls: calls - before.calls,
-			usd: Number((spent - before.spent).toFixed(4)),
+			calls: meter.calls - before.calls,
+			usd: Number((meter.spent - before.spent).toFixed(4)),
 			seconds: Math.round((Date.now() - started) / 1000),
 			correct: got === c.expected,
 			summary,
@@ -320,14 +161,14 @@ async function main() {
 		console.log(
 			`[bench] ${r.id.padEnd(22)} expected ${r.expected.padEnd(7)} got ${r.got.padEnd(7)} (${r.status}, verdict ${r.verdict}) ${r.correct ? "✓" : "✗"}  ${r.calls} calls  $${r.usd}  ${r.seconds}s`,
 		);
-		if (spent >= maxUsd) {
+		if (meter.spent >= maxUsd) {
 			console.log(
-				`[bench] stopped: $${spent.toFixed(2)} spent, budget $${maxUsd}`,
+				`[bench] stopped: $${meter.spent.toFixed(2)} spent, budget $${maxUsd}`,
 			);
 			break;
 		}
 	}
-	server.close();
+	api.close();
 	const tp = results.filter(
 		(r) => r.expected === "finding" && r.got === "finding",
 	).length;
@@ -343,8 +184,8 @@ async function main() {
 	const report = {
 		model: modelId,
 		at: new Date().toISOString(),
-		spentUsd: Number(spent.toFixed(4)),
-		calls,
+		spentUsd: Number(meter.spent.toFixed(4)),
+		calls: meter.calls,
 		score: {
 			tp,
 			fn,
@@ -356,7 +197,7 @@ async function main() {
 	};
 	writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 1));
 	console.log(
-		`[bench] ${modelId}: found ${tp} of ${tp + fn} known findings, ${fp} false alarm(s) in ${fp + tn} clean cases; $${spent.toFixed(2)}, ${calls} investigations. Report: ${join(out, "report.json")}`,
+		`[bench] ${modelId}: found ${tp} of ${tp + fn} known findings, ${fp} false alarm(s) in ${fp + tn} clean cases; $${meter.spent.toFixed(2)}, ${meter.calls} investigations. Report: ${join(out, "report.json")}`,
 	);
 }
 

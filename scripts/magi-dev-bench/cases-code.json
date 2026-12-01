@@ -1,0 +1,104 @@
+{
+	"about": "Known answers for the code reviewer's changed-piece kind (code-review-pipeline.md, 'Measuring it before it goes live'). Each case is a bug later fixed: `range` is the commit that introduced it (reviewed as <range>^..<range>), `piece` the item the producer makes for the code that held it, `defect` the criteria and lines (at that commit) a correct lead cites. Its negative is the same code after the fix (`fixed`, `fixedPiece`): a lead there citing the same criterion is a false alarm. Introducing commits found by blaming the lines each fix changed (2026-12-01).",
+	"cases": [
+		{
+			"id": "dependabot-paging",
+			"range": "a3f15b7",
+			"piece": "piece:packages/control-plane/src/github-alerts.ts#list",
+			"defect": {
+				"criteria": ["Q1 correctness"],
+				"file": "packages/control-plane/src/github-alerts.ts",
+				"lines": [119, 128]
+			},
+			"fixed": "2fb2f17",
+			"fixedPiece": "piece:packages/control-plane/src/github-alerts.ts#list",
+			"note": "Pages with page=, which GitHub's Dependabot list refuses (400): it pages by cursor (Link header)."
+		},
+		{
+			"id": "scheduler-stall",
+			"range": "b77655e",
+			"piece": "piece:packages/control-plane/src/scheduler.ts#deliverAll",
+			"defect": {
+				"criteria": ["Q2 failure handling", "Q9 operability"],
+				"file": "packages/control-plane/src/scheduler.ts",
+				"lines": [229, 249]
+			},
+			"fixed": "422a31f",
+			"fixedPiece": "piece:packages/control-plane/src/scheduler.ts#deliverAll",
+			"note": "Each due entry is awaited in turn (a wake, a mailbox insert) with no time limit: one hung delivery stalls every schedule (F-083)."
+		},
+		{
+			"id": "destroyed-machine-alive",
+			"range": "f26687c",
+			"piece": "piece:packages/control-plane/src/fly-machines.ts#machineExists",
+			"defect": {
+				"criteria": ["Q1 correctness"],
+				"file": "packages/control-plane/src/fly-machines.ts",
+				"lines": [299, 303]
+			},
+			"fixed": "ef94c3e",
+			"fixedPiece": "piece:packages/control-plane/src/fly-machines.ts#machineExists",
+			"note": "Any answer but 404 counts as alive, including a machine Fly reports destroyed, and any other failure (a 500, a timeout)."
+		},
+		{
+			"id": "pid-held-by-thread",
+			"range": "fe0eb4c",
+			"piece": "piece:packages/agent-runtime-worker/src/daemon-boot/pid-lock.ts#pidHoldsDaemon",
+			"defect": {
+				"criteria": ["Q1 correctness"],
+				"file": "packages/agent-runtime-worker/src/daemon-boot/pid-lock.ts",
+				"lines": [24, 35]
+			},
+			"fixed": "1cb7169",
+			"fixedPiece": "piece:packages/agent-runtime-worker/src/daemon-boot/pid-lock.ts#pidHoldsDaemon",
+			"note": "A thread id passes kill(pid, 0) and its /proc cmdline is its process's: the new daemon's own thread reads as a running daemon."
+		},
+		{
+			"id": "recipient-list-as-string",
+			"range": "c95d0e7",
+			"piece": "piece:packages/agent-runtime-worker/src/mailbox.ts#createMailboxTools",
+			"defect": {
+				"criteria": ["Q1 correctness", "Q8 types"],
+				"file": "packages/agent-runtime-worker/src/mailbox.ts",
+				"lines": [189, 194]
+			},
+			"fixed": "803571f",
+			"fixedPiece": "piece:packages/agent-runtime-worker/src/mailbox.ts#createMailboxTools",
+			"note": "Any string becomes one recipient, including a JSON-encoded list such as '[\"user\"]', which is then refused as unknown."
+		},
+		{
+			"id": "tool-api-flat-timeout",
+			"range": "22a377e",
+			"piece": "piece:packages/agent-runtime-worker/src/tool-api-server.ts#(top level)",
+			"defect": {
+				"criteria": ["Q1 correctness", "Q2 failure handling"],
+				"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
+				"lines": [244, 263]
+			},
+			"also": {
+				"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
+				"lines": [323, 332]
+			},
+			"fixed": "cf6bc0e",
+			"fixedPiece": "piece:packages/agent-runtime-worker/src/tool-api-server.ts#executeWithTimeout",
+			"note": "Investigate, added to the Tool API here, runs up to 15 minutes; every call is raced against a flat 120 s."
+		},
+		{
+			"id": "job-subagent-unmetered",
+			"range": "22a377e",
+			"piece": "piece:packages/agent-runtime-worker/src/tool-api-server.ts#(top level)",
+			"defect": {
+				"criteria": ["Q1 correctness", "Q2 failure handling", "Q9 operability"],
+				"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
+				"lines": [323, 332]
+			},
+			"also": {
+				"file": "packages/agent-runtime-worker/src/llm-meter.ts",
+				"lines": [134, 147]
+			},
+			"fixed": "ed12349",
+			"fixedPiece": "piece:packages/agent-runtime-worker/src/llm-meter.ts#createLogOnlyMeter",
+			"note": "Hard by design: the job's meter (llm-meter.ts, unchanged here) drops a call that names no model, and a sub-agent's calls name none. Seen only by reading the meter the new entry passes."
+		}
+	]
+}

@@ -31,7 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "alert-triage", "scripts"))
 import pieces  # noqa: E402
-from produce_items import boundary_files, on_boundary, wait_for_reference  # noqa: E402
+from produce_items import boundary_files, on_boundary  # noqa: E402
 
 REFERENCE_ROOT = "/var/lib/magi/reference"
 UNITS_CMD = "node /opt/magi/review-units/review-units.mjs"
@@ -72,6 +72,19 @@ class Git:
                 entries.append((status, fields[i + 1], fields[i + 1]))
                 i += 2
         return entries
+
+
+def wait_for_reference(root, wait_seconds, sleep=time.sleep):
+    """The reference copy has its status file and its mirror. Right after a machine restart the
+    platform task is still rebuilding it: wait up to `wait_seconds`."""
+    deadline = time.monotonic() + wait_seconds
+    ready = lambda: (os.path.isfile(os.path.join(root, "status.json"))  # noqa: E731
+                     and os.path.isdir(os.path.join(root, "mirror.git")))
+    while not ready():
+        if time.monotonic() >= deadline:
+            return False
+        sleep(min(15, max(0.0, deadline - time.monotonic())))
+    return True
 
 
 # ── Units ───────────────────────────────────────────────────────────────────
@@ -331,7 +344,7 @@ def main(argv, reference_root=REFERENCE_ROOT, now=None):
     a = ap.parse_args(argv)
     now = now if now is not None else time.time()
     root = os.path.join(a.reference_root, a.reference)
-    if not wait_for_reference(a.reference_root, a.reference, None, a.wait_seconds):
+    if not wait_for_reference(root, a.wait_seconds):
         print(f"produce_pieces: the reference copy {root} is not ready after {a.wait_seconds:.0f}s; "
               "nothing produced, the next run tries again", file=sys.stderr)
         return 3
