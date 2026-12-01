@@ -1229,7 +1229,7 @@
     "kind": "tool",
     "actor": "MC",
     "name": "SetMissionSpendCap",
-    "where": "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts:78",
+    "where": "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts:192",
     "reachesHome": false,
     "components": [
      "mm-agent-loop",
@@ -1457,7 +1457,7 @@
     "kind": "tool",
     "actor": "MC",
     "name": "ReadAgentUsage",
-    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:64",
+    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:84",
     "reachesHome": false,
     "components": [
      "config",
@@ -1478,7 +1478,7 @@
     "kind": "tool",
     "actor": "MC",
     "name": "ReadMissionCostSeries",
-    "where": "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts:10",
+    "where": "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts:100",
     "reachesHome": false,
     "components": [
      "config",
@@ -1487,7 +1487,9 @@
     ],
     "writes": [],
     "unresolved": [
-     "collection"
+     "collection",
+     "get",
+     "set"
     ],
     "httpHops": []
    },
@@ -1495,7 +1497,7 @@
     "kind": "tool",
     "actor": "MC",
     "name": "ReadMissionLifetimeStats",
-    "where": "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts:51",
+    "where": "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts:165",
     "reachesHome": false,
     "components": [
      "config",
@@ -3107,7 +3109,7 @@
     "kind": "tool",
     "actor": "MC",
     "name": "ReadAgentMentalMap",
-    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:12",
+    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:16",
     "reachesHome": false,
     "components": [
      "config",
@@ -3124,7 +3126,7 @@
     "kind": "tool",
     "actor": "MC",
     "name": "ListAgentSessions",
-    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:34",
+    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:38",
     "reachesHome": false,
     "components": [
      "config",
@@ -3148,7 +3150,7 @@
     "kind": "tool",
     "actor": "MC",
     "name": "ReadAgentSessionDetail",
-    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:100",
+    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:120",
     "reachesHome": false,
     "components": [
      "mm-mission-copilot",
@@ -3162,7 +3164,7 @@
     "kind": "tool",
     "actor": "MC",
     "name": "ReadAgentLlmCall",
-    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:128",
+    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:148",
     "reachesHome": false,
     "components": [
      "config",
@@ -3180,7 +3182,7 @@
     "kind": "tool",
     "actor": "MC",
     "name": "SearchMissionHistory",
-    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:248",
+    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:268",
     "reachesHome": false,
     "components": [
      "config",
@@ -3458,7 +3460,7 @@
     "kind": "tool",
     "actor": "MC",
     "name": "ReadMissionMailboxAll",
-    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:185",
+    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:205",
     "reachesHome": false,
     "components": [
      "config",
@@ -3475,7 +3477,7 @@
     "kind": "tool",
     "actor": "MC",
     "name": "ReadMissionInteractions",
-    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:221",
+    "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:241",
     "reachesHome": false,
     "components": [
      "config",
