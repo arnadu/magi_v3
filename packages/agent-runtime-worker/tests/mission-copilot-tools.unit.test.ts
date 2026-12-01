@@ -879,6 +879,33 @@ describe("mission-copilot-tools", () => {
 			expect(parsed).toEqual([{ turnNumber: 3 }, { turnNumber: 4 }]);
 		});
 
+		it("returns a window from its start, and refuses a malformed date", async () => {
+			const sessions = Array.from({ length: 6 }, (_, i) => ({
+				turnNumber: i,
+				startTime: `2026-10-${17 + i}T05:00:00.000Z`,
+			}));
+			fetchMock.mockResolvedValue(
+				new Response(JSON.stringify(sessions), { status: 200 }),
+			);
+			const { tools } = buildTools();
+			const result = await get(tools, "ListAgentSessions").execute("t1", {
+				agentId: "worker",
+				since: "2026-10-19",
+				until: "2026-10-22",
+				limit: 2,
+			});
+			expect(
+				JSON.parse(result.content[0].text).map(
+					(x: { turnNumber: number }) => x.turnNumber,
+				),
+			).toEqual([2, 3]);
+			const bad = await get(tools, "ListAgentSessions").execute("t1", {
+				agentId: "worker",
+				since: "yesterday",
+			});
+			expect(bad.isError).toBe(true);
+		});
+
 		it("clamps a requested limit above the ceiling instead of honoring it verbatim", async () => {
 			const sessions = Array.from({ length: 150 }, (_, i) => ({
 				turnNumber: i,

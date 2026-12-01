@@ -31,7 +31,10 @@ burn through your own context window doing routine work. Escalate in this order,
    history (`ListAgentSessions` defaults to 50 turns, `ReadMissionMailboxAll` to 20 messages,
    `ReadMissionCostSeries` to 100 turns). Trust the default unless you have a specific reason to
    widen it — a long-running mission's *entire* history is exactly the kind of thing worth
-   capping by default.
+   capping by default. For a question about a past period ("what happened to spend in
+   October?"), don't page backwards: `ReadMissionCostSeries` with `byDay: true` gives one row per
+   day for the mission's whole life, and `since`/`until` then narrows to the turns of the days
+   that stand out; their turn numbers lead to `ReadAgentSessionDetail`.
 
 **Retention**: `ReadAgentUsage`'s `toolNames` and all of `ReadAgentLlmCall`'s content are only
 available for calls within the last day — older calls still show model/tokens/cost (kept 90

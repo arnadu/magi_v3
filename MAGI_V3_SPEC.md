@@ -494,14 +494,14 @@ keeps this table and the code in step):
 | `ReadMissionObjectives` | Read the mission's full objective tree — every objective, owner, status, KPIs with current values, budget vs. spend. |
 | `EditObjectiveTree` | Replace the mission's objective tree (definitions + KPI definitions — not task/KPI status, which agents update themselves via AddTask/UpdateTask/RecordKpi). |
 | `ReadAgentMentalMap` | Read a teammate's current mental map — what it believes it's doing right now. |
-| `ListAgentSessions` | List a teammate's session/turn history with summary stats (cost, call count, duration) per turn. |
+| `ListAgentSessions` | List a teammate's session/turn history with summary stats (cost, call count, duration) per turn, from the LLM call log (90 days at most); optional `since`/`until`. |
 | `ReadAgentUsage` | Lightweight per-call summary for one agent — model, token counts and cost for 90 days; tool names for the last day. |
 | `ReadAgentSessionDetail` | Full transcript for one turn — every message, tool call, and timing. |
 | `ReadAgentLlmCall` | Full detail for one specific LLM call — system prompt, complete input messages, complete response. |
 | `ReadMissionMailboxAll` | Read the mission's mailbox across every agent — and every message to/from the user — not just messages addressed to you. |
 | `ReadMissionInteractions` | Message-count matrix between every pair of agents in the mission — a shape-of-coordination overview before drilling into ReadMissionMailboxAll. |
 | `SearchMissionHistory` | Keyword search across every agent's conversation history in this mission (not just one agent's, unlike the standard AnalyzeMemories tool), with the same matching (`searchHistory`) — returns matching excerpts, not full messages. |
-| `ReadMissionCostSeries` | Per-turn cost series for the mission, optionally filtered to one agent — the same data backing the cockpit's Trace chart. |
+| `ReadMissionCostSeries` | Per-turn cost series for the mission, optionally filtered to one agent — the same data backing the cockpit's Trace chart, for the mission's whole life; optional `since`/`until`, and `byDay` for one row per day and agent. |
 | `ReadMissionLifetimeStats` | Lifetime cost/call/turn totals per agent. |
 | `SetMissionSpendCap` | Set the mission-wide hard spending cap — pauses the entire mission if exceeded (distinct from an objective's own budgetUsd, which is soft/informational and edited directly in goals.json). |
 | `PauseAgent` | Halt a teammate at its next dispatch boundary. |

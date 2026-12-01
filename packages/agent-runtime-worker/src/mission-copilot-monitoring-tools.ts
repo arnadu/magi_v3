@@ -1,6 +1,10 @@
 import { LATEST_MENTAL_MAP_SORT, storedCollection } from "@magi/agent-config";
 import { Type } from "@sinclair/typebox";
 import { searchHistory } from "./conversation-repository.js";
+import {
+	parseWindow,
+	WINDOW_PARAMS,
+} from "./mission-copilot-resource-tools.js";
 import type { MissionCopilotToolDeps } from "./mission-copilot-tool-deps.js";
 import { err, ok, okJson } from "./mission-copilot-tool-result.js";
 import { wrapTrustBoundary } from "./mission-copilot-tool-text.js";
@@ -35,9 +39,10 @@ function listAgentSessionsTool(deps: MissionCopilotToolDeps): MagiTool {
 		name: "ListAgentSessions",
 		operation: "agent.history",
 		description:
-			"List a teammate's session/turn history with summary stats (cost, call count, duration) per turn. Structured metadata only, no free-text agent output — no marking needed. Defaults to the most recent 50 turns, not the mission's entire history.",
+			"List a teammate's session/turn history with summary stats (cost, call count, duration) per turn. Structured metadata only, no free-text agent output — no marking needed. Built from the LLM call log, so it reaches back 90 days at most (and no further than 20 Oct 2026, before which the log kept no rows); for older periods use ReadMissionCostSeries. Defaults to the most recent 50 turns; with `since`/`until`, that period from its start.",
 		parameters: Type.Object({
 			agentId: Type.String({ description: "Teammate's agent id" }),
+			...WINDOW_PARAMS,
 			limit: Type.Optional(
 				Type.Number({ description: "Max turns to return (default 50)" }),
 			),
@@ -45,13 +50,28 @@ function listAgentSessionsTool(deps: MissionCopilotToolDeps): MagiTool {
 		async execute(_id, args) {
 			const agentId = args.agentId as string;
 			const limit = Math.min((args.limit as number | undefined) ?? 50, 100);
+			const window = parseWindow(args);
+			if ("error" in window) return err(window.error);
 			const result = await monitorGet(
 				`/agents/${encodeURIComponent(agentId)}/sessions`,
 			);
 			if (result.isError) return result;
 			try {
-				const sessions = JSON.parse(result.content[0].text) as unknown[];
-				return okJson(sessions.slice(-limit));
+				const sessions = JSON.parse(result.content[0].text) as Array<{
+					startTime?: string;
+				}>;
+				if (!window.since && !window.until)
+					return okJson(sessions.slice(-limit));
+				const inWindow = sessions.filter((x) => {
+					const t = new Date(x.startTime ?? "").getTime();
+					return (
+						(!window.since || t >= window.since.getTime()) &&
+						(!window.until || t < window.until.getTime())
+					);
+				});
+				return okJson(
+					window.since ? inWindow.slice(0, limit) : inWindow.slice(-limit),
+				);
 			} catch {
 				return result;
 			}
@@ -65,7 +85,7 @@ function readAgentUsageTool(deps: MissionCopilotToolDeps): MagiTool {
 		name: "ReadAgentUsage",
 		operation: "spend.report",
 		description:
-			'Lightweight per-call summary for one agent — model, token counts, and cost for the last 90 days; which tool names were offered only for the last day (older calls show "toolNames" absent, not empty — the call body has aged out of retention). Not the tool call bodies or message content. Use this before reaching for ReadAgentSessionDetail/ReadAgentLlmCall, not instead of them. Optionally scoped to one turn.',
+			'Lightweight per-call summary for one agent — model, token counts, and cost for the last 90 days (the call log holds no rows before 20 Oct 2026; for older periods use ReadMissionCostSeries); which tool names were offered only for the last day (older calls show "toolNames" absent, not empty — the call body has aged out of retention). Not the tool call bodies or message content. Use this before reaching for ReadAgentSessionDetail/ReadAgentLlmCall, not instead of them. Optionally scoped to one turn.',
 		parameters: Type.Object({
 			agentId: Type.String({ description: "Teammate's agent id" }),
 			turn: Type.Optional(
