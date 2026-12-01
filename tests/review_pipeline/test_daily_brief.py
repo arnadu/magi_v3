@@ -130,6 +130,24 @@ def test_the_brief_shows_the_triage_backlog_and_flags_a_stale_status(mission):
     assert "no triage run has published since" in body
 
 
+def test_the_brief_counts_the_dependency_alerts_and_says_what_is_not_assessed(mission, tmp_path):
+    shared, _, _ = mission
+    (shared / "status").mkdir()
+    deps = tmp_path / "dependencies.json"
+    deps.write_text(json.dumps({"limitation": "x", "counts": {
+        "open": 19, "production": 12, "productionBySeverity": {"medium": 8, "low": 4},
+        "productionWithoutFix": 0, "developmentOnly": 5, "staleEntry": 2, "noVulnerableCopy": 0}}))
+    assert publish_status.dependency_counts(str(deps))["counts"]["open"] == 19
+    assert publish_status.dependency_counts(str(tmp_path / "missing.json")) is None
+    (shared / "status" / "alert-triage.json").write_text(json.dumps({
+        "writtenAt": "2026-11-28T22:00:00Z", "backlog": {"left": 0},
+        "awaitingVerification": {"count": 0}, "dependencies": publish_status.dependency_counts(str(deps))}))
+    (_, _, body), = run(mission, utc(2026, 11, 28, 23))
+    assert ("**Dependency alerts:** 19 open: 12 in production (medium 8, low 4); 5 development only; "
+            "2 only in a stale lockfile entry.") in body
+    assert "not assessed" in body and "with no vulnerable copy" not in body
+
+
 def test_a_report_without_a_findings_line_says_so():
     assert daily_brief.parse_findings("# r\nno line here") is None
     assert daily_brief.parse_findings("**Findings:** none.") == []

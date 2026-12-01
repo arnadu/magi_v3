@@ -290,7 +290,7 @@ KPI not named here, exactly as it is.
 - SEC: add the description "Secure by design, and the user always knows, with evidence, where
   MAGI's security stands. appsec is the named reader of the security checks that only report."
 - SEC-4: title "Every security signal gets a verdict appsec checked", description "Each open
-  code-scanning and Dependabot alert, and each watched guard, is examined by the review pipeline
+  code-scanning alert, and each watched guard, is examined by the review pipeline
   (skill alert-triage) and, where the pipeline could not dismiss it, by appsec reading the
   code." KPIs: keep `K-sec4-open` with the label "verified HIGH or CRITICAL alerts still open"
   (target 0); remove `K-sec4-lag`; add

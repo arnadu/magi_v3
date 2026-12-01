@@ -37,7 +37,8 @@ def tree(tmp_path):
 
 def test_one_item_per_alert_and_per_guard(tree):
     items = produce_items.produce(ALERTS, str(tree))
-    assert [i["id"] for i in items] == ["guard-packages-x-src-proxy.ts", "cs-7", "cs-2", "dep-3"]
+    # A Dependabot alert is not a review item: the dependency report covers it, by code.
+    assert [i["id"] for i in items] == ["guard-packages-x-src-proxy.ts", "cs-7", "cs-2"]
     cs7 = next(i for i in items if i["id"] == "cs-7")
     assert "serves operation `file.read`" in cs7["briefing"]
     cs2 = next(i for i in items if i["id"] == "cs-2")
@@ -67,10 +68,17 @@ def test_main_writes_the_items_from_a_saved_alert_list(tree, tmp_path, capsys):
     (ref_root / "magi-v3" / "current").symlink_to(tree)
     (ref_root / "magi-v3" / "status.json").write_text(json.dumps({"commit": "a" * 40}))
     out = tmp_path / "review" / "items.jsonl"
-    assert produce_items.main(["--reference", "magi-v3", "--out", str(out), "--alerts", str(alerts)],
-                              reference_root=str(ref_root)) == 0
-    assert len(out.read_text().splitlines()) == 4
-    assert json.loads(capsys.readouterr().out)["byKind"] == {"guard": 1, "code-scanning": 2, "dependabot": 1}
+    (tree / "package-lock.json").write_text(json.dumps({"packages": {
+        "": {"name": "magi-v3", "dependencies": {"vite": "^6"}},
+        "node_modules/vite": {"version": "6.4.5"}}}))
+    deps = tmp_path / "review" / "dependencies.json"
+    assert produce_items.main(["--reference", "magi-v3", "--out", str(out), "--alerts", str(alerts),
+                               "--dependencies", str(deps)], reference_root=str(ref_root)) == 0
+    assert len(out.read_text().splitlines()) == 3
+    assert json.loads(capsys.readouterr().out)["byKind"] == {"guard": 1, "code-scanning": 2}
+    rep = json.loads(deps.read_text())
+    assert rep["counts"]["production"] == 1 and rep["alerts"][0]["number"] == 3
+    assert "a" * 12 in (tmp_path / "review" / "dependencies.md").read_text()
 
 
 def test_main_refuses_a_reference_copy_not_yet_rebuilt(tree, tmp_path, capsys):
@@ -108,7 +116,6 @@ def test_priority_is_severity_plus_a_boundary_bonus_and_guards_first(tree):
     assert items["guard-packages-x-src-proxy.ts"]["priority"] == produce_items.GUARD
     assert (items["cs-7"]["priority"], items["cs-7"]["band"]) == (30 + produce_items.BOUNDARY_BONUS, "high")
     assert (items["cs-2"]["priority"], items["cs-2"]["band"]) == (40, "critical")
-    assert (items["dep-3"]["priority"], items["dep-3"]["band"]) == (20, "medium")
 
 
 def test_without_a_threat_model_every_alert_is_ranked_by_severity_alone(tree):

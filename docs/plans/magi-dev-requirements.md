@@ -2116,6 +2116,26 @@ harm. Everything it says is a count or a quotation of a record.
   only security findings can be "verified resolved". Spend per agent needs the stats store, which
   a job cannot read; it stays in the cockpit.
 
+### Dependabot alerts leave the triage queue (2026-11-30)
+
+On 2026-11-30, 13 of the 15 items the triage had set aside were Dependabot alerts. Each had run
+out of turns twice: the investigator was asked whether MAGI is exposed, and tried to answer by
+reading the vulnerable library's code, which the reference copy does not hold (it has no
+`node_modules`). None of the 19 open alerts is in a package MAGI's own code imports; each comes in
+through another library (Stagehand and the MCP SDK, firebase-admin, exceljs, mermaid, vitest), so
+the question would mean analysing those libraries' internals, which a human reviewer would not do
+either.
+
+The sponsor's rule: an alarm we cannot resolve is not raised as if we could; the limitation is
+stated instead. So the question is no longer asked. Each triage run sets every open Dependabot
+alert against `package-lock.json` by code (`alert-triage/scripts/dependency_report.py`): every
+installed copy and whether it is in the vulnerable range, whether only development installs it,
+the chain of dependencies that pulls it in, and the fix. A vulnerable copy no workspace reaches is
+reported as a stale lockfile entry (two of the 19 on the first run). The report and the brief say
+that reachability is not assessed and that a production alert counts as applicable until it is
+upgraded. Appsec has nothing to verify for these; the answer to them is the upgrade, made in the
+repository. Cost: no model call, against two full investigations per alert before.
+
 ## Phasing
 
 | Phase | Scope | Needs |

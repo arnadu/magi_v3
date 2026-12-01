@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# One alert-triage run, as a background job: the items from the open alerts and the watched
-# guards, then the review pipeline over them, highest priority first, within today's budget. State
+# One alert-triage run, as a background job: the items from the open code-scanning alerts and the
+# watched guards (and the dependency report, by code, from the Dependabot alerts), then the review
+# pipeline over the items, highest priority first, within today's budget. State
 # stays in the agent's own workdir (private); its counts are published to
 # $SHARED_DIR/status/alert-triage.json (publish_status.py).
 #
@@ -53,7 +54,8 @@ SK="$SHARED_DIR/skills/_team/alert-triage"
 OUT="$WORKDIR/review"
 mkdir -p "$OUT"
 chmod 700 "$OUT"
-python3 "$SK/scripts/produce_items.py" --reference magi-v3 --out "$OUT/items.jsonl"
+python3 "$SK/scripts/produce_items.py" --reference magi-v3 --out "$OUT/items.jsonl" \
+  --dependencies "$OUT/dependencies.json"
 python3 "$SHARED_DIR/skills/_platform/review-pipeline/scripts/review.py" \
   --items "$OUT/items.jsonl" --kinds "$SK/kinds" --state "$OUT/state" \
   --reference magi-v3 --max-calls "$MAX_CALLS" --max-minutes "$MAX_MINUTES" \
@@ -61,7 +63,7 @@ python3 "$SHARED_DIR/skills/_platform/review-pipeline/scripts/review.py" \
   --recheck-negatives "$RECHECK_NEGATIVES" --recheck-bands "$RECHECK_BANDS"
 # Counts only, for the daily brief; the state itself stays private.
 python3 "$SK/scripts/publish_status.py" "$OUT/state" "$OUT/items.jsonl" \
-  "$SHARED_DIR/reports/register" "$SHARED_DIR/status/alert-triage.json"
+  "$SHARED_DIR/reports/register" "$SHARED_DIR/status/alert-triage.json" "$OUT/dependencies.json"
 if [[ -n "$NOTIFY" ]]; then
   python3 "$SK/scripts/notify_triage.py" "$OUT/state" "$NOTIFY"
 fi

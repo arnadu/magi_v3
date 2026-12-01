@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""produce_items.py — the review items for alert triage: one per open security alert and one per
-watched guard, as JSON lines for the review pipeline (review-pipeline/scripts/review.py).
+"""produce_items.py — the review items for alert triage: one per open code-scanning alert and one
+per watched guard, as JSON lines for the review pipeline (review-pipeline/scripts/review.py).
 
     python3 produce_items.py --reference magi-v3 --out items.jsonl [--alerts alerts.json]
+                             [--dependencies dependencies.json]
+
+Dependabot alerts are not review items: whether MAGI can reach a vulnerable function inside a
+third-party library cannot be established from the reference copy, which holds no library code.
+With --dependencies they are set against the lockfile by code instead (dependency_report.py).
 
 Reads the alerts with the `security-alerts` tool (or from --alerts, a file holding its output),
 and the repository from the reference copy: the trace's entry points
@@ -115,26 +120,6 @@ def code_scanning_item(a, entries, guards, boundary=()):
     }
 
 
-def dependabot_item(a):
-    manifest = a.get("manifest", "package-lock.json")
-    briefing = [
-        f"Alert {a['number']}: {a.get('ecosystem')} package `{a.get('package')}`, advisory {a.get('advisory')}"
-        + (f" ({a['cve']})" if a.get("cve") else "") + f", severity {a.get('severity')}.",
-        f"Vulnerable range: {a.get('vulnerableRange')}; first patched: {a.get('patched') or 'none yet'}.",
-        f"Manifest: `{manifest}`.",
-        f"Advisory summary: {a.get('summary', '')}",
-    ]
-    return {
-        "id": f"dep-{a['number']}",
-        "kind": "dependabot",
-        "priority": score(a.get("severity"))[0],
-        "band": score(a.get("severity"))[1],
-        "facts": {k: a.get(k) for k in ("number", "package", "advisory", "severity")},
-        "briefing": "\n\n".join(briefing),
-        "deps": {"files": [manifest]},
-    }
-
-
 def guard_item(g, entries):
     briefing = [
         f"Watched guard `{g['path']}`: holds {g['invariant']} on boundary {g['boundary']}.",
@@ -162,9 +147,19 @@ def produce(alerts, tree, guards_file=None):
     for a in alerts:
         if a.get("source") == "code-scanning":
             items.append(code_scanning_item(a, entries, guards, boundary))
-        elif a.get("source") == "dependabot":
-            items.append(dependabot_item(a))
     return items
+
+
+def write_dependencies(alerts, tree, reference_dir, out):
+    import dependency_report  # noqa: E402 — beside this script
+
+    lock = load_json(os.path.join(tree, "package-lock.json"), None)
+    commit = load_json(os.path.join(reference_dir, "status.json"), {}).get("commit")
+    if lock is None:
+        print(f"produce_items: no readable package-lock.json in the reference copy; dependency report "
+              f"not written ({out} keeps the last one)", file=sys.stderr)
+        return
+    dependency_report.write(dependency_report.report(alerts, lock), out, commit)
 
 
 def reference_ready(root, name, guards_file=None) -> bool:
@@ -189,6 +184,7 @@ def main(argv, reference_root=REFERENCE_ROOT):
     ap.add_argument("--reference", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--alerts", help="a file holding the security-alerts tool's output (otherwise the tool is called)")
+    ap.add_argument("--dependencies", help="write the dependency report (dependency_report.py) here")
     ap.add_argument("--reference-root", default=reference_root, help=argparse.SUPPRESS)
     ap.add_argument("--guards", help=argparse.SUPPRESS)  # another watched-guards list (the benchmark's)
     ap.add_argument("--wait-seconds", type=float, default=REFERENCE_WAIT_SECONDS, help=argparse.SUPPRESS)
@@ -201,6 +197,8 @@ def main(argv, reference_root=REFERENCE_ROOT):
     alerts = load_json(a.alerts, {}).get("alerts", []) if a.alerts else fetch_alerts()
     tree = os.path.join(a.reference_root, a.reference, "current")
     items = produce(alerts, tree, a.guards)
+    if a.dependencies:
+        write_dependencies(alerts, tree, os.path.join(a.reference_root, a.reference), a.dependencies)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     tmp = f"{a.out}.tmp"
     with open(tmp, "w", encoding="utf-8") as f:

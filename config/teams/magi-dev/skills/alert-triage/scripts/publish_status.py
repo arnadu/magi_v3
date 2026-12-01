@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """publish_status.py — after a triage run, publish the triage's counts for the rest of the team.
 
-    publish_status.py <state-dir> <items.jsonl> <register-dir> <out.json>
+    publish_status.py <state-dir> <items.jsonl> <register-dir> <out.json> [<dependencies.json>]
 
 Writes <out.json> (normally `$SHARED_DIR/status/alert-triage.json`): the newest run's stamp,
 commit and backlog, and the pipeline's findings still waiting for the agent's verification,
 counted by band with the oldest. A finding counts as verified once its item id appears in the
 findings register (`reports/register/`: the entries, and the owner's dismissed list, record the
 item id of every finding taken in or dismissed).
+
+With <dependencies.json> (dependency_report.py's output), also the dependency alerts' counts
+and the report's statement of what it does not assess.
 
 Counts, item ids and times only: never an alert's content, a verdict or an answer, which stay
 in the private state directory.
@@ -73,7 +76,14 @@ def awaiting_verification(state_dir, register_text, band_of):
     return {"count": len(waiting), "byBand": by_band, "items": sorted(waiting, key=lambda w: w["since"])}
 
 
-def status(state_dir, items_path, register_text, now):
+def dependency_counts(path):
+    rep = _read_json(path, None) if path else None
+    if not rep:
+        return None
+    return {"counts": rep.get("counts", {}), "limitation": rep.get("limitation")}
+
+
+def status(state_dir, items_path, register_text, now, dependencies=None):
     runs_dir = os.path.join(state_dir, "runs")
     runs = run_stamps(runs_dir)
     summary = _read_json(os.path.join(runs_dir, runs[-1], "summary.json"), {}) if runs else {}
@@ -84,6 +94,7 @@ def status(state_dir, items_path, register_text, now):
         "counts": summary.get("counts", {}),
         "backlog": summary.get("backlog", {}),
         "awaitingVerification": awaiting_verification(state_dir, register_text, bands(items_path)),
+        "dependencies": dependency_counts(dependencies),
     }
 
 
@@ -109,9 +120,10 @@ def register_text(folder):
 
 
 def main(argv):
-    state_dir, items_path, register_dir, out = argv
+    state_dir, items_path, register_dir, out = argv[:4]
+    dependencies = argv[4] if len(argv) > 4 else None
     register_text_all = register_text(register_dir)
-    data = status(state_dir, items_path, register_text_all, time.time())
+    data = status(state_dir, items_path, register_text_all, time.time(), dependencies)
     write_atomic(out, data)
     print(json.dumps({"published": out, "awaitingVerification": data["awaitingVerification"]["count"]}))
     return 0

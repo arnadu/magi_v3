@@ -1,17 +1,17 @@
 ---
 name: alert-triage
-description: Triage the repository's open security alerts (code scanning, Dependabot) and re-review the watched guards through the review pipeline, then verify what survived and record it. Covers scheduling the hourly job, steering its order, reading a run, verifying findings, and watching the pipeline's own errors. For the agents allowed to read security alerts.
+description: Triage the repository's open code-scanning alerts and re-review the watched guards through the review pipeline, then verify what survived and record it; Dependabot alerts are set against the lockfile by code. Covers scheduling the hourly job, steering its order, reading a run, verifying findings, and watching the pipeline's own errors. For the agents allowed to read security alerts.
 ---
 
 # Alert triage
 
-A background job turns every open alert and every watched guard into a review item and runs the
-items through the `review-pipeline`. You then verify what survived, by reading the code, and
+A background job turns every open code-scanning alert and every watched guard into a review item
+and runs the items through the `review-pipeline`. You then verify what survived, by reading the code, and
 record the result in the findings register. The pipeline narrows; it does not decide.
 
 ## What the pipeline does
 
-- One item per alert and per watched guard.
+- One item per code-scanning alert and per watched guard. Dependabot alerts are not items (below).
 - Each item goes to a fresh investigator (`Investigate`) that reads a read-only copy of the
   repository and must answer in a fixed form, citing file, line and an exact quote.
 - Code checks that every line a positive answer cites exists and says what is quoted; one that
@@ -53,6 +53,22 @@ Each item ends a run with one outcome:
 A `finding` or `disputed` item is a lead whose citations exist, not a vulnerability. A `negative` is the
 pipeline's best answer, not proof of safety.
 
+## Dependency alerts (Dependabot)
+
+The question an investigator would need to answer for a Dependabot alert, whether MAGI can reach
+the vulnerable function inside a third-party library, cannot be answered from the reference copy:
+it holds no library code. So the job does not ask it. Each run, code sets every open Dependabot
+alert against `package-lock.json` (`scripts/dependency_report.py`) and writes
+`$WORKDIR/review/dependencies.md` (and `.json`): for each alert, every installed copy and whether
+it is in the vulnerable range, whether only development installs it, the chain of dependencies
+that pulls it in, and the fix (the patched version; a direct upgrade, a parent's upgrade or an npm
+override). Its counts go into the published status and the user's daily brief.
+
+What it does not assess is stated on it: reachability. A production alert counts as applicable
+until it is upgraded; never write that one is not exploitable, and never open an investigation to
+find out. You have nothing to verify here; when the user asks about a dependency, answer from the
+report. The upgrades themselves are made in the repository, not by you.
+
 ## Schedule the job (once)
 
 ```bash
@@ -87,7 +103,7 @@ The order is computed; you change it only with a reason you could defend to the 
 
 ```json
 {"cs-41": {"pin": "top", "reason": "touches the Tool API token check (TB-5)"},
- "dep-12": {"skip_until": "2026-12-15", "reason": "upgrade already in review, #123"}}
+ "cs-12": {"skip_until": "2026-12-15", "reason": "fix already in review, #123"}}
 ```
 
 `pin: top` puts an item first; `skip_until` holds it until that date (outcome `held`). Every

@@ -321,6 +321,18 @@ def triage_lines(status, now_utc):
              f" Triage spend today ${b.get('spentTodayUsd', 0):.2f}"
              + (f" of ${b['dayBudgetUsd']:.2f}" if b.get("dayBudgetUsd") else "") + ".")
     lines.append(text)
+    deps = (status.get("dependencies") or {}).get("counts")
+    if deps:
+        sev = deps.get("productionBySeverity", {})
+        lines.append(
+            f"**Dependency alerts:** {deps.get('open', 0)} open: {deps.get('production', 0)} in production"
+            + (" (" + ", ".join(f"{s} {n}" for s, n in sev.items()) + ")" if sev else "")
+            + (f", {deps['productionWithoutFix']} with no fix released" if deps.get("productionWithoutFix") else "")
+            + f"; {deps.get('developmentOnly', 0)} development only"
+            + (f"; {deps['staleEntry']} only in a stale lockfile entry" if deps.get("staleEntry") else "")
+            + (f"; {deps['noVulnerableCopy']} with no vulnerable copy installed" if deps.get("noVulnerableCopy") else "")
+            + ". Checked against the lockfile by code; whether MAGI reaches the vulnerable code is not "
+              "assessed, so a production alert counts as applicable until upgraded.")
     written = parse_iso(status.get("writtenAt"))
     if written is None or (now_utc - written).total_seconds() > STALE_HOURS * 3600:
         lines.append(f"*Triage status last published {status.get('writtenAt') or 'never'}: "
