@@ -29,9 +29,17 @@ COPY packages/agent-runtime-worker/ ./packages/agent-runtime-worker/
 RUN npm run build -w packages/agent-config
 RUN npm run build -w packages/agent-runtime-worker
 
+# MAGI DEV's code review cuts TypeScript into functions with the TypeScript parser, which the
+# reference copy it reviews does not install: the extractor gets its own copy of the package,
+# taken before the prune below removes it.
+RUN mkdir -p /opt/magi/review-units/node_modules && \
+    cp -r node_modules/typescript /opt/magi/review-units/node_modules/ && \
+    cp packages/agent-runtime-worker/scripts/review-units.mjs /opt/magi/review-units/
+
 # Only production dependencies reach the runtime image: the build and test tools (TypeScript,
 # vitest, esbuild, vite) never run there, and carried most of the image scan's findings
-# (2026-11-23: 30 of 45, all 3 critical).
+# (2026-11-23: 30 of 45, all 3 critical). The extractor's copy above is a parser it runs, not
+# a build tool.
 RUN npm prune --omit=dev --ignore-scripts
 
 # Runtime stage.
@@ -220,6 +228,10 @@ RUN printf '#!/bin/sh\nexec /usr/local/bin/node /app/packages/agent-runtime-work
 RUN python3 -m venv /opt/magi/venv && \
     chown -R root:magi-shared /opt/magi && \
     chmod -R g+rx /opt/magi
+
+# The code-review extractor (review-units.mjs and its own typescript): root-owned, so agents run
+# it and none can change it.
+COPY --from=builder /opt/magi/review-units /opt/magi/review-units
 
 # magi-python3 wrapper — the agent's own environment ($WORKDIR/.venv, layered
 # on the platform's by the python-env skill) when it has one, else the platform

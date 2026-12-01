@@ -195,9 +195,15 @@ diff and the three commit subjects, examined against the code at the head.
 
 A file no rule classifies is reviewed as configuration and listed as unclassified, so the table is
 extended rather than the file dropped. TypeScript pieces need the compiler for exact boundaries,
-and the reference copy has no `node_modules`: a platform task after `git-mirror` (`review-units`,
-shipped in the image, run by the daemon as `magi-platform`) runs a small extractor with the
-`typescript` package bundled in the image and writes `units.json` beside the mirror.
+and the reference copy has no `node_modules`: a small extractor (`review-units.mjs`, the TypeScript
+parser only) ships in the mission image at `/opt/magi/review-units` with its own copy of
+`typescript`, root-owned, and the producer runs it on the files of the range. *As built
+(2026-12-01):* this replaced the planned `review-units` platform task, which needed a new task
+kind and a step after `git-mirror` for the same result. Scripts, configuration and tests are one
+piece per file (all its hunks), not one per hunk; a top-level piece whose changed lines are only
+imports is skipped with that reason; the "past fixes" fact counts the file's `fix` commits over 90
+days rather than the piece's lines (`git log -L` per piece was too slow for a range). A piece stays
+in the queue for 14 days after its last change; the pipeline skips those it has judged.
 
 ### The questions
 
