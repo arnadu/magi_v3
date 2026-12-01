@@ -13,7 +13,6 @@
  */
 
 import {
-	chmodSync,
 	mkdirSync,
 	readdirSync,
 	realpathSync,
@@ -29,6 +28,7 @@ import {
 import { controlApp } from "./app-control.js";
 import type { AppDeclaration } from "./app-store.js";
 import type { AppSupervisor, Outcome } from "./app-supervisor.js";
+import { ensureDropDir } from "./safe-drop-dir.js";
 import { type OwnerCheckDeps, ownerOfRequestFile } from "./safe-owned-file.js";
 import { readInside, writeFileInside } from "./safe-path.js";
 
@@ -65,18 +65,11 @@ export function appDirs(sharedDir: string) {
 	};
 }
 
-/** The request directory is world-writable with the sticky bit (see `ensureSubmissionDir` for jobs). */
+/** The request directory is a drop directory (`safe-drop-dir.ts`); answers and status are the daemon's. */
 export function ensureAppDirs(sharedDir: string): void {
 	const d = appDirs(sharedDir);
-	for (const dir of [d.requests, d.answers, d.status])
-		mkdirSync(dir, { recursive: true });
-	try {
-		chmodSync(d.requests, 0o1777);
-	} catch (e) {
-		console.error(
-			`[apps] could not make ${d.requests} writable for agents: ${(e as Error).message}; agents cannot declare apps`,
-		);
-	}
+	for (const dir of [d.answers, d.status]) mkdirSync(dir, { recursive: true });
+	ensureDropDir(d.requests, "apps");
 }
 
 export type Checked =

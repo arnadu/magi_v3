@@ -37,7 +37,7 @@
  */
 
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import {
 	entryFile,
@@ -53,6 +53,7 @@ import type { JobSpec } from "./job-recovery.js";
 import { enqueuePrivateJob, jobDirs } from "./job-runner.js";
 import { MISSION_COPILOT_AGENT_ID } from "./mission-copilot.js";
 import { resolveDeliverAt } from "./mission-copilot-schedule-input.js";
+import { ensureDropDir } from "./safe-drop-dir.js";
 import { ownerOfRequestFile } from "./safe-owned-file.js";
 import { readInside } from "./safe-path.js";
 
@@ -256,17 +257,10 @@ function specHashOf(parsed: Parsed, owner: string): string {
 		.digest("hex");
 }
 
-/** The agents' schedule directory: daemon-owned, sticky-writable like `shared/jobs/pending` (see `ensureSubmissionDir`). */
+/** The agents' schedule directory, a drop directory (`safe-drop-dir.ts`). */
 export function ensureSchedulesDir(sharedDir: string): string {
 	const dir = join(sharedDir, SCHEDULES_DIRNAME);
-	mkdirSync(dir, { recursive: true });
-	try {
-		chmodSync(dir, 0o1777);
-	} catch (e) {
-		console.error(
-			`[daemon:scheduler] Could not make ${dir} writable for agents: ${(e as Error).message}`,
-		);
-	}
+	ensureDropDir(dir, "daemon:scheduler");
 	return dir;
 }
 

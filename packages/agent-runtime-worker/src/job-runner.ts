@@ -23,7 +23,6 @@
 
 import { type ChildProcess, spawn } from "node:child_process";
 import {
-	chmodSync,
 	createWriteStream,
 	mkdirSync,
 	readdirSync,
@@ -45,6 +44,7 @@ import { resolveLinuxUsers } from "./linux-user.js";
 import type { MailboxRepository } from "./mailbox.js";
 import { MISSION_COPILOT_AGENT_ID } from "./mission-copilot.js";
 import { removeIfExists } from "./remove-if-exists.js";
+import { ensureDropDir } from "./safe-drop-dir.js";
 import { ownerOfRequestFile } from "./safe-owned-file.js";
 import { openAppendInside, readInside, writeFileInside } from "./safe-path.js";
 import type { ToolApiServer } from "./tool-api-server.js";
@@ -94,25 +94,6 @@ export function jobDirs(sharedDir: string): JobDirs {
 export function ensureJobDirs(dirs: JobDirs): void {
 	for (const d of [dirs.queue, dirs.running, dirs.failed, dirs.status]) {
 		mkdirSync(d, { recursive: true, mode: 0o700 });
-	}
-}
-
-/**
- * The agents' submission directory, created by the daemon so every agent can
- * write to it. A directory the daemon makes with 0755 under `shared/` inherits
- * the agents' default ACL entries but gets an ACL *mask* of `r-x` from its
- * group bits, which clips those entries to read-only — so it is made
- * world-writable with the sticky bit, like /tmp: anyone can add a spec,
- * only the owner (or the daemon) can remove one.
- */
-export function ensureSubmissionDir(pending: string): void {
-	mkdirSync(pending, { recursive: true });
-	try {
-		chmodSync(pending, 0o1777);
-	} catch (e) {
-		console.error(
-			`[daemon:jobs] Could not make ${pending} writable for agents: ${(e as Error).message}`,
-		);
 	}
 }
 
@@ -282,7 +263,7 @@ function claimQueued(file: string, dirs: JobDirs): Claimed | null {
 export async function runPendingJobs(deps: JobRunnerDeps): Promise<void> {
 	const dirs = jobDirs(deps.sharedDir);
 	ensureJobDirs(dirs);
-	ensureSubmissionDir(dirs.pending);
+	ensureDropDir(dirs.pending, "daemon:jobs");
 	mkdirSync(dirs.statusMirror, { recursive: true });
 	mkdirSync(dirs.logs, { recursive: true });
 
