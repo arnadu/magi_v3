@@ -1,17 +1,29 @@
-# gitleaks config: default rules, plus one narrowly-scoped allowlist.
-# The Firebase *client* web API key appears in docs/deployment.md's history. It is public by
-# design — the control plane serves it unauthenticated to every browser via /firebase-config.js
-# (threat model TB-14) — and is restricted by HTTP referrer in the Firebase console. The current
-# docs use a placeholder; this entry only keeps the history scan from failing on old commits.
-# Anything else gitleaks finds is a real finding: do not widen this.
-# `[allowlist]` (singular) is the form every gitleaks 8.x accepts; `[[allowlists]]` needs ≥ 8.25.
+# gitleaks config: default rules, plus two narrowly-scoped allowlists. Each requires its path AND
+# its pattern (`condition = "AND"`): an allowlist's paths and regexes are otherwise alternatives,
+# and the Firebase entry then exempted every Google API key in every file. `[[allowlists]]` and
+# `condition` need gitleaks >= 8.25 (GITLEAKS_VERSION in quality.yml).
+# Anything else gitleaks finds is a real finding: do not widen these.
 title = "MAGI V3 gitleaks config"
 
 [extend]
 useDefault = true
 
-[allowlist]
+# The Firebase *client* web API key appears in docs/deployment.md's history. It is public by
+# design: the control plane serves it unauthenticated to every browser via /firebase-config.js
+# (threat model TB-14), restricted by HTTP referrer in the Firebase console. The current docs use a
+# placeholder; this entry only keeps the history scan from failing on old commits.
+[[allowlists]]
 description = "Firebase client web API key in docs/deployment.md history (public by design, TB-14)"
+condition = "AND"
 regexTarget = "match"
 regexes = ['''AIza[0-9A-Za-z_-]{35}''']
 paths = ['''^docs/deployment\.md$''']
+
+# The trace branch's todo.json (npm run trace, published by CI) identifies each finding by a
+# 12-character hex hash in a field named "key", which the generic API-key rule takes for a secret.
+[[allowlists]]
+description = "Trace finding ids in the trace branch's todo.json"
+condition = "AND"
+regexTarget = "match"
+regexes = ['''^key": "[0-9a-f]{12}"$''']
+paths = ['''^todo\.json$''']

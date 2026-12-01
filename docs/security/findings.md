@@ -39,6 +39,12 @@ Accepted as design trade-offs. Re-evaluate before production deployment.
 
 ## Fixed Findings
 
+### 2026-12-01 fixed in the secret scan's configuration
+
+| ID | Severity | Location | Description | Fix applied |
+|----|----------|----------|-------------|-------------|
+| F-086 | MEDIUM | `.gitleaks.toml` | **The secret scan exempted every Google API key, in every file.** The allowlist meant for the Firebase client key in `docs/deployment.md`'s history listed a path and a key pattern, which gitleaks treats as alternatives: any `AIza…` key anywhere passed. Gemini and other Google Cloud keys share that format. Shown with a planted key in another file: not reported. Found when a full-history scan (a manual Quality run) failed on two trace finding ids. | Each allowlist now requires its path and its pattern (`[[allowlists]]`, `condition = "AND"`, gitleaks pinned to 8.28.0 in CI). Checked: a planted key outside `docs/deployment.md` is reported; the full history (897 commits) scans clean. |
+
 ### 2026-11-29 fixed with the history search rewrite
 
 | ID | Severity | Location | Description | Fix applied |
