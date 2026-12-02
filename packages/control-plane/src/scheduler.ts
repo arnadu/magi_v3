@@ -161,24 +161,39 @@ export async function deliver(
 	}
 }
 
-/** One claimed entry: wake its mission's machine, then post the mail or flag the job for the daemon. */
+/**
+ * One claimed entry: wake its mission's machine, then post the mail or flag the job for the daemon.
+ * `claimedAt` is this attempt's claim. A delivery given up on (`signal` aborted at its time limit)
+ * keeps running, and the entry is retried under a new claim: so before it writes, it checks that
+ * it was not given up on and that the entry is still claimed as `claimedAt`. A wake that hangs and
+ * then answers can no longer post the mail or flag the job a second time.
+ */
 async function deliverOne(
 	db: Db,
 	doc: WithId<ScheduledMessageDoc>,
+	claimedAt: Date,
+	signal: AbortSignal,
 ): Promise<void> {
 	const mission = await storedCollection(db, "missions").findOne({
 		missionId: doc.missionId,
 	});
 	if (mission) await wakeIfNotRunning(db, mission);
-	if (doc.kind === "job") {
-		await storedCollection(db, "scheduledMessages").updateOne(
-			{ _id: doc._id },
-			{
-				$set: {
-					pendingFire: { dueAt: doc.deliverAt, requestedAt: new Date() },
-				},
-			},
+	const claim = { _id: doc._id, status: "delivering" as const, claimedAt };
+	const scheduled = storedCollection(db, "scheduledMessages");
+	if (signal.aborted || !(await scheduled.findOne(claim))) {
+		throw new Error(
+			"given up on after its time limit; the retry delivers it, not this attempt",
 		);
+	}
+	if (doc.kind === "job") {
+		const r = await scheduled.updateOne(claim, {
+			$set: {
+				pendingFire: { dueAt: doc.deliverAt, requestedAt: new Date() },
+			},
+		});
+		if (r.matchedCount === 0) {
+			throw new Error("the claim was lost before the job was flagged");
+		}
 		console.log(
 			`[scheduler] Job schedule "${doc.label ?? doc.subject}" due — flagged for the mission daemon (mission ${doc.missionId})`,
 		);
@@ -187,20 +202,26 @@ async function deliverOne(
 	}
 }
 
-/** Rejects after `ms`; the work itself is not cancelled, only no longer waited for. */
+/**
+ * Rejects after `ms`, and aborts the work's signal: the work is not cancelled, only told it was
+ * given up on (deliverOne checks before it writes).
+ */
 function withTimeout<T>(
-	work: Promise<T>,
+	work: (signal: AbortSignal) => Promise<T>,
 	ms: number,
 	what: string,
 ): Promise<T> {
+	const ac = new AbortController();
 	let timer: NodeJS.Timeout | undefined;
 	const timeout = new Promise<never>((_, reject) => {
-		timer = setTimeout(
-			() => reject(new Error(`${what} took longer than ${ms / 1000} s`)),
-			ms,
-		);
+		timer = setTimeout(() => {
+			ac.abort();
+			reject(new Error(`${what} took longer than ${ms / 1000} s`));
+		}, ms);
 	});
-	return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+	return Promise.race([work(ac.signal), timeout]).finally(() =>
+		clearTimeout(timer),
+	);
 }
 
 /**
@@ -269,7 +290,7 @@ async function deliverAll(db: Db, timeoutMs: number): Promise<void> {
 
 		try {
 			await withTimeout(
-				deliverOne(db, doc),
+				(signal) => deliverOne(db, doc, now, signal),
 				timeoutMs,
 				`delivering "${doc.label ?? doc.subject}" (mission ${doc.missionId})`,
 			);

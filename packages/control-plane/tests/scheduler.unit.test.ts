@@ -26,6 +26,17 @@ interface ScheduledDoc {
 	deliveredAt?: Date;
 }
 
+type Claim = { _id: string; status?: string; claimedAt?: Date };
+
+function holdsClaim(d: ScheduledDoc, f: Claim): boolean {
+	return (
+		d._id === f._id &&
+		(f.status === undefined || d.status === f.status) &&
+		(f.claimedAt === undefined ||
+			d.claimedAt?.getTime() === f.claimedAt.getTime())
+	);
+}
+
 function fakeDb(opts: {
 	scheduled: ScheduledDoc[];
 	failSubject?: string; // insertOne throws when doc.subject === this
@@ -52,13 +63,17 @@ function fakeDb(opts: {
 						Object.assign(doc, update.$set);
 						return { ...doc };
 					},
+					// A claim check (deliverOne): the entry, still delivering under this claim.
+					async findOne(filter: Claim) {
+						return scheduled.find((d) => holdsClaim(d, filter)) ?? null;
+					},
 					async updateOne(
-						filter: { _id: string },
+						filter: Claim,
 						update: { $set: Partial<ScheduledDoc> },
 					) {
-						const doc = scheduled.find((d) => d._id === filter._id);
+						const doc = scheduled.find((d) => holdsClaim(d, filter));
 						if (doc) Object.assign(doc, update.$set);
-						return { acknowledged: true };
+						return { acknowledged: true, matchedCount: doc ? 1 : 0 };
 					},
 					async updateMany(
 						filter: { status: string; claimedAt: { $lt: Date } },

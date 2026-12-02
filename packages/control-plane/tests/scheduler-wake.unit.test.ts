@@ -117,6 +117,45 @@ describe("deliver — a delivery that hangs", () => {
 		expect(data.mailbox ?? []).toHaveLength(0);
 	});
 
+	it("never delivers twice when the hung wake answers after the retry took over", async () => {
+		let answerLate: (v: string) => void = () => {};
+		state.mockReturnValueOnce(new Promise((r) => (answerLate = r)));
+		state.mockResolvedValue("started");
+		const { db, data } = scenario({});
+		await deliver(db, { deliveryTimeoutMs: 20 });
+		expect(data.scheduled_messages[0]).toMatchObject({
+			status: "pending",
+			deliveryAttempts: 1,
+		});
+		data.scheduled_messages[0].deliverAt = due; // the retry is due now
+		await deliver(db, { deliveryTimeoutMs: 1_000 });
+		expect(data.mailbox ?? []).toHaveLength(1);
+		answerLate("started"); // the abandoned attempt finally hears from Fly
+		await new Promise((r) => setTimeout(r, 20));
+		expect(data.mailbox ?? []).toHaveLength(1);
+		expect(data.scheduled_messages[0].status).toBe("delivered");
+	});
+
+	it("never flags a job twice when the hung wake answers after the retry took over", async () => {
+		let answerLate: (v: string) => void = () => {};
+		state.mockReturnValueOnce(new Promise((r) => (answerLate = r)));
+		state.mockResolvedValue("started");
+		const { db, data } = scenario({});
+		Object.assign(data.scheduled_messages[0], {
+			kind: "job",
+			label: "nightly",
+		});
+		await deliver(db, { deliveryTimeoutMs: 20 });
+		data.scheduled_messages[0].deliverAt = due;
+		await deliver(db, { deliveryTimeoutMs: 1_000 });
+		const fire = data.scheduled_messages[0].pendingFire;
+		expect(fire).toBeDefined();
+		delete data.scheduled_messages[0].pendingFire; // the daemon claims the fire
+		answerLate("started");
+		await new Promise((r) => setTimeout(r, 20));
+		expect(data.scheduled_messages[0].pendingFire).toBeUndefined();
+	});
+
 	it("reports a tick that is still running past the stall limit, once", async () => {
 		let release: () => void = () => {};
 		state.mockReturnValue(new Promise((r) => (release = () => r("started"))));
