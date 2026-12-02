@@ -2,7 +2,9 @@
 
 **Status:** Accepted (2026-11-27). Amended 2026-11-28: positives go to the agent after the
 citation check, with no confirmation runs and no refuter; a share of the negatives is re-checked
-instead (decision 6).
+instead (decision 6). Amended 2026-12-01: an investigation cut short (time, turns or money) whose
+final answer is positive and passes the citation check is a lead, recorded as incomplete
+(decision 7).
 **Relates to:** ADR-0039 (sub-agents bounded by time, turns and now money), the review pipeline
 (`packages/skills/review-pipeline`), MAGI DEV's alert triage. Plan and the survey of existing
 loops: [docs/plans/work-queues.md](../plans/work-queues.md).
@@ -61,6 +63,16 @@ and domain-neutral; the processing step is passed in.
    to the agent, and the refuter never ran, while 51 negatives were never re-examined. The
    confirmations guarded against the error that is caught downstream anyway; the citation check
    by code, which stays, already removes the invented evidence they were added against.
+
+7. **An investigation cut short can still produce a lead** (2026-12-01). Investigate answers
+   from what it has when it runs out of time, turns or money; the pipeline used to discard that
+   answer as `incomplete`. On the code reviewer's known-answer benchmark, five of the bugs it
+   missed as scored were in such answers, cited correctly: the investigator had found the defect
+   and ran out of turns while still double-checking. A positive answer cut short whose citations
+   code accepts is now a `finding` (a `disputed` lead when it is a re-check), stored with what the
+   investigation did not finish (`incomplete`), for the agent to verify like any other lead. A
+   negative or unresolved answer cut short still settles nothing and is retried: the checks it
+   did not finish are exactly what would make it trustworthy.
 
 ## Alternatives considered
 

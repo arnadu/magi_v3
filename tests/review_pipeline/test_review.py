@@ -316,6 +316,34 @@ def test_an_incomplete_investigation_is_recorded_with_its_reason_and_not_stored(
     assert "investigation ran out of time: could not read b.ts" in out[0].reason
 
 
+def test_an_investigation_cut_short_that_cites_a_defect_is_a_lead(w):
+    """work-item.lead-checked: an investigation that ran out of turns after finding a defect it
+    cites is a lead once code accepts its citations, marked with what it did not finish."""
+    w.answers = [{**REAL, "incomplete": {"reason": "turns", "note": "did not read the tests"}}]
+    out, store = w.run([ITEM])
+    assert out[0].status == "finding" and out[0].answer == REAL
+    assert "ran out of turns: did not read the tests" in out[0].incomplete
+    assert store["cs-1"]["status"] == "finding" and "did not read the tests" in store["cs-1"]["incomplete"]
+    out, _ = w.run([ITEM], store=store)
+    assert out[0].status == "skipped"
+
+
+def test_an_investigation_cut_short_with_invented_citations_is_incomplete(w):
+    """work-item.not-a-verdict: a cut-short positive whose citations code cannot find settles
+    nothing; it is retried like any incomplete investigation."""
+    bad = {"verdict": "real", "evidence": [{"file": "src/zz.ts", "line": 1, "quote": "x"}]}
+    w.answers = [{**bad, "incomplete": {"reason": "turns", "note": "unfinished"}}]
+    out, store = w.run([ITEM])
+    assert out[0].status == "incomplete" and store["cs-1"]["answer"] is None
+
+
+def test_a_recheck_cut_short_that_cites_a_defect_makes_the_item_disputed(w):
+    w.answers = [FP, {**REAL, "incomplete": {"reason": "time", "note": "unfinished"}}]
+    out, store = w.run([ITEM], recheck=EVERY)
+    assert out[0].status == "disputed" and out[0].first_answer == FP and out[0].incomplete
+    assert store["cs-1"]["status"] == "disputed"
+
+
 def test_a_failed_investigation_is_recorded_and_not_stored(w):
     """work-item.not-a-verdict: a failed investigation is recorded, never stored as a verdict."""
     w.answers = [RuntimeError("the answer did not match the schema")]

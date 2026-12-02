@@ -208,6 +208,8 @@ class Outcome:
     recheck: str = ""
     # For a disputed item: the first investigation's negative answer (`answer` is the re-check's).
     first_answer: dict | None = None
+    # A lead from an investigation cut short: what it did not finish.
+    incomplete: str = ""
 
 
 def is_positive(kind: Kind, answer: dict) -> bool:
@@ -233,7 +235,23 @@ class Recheck:
 
 
 class Incomplete(Exception):
-    """An investigation that ran out of time, turns or money: its answer is not a verdict."""
+    """An investigation that ran out of time, turns or money: its answer is not a verdict. It still
+    carries the answer written from what it had: a positive one whose citations check out is a
+    lead (`kept_lead`)."""
+
+    def __init__(self, message: str, answer: dict | None = None):
+        super().__init__(message)
+        self.answer = answer
+
+
+def kept_lead(kind, ref, e: Incomplete) -> dict | None:
+    """The answer of an investigation cut short, when it is positive and code accepts every
+    citation: the defect it found is cited, only the rest of its checks were not finished. A
+    negative or unresolved answer cut short settles nothing."""
+    a = e.answer
+    if isinstance(a, dict) and is_positive(kind, a) and not accept(ref, kind, a):
+        return a
+    return None
 
 
 class OverBudget(Exception):
@@ -311,14 +329,20 @@ def _review_item(item, kind, ref, investigate, budget, recheck: bool) -> tuple:
                           briefing=briefing, reference=ref.name, **extra)
         if out.get("incomplete"):
             inc = out["incomplete"]
-            raise Incomplete(f"{stage} ran out of {inc.get('reason')}: {inc.get('note', '')}")
+            raise Incomplete(f"{stage} ran out of {inc.get('reason')}: {inc.get('note', '')}",
+                             out.get("answer"))
         return out["answer"]
 
     if not budget.take():
         return Outcome(iid, "deferred", f"budget: {budget.stopped}"), None
     try:
         first = ask(item.get("briefing", ""))
-    except (Incomplete, OverBudget):
+    except Incomplete as e:
+        lead = kept_lead(kind, ref, e)
+        if lead is None:
+            raise
+        return Outcome(iid, "finding", answer=lead, incomplete=str(e)[:500]), lead
+    except OverBudget:
         raise
     except Exception as e:  # an investigation that fails is recorded, never fatal to the run
         return Outcome(iid, "failed", str(e)[:300]), None
@@ -350,7 +374,15 @@ def _recheck(item, kind, ref, budget, ask, first) -> tuple:
                 f"The earlier investigation's answer:\n\n```json\n{json.dumps(first, indent=2)}\n```")
     try:
         second = ask(briefing, stage="re-check")
-    except (Incomplete, OverBudget) as e:
+    except Incomplete as e:
+        lead = kept_lead(kind, ref, e)
+        if lead is None:
+            return Outcome(iid, "negative", f"re-check stopped: {str(e)[:300]}", answer=first,
+                           recheck="incomplete"), first
+        return Outcome(iid, "disputed", "the re-check, cut short, found what the first did not",
+                       answer=lead, recheck="done", first_answer=first,
+                       incomplete=str(e)[:500]), lead
+    except OverBudget as e:
         return Outcome(iid, "negative", f"re-check stopped: {str(e)[:300]}", answer=first,
                        recheck="incomplete"), first
     except Exception as e:
@@ -459,6 +491,7 @@ def run(items, kinds, ref, store, investigate, budget, max_age_days, now, save=N
                 "deps": dependencies(ref, kind, item, cited_files(kind, answer)),
                 **({"recheck": outcome.recheck} if outcome.recheck else {}),
                 **({"firstAnswer": outcome.first_answer} if outcome.first_answer else {}),
+                **({"incomplete": outcome.incomplete} if outcome.incomplete else {}),
             }
             if save is not None:
                 save(store)
@@ -568,7 +601,8 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
             f.write(json.dumps({"run": stamp, "commit": ref.commit, "item": o.item_id,
                                 "status": o.status, "reason": o.reason,
                                 "problems": o.problems, "costUsd": o.cost_usd,
-                                **({"recheck": o.recheck} if o.recheck else {})}) + "\n")
+                                **({"recheck": o.recheck} if o.recheck else {}),
+                                **({"incomplete": o.incomplete} if o.incomplete else {})}) + "\n")
     print(json.dumps(summary))
     return 0
 

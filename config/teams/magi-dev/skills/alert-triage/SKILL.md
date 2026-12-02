@@ -37,12 +37,12 @@ Each item ends a run with one outcome:
 
 | Outcome | Meaning | What it asks of you |
 |---|---|---|
-| `finding` | a positive answer whose citations check out | verify it (below) |
+| `finding` | a positive answer whose citations check out (also from an investigation cut short: its `incomplete` says what it did not finish) | verify it (below) |
 | `disputed` | the first answer was negative; the re-check found a problem whose citations check out | verify it (below), reading both answers |
 | `negative` | the investigator found it is not real (the ledger says whether it was re-checked) | nothing |
 | `rejected` | a positive answer whose citations did not check out | count it (pipeline errors) |
 | `unresolved` | the investigator could not establish an answer | count it; the next run asks once more |
-| `incomplete` | an investigation ran out of time, turns or money; the ledger has what it did not finish | count it (pipeline errors); the next run asks once more |
+| `incomplete` | an investigation ran out of time, turns or money without a positive answer whose citations check out; the ledger has what it did not finish | count it (pipeline errors); the next run asks once more |
 | `set-aside` | incomplete or unresolved twice in a row | decide, as for `over-budget`: pin it with a reason if it is worth another try, or note it for the user under "Pipeline calibration" (its question or skill may be too broad) |
 | `failed` | the investigation errored | count it (pipeline errors) |
 | `deferred` | a budget ran out: the run's calls or minutes, or the day's money (the ledger says which) | nothing; the next run takes it first |

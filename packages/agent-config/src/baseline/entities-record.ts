@@ -267,7 +267,7 @@ export const WORK_ITEM = defineEntity({
 		},
 		{
 			id: "work-item.not-a-verdict",
-			text: "An incomplete, unresolved, set-aside, failed or over-budget outcome is recorded with its reason and never stored as a verdict.",
+			text: "An incomplete, unresolved, set-aside, failed or over-budget outcome is recorded with its reason and never stored as a verdict. An investigation cut short whose answer is positive and passes the citation check is not incomplete: it is a lead (work-item.lead-checked), stored with what it did not finish.",
 			enforcedBy: [{ kind: "test" }],
 			decidedBy: "ADR-0040",
 		},

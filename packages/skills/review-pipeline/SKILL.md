@@ -55,7 +55,8 @@ since it knows what the items are.
 - `positive` says which answers are candidate findings.
 - `max_turns` and `max_usd` (optional) are each investigation's turn and money budgets; without
   them, Investigate's defaults. An investigation that reaches either, or its time, answers from
-  what it has and comes back `incomplete`.
+  what it has and comes back `incomplete`; when that answer is positive and its citations check
+  out, it is a lead all the same, marked with what it did not finish.
 - The schema's evidence items must carry `file` (relative to the repository), `line` and
   `quote`: acceptance checks each one at the reference commit. A quote found exactly once
   elsewhere in the file has its line corrected (`relocated_from` records the cited one); a
@@ -110,7 +111,8 @@ did not check out), `unresolved` (could not be established; asked once more), `s
 budget ran out; the ledger says which), `held` (put aside by `skip_until`), `over-budget` (the item's own budget, `--max-usd-per-item`,
 ran out before a verdict: kept as a marker and not asked again until something it depends on
 changes or you pin it), `incomplete` (an
-investigation ran out of time, turns or money; asked once more on the next run), `set-aside`
+investigation ran out of time, turns or money without a positive answer whose citations check out;
+asked once more on the next run), `set-aside`
 (incomplete or unresolved twice in a row: kept as a marker and not asked again until something changes or you
 pin it) and `failed` (the
 investigation errored).
