@@ -49,17 +49,32 @@ export function git(...args) {
 	}).trim();
 }
 
-/** A reference copy of the repository at `rev`, as git-mirror lays it out. */
+/**
+ * A reference copy of the repository at `rev`, as git-mirror lays it out. Its mirror holds only
+ * the history up to `rev`, as a live mirror would on that day: a clone of this repository would
+ * also hold the commits that later fixed the case.
+ */
 export function makeReference(refRoot, name, rev) {
 	const commit = git("rev-parse", `${rev}^{commit}`);
 	const d = join(refRoot, name);
+	const mirror = join(d, "mirror.git");
 	mkdirSync(join(d, "snapshots", commit), { recursive: true });
+	execFileSync("git", ["init", "--quiet", "--bare", mirror]);
 	execFileSync("git", [
-		"clone",
+		"-C",
+		mirror,
+		"fetch",
 		"--quiet",
-		"--bare",
+		"--no-tags",
 		ROOT,
-		join(d, "mirror.git"),
+		`${commit}:refs/heads/main`,
+	]);
+	execFileSync("git", [
+		"-C",
+		mirror,
+		"symbolic-ref",
+		"HEAD",
+		"refs/heads/main",
 	]);
 	execFileSync("bash", [
 		"-c",

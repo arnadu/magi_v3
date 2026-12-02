@@ -4,7 +4,7 @@
 	"skill": "../investigate-piece.md",
 	"recheck_skill": "../recheck-piece.md",
 	"risk": "ordinary",
-	"max_turns": 30,
+	"max_turns": 40,
 	"positive": {
 		"field": "verdict",
 		"values": [
@@ -44,7 +44,7 @@
 			},
 			"summary": {
 				"type": "string",
-				"maxLength": 1500
+				"maxLength": 2000
 			},
 			"criteria": {
 				"type": "array",
@@ -55,8 +55,7 @@
 					"additionalProperties": false,
 					"required": [
 						"criterion",
-						"answer",
-						"checked"
+						"answer"
 					],
 					"properties": {
 						"criterion": {
@@ -87,19 +86,19 @@
 						},
 						"checked": {
 							"type": "string",
-							"maxLength": 600
+							"maxLength": 1200
 						},
 						"claim": {
 							"type": "string",
-							"maxLength": 800
+							"maxLength": 1200
 						},
 						"consequence": {
 							"type": "string",
-							"maxLength": 600
+							"maxLength": 1200
 						},
 						"fix": {
 							"type": "string",
-							"maxLength": 600
+							"maxLength": 1200
 						},
 						"evidence": {
 							"type": "array",
@@ -185,7 +184,7 @@
 						},
 						"note": {
 							"type": "string",
-							"maxLength": 400
+							"maxLength": 1200
 						}
 					}
 				}
