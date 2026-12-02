@@ -175,7 +175,30 @@ def briefing(p, ctx):
                       + "\n".join(p["callers"]) + "\n```") if p["callers"]
                      else "No other file names it (a word match).")
     lines.append("## Facts (computed by code)\n" + "\n".join(f"- {k}: {v}" for k, v in p["facts_code"].items()))
+    if grew(p):
+        lines.append(DEBT_QUESTION)
     return "\n\n".join(lines)
+
+
+# Growth that makes the debt question worth asking: a third longer and 15 lines more, or three
+# more branches, than at the start of the range.
+GROWTH_RATIO, GROWTH_LINES, GROWTH_BRANCHES = 1.3, 15, 3
+DEBT_QUESTION = (
+    "## Also asked: debt accretion\n\nThis piece grew over the range (see the facts). Did the "
+    "change fit into its structure, or bolt a special case onto it: a new flag or mode parameter, "
+    "a test on which caller or which kind of thing this is, a near-copy of a neighbouring branch, "
+    "one more addition to a function grown by additions? If so, report it as a `debt accretion` "
+    "defect: quote the new code and the structure it goes around, and say what change to that "
+    "structure would absorb it.")
+
+
+def grew(p):
+    unit, base = p.get("unit"), p.get("base")
+    if not unit or not base:
+        return False
+    now, before = unit["end"] - unit["start"] + 1, base["end"] - base["start"] + 1
+    return ((now >= before * GROWTH_RATIO and now - before >= GROWTH_LINES)
+            or unit["branches"] - base["branches"] >= GROWTH_BRANCHES)
 
 
 def priority(p):

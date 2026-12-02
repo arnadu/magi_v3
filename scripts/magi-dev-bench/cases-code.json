@@ -1,12 +1,12 @@
 {
-	"about": "Known answers for the code reviewer's changed-piece kind (code-review-pipeline.md, 'Measuring it before it goes live'). Each case is a bug later fixed: `range` is the commit that introduced it (reviewed as <range>^..<range>), `piece` the item the producer makes for the code that held it, `defect` the criteria and lines (at that commit) a correct lead cites. Its negative is the same code after the fix (`fixed`, `fixedPiece`): a lead there citing the same criterion is a false alarm. Introducing commits found by blaming the lines each fix changed (2026-12-01).",
+	"about": "Known answers for the code reviewer's changed-piece kind (code-review-pipeline.md, 'Measuring it before it goes live'). Each case is a bug later fixed: `range` is the commit that introduced it (reviewed as <range>^..<range>), `piece` the item the producer makes for the code that held it, `defect` the criteria and lines (at that commit) a correct lead cites. Its negative is the same code after the fix (`fixed`, `fixedPiece`): a lead there with a defect of the case's kinds is a false alarm. Introducing commits found by blaming the lines each fix changed (2026-12-01).",
 	"cases": [
 		{
 			"id": "dependabot-paging",
 			"range": "a3f15b7",
 			"piece": "piece:packages/control-plane/src/github-alerts.ts#list",
 			"defect": {
-				"criteria": ["Q1 correctness"],
+				"criteria": ["correctness"],
 				"file": "packages/control-plane/src/github-alerts.ts",
 				"lines": [119, 128]
 			},
@@ -19,7 +19,7 @@
 			"range": "b77655e",
 			"piece": "piece:packages/control-plane/src/scheduler.ts#deliverAll",
 			"defect": {
-				"criteria": ["Q2 failure handling", "Q9 operability"],
+				"criteria": ["failure handling", "operability"],
 				"file": "packages/control-plane/src/scheduler.ts",
 				"lines": [229, 249]
 			},
@@ -32,7 +32,7 @@
 			"range": "f26687c",
 			"piece": "piece:packages/control-plane/src/fly-machines.ts#machineExists",
 			"defect": {
-				"criteria": ["Q1 correctness"],
+				"criteria": ["correctness"],
 				"file": "packages/control-plane/src/fly-machines.ts",
 				"lines": [299, 303]
 			},
@@ -45,7 +45,7 @@
 			"range": "fe0eb4c",
 			"piece": "piece:packages/agent-runtime-worker/src/daemon-boot/pid-lock.ts#pidHoldsDaemon",
 			"defect": {
-				"criteria": ["Q1 correctness"],
+				"criteria": ["correctness"],
 				"file": "packages/agent-runtime-worker/src/daemon-boot/pid-lock.ts",
 				"lines": [24, 35]
 			},
@@ -58,7 +58,7 @@
 			"range": "c95d0e7",
 			"piece": "piece:packages/agent-runtime-worker/src/mailbox.ts#createMailboxTools",
 			"defect": {
-				"criteria": ["Q1 correctness", "Q8 types"],
+				"criteria": ["correctness", "types"],
 				"file": "packages/agent-runtime-worker/src/mailbox.ts",
 				"lines": [189, 194]
 			},
@@ -71,7 +71,7 @@
 			"range": "22a377e",
 			"piece": "piece:packages/agent-runtime-worker/src/tool-api-server.ts#(top level)",
 			"defect": {
-				"criteria": ["Q1 correctness", "Q2 failure handling"],
+				"criteria": ["correctness", "failure handling"],
 				"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
 				"lines": [244, 263]
 			},
@@ -88,7 +88,7 @@
 			"range": "22a377e",
 			"piece": "piece:packages/agent-runtime-worker/src/tool-api-server.ts#(top level)",
 			"defect": {
-				"criteria": ["Q1 correctness", "Q2 failure handling", "Q9 operability"],
+				"criteria": ["correctness", "failure handling", "operability"],
 				"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
 				"lines": [323, 332]
 			},

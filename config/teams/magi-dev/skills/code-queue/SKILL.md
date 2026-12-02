@@ -22,13 +22,16 @@ record the result in the findings register. The pipeline narrows; it does not de
   elsewhere that name it, and facts computed by code (its length and branches now and at the
   start of the range, the lines changed, past fixes to the file, its usual test and whether it
   changed).
-- **Asks fourteen questions** (correctness, failure handling, stored data, tests, types,
-  operability, growth, readability, comments, over-engineering, shortcuts, dead code, debt
-  accretion, placement), each answered `ok`, `defect`, `not-applicable` or
-  `could-not-establish`, every defect cited as file, line and exact text. Code checks the
-  citations; an answer with a defect whose citations check out is a lead for you.
+- **Asks one question: what would go wrong?** The investigator finds the piece's callers and what
+  they pass, walks each input through the piece, follows each way it can fail, and checks that
+  the change does what its commits say and that a test asserts it. It reports up to three
+  defects, each with its kind (correctness, failure handling, stored data, tests, types,
+  operability, growth, debt accretion), a failure scenario, a fix and citations as file, line and
+  exact text; and what it tried. A piece that grew over the range is also asked whether the change
+  bolted a special case onto it (debt accretion). Code checks the citations; an answer with a
+  defect whose citations check out is a lead for you.
 - **Re-checks a share of the "no defect" answers** (the share and bands are the user's decision):
-  a second investigator checks the first one's reasons for correctness, failure handling and
+  a second investigator checks what the first one tried: the callers, the failure paths, the
   tests. A defect it finds and cites makes the piece `disputed`.
 - **Keeps a piece queued 14 days after its last change.** The queue is worked highest priority
   first (trust-boundary files, larger changes, a source file changed without its usual test,
@@ -64,14 +67,14 @@ Each run has a folder `$WORKDIR/code-review/state/runs/<stamp>/`.
 2. **Record it** in your mental map's "Review state": the run stamp, commit, counts, cost, the
    backlog line. Replace the previous entry.
 3. **Queue the leads.** Add each entry of the run's `findings.json` to the "Verification queue" in
-   your map: item id, status, the criteria answered `defect`, one line.
+   your map: item id, status, the defects' kinds, one line.
 4. **Verify, oldest first.** For each lead, read its answer in
    `$WORKDIR/code-review/state/verdicts.json` (for a `disputed` lead, also `firstAnswer`), then the
    code in the reference copy:
    - open every cited line; if the reference copy has moved past the run's commit, check the code
      is still the same;
    - check the claim, not only the quotes: can the input it names really reach the piece (find
-     the caller)? Would the consequence really happen? Is the test it says is missing really
+     the caller)? Would the scenario really happen? Is the test it says is missing really
      missing (search the tests)?
    - judge it with `review-judgement` (label, blocking, failure scenario).
    - **It holds:** add a register entry (`CR-NNN`, skill `findings-register`) with your severity,

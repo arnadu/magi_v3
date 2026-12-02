@@ -220,3 +220,16 @@ def test_the_notifier_names_the_job_and_its_skill():
                                             "2026-12-01", "", "Code review", "code-queue")
     assert subject == "Code review: 2 lead(s) to verify"
     assert "Follow skill code-queue, 'After a run'." in body
+
+
+def test_the_debt_question_is_asked_only_of_a_piece_that_grew():
+    unit = {"start": 1, "end": 40, "branches": 2}
+    assert produce_pieces.grew({"unit": unit, "base": {"start": 1, "end": 20, "branches": 2}})
+    assert produce_pieces.grew({"unit": unit, "base": {"start": 1, "end": 39, "branches": -1}})
+    assert not produce_pieces.grew({"unit": unit, "base": {"start": 1, "end": 35, "branches": 1}})
+    assert not produce_pieces.grew({"unit": unit, "base": None})
+
+
+def test_a_piece_that_grew_carries_the_debt_question_in_its_briefing(world):
+    items, _ = run(world, "--since", world["base"])
+    assert "Also asked: debt accretion" not in items["piece:pkg/src/calc.py#f"]["briefing"]

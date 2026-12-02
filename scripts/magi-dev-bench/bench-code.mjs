@@ -9,8 +9,8 @@
  *
  * Per case, the commit that introduced the bug is reviewed as a range (the producer, then the
  * pipeline on the one piece that held it). Found: a lead (`finding` or `disputed`) with a defect
- * under one of the case's criteria citing the bug's lines (within 3). Then the same piece after
- * the fix: a lead there under the same criteria is a false alarm. A `rejected` answer is one whose
+ * citing the bug's lines (within 3); its kind is recorded. Then the same piece after the fix: a
+ * lead there with a defect of the case's kinds is a false alarm. A `rejected` answer is one whose
  * citations code could not find: the resume condition allows none. Two cases sharing a range and
  * piece share one investigation. Needs a build (npm run build), Docker, and a model key in .env.
  * Writes <out>/report.json; prints a score table.
@@ -118,31 +118,29 @@ async function reviewPiece(api, refRoot, out, name, rev, piece) {
 	};
 }
 
-/** The answer's defects under `criteria`, each with whether it cites one of `places`. */
-function defectsUnder(answer, criteria, places) {
-	const top = answer?.evidence ?? [];
-	return (answer?.criteria ?? [])
-		.filter((c) => c.answer === "defect" && criteria.includes(c.criterion))
-		.map((c) => {
-			const cited = [...(c.evidence ?? []), ...top];
-			const at = cited.some((e) =>
-				places.some(
-					(p) =>
-						e.file === p.file &&
-						e.line >= p.lines[0] - NEAR &&
-						e.line <= p.lines[1] + NEAR,
-				),
-			);
-			return { criterion: c.criterion, claim: c.claim, at };
-		});
+/** The answer's defects, each with whether it cites one of `places` and whether its kind is one
+ * of `kinds`. */
+function defectsOf(answer, kinds, places) {
+	return (answer?.defects ?? []).map((d) => {
+		const cited = [...(d.evidence ?? []), ...(answer.evidence ?? [])];
+		const at = cited.some((e) =>
+			places.some(
+				(p) =>
+					e.file === p.file &&
+					e.line >= p.lines[0] - NEAR &&
+					e.line <= p.lines[1] + NEAR,
+			),
+		);
+		return {
+			kind: d.kind,
+			claim: d.claim,
+			at,
+			sameKind: kinds.includes(d.kind),
+		};
+	});
 }
 
 const isLead = (r) => r.status === "finding" || r.status === "disputed";
-const allDefects = (answer) =>
-	(answer?.criteria ?? [])
-		.filter((c) => c.answer === "defect")
-		.map((c) => c.criterion);
-
 async function main() {
 	loadKeys();
 	const modelId = arg("model", "z-ai/glm-5.2");
@@ -181,19 +179,19 @@ async function main() {
 		}
 		const places = [c.defect, ...(c.also ? [c.also] : [])];
 		const pos = await once(`bc-${c.id}`, c.range, c.piece);
-		const hits = defectsUnder(pos.answer, c.defect.criteria, places);
-		const found = isLead(pos) && hits.some((h) => h.at);
+		const defects = defectsOf(pos.answer, c.defect.criteria, places);
+		const found = isLead(pos) && defects.some((d) => d.at);
 		let neg = null;
 		if (negatives && api.meter.spent < maxUsd) {
 			const n = await once(`bc-${c.id}-fixed`, c.fixed, c.fixedPiece);
-			const same = defectsUnder(n.answer, c.defect.criteria, []);
+			const nd = defectsOf(n.answer, c.defect.criteria, []);
 			neg = {
 				status: n.status,
-				falseAlarm: isLead(n) && same.length > 0,
-				sameCriterion: same.map((s) => `${s.criterion}: ${s.claim ?? ""}`),
-				otherDefects: allDefects(n.answer).filter(
-					(x) => !c.defect.criteria.includes(x),
-				),
+				falseAlarm: isLead(n) && nd.some((d) => d.sameKind),
+				sameKind: nd
+					.filter((d) => d.sameKind)
+					.map((d) => `${d.kind}: ${d.claim ?? ""}`),
+				otherDefects: nd.filter((d) => !d.sameKind).map((d) => d.kind),
 				usd: n.usd,
 				problems: n.problems,
 			};
@@ -204,10 +202,7 @@ async function main() {
 			positive: {
 				status: pos.status,
 				verdict: pos.answer?.verdict ?? null,
-				hits,
-				otherDefects: allDefects(pos.answer).filter(
-					(x) => !c.defect.criteria.includes(x),
-				),
+				defects,
 				usd: pos.usd,
 				calls: pos.calls,
 				seconds: pos.seconds,
@@ -219,7 +214,7 @@ async function main() {
 		const r = results.at(-1);
 		console.log(
 			`[bench-code] ${c.id.padEnd(26)} ${found ? "FOUND" : "missed"} (${pos.status}, ${pos.answer?.verdict ?? "-"}; ` +
-				`${hits.length ? hits.map((h) => `${h.criterion}${h.at ? "@lines" : ""}`).join(", ") : "no defect under its criteria"})` +
+				`${defects.length ? defects.map((d) => `${d.kind}${d.at ? "@lines" : ""}`).join(", ") : "no defect"})` +
 				(neg
 					? `  fixed: ${neg.falseAlarm ? "FALSE ALARM" : "clean"} (${neg.status})`
 					: "") +
