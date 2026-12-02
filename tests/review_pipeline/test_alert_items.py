@@ -32,6 +32,9 @@ def tree(tmp_path):
     (tmp_path / "scripts" / "security" / "watched-guards.json").write_text(json.dumps({"guards": [
         {"path": "packages/x/src/proxy.ts", "invariant": "sec.safe-egress", "boundary": "TB-1",
          "why": "the only way out", "tests": ["packages/x/tests/proxy.unit.test.ts"]}]}))
+    (tmp_path / "packages" / "x" / "src").mkdir(parents=True)
+    for name in ("files.ts", "proxy.ts"):
+        (tmp_path / "packages" / "x" / "src" / name).write_text("export {};\n")
     return tmp_path
 
 
@@ -140,3 +143,26 @@ def test_the_agent_is_mailed_for_a_finding_or_trouble_and_once_a_day_otherwise()
     assert notify_triage.decide("x", quiet, "2026-11-27", "2026-11-27") is None
     s, _, daily = notify_triage.decide("x", quiet, "2026-11-28", "2026-11-27")
     assert s == "Alert triage: daily backlog" and daily
+
+
+IMAGE_ALERT = {"source": "code-scanning", "number": 88, "tool": "Trivy", "rule": "CVE-2026-140252",
+               "severity": "high", "path": "usr/local/lib/node_modules/npm/node_modules/tar/package.json",
+               "line": 1, "message": "Package: tar\nInstalled Version: 7.5.22\nVulnerability CVE-2026-140252\n"
+                                     "Severity: HIGH\nFixed Version: 8.0.0"}
+
+
+def test_an_alert_on_a_file_the_repository_does_not_hold_is_reported_not_investigated(tree, tmp_path):
+    items = produce_items.produce(ALERTS + [IMAGE_ALERT], str(tree))
+    assert "cs-88" not in [i["id"] for i in items]
+    (tree / "package-lock.json").write_text(json.dumps({"packages": {"": {"name": "magi-v3"}}}))
+    ref = tmp_path / "refdir"
+    ref.mkdir()
+    out = tmp_path / "deps.json"
+    produce_items.write_dependencies(ALERTS + [IMAGE_ALERT], str(tree), str(ref), str(out))
+    rep = json.loads(out.read_text())
+    assert rep["image"]["counts"] == {"open": 1, "withFix": 1}
+    row = rep["image"]["alerts"][0]
+    assert (row["package"], row["installed"], row["fixed"]) == ("tar", "7.5.22", "8.0.0")
+    assert row["origin"].startswith("npm, bundled with Node")
+    md = (tmp_path / "deps.md").read_text()
+    assert "# Image packages" in md and "`tar` 7.5.22" in md

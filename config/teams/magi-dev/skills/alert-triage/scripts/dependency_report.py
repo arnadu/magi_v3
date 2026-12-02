@@ -213,12 +213,75 @@ def counts(rows):
     }
 
 
-def report(alerts, lock_data):
+# ── Image packages ────────────────────────────────────────────────────────
+# An image scan (trivy) reports packages the image adds: npm's own bundle, OS packages, the
+# platform's Python venv. Their files are not in the repository, so no investigation of the
+# repository can say anything about them; what can be said is where the package comes from and
+# which version fixes it.
+
+ORIGINS = [  # (path prefix in the image, where the package comes from, what fixes it)
+    ("usr/local/lib/node_modules/npm/", "npm, bundled with Node and pinned in the Dockerfile",
+     "a newer npm (the Dockerfile's `npm install -g npm@...`) or a newer Node base image"),
+    ("usr/local/lib/node_modules/", "a global npm package installed in the Dockerfile",
+     "a newer version in the Dockerfile"),
+    ("opt/magi/venv/", "the platform's Python venv (pip installs in the Dockerfile)",
+     "a newer pin in the Dockerfile's pip install"),
+    ("opt/ms-playwright/", "Playwright's browser", "a newer Playwright"),
+    ("usr/", "an OS package of the base image",
+     "a newer base image digest, or an `apt-get upgrade` of the package in the Dockerfile"),
+    ("var/lib/dpkg/", "an OS package of the base image",
+     "a newer base image digest, or an `apt-get upgrade` of the package in the Dockerfile"),
+]
+
+
+def scanner_fields(message):
+    """trivy's message: `Package: tar`, `Installed Version: 7.5.22`, `Fixed Version: 8.0.0`..."""
+    out = {}
+    for line in str(message or "").splitlines():
+        key, sep, value = line.partition(":")
+        if sep:
+            out[key.strip().lower()] = value.strip()
+    return out
+
+
+def image_row(alert):
+    path = alert.get("path", "")
+    f = scanner_fields(alert.get("message"))
+    origin, fix = next(((o, x) for p, o, x in ORIGINS if path.startswith(p)),
+                       ("a file the image adds", "a rebuilt image with the fixed version"))
+    return {
+        "number": alert.get("number"),
+        "tool": alert.get("tool"),
+        "rule": alert.get("rule"),
+        "severity": str(alert.get("severity") or f.get("severity") or "unknown").lower(),
+        "package": f.get("package"),
+        "installed": f.get("installed version"),
+        "fixed": f.get("fixed version") or None,
+        "path": path,
+        "origin": origin,
+        "fix": fix if f.get("fixed version") else "no fixed version published yet",
+    }
+
+
+def image_report(alerts, in_repo):
+    """Code-scanning alerts whose file is not in the repository (`in_repo(path)` false)."""
+    rows = sorted((image_row(a) for a in alerts
+                   if a.get("source") == "code-scanning" and not in_repo(a.get("path", ""))),
+                  key=lambda r: (SEVERITIES.index(r["severity"]) if r["severity"] in SEVERITIES else 9,
+                                 r["package"] or ""))
+    return {"counts": {"open": len(rows), "withFix": sum(1 for r in rows if r["fixed"])},
+            "alerts": rows}
+
+
+def report(alerts, lock_data, in_repo=None):
     lock = Lock(lock_data)
     rows = sorted((row(a, lock) for a in alerts if a.get("source") == "dependabot"),
                   key=lambda r: (r["status"] != "production", SEVERITIES.index(r["severity"])
                                  if r["severity"] in SEVERITIES else 9, r["package"] or ""))
-    return {"limitation": LIMITATION, "counts": counts(rows), "alerts": rows}
+    rep = {"limitation": LIMITATION, "counts": counts(rows), "alerts": rows}
+    if in_repo is not None:
+        rep["image"] = image_report(alerts, in_repo)
+    return rep
 
 
 STATUS_TEXT = {
@@ -254,6 +317,18 @@ def markdown(rep, commit=None):
         if r["fix"]:
             lines.append(f"- **Fix:** {r['fix']}")
         lines.append("")
+    img = rep.get("image")
+    if img:
+        lines += ["# Image packages", "",
+                  "Image-scan alerts on files the image adds, not in the repository: not "
+                  "investigated, since no reading of the repository can settle them.", "",
+                  f"{img['counts']['open']} open, {img['counts']['withFix']} with a fixed version.", ""]
+        for r in img["alerts"]:
+            lines.append(f"## #{r['number']} `{r['package'] or '?'}` {r['installed'] or ''} · "
+                         f"{r['severity']} · {r['rule']}")
+            lines.append(f"- At `{r['path']}`: {r['origin']}.")
+            lines.append(f"- **Fix:** {r['fixed'] or ''} {r['fix']}".replace("  ", " "))
+            lines.append("")
     return "\n".join(lines)
 
 

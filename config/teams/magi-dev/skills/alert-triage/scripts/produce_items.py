@@ -145,9 +145,15 @@ def produce(alerts, tree, guards_file=None):
     boundary = boundary_files(tree)
     items = [guard_item(g, entries) for g in guards]
     for a in alerts:
-        if a.get("source") == "code-scanning":
+        # An alert on a file the repository does not hold (an image scan's package) cannot be
+        # settled by reading the repository: the dependency report lists it instead.
+        if a.get("source") == "code-scanning" and in_tree(tree, a.get("path", "")):
             items.append(code_scanning_item(a, entries, guards, boundary))
     return items
+
+
+def in_tree(tree, path):
+    return bool(path) and os.path.isfile(os.path.join(tree, path))
 
 
 def write_dependencies(alerts, tree, reference_dir, out):
@@ -159,7 +165,8 @@ def write_dependencies(alerts, tree, reference_dir, out):
         print(f"produce_items: no readable package-lock.json in the reference copy; dependency report "
               f"not written ({out} keeps the last one)", file=sys.stderr)
         return
-    dependency_report.write(dependency_report.report(alerts, lock), out, commit)
+    rep = dependency_report.report(alerts, lock, lambda p: in_tree(tree, p))
+    dependency_report.write(rep, out, commit)
 
 
 def reference_ready(root, name, guards_file=None) -> bool:

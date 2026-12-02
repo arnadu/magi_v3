@@ -11,7 +11,8 @@ record the result in the findings register. The pipeline narrows; it does not de
 
 ## What the pipeline does
 
-- One item per code-scanning alert and per watched guard. Dependabot alerts are not items (below).
+- One item per code-scanning alert and per watched guard. Dependabot alerts are not items, nor
+  are code-scanning alerts on files the repository does not hold (below).
 - Each item goes to a fresh investigator (`Investigate`) that reads a read-only copy of the
   repository and must answer in a fixed form, citing file, line and an exact quote.
 - Code checks that every line a positive answer cites exists and says what is quoted; one that
@@ -68,6 +69,16 @@ What it does not assess is stated on it: reachability. A production alert counts
 until it is upgraded; never write that one is not exploitable, and never open an investigation to
 find out. You have nothing to verify here; when the user asks about a dependency, answer from the
 report. The upgrades themselves are made in the repository, not by you.
+
+## Image packages
+
+An image scan reports packages the image adds (npm's own bundle, OS packages, the platform's
+Python venv) at paths that are not in the repository, such as
+`usr/local/lib/node_modules/npm/...`. No reading of the repository can settle them, so they are
+not investigated: the same report lists each one (`# Image packages`) with the installed and fixed
+versions, where in the image it comes from, and what fixes it (usually a newer base image or pin
+in the Dockerfile). The brief counts them. As for dependencies, you have nothing to verify; never
+open an investigation into one.
 
 ## Schedule the job (once)
 

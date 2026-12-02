@@ -80,7 +80,8 @@ def dependency_counts(path):
     rep = _read_json(path, None) if path else None
     if not rep:
         return None
-    return {"counts": rep.get("counts", {}), "limitation": rep.get("limitation")}
+    return {"counts": rep.get("counts", {}), "limitation": rep.get("limitation"),
+            "image": (rep.get("image") or {}).get("counts")}
 
 
 def status(state_dir, items_path, register_text, now, dependencies=None):

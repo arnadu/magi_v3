@@ -333,6 +333,12 @@ def triage_lines(status, now_utc):
             + (f"; {deps['noVulnerableCopy']} with no vulnerable copy installed" if deps.get("noVulnerableCopy") else "")
             + ". Checked against the lockfile by code; whether MAGI reaches the vulnerable code is not "
               "assessed, so a production alert counts as applicable until upgraded.")
+    image = (status.get("dependencies") or {}).get("image")
+    if image and image.get("open"):
+        lines.append(
+            f"**Image packages:** {image['open']} alert(s) on files the image adds, not in the "
+            f"repository; {image.get('withFix', 0)} with a fixed version. Listed by code with "
+            "where each comes from and what fixes it; not investigated.")
     written = parse_iso(status.get("writtenAt"))
     if written is None or (now_utc - written).total_seconds() > STALE_HOURS * 3600:
         lines.append(f"*Triage status last published {status.get('writtenAt') or 'never'}: "

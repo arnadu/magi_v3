@@ -141,11 +141,13 @@ def test_the_brief_counts_the_dependency_alerts_and_says_what_is_not_assessed(mi
     assert publish_status.dependency_counts(str(tmp_path / "missing.json")) is None
     (shared / "status" / "alert-triage.json").write_text(json.dumps({
         "writtenAt": "2026-11-28T22:00:00Z", "backlog": {"left": 0},
-        "awaitingVerification": {"count": 0}, "dependencies": publish_status.dependency_counts(str(deps))}))
+        "awaitingVerification": {"count": 0},
+        "dependencies": {**publish_status.dependency_counts(str(deps)), "image": {"open": 1, "withFix": 1}}}))
     (_, _, body), = run(mission, utc(2026, 11, 28, 23))
     assert ("**Dependency alerts:** 19 open: 12 in production (medium 8, low 4); 5 development only; "
             "2 only in a stale lockfile entry.") in body
     assert "not assessed" in body and "with no vulnerable copy" not in body
+    assert "**Image packages:** 1 alert(s) on files the image adds" in body
 
 
 def test_a_report_without_a_findings_line_says_so():
