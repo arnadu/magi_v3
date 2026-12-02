@@ -1,7 +1,7 @@
 {
  "meta": {
-  "commit": "fe4aec5",
-  "time": "2026-12-02T03:16:00Z"
+  "commit": "1dcce37",
+  "time": "2026-12-02T03:30:09Z"
  },
  "findings": [
   {
@@ -1096,7 +1096,7 @@
    "where": [
     "packages/control-plane/src/mission-copilot-router.ts:109",
     "packages/control-plane/src/mission-copilot-router.ts:114",
-    "packages/control-plane/src/scheduler.ts:458",
+    "packages/control-plane/src/scheduler.ts:479",
     "packages/agent-runtime-worker/src/resource-upgrade-tool.ts:95",
     "packages/agent-runtime-worker/src/resource-upgrade-tool.ts:154"
    ],
@@ -1125,7 +1125,7 @@
     },
     {
      "entryPoint": "trigger cron * * * * *",
-     "where": "packages/control-plane/src/scheduler.ts:458",
+     "where": "packages/control-plane/src/scheduler.ts:479",
      "writes": [
       "resourceAlertState.updateOne@packages/agent-runtime-worker/src/resource-alert-state.ts:150",
       "resourceAlertState.deleteOne@packages/agent-runtime-worker/src/resource-alert-state.ts:157",
@@ -3241,7 +3241,7 @@
    "about": "schedule",
    "text": "deliverAll (cp-scheduler) can change a schedule status in ways the catalog does not allow: pending → delivered, delivered → delivered, failed → delivered, cancelled → delivered. Its filter does not check the current status.",
    "where": [
-    "packages/control-plane/src/scheduler.ts:277"
+    "packages/control-plane/src/scheduler.ts:298"
    ],
    "undeclared": [
     "pending → delivered",
@@ -3257,7 +3257,7 @@
    "about": "schedule",
    "text": "deliverAll (cp-scheduler) can change a schedule status in ways the catalog does not allow: pending → failed, delivered → failed, failed → failed, cancelled → failed. Its filter does not check the current status.",
    "where": [
-    "packages/control-plane/src/scheduler.ts:288"
+    "packages/control-plane/src/scheduler.ts:309"
    ],
    "undeclared": [
     "pending → failed",
@@ -3273,8 +3273,8 @@
    "about": "schedule",
    "text": "deliverAll (cp-scheduler) can change a schedule status in ways the catalog does not allow: pending → pending, delivered → pending, failed → pending, cancelled → pending. Its filter does not check the current status.",
    "where": [
-    "packages/control-plane/src/scheduler.ts:315",
-    "packages/control-plane/src/scheduler.ts:336"
+    "packages/control-plane/src/scheduler.ts:336",
+    "packages/control-plane/src/scheduler.ts:357"
    ],
    "undeclared": [
     "pending → pending",
