@@ -462,4 +462,5 @@ platformTasks:
       branch: main
 
 securityAlerts:
-  agents: [appsec]
+  # The code reviewer's job briefs each changed piece with the code-scanning alerts on its lines.
+  agents: [appsec, code-reviewer]

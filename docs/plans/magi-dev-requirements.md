@@ -2116,6 +2116,19 @@ harm. Everything it says is a count or a quotation of a record.
   only security findings can be "verified resolved". Spend per agent needs the stats store, which
   a job cannot read; it stays in the cockpit.
 
+### One change review: intent, maintainability and security (2026-12-02)
+
+The sponsor's picture of MAGI DEV at this stage: a triage machine with two reviews combined into
+recommendations to the developer. Alert triage investigates what the scanners raise; change
+review reads every code and configuration change for whether it does what MAGI is meant to do,
+stays easy to change, and stays secure, informed by the alerts on that code. Two gaps against it:
+security of changes was reviewed by no one (the code reviewer's question deferred it to appsec,
+whose change review was disabled), and "does what is intended" meant "does what the commit says".
+The change question now judges security and holds each piece to the catalog (the rules of the
+operations its component is the home of, the invariants of the data it writes), which is what the
+catalog was built for; the alerts on a piece's lines are in its briefing. A third gap, one list of
+recommended actions (act now, later, or discard), is the next step.
+
 ### Dependabot alerts leave the triage queue (2026-11-30)
 
 On 2026-11-30, 13 of the 15 items the triage had set aside were Dependabot alerts. Each had run

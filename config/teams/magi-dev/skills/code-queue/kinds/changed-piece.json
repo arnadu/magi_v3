@@ -1,6 +1,6 @@
 {
 	"kind": "changed-piece",
-	"question": "What would go wrong with `{symbol}` in `{path}` ({change})?",
+	"question": "What would go wrong with `{symbol}` in `{path}` ({change}): does it do what MAGI expects, stay easy to change, and stay secure?",
 	"skill": "../investigate-piece.md",
 	"recheck_skill": "../recheck-piece.md",
 	"risk": "ordinary",
@@ -24,8 +24,7 @@
 			"summary",
 			"tried",
 			"defects",
-			"evidence",
-			"for_appsec"
+			"evidence"
 		],
 		"properties": {
 			"verdict": {
@@ -57,7 +56,7 @@
 			},
 			"defects": {
 				"type": "array",
-				"maxItems": 3,
+				"maxItems": 4,
 				"items": {
 					"type": "object",
 					"additionalProperties": false,
@@ -70,7 +69,9 @@
 					"properties": {
 						"kind": {
 							"enum": [
+								"intent",
 								"correctness",
+								"security",
 								"failure handling",
 								"stored data",
 								"tests",
@@ -146,38 +147,6 @@
 						"quote": {
 							"type": "string",
 							"maxLength": 400
-						}
-					}
-				}
-			},
-			"for_appsec": {
-				"type": "array",
-				"maxItems": 5,
-				"items": {
-					"type": "object",
-					"additionalProperties": false,
-					"required": [
-						"file",
-						"line",
-						"quote",
-						"note"
-					],
-					"properties": {
-						"file": {
-							"type": "string",
-							"maxLength": 300
-						},
-						"line": {
-							"type": "integer",
-							"minimum": 1
-						},
-						"quote": {
-							"type": "string",
-							"maxLength": 400
-						},
-						"note": {
-							"type": "string",
-							"maxLength": 1200
 						}
 					}
 				}

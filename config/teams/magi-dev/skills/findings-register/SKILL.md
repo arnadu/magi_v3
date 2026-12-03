@@ -51,8 +51,9 @@ The file `<id>.md` holds one entry:
   is not a wrong statement and is never HIGH: MEDIUM when a reader cannot find how to do
   something they need, LOW otherwise.
 
-**Route** names another reviewer a finding also concerns (a code defect with a security side:
-appsec). That reviewer adds a History line with its own view; it never edits the rest.
+**Route** names another reviewer a finding also concerns: every `CR-` entry the code reviewer
+verifies as a security defect is routed to appsec. That reviewer adds a History line with its own
+view; it never edits the rest.
 
 ## Life-cycle
 

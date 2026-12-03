@@ -233,3 +233,47 @@ def test_the_debt_question_is_asked_only_of_a_piece_that_grew():
 def test_a_piece_that_grew_carries_the_debt_question_in_its_briefing(world):
     items, _ = run(world, "--since", world["base"])
     assert "Also asked: debt accretion" not in items["piece:pkg/src/calc.py#f"]["briefing"]
+
+
+CATALOG = {
+    "components": [{"id": "pkg-calc", "name": "Calculator", "layer": 1, "root": "pkg/src",
+                    "paths": ["calc.py"]}],
+    "operations": [{"id": "calc.add", "intent": "Add one", "actors": ["AG"], "home": "pkg-calc",
+                    "rules": ["Zero stays zero"]}],
+    "stores": [{"collection": "sums", "owner": "pkg-calc", "alsoWrittenBy": [], "entity": "sum"}],
+    "entities": [{"id": "sum", "name": "Sum", "states": ["open"],
+                  "invariants": [{"id": "sum.positive", "text": "A sum is never negative", "enforced": False}]}],
+}
+
+
+def test_a_piece_is_briefed_with_what_the_catalog_expects_and_the_alerts_on_its_lines(world):
+    write(world["work"], "docs/product/catalog.json", json.dumps(CATALOG))
+    write(world["work"], "docs/security/entry-points.json", "[]")
+    alerts = world["tmp"] / "alerts.json"
+    alerts.write_text(json.dumps({"alerts": [
+        {"source": "code-scanning", "number": 5, "tool": "CodeQL", "rule": "py/x", "severity": "high",
+         "path": "pkg/src/calc.py", "line": 5, "message": "inside f"},
+        {"source": "code-scanning", "number": 11, "tool": "CodeQL", "rule": "py/y", "severity": "low",
+         "path": "pkg/src/calc.py", "line": 11, "message": "inside h"},
+        {"source": "dependabot", "number": 3, "package": "x"},
+    ]}))
+    items, _ = run(world, "--since", world["base"], "--alerts", str(alerts))
+    f = items["piece:pkg/src/calc.py#f"]["briefing"]
+    assert "component `pkg-calc`" in f and "`calc.add`" in f and "Zero stays zero" in f
+    assert "`sum.positive`: A sum is never negative (not yet enforced)" in f
+    assert "alert 5 (CodeQL `py/x`, high) at line 5" in f and "alert 11" not in f
+    assert "alert 11 (CodeQL `py/y`, low) at line 11" in items["piece:pkg/src/calc.py#h"]["briefing"]
+    assert "What MAGI expects" not in items["piece:deploy.sh#(changes)"]["briefing"]
+
+
+def test_the_component_rule_matches_the_catalogs_own():
+    sys.path.insert(0, str(REPO / "config" / "teams" / "magi-dev" / "skills" / "code-queue" / "scripts"))
+    import catalog  # noqa: E402
+
+    cat, _ = catalog.load(str(REPO))
+    assert catalog.component_of(cat, "packages/control-plane/src/scheduler.ts") == "cp-scheduler"
+    assert catalog.component_of(cat, "packages/agent-runtime-worker/src/job-runner.ts") == "mm-jobs"
+    assert catalog.component_of(cat, "packages/agent-runtime-worker/src/safe-drop-dir.ts") == "mm-isolation"
+    assert catalog.component_of(cat, "tests/review_pipeline/test_review.py") is None
+    assert catalog.glob_matches("job-*", "job-runner.ts")
+    assert not catalog.glob_matches("job-*", "jobs/runner.ts")

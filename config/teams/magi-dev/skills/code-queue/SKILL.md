@@ -22,14 +22,19 @@ record the result in the findings register. The pipeline narrows; it does not de
   elsewhere that name it, and facts computed by code (its length and branches now and at the
   start of the range, the lines changed, past fixes to the file, its usual test and whether it
   changed).
-- **Asks one question: what would go wrong?** The investigator finds the piece's callers and what
-  they pass, walks each input through the piece, follows each way it can fail, and checks that
-  the change does what its commits say and that a test asserts it. It reports up to three
-  defects, each with its kind (correctness, failure handling, stored data, tests, types,
-  operability, growth, debt accretion), a failure scenario, a fix and citations as file, line and
-  exact text; and what it tried. A piece that grew over the range is also asked whether the change
-  bolted a special case onto it (debt accretion). Code checks the citations; an answer with a
-  defect whose citations check out is a lead for you.
+- **Briefs it with what MAGI expects.** From the catalog (`docs/product/catalog.json`) and the
+  trace's entry points: the file's component, the operations that component is the home of with
+  their rules, the operations its entry points serve, the data it writes and its invariants. Also
+  the scanner alerts on the piece's lines.
+- **Asks one question: what would go wrong?** Does the piece do what MAGI expects, stay easy to
+  change, and stay secure? The investigator holds it to the catalog's rules, finds its callers
+  and what they pass, walks each input through it, follows each way it can fail, judges each alert
+  listed, and checks a test asserts the change. It reports up to four defects, each with its kind
+  (intent, correctness, security, failure handling, stored data, tests, types, operability,
+  growth, debt accretion), a failure scenario, a fix and citations as file, line and exact text;
+  and what it tried. A piece that grew over the range is also asked whether the change bolted a
+  special case onto it. Code checks the citations; an answer with a defect whose citations check
+  out is a lead for you.
 - **Re-checks a share of the "no defect" answers** (the share and bands are the user's decision):
   a second investigator checks what the first one tried: the callers, the failure paths, the
   tests. A defect it finds and cites makes the piece `disputed`.
@@ -74,12 +79,13 @@ Each run has a folder `$WORKDIR/code-review/state/runs/<stamp>/`.
    - open every cited line; if the reference copy has moved past the run's commit, check the code
      is still the same;
    - check the claim, not only the quotes: can the input it names really reach the piece (find
-     the caller)? Would the scenario really happen? Is the test it says is missing really
+     the caller)? For `security`, who really controls it? For `intent`, does the rule apply here? Would the scenario really happen? Is the test it says is missing really
      missing (search the tests)?
    - judge it with `review-judgement` (label, blocking, failure scenario).
    - **It holds:** add a register entry (`CR-NNN`, skill `findings-register`) with your severity,
      the citations, the item id and run stamp, "verified by reading at <commit>", and the fix.
-     Anything in `for_appsec` goes to the entry's **Route:** appsec.
+     A `security` defect also gets **Route:** appsec, which adds its view; an `intent` defect
+     quotes the catalog rule it breaks.
    - **It does not:** add it to your dismissed list (`reports/register/dismissed-code-reviewer.md`)
      with its item id and run stamp, the reason, and the file and line that show it; note it under
      "Pipeline calibration".

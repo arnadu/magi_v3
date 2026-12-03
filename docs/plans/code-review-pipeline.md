@@ -232,6 +232,17 @@ like in the code and what must be cited:
 A defect states its consequence: a failure scenario, or the cost to the next change. A preference
 without a consequence is not a finding. Security is marked for appsec and not judged.
 
+*As built (2026-12-01/02):* the fourteen criteria were replaced by one question, "what would go
+wrong?", after the benchmark showed the checklist spread each investigation thin; the debt
+question is asked only of a piece that grew. On 2026-12-02 the sponsor set the change review's
+scope: does the change do what MAGI is meant to do, stay easy to change, and stay secure. So the
+question now judges security too (a `security` defect is routed to appsec in the register, which
+adds its view), and an `intent` defect holds the piece to the catalog: the producer briefs each
+piece with its component, the operations that component is the home of and their rules, the
+operations its entry points serve, and the stores it writes with their invariants
+(`docs/product/catalog.json`), plus the code-scanning alerts on its lines (the code reviewer is in
+`securityAlerts.agents`).
+
 The investigator is given the piece as it is now, its diff, the commit subjects, its callers and
 the signatures of what it calls, the tests changed in the range, the rest of its file, the tool
 results attached to it, and **facts computed by code**: the piece's length and branch count at

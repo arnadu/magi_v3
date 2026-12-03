@@ -30,8 +30,9 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "alert-triage", "scripts"))
+import catalog  # noqa: E402
 import pieces  # noqa: E402
-from produce_items import boundary_files, on_boundary  # noqa: E402
+from produce_items import boundary_files, fetch_alerts, on_boundary  # noqa: E402
 
 REFERENCE_ROOT = "/var/lib/magi/reference"
 UNITS_CMD = "node /opt/magi/review-units/review-units.mjs"
@@ -174,6 +175,15 @@ def briefing(p, ctx):
         lines.append(("Lines elsewhere that name it (a word match, not a call graph):\n```\n"
                       + "\n".join(p["callers"]) + "\n```") if p["callers"]
                      else "No other file names it (a word match).")
+    if p.get("expects"):
+        lines.append(p["expects"])
+    if p.get("alerts"):
+        lines.append("## Scanner alerts on this piece's lines\n\nFrom the latest analysis of `main`; "
+                     "judge each (real, false positive, or real but not worth fixing):\n" + "\n".join(
+                         f"- alert {a.get('number')} ({a.get('tool')} `{a.get('rule')}`, "
+                         f"{a.get('severity')}) at line {a.get('line')}: "
+                         f"{str(a.get('message', '')).splitlines()[0][:300] if a.get('message') else ''}"
+                         for a in p["alerts"]))
     lines.append("## Facts (computed by code)\n" + "\n".join(f"- {k}: {v}" for k, v in p["facts_code"].items()))
     if grew(p):
         lines.append(DEBT_QUESTION)
@@ -244,7 +254,16 @@ def file_context(git, base, head, path):
             "fixes": sum(1 for s in fixes.splitlines() if s.lower().startswith("fix"))}
 
 
-def produce_range(git, base, head, tree_paths, boundary, units_cmd):
+def alerts_in(alerts, p):
+    """The code-scanning alerts whose line lies inside a piece that exists at the head."""
+    if p["kind"] == "removed":
+        return []
+    return [a for a in alerts if a.get("path") == p["path"]
+            and p["start"] <= (a.get("line") or 0) <= p["end"]]
+
+
+def produce_range(git, base, head, tree_paths, boundary, units_cmd, expect_of=lambda path: None,
+                  alerts=()):
     """(pieces, report) for base..head."""
     report = {"base": base, "head": head, "skipped": [], "routed": [], "unclassified": [],
               "errors": [], "files": 0}
@@ -302,9 +321,11 @@ def produce_range(git, base, head, tree_paths, boundary, units_cmd):
         ctx = file_context(git, base, head, path)
         test = usual_test(path, tree_paths) if cat in ("ts", "python") else None
         all_hunks = pieces.hunks(diff3)
+        expects = expect_of(path)
         for p in found:
             p.update(path=path, category=cat, text=text, base_text=old_text, ctx=ctx,
-                     boundary=on_boundary(path, boundary))
+                     boundary=on_boundary(path, boundary), expects=expects)
+            p["alerts"] = alerts_in(alerts, p)
             p["hunks"] = [h for h in all_hunks if whole_file(p) or overlaps(h, p)]
             unit, b = p.get("unit"), p.get("base")
             facts = {"length now": (unit["end"] - unit["start"] + 1) if unit else None,
@@ -354,6 +375,21 @@ def merge(queue, new_items, now, keep_days):
     return queue, gone
 
 
+def code_scanning_alerts(path):
+    """(code-scanning alerts, a note when they could not be read). From `path` when given, else
+    from the security-alerts tool, which only a background job can call."""
+    try:
+        if path:
+            alerts = read_json(path, {}).get("alerts", [])
+        elif os.environ.get("MAGI_TOOL_URL"):
+            alerts = fetch_alerts()
+        else:
+            return [], None
+    except Exception as e:  # the review goes on without alerts; the run's report says why
+        return [], f"security alerts not read: {e}"[:300]
+    return [a for a in alerts if a.get("source") == "code-scanning"], None
+
+
 def main(argv, reference_root=REFERENCE_ROOT, now=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--reference", required=True)
@@ -362,6 +398,8 @@ def main(argv, reference_root=REFERENCE_ROOT, now=None):
     ap.add_argument("--since", help="start the first run at this commit instead of the head")
     ap.add_argument("--keep-days", type=float, default=KEEP_DAYS)
     ap.add_argument("--units-cmd", default=UNITS_CMD)
+    ap.add_argument("--alerts", help="a file holding the security-alerts tool's output (otherwise "
+                                     "the tool is called when this runs as a job)")
     ap.add_argument("--reference-root", default=reference_root, help=argparse.SUPPRESS)
     ap.add_argument("--wait-seconds", type=float, default=REFERENCE_WAIT_SECONDS, help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
@@ -387,8 +425,13 @@ def main(argv, reference_root=REFERENCE_ROOT, now=None):
     if cursor != head:
         tree = os.path.join(root, "current")
         tree_paths = (git.run("ls-tree", "-r", "--name-only", head) or "").splitlines()
+        cat_, entries = catalog.load(tree)
+        alerts, note = code_scanning_alerts(a.alerts)
         found, report = produce_range(git, cursor, head, tree_paths, boundary_files(tree),
-                                      a.units_cmd)
+                                      a.units_cmd, lambda p: catalog.expectations(cat_, entries, p),
+                                      alerts)
+        if note:
+            report["errors"].append(note)
     new_items = [item_of(p) for p in found]
     queue, gone = merge(queue, new_items, now, a.keep_days)
     items = sorted((q["item"] for q in queue.values()), key=lambda i: i["id"])
