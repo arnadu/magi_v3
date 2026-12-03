@@ -11,3 +11,15 @@ export function statusAction(
 	if (status === "suspended" || status === "error") return "resume";
 	return null;
 }
+
+/**
+ * The status to show while an action's request is in flight. A resume holds
+ * its request until the machine is up, so without this the pill shows the
+ * old status for that whole time and the click looks lost. A suspend returns
+ * quickly and has no status of its own in between.
+ */
+export function pendingStatus(
+	action: "suspend" | "resume",
+): "provisioning" | null {
+	return action === "resume" ? "provisioning" : null;
+}

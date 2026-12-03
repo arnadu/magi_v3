@@ -11,7 +11,7 @@ import {
 	suspendMission,
 	type TemplateSummary,
 } from "./data";
-import { statusAction } from "./mission-status-action";
+import { pendingStatus, statusAction } from "./mission-status-action";
 
 /** Relative-time formatting for "last activity" — matches index.html's relativeTime(). */
 function relativeTime(iso: string): string {
@@ -345,6 +345,77 @@ function StatsLine({
 	);
 }
 
+/** One mission in the list: its name, status, unread count, date, lifecycle action and stats. */
+function MissionRow({
+	m,
+	s,
+	shownStatus,
+	busy,
+	onAction,
+}: {
+	m: MissionSummary;
+	s: MissionStatsEntry | undefined;
+	/** The status to show: the stored one, or the in-flight one while an action runs. */
+	shownStatus: MissionStatusValue;
+	busy: boolean;
+	onAction: (kind: "suspend" | "resume") => void;
+}) {
+	return (
+		<li className="mission-row">
+			<div className="mission-row-main">
+				<a
+					href={
+						m.status === "draft"
+							? `?draft=${encodeURIComponent(m.missionId)}`
+							: `?mission=${encodeURIComponent(m.missionId)}`
+					}
+					className="mission-name"
+				>
+					{m.name || m.missionId}
+				</a>
+				<StatusBadge status={shownStatus} />
+				{!!s?.unread && (
+					<span className="mission-unread-badge">{s.unread} unread</span>
+				)}
+				<span className="mut mission-date">
+					{new Date(m.createdAt).toLocaleDateString()}
+				</span>
+				{/* Destroy is intentionally removed for now — the confirmation
+				flow (one inline "Confirm" click, generic wording, shown even
+				for a running mission) was thin enough to cause a real
+				accidental destroy (2026-09-11). Re-add only with a typed-
+				confirmation step; the backend route is disabled too
+				(missions.ts DELETE /:id). */}
+				<div className="mission-actions">
+					{m.status === "running" && (
+						<button
+							type="button"
+							className="rail-btn"
+							disabled={busy}
+							onClick={() => onAction("suspend")}
+						>
+							Suspend
+						</button>
+					)}
+					{statusAction(m.status) === "resume" && (
+						<button
+							type="button"
+							className="rail-btn"
+							disabled={busy}
+							onClick={() => onAction("resume")}
+						>
+							Resume
+						</button>
+					)}
+				</div>
+			</div>
+			{s && (m.status === "running" || m.status === "suspended") && (
+				<StatsLine s={s} maxCostUsd={m.mission?.maxCostUsd} />
+			)}
+		</li>
+	);
+}
+
 export function MissionsPanel({
 	missions,
 	onRefresh,
@@ -358,6 +429,11 @@ export function MissionsPanel({
 	const [creating, setCreating] = useState(!!initialTemplateId);
 	const [creatingDraft, setCreatingDraft] = useState(false);
 	const [busyId, setBusyId] = useState<string | null>(null);
+	// The status shown while an action's request is in flight (pendingStatus).
+	const [pending, setPending] = useState<{
+		id: string;
+		status: MissionStatusValue;
+	} | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [stats, setStats] = useState<Record<string, MissionStatsEntry>>({});
 
@@ -380,15 +456,24 @@ export function MissionsPanel({
 		};
 	}, [missions]);
 
-	async function runAction(id: string, action: (id: string) => Promise<void>) {
+	// Kept until the refreshed list arrives, so the old status never flashes back in between.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new missions array is the signal, not a value read here
+	useEffect(() => {
+		setPending(null);
+	}, [missions]);
+
+	async function runAction(id: string, kind: "suspend" | "resume") {
 		setBusyId(id);
 		setError(null);
+		const shown = pendingStatus(kind);
+		if (shown) setPending({ id, status: shown });
 		try {
-			await action(id);
-			onRefresh();
+			await (kind === "suspend" ? suspendMission : resumeMission)(id);
 		} catch (e) {
 			setError((e as Error).message);
 		} finally {
+			// Refreshed either way: a failed resume leaves the mission in `error`.
+			onRefresh();
 			setBusyId(null);
 		}
 	}
@@ -439,65 +524,18 @@ export function MissionsPanel({
 				<p className="mut">No missions yet — launch one from a template.</p>
 			)}
 			<ul className="missions">
-				{missions.map((m) => {
-					const s = stats[m.missionId];
-					return (
-						<li key={m.missionId} className="mission-row">
-							<div className="mission-row-main">
-								<a
-									href={
-										m.status === "draft"
-											? `?draft=${encodeURIComponent(m.missionId)}`
-											: `?mission=${encodeURIComponent(m.missionId)}`
-									}
-									className="mission-name"
-								>
-									{m.name || m.missionId}
-								</a>
-								<StatusBadge status={m.status} />
-								{!!s?.unread && (
-									<span className="mission-unread-badge">
-										{s.unread} unread
-									</span>
-								)}
-								<span className="mut mission-date">
-									{new Date(m.createdAt).toLocaleDateString()}
-								</span>
-								{/* Destroy is intentionally removed for now — the confirmation
-								flow (one inline "Confirm" click, generic wording, shown even
-								for a running mission) was thin enough to cause a real
-								accidental destroy (2026-09-11). Re-add only with a typed-
-								confirmation step; the backend route is disabled too
-								(missions.ts DELETE /:id). */}
-								<div className="mission-actions">
-									{m.status === "running" && (
-										<button
-											type="button"
-											className="rail-btn"
-											disabled={busyId === m.missionId}
-											onClick={() => runAction(m.missionId, suspendMission)}
-										>
-											Suspend
-										</button>
-									)}
-									{statusAction(m.status) === "resume" && (
-										<button
-											type="button"
-											className="rail-btn"
-											disabled={busyId === m.missionId}
-											onClick={() => runAction(m.missionId, resumeMission)}
-										>
-											Resume
-										</button>
-									)}
-								</div>
-							</div>
-							{s && (m.status === "running" || m.status === "suspended") && (
-								<StatsLine s={s} maxCostUsd={m.mission?.maxCostUsd} />
-							)}
-						</li>
-					);
-				})}
+				{missions.map((m) => (
+					<MissionRow
+						key={m.missionId}
+						m={m}
+						s={stats[m.missionId]}
+						shownStatus={
+							pending?.id === m.missionId ? pending.status : m.status
+						}
+						busy={busyId === m.missionId}
+						onAction={(kind) => runAction(m.missionId, kind)}
+					/>
+				))}
 			</ul>
 		</main>
 	);

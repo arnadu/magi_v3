@@ -7,7 +7,7 @@ import {
 	suspendMission,
 } from "./data";
 import { headerSpend } from "./mission-spend";
-import { statusAction } from "./mission-status-action";
+import { pendingStatus, statusAction } from "./mission-status-action";
 import { SignOutButton } from "./SignOutButton";
 import type { FoldedTree } from "./types";
 
@@ -38,22 +38,20 @@ export function MissionStatusButton({ missionId }: { missionId: string }) {
 		if (!action) return;
 		setBusy(true);
 		setError(null);
+		const pending = pendingStatus(action);
+		if (pending) setStatus(pending);
 		try {
-			if (action === "suspend") {
-				await suspendMission(missionId);
-				setStatus("suspended");
-			} else {
-				await resumeMission(missionId);
-				setStatus("running");
-			}
+			await (action === "suspend" ? suspendMission : resumeMission)(missionId);
 		} catch (e) {
 			setError((e as Error).message);
 		} finally {
+			// The server's status, not a guess: a failed resume leaves `error`.
+			setStatus(await fetchMissionStatus(missionId).catch(() => null));
 			setBusy(false);
 		}
 	}
 
-	if (!action) return null;
+	if (!action && !busy) return null;
 
 	return (
 		<>
