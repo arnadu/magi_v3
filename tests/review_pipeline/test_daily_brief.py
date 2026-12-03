@@ -125,9 +125,9 @@ def test_the_brief_shows_the_triage_backlog_and_flags_a_stale_status(mission):
     (_, _, body), = run(mission, utc(2026, 11, 28, 23))
     assert "**Leads awaiting appsec's verification:** 1: high 1 (oldest 24 h)." in body
     assert "not yet triaged:** 3: high 1 (oldest 3 h), low 2 (oldest 3 days). Set aside 1" in body
-    assert "$0.68 of $2.00" in body and "no triage run has published since" not in body
+    assert "$0.68 of $2.00" in body and "no alert triage run has published since" not in body
     (_, _, body), = run(mission, utc(2026, 11, 30, 23))
-    assert "no triage run has published since" in body
+    assert "no alert triage run has published since" in body
 
 
 def test_the_brief_counts_the_dependency_alerts_and_says_what_is_not_assessed(mission, tmp_path):
@@ -148,6 +148,22 @@ def test_the_brief_counts_the_dependency_alerts_and_says_what_is_not_assessed(mi
             "2 only in a stale lockfile entry.") in body
     assert "not assessed" in body and "with no vulnerable copy" not in body
     assert "**Image packages:** 1 alert(s) on files the image adds" in body
+
+
+def test_the_brief_shows_the_code_queue_beside_the_alert_triage(mission):
+    shared, _, _ = mission
+    (shared / "status").mkdir()
+    (shared / "status" / "code-queue.json").write_text(json.dumps({
+        "writtenAt": "2026-11-28T22:00:00Z",
+        "backlog": {"left": 12, "byBand": {"high": 2, "medium": 10},
+                    "oldestByBand": {"high": "2026-11-28T20:00:00Z", "medium": "2026-11-28T10:00:00Z"},
+                    "spentTodayUsd": 1.2, "dayBudgetUsd": 4.0, "overBudget": 0, "setAside": 0},
+        "awaitingVerification": {"count": 1, "byBand": {"high": {"count": 1, "oldestSince": "2026-11-28T21:00:00Z"}}}}))
+    (_, _, body), = run(mission, utc(2026, 11, 28, 23))
+    assert "**Leads awaiting the code reviewer's verification:** 1: high 1" in body
+    assert "**Changed pieces of code not yet reviewed:** 12: high 2" in body
+    assert "Code review spend today $1.20 of $4.00" in body
+    assert "**Alert triage:** no status published yet" in body
 
 
 def test_a_report_without_a_findings_line_says_so():

@@ -166,3 +166,30 @@ def test_an_alert_on_a_file_the_repository_does_not_hold_is_reported_not_investi
     assert row["origin"].startswith("npm, bundled with Node")
     md = (tmp_path / "deps.md").read_text()
     assert "# Image packages" in md and "`tar` 7.5.22" in md
+
+
+def test_the_task_check_covers_the_code_queue_too(tmp_path):
+    import subprocess
+
+    script = SKILL / "scripts" / "check_triage.sh"
+    shared, work = tmp_path / "shared", tmp_path / "work"
+    (shared / "schedules").mkdir(parents=True)
+    env = {"PATH": "/usr/bin:/bin", "WORKDIR": str(work), "SHARED_DIR": str(shared), "AGENT_ID": "code-reviewer"}
+
+    def check(*args):
+        r = subprocess.run(["bash", str(script), *args], env=env, capture_output=True, text=True)
+        return r.returncode, r.stdout
+
+    assert check("scheduled", "code-queue")[0] == 1
+    (shared / "schedules" / "code-queue.json").write_text(json.dumps({"cron": "20 * * * *", "jobSpec": {
+        "scriptPath": "/x/skills/_team/code-queue/scripts/run_code_review.sh",
+        "args": ["/s", "/w", "--notify", "code-reviewer"]}}))
+    rc, out = check("scheduled", "code-queue")
+    assert rc == 1 and "no run has finished" in out
+    run = work / "code-review" / "state" / "runs" / "20261202T012000Z"
+    run.mkdir(parents=True)
+    (run / "summary.json").write_text(json.dumps({"counts": {"negative": 3}}))
+    rc, out = check("scheduled", "code-queue")
+    assert rc == 0 and "notifies code-reviewer" in out
+    assert check("scheduled")[0] == 1  # alert-triage, the default, is not scheduled here
+    assert "unknown queue" in check("scheduled", "nope")[1]

@@ -299,26 +299,33 @@ def band_parts(by_band, oldest_of, now_utc):
         for b, n in ((b, by_band[b]) for b in ordered(by_band, BANDS)))
 
 
-def triage_lines(status, now_utc):
+# What each review queue's status is called in the brief: (the job, its reviewer, its items, what
+# is done to them).
+ALERT_TRIAGE = ("Alert triage", "appsec", "Alerts and guards", "triaged")
+CODE_QUEUE = ("Code review", "the code reviewer", "Changed pieces of code", "reviewed")
+
+
+def triage_lines(status, now_utc, names=ALERT_TRIAGE):
+    job, who, what, done = names
     if not status:
-        return ["**Alert triage:** no status published yet (it appears after the next triage run)."]
+        return [f"**{job}:** no status published yet (it appears after the next {job.lower()} run)."]
     lines = []
     waiting = status.get("awaitingVerification", {})
     wb = {b: v["count"] for b, v in waiting.get("byBand", {}).items()}
-    lines.append("**Leads awaiting appsec's verification:** " + (
+    lines.append(f"**Leads awaiting {who}'s verification:** " + (
         f"{waiting.get('count', 0)}: " + band_parts(
             wb, lambda b: waiting["byBand"][b].get("oldestSince"), now_utc) + "."
         if waiting.get("count") else "none."))
     b = status.get("backlog", {})
     oldest = b.get("oldestByBand", {})
     left = b.get("left", 0)
-    text = f"**Alerts and guards not yet triaged:** {left}"
+    text = f"**{what} not yet {done}:** {left}"
     if left:
         text += ": " + band_parts(b.get("byBand", {}), lambda band: oldest.get(band), now_utc)
         if not oldest and b.get("oldestWaitingSince"):
             text += f"; oldest {age(b['oldestWaitingSince'], now_utc)}"
     text += (f". Set aside {b.get('setAside', 0)}, over budget {b.get('overBudget', 0)}."
-             f" Triage spend today ${b.get('spentTodayUsd', 0):.2f}"
+             f" {job} spend today ${b.get('spentTodayUsd', 0):.2f}"
              + (f" of ${b['dayBudgetUsd']:.2f}" if b.get("dayBudgetUsd") else "") + ".")
     lines.append(text)
     deps = (status.get("dependencies") or {}).get("counts")
@@ -341,8 +348,8 @@ def triage_lines(status, now_utc):
             "where each comes from and what fixes it; not investigated.")
     written = parse_iso(status.get("writtenAt"))
     if written is None or (now_utc - written).total_seconds() > STALE_HOURS * 3600:
-        lines.append(f"*Triage status last published {status.get('writtenAt') or 'never'}: "
-                     f"no triage run has published since.*")
+        lines.append(f"*{job} status last published {status.get('writtenAt') or 'never'}: "
+                     f"no {job.lower()} run has published since.*")
     return lines
 
 
@@ -395,6 +402,8 @@ def build(inputs, prev, now_utc, tz):
             "## Verified resolved", *resolved_section(resolved, closed, prev is None), "",
             "## Backlog", open_findings_line(register, now_utc), "",
             *[x for ln in triage_lines(inputs["triage"], now_utc) for x in (ln, "")],
+            *[x for ln in triage_lines(inputs.get("codeQueue"), now_utc, CODE_QUEUE)
+              for x in (ln, "")],
             reviewers_line(inputs["cursors"], inputs["reference"], now_utc), "",
             *reports_lines(fresh, gate), "",
             *[x for ln in gate_lines(gate, (prev or {}).get("withdrawn", [])) for x in (ln, "")],
@@ -413,6 +422,7 @@ def gather(shared, reference_status):
         "reports": list_reports(shared),
         "gate": read_json(os.path.join(shared, "reports", "gate", "state.json"), {}).get("reports", {}),
         "triage": read_json(os.path.join(shared, "status", "alert-triage.json"), None),
+        "codeQueue": read_json(os.path.join(shared, "status", "code-queue.json"), None),
         "cursors": read_json(os.path.join(shared, "reports", "review-cursor.json"), {}),
         "reference": read_json(reference_status, None),
     }

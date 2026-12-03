@@ -413,3 +413,80 @@ bash "$SHARED_DIR/skills/_platform/run-background/scripts/schedule-job.sh" --lab
 Then run `python3 "$SHARED_DIR/skills/_team/daily-brief/scripts/daily_brief.py" "$SHARED_DIR"
 "$WORKDIR" --dry-run` and PostMessage the user: the schedule's label and next run, and the dry
 run's output exactly as printed. Do not send a brief of your own.
+
+## Addendum 2026-12-02 — the code reviewer returns, on the change review
+
+Apply only this section, and only once the mission runs the image with the code queue
+(`/opt/magi/review-units/review-units.mjs` exists). Before this, the operator has replaced the
+code reviewer's system prompt and its mental map, and named it in `securityAlerts`.
+
+code-reviewer returns as the change review: a background job cuts every change to `main` into
+pieces and runs them through the review pipeline (skill `code-queue`), asking of each whether it
+does what MAGI expects (the catalog's rules), stays easy to change, and stays secure; the code
+reviewer verifies what survives and keeps its entries in the register (`CR-NNN`, security ones
+routed to appsec). Its earlier procedures (commit-by-commit review, trace scan, hotspots, rules
+audit) are retired.
+
+**Objectives.** Call ReadMissionObjectives, then EditObjectiveTree with the same tree, changing
+only the CODE objective as follows. Keep every other objective, and every KPI not named here,
+exactly as it is.
+- CODE: title "Every change gets a verdict the code reviewer checked", description "Each piece
+  of code changed on main is examined by the review pipeline (skill code-queue) for intent,
+  maintainability and security, and each lead it raises is verified by the code reviewer reading
+  the code." KPIs: remove `K-code-lag`; add
+  `{"id":"K-cr-judged","label":"share of changed pieces with a verdict","owner":"code-reviewer","kind":"quantitative","source":"agent-reported","target":100,"unit":"%"}`
+  and
+  `{"id":"K-cr-oldest","label":"age of the oldest changed piece without a verdict","owner":"code-reviewer","kind":"quantitative","source":"agent-reported","target":2,"unit":"days"}`;
+  keep `K-code-precision` and `K-code-cost`.
+
+**Tasks.** UpdateTask to `cancelled` every open task assigned to code-reviewer (CR-01 to CR-04,
+CR-T1 to CR-T3, whichever are still open), each with the note "Cancelled 2026-12-02: the code
+reviewer's role was replaced by the change review (skill code-queue)."
+
+Then AddTask, one call each, with exactly these fields (assignee `code-reviewer`; if an id is
+taken, use the next free one and report the mapping).
+
+CR-T4 · objective CODE · priority high · title "Schedule the hourly code-queue job and run it
+once now"
+- instructions: "Follow skill code-queue, 'Schedule the job (once)': schedule run_code_review.sh
+  hourly at minute 20 with --notify set to you, --max-usd-per-day 4, --max-usd-per-item 1,
+  --recheck-negatives 20 and --recheck-bands high (the user's figures, 2026-12-02; do not change
+  them). Then start the same script once now as a background job (skill run-background). Reply
+  to the user with both commands' output. The first run starts at the current head of main: it
+  reviews only changes made from now on."
+- doneWhen: "shared/schedules/code-queue.json runs code-queue/scripts/run_code_review.sh and
+  notifies you, and at least one run has finished in your code-review/state/runs/."
+- check: `{"script":"alert-triage/scripts/check_triage.sh","args":["scheduled","code-queue"]}`
+- skills: `["code-queue","run-background"]`
+
+CR-T5 · objective CODE · priority high · title "Verify what the code queue finds, run by run"
+- instructions: "When a run mails you ('Code review: ...'), follow skill code-queue, 'After a
+  run': verify each lead by reading the code in the reference copy, judge it (skills
+  review-judgement, and security-judgement for a security defect), and record it in the register
+  (skill findings-register) as CR-NNN or as dismissed, with its item id and run stamp. A
+  security finding gets Route: appsec. Report repeated rejected, incomplete, failed or
+  over-budget items; never investigate a piece yourself instead."
+- doneWhen: "The newest run left no item deferred, incomplete or over budget, and every lead of
+  every run is in shared/reports/register/ by its item id, verified or dismissed."
+- check: `{"script":"alert-triage/scripts/check_triage.sh","args":["first-pass","code-queue"]}`
+- skills: `["code-queue","review-judgement","security-judgement","findings-register"]`
+
+**Check what you wrote.** Read the objectives back (ListObjectives) and compare each new task's
+instructions, doneWhen, check and skills with this text, word for word; fix every difference with
+UpdateTask before reporting the addendum applied.
+
+**Then PostMessage code-reviewer** (subject "Your role has changed"), exactly:
+
+"Your role has changed: read your system prompt and your mental map, both rewritten on
+2026-12-02; trust them over anything earlier. You are now the change review. Your work is in
+'Your objectives', each task with its instructions, finish line and the skills it must follow.
+Mail older than this message was written for your earlier role: answer it only where it still
+bears on these tasks. Start CR-T4; CR-T5 when the first run mails you."
+
+**And PostMessage appsec** (subject "The code reviewer is back"): "The code reviewer now reviews
+every change to main for intent, maintainability and security (skill code-queue). Its verified
+security findings are entered in the register with Route: appsec: add your view to each as a
+History line (skill findings-register, 'Route')."
+
+Report to the user what you changed, with the task ids as created and what your comparison
+found.

@@ -2,16 +2,26 @@
 # Task checks for alert triage (ADR-0038): run by the platform when a task is completed, as the
 # agent completing it, with WORKDIR, SHARED_DIR and AGENT_ID set. Reads only; exit 0 = done.
 #
-#   check_triage.sh scheduled    the job is scheduled to notify this agent, and a run has finished
-#   check_triage.sh first-pass   the newest run left nothing deferred, incomplete or over budget, and every
-#                                finding of every run is in the findings register (by its item id)
+#   check_triage.sh scheduled [queue]    the job is scheduled to notify this agent, and a run has finished
+#   check_triage.sh first-pass [queue]   the newest run left nothing deferred, incomplete or over budget,
+#                                        and every finding of every run is in the findings register
+#                                        (by its item id)
+# [queue] is alert-triage (the default) or code-queue: the same checks hold for both review queues.
 set -euo pipefail
 MODE="${1:-}"
-python3 -I - "$MODE" "$WORKDIR" "$SHARED_DIR" "${AGENT_ID:-}" <<'EOF'
+QUEUE="${2:-alert-triage}"
+python3 -I - "$MODE" "$WORKDIR" "$SHARED_DIR" "${AGENT_ID:-}" "$QUEUE" <<'EOF'
 import json, os, re, sys
 
-mode, workdir, shared, agent = sys.argv[1:5]
-runs_dir = os.path.join(workdir, "review", "state", "runs")
+mode, workdir, shared, agent, queue = sys.argv[1:6]
+# (schedule file, the job's script, the queue's private folder in the workdir)
+QUEUES = {"alert-triage": ("alert-triage.json", "/alert-triage/scripts/run_triage.sh", "review"),
+          "code-queue": ("code-queue.json", "/code-queue/scripts/run_code_review.sh", "code-review")}
+if queue not in QUEUES:
+    print(f"unknown queue {queue}: one of {', '.join(QUEUES)}")
+    sys.exit(1)
+schedule_file, script_suffix, folder = QUEUES[queue]
+runs_dir = os.path.join(workdir, folder, "state", "runs")
 runs = sorted(d for d in os.listdir(runs_dir)) if os.path.isdir(runs_dir) else []
 
 def fail(msg):
@@ -23,14 +33,14 @@ def summary(stamp):
         return json.load(f)
 
 if mode == "scheduled":
-    spec_path = os.path.join(shared, "schedules", "alert-triage.json")
+    spec_path = os.path.join(shared, "schedules", schedule_file)
     if not os.path.isfile(spec_path):
         fail(f"no schedule at {spec_path}")
     with open(spec_path, encoding="utf-8") as f:
         spec = json.load(f)
     job = spec.get("jobSpec", {})
-    if not str(job.get("scriptPath", "")).endswith("/alert-triage/scripts/run_triage.sh"):
-        fail(f"{spec_path} does not run alert-triage/scripts/run_triage.sh")
+    if not str(job.get("scriptPath", "")).endswith(script_suffix):
+        fail(f"{spec_path} does not run {script_suffix.lstrip('/')}")
     args = [str(x) for x in job.get("args", [])]
     notifies = job.get("notifyAgentId") == agent or any(
         args[i] == "--notify" and args[i + 1] == agent for i in range(len(args) - 1))
@@ -72,5 +82,5 @@ elif mode == "first-pass":
     print(f"newest run {runs[-1]} left nothing deferred or incomplete ({json.dumps(newest['counts'])}); "
           f"all {len(findings)} finding(s) from {len(runs)} run(s) are in {register}")
 else:
-    fail("usage: check_triage.sh scheduled|first-pass")
+    fail("usage: check_triage.sh scheduled|first-pass [alert-triage|code-queue]")
 EOF
