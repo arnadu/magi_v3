@@ -38,10 +38,13 @@ import time
 
 import work_queue
 from dataclasses import dataclass, field
-from evidence import REFERENCE_ROOT, Reference, accept, file_hash, load_reference, text_hash  # noqa: F401
+from evidence import (REFERENCE_ROOT, Reference, ReferenceNotReady, accept, file_hash,  # noqa: F401
+                      load_reference, text_hash)
 
 PIPELINE_VERSION = "1"
 DEFAULT_MAX_AGE_DAYS = {"boundary": 14, "platform": 30, "ordinary": 60}
+# How long to wait for the reference copy after a machine restart, as the producers do.
+REFERENCE_WAIT_SECONDS = 300
 
 
 # ── Kinds and items ──────────────────────────────────────────────────────────
@@ -538,6 +541,8 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
     ap.add_argument("--recheck-bands", default="",
                     help="comma-separated bands whose negative answers are always re-checked")
     ap.add_argument("--reference-root", default=reference_root, help=argparse.SUPPRESS)
+    ap.add_argument("--reference-wait-seconds", type=float, default=REFERENCE_WAIT_SECONDS,
+                    help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     if not 0 <= a.recheck_negatives <= 100:
         ap.error("--recheck-negatives must be between 0 and 100")
@@ -562,7 +567,11 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
     if os.path.exists(store_path):
         with open(store_path, encoding="utf-8") as f:
             store = json.load(f)
-    ref = load_reference(a.reference, a.reference_root)
+    try:
+        ref = load_reference(a.reference, a.reference_root, a.reference_wait_seconds)
+    except ReferenceNotReady as e:
+        print(f"review: {e}; no item reviewed, the next run tries again", file=sys.stderr)
+        return 3
     now = time.time()
     deadline = None if a.max_minutes is None else time.monotonic() + 60 * a.max_minutes
     day = work_queue.DaySpend.load(a.state, a.max_usd_per_day)

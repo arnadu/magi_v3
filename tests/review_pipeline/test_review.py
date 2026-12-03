@@ -391,3 +391,34 @@ def test_a_kind_sets_the_investigation_turn_budget(w):
     w.answers = [FP]
     w.run([ITEM])
     assert w.calls[0]["max_turns"] == 30
+
+
+def test_load_reference_waits_for_the_status_file_written_after_a_restart(tmp_path):
+    """After a machine restart the reference copy has no status.json until the platform's first
+    mirror pass writes it: load_reference waits for it rather than crashing (issue #117)."""
+    w = World(tmp_path)
+    status = w.ref / "status.json"
+    saved = status.read_text()
+    status.unlink()
+    naps = []
+
+    def sleep(seconds):
+        naps.append(seconds)
+        status.write_text(saved)  # the mirror pass finishes during the wait
+
+    ref = review.load_reference("repo", str(w.refroot), wait_seconds=60, sleep=sleep)
+    assert ref.commit == w.commit and len(naps) == 1
+
+
+def test_a_reference_still_missing_after_the_wait_is_reported_not_a_crash(tmp_path, capsys):
+    """The wait is bounded: a copy still missing ends the run with exit 3 and a message saying
+    the next run tries again, before any item is read."""
+    w = World(tmp_path)
+    (w.ref / "status.json").unlink()
+    items = w.tmp / "items.jsonl"
+    items.write_text(json.dumps(ITEM) + "\n")
+    rc = review.main(["--items", str(items), "--kinds", str(w.kinds), "--state", str(w.tmp / "state"),
+                      "--reference", "repo", "--reference-wait-seconds", "0"],
+                     investigate=w.investigate, reference_root=str(w.refroot))
+    assert rc == 3 and w.calls == []
+    assert "no status.json" in capsys.readouterr().err

@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import subprocess
+import time
 from dataclasses import dataclass
 
 REFERENCE_ROOT = "/var/lib/magi/reference"
@@ -30,9 +31,25 @@ class Reference:
         return os.path.join(self.root, "mirror.git")
 
 
-def load_reference(name: str, reference_root: str = REFERENCE_ROOT) -> Reference:
+class ReferenceNotReady(Exception):
+    """The reference copy has no status file yet: the platform is still building it."""
+
+
+def load_reference(name: str, reference_root: str = REFERENCE_ROOT, wait_seconds: float = 0,
+                   sleep=time.sleep) -> Reference:
+    """The reference copy at its current commit. The copy lives on the machine's own disk, so
+    after a restart it does not exist until the platform's first mirror pass writes its status
+    file, which is written last; once written it is only ever replaced by a rename. Waits up to
+    `wait_seconds` for it, then raises ReferenceNotReady."""
     root = os.path.join(reference_root, name)
-    with open(os.path.join(root, "status.json"), encoding="utf-8") as f:
+    status = os.path.join(root, "status.json")
+    deadline = time.monotonic() + wait_seconds
+    while not os.path.isfile(status):
+        if time.monotonic() >= deadline:
+            raise ReferenceNotReady(f"the reference copy {name} has no status.json under "
+                                    f"{reference_root} after {wait_seconds:.0f}s")
+        sleep(min(15, max(0.0, deadline - time.monotonic())))
+    with open(status, encoding="utf-8") as f:
         commit = json.load(f)["commit"]
     return Reference(name, commit, root)
 
