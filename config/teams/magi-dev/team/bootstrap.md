@@ -430,7 +430,7 @@ audit) are retired.
 **Objectives.** Call ReadMissionObjectives, then EditObjectiveTree with the same tree, changing
 only the CODE objective as follows. Keep every other objective, and every KPI not named here,
 exactly as it is.
-- CODE: title "Every change gets a verdict the code reviewer checked", description "Each piece
+- CODE: title "Every change is reviewed; every lead is verified", description "Each piece
   of code changed on main is examined by the review pipeline (skill code-queue) for intent,
   maintainability and security, and each lead it raises is verified by the code reviewer reading
   the code." KPIs: remove `K-code-lag`; add

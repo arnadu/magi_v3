@@ -6,13 +6,16 @@
  *
  *   node scripts/magi-dev-bench/bench-code.mjs [--model z-ai/glm-5.2] [--max-usd 5] [--only <id>]
  *                                              [--no-negatives] [--out <dir>]
+ *                                              [--questions one|three]
  *
  * Per case, the commit that introduced the bug is reviewed as a range (the producer, then the
  * pipeline on the one piece that held it). Found: a lead (`finding` or `disputed`) with a defect
  * citing the bug's lines (within 3); its kind is recorded. Then the same piece after the fix: a
  * lead there with a defect of the case's kinds is a false alarm. A `rejected` answer is one whose
  * citations code could not find: the resume condition allows none. Two cases sharing a range and
- * piece share one investigation. Needs a build (npm run build), Docker, and a model key in .env.
+ * piece share one investigation. --questions three asks the three concerns (intent,
+ * maintainability, security) as separate investigations of the same piece (split-kinds.mjs); the
+ * bug is found if any of them finds it. Needs a build (npm run build), Docker, and a model key in .env.
  * Writes <out>/report.json; prints a score table.
  */
 import { execFile, execFileSync } from "node:child_process";
@@ -38,13 +41,26 @@ import {
 	W,
 } from "./bench-lib.mjs";
 import { isFound, scoreDefects } from "./bench-score.mjs";
+import { CONCERNS, writeSplitKinds } from "./split-kinds.mjs";
 
 const SKILL = join(ROOT, "config", "teams", "magi-dev", "skills", "code-queue");
 const REVIEW = join(ROOT, "packages", "skills", "review-pipeline", "scripts");
 const UNITS = `node ${join(ROOT, "packages", "agent-runtime-worker", "scripts", "review-units.mjs")}`;
 
-/** Review one piece of one commit's range; returns its ledger line and stored verdict. */
-async function reviewPiece(api, refRoot, out, name, rev, piece) {
+/**
+ * Review one piece of one commit's range, once per concern (`concerns` null: the one live
+ * question); returns each investigation's ledger line and stored verdict, and the cost.
+ */
+async function reviewPiece(
+	api,
+	refRoot,
+	out,
+	name,
+	rev,
+	piece,
+	kindsDir,
+	concerns,
+) {
 	const commit = makeReference(refRoot, name, rev);
 	const work = join(out, name);
 	mkdirSync(work, { recursive: true });
@@ -69,8 +85,32 @@ async function reviewPiece(api, refRoot, out, name, rev, piece) {
 		.split("\n")
 		.filter((l) => l && JSON.parse(l).id === piece);
 	if (lines.length !== 1)
-		return { status: "no-piece", reason: `the producer made no ${piece}` };
-	writeFileSync(join(work, "items.jsonl"), `${lines[0]}\n`);
+		return {
+			subs: [
+				{
+					concern: "all",
+					status: "no-piece",
+					reason: `the producer made no ${piece}`,
+					problems: [],
+					answer: null,
+				},
+			],
+			usd: 0,
+			calls: 0,
+			seconds: 0,
+		};
+	const item = JSON.parse(lines[0]);
+	const items = concerns
+		? concerns.map((c) => ({
+				...item,
+				id: `${piece}@${c}`,
+				kind: `changed-piece-${c}`,
+			}))
+		: [item];
+	writeFileSync(
+		join(work, "items.jsonl"),
+		items.map((i) => `${JSON.stringify(i)}\n`).join(""),
+	);
 	const started = Date.now();
 	const before = { ...api.meter };
 	await promisify(execFile)(
@@ -80,7 +120,7 @@ async function reviewPiece(api, refRoot, out, name, rev, piece) {
 			"--items",
 			join(work, "items.jsonl"),
 			"--kinds",
-			join(SKILL, "kinds"),
+			kindsDir,
 			"--state",
 			join(work, "state"),
 			"--reference",
@@ -88,7 +128,7 @@ async function reviewPiece(api, refRoot, out, name, rev, piece) {
 			"--reference-root",
 			refRoot,
 			"--max-calls",
-			"2",
+			String(2 * items.length),
 		],
 		{
 			env: {
@@ -107,11 +147,15 @@ async function reviewPiece(api, refRoot, out, name, rev, piece) {
 	const verdicts = JSON.parse(
 		readFileSync(join(work, "state", "verdicts.json"), "utf8"),
 	);
+	const byId = new Map(ledger.map((l) => [l.item, l]));
 	return {
-		status: ledger[0]?.status ?? "none",
-		reason: ledger[0]?.reason,
-		problems: ledger[0]?.problems ?? [],
-		answer: verdicts[piece]?.answer ?? null,
+		subs: items.map((i) => ({
+			concern: concerns ? i.id.split("@")[1] : "all",
+			status: byId.get(i.id)?.status ?? "none",
+			reason: byId.get(i.id)?.reason,
+			problems: byId.get(i.id)?.problems ?? [],
+			answer: verdicts[i.id]?.answer ?? null,
+		})),
 		usd: Number((api.meter.spent - before.spent).toFixed(4)),
 		calls: api.meter.calls - before.calls,
 		seconds: Math.round((Date.now() - started) / 1000),
@@ -124,10 +168,13 @@ async function main() {
 	const maxUsd = Number(arg("max-usd", "5"));
 	const only = arg("only", null);
 	const negatives = !process.argv.includes("--no-negatives");
+	const questions = arg("questions", "one");
+	if (!["one", "three"].includes(questions))
+		throw new Error(`--questions is one or three, not ${questions}`);
 	// Kept in the repository (gitignored), not a temporary folder: the transcripts are what a
 	// score has to be checked against, and a temporary folder is cleared without notice.
 	const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-	const out = arg("out", join(ROOT, ".bench", `code-${stamp}`));
+	const out = arg("out", join(ROOT, ".bench", `code-${questions}-${stamp}`));
 	buildShellImage();
 	const { cases } = JSON.parse(
 		readFileSync(join(HERE, "cases-code.json"), "utf8"),
@@ -136,6 +183,10 @@ async function main() {
 	rmSync(out, { recursive: true, force: true });
 	mkdirSync(refRoot, { recursive: true });
 	chmodSync(out, 0o755);
+	const concerns = questions === "three" ? Object.keys(CONCERNS) : null;
+	const kindsDir = concerns
+		? writeSplitKinds(join(SKILL, "kinds"), join(out, "kinds"))
+		: join(SKILL, "kinds");
 	const api = await startToolApi({
 		modelId,
 		maxUsd,
@@ -147,7 +198,19 @@ async function main() {
 	const once = async (name, rev, piece) => {
 		const key = `${rev} ${piece}`;
 		if (!done.has(key))
-			done.set(key, await reviewPiece(api, refRoot, out, name, rev, piece));
+			done.set(
+				key,
+				await reviewPiece(
+					api,
+					refRoot,
+					out,
+					name,
+					rev,
+					piece,
+					kindsDir,
+					concerns,
+				),
+			);
 		return done.get(key);
 	};
 
@@ -158,61 +221,84 @@ async function main() {
 			break;
 		}
 		const pos = await once(`bc-${c.id}`, c.range, c.piece);
-		const defects = scoreDefects(pos.answer, c.found);
-		const found = isFound(pos.status, pos.answer, c.found);
+		const subs = pos.subs.map((s) => ({
+			concern: s.concern,
+			status: s.status,
+			verdict: s.answer?.verdict ?? null,
+			found: isFound(s.status, s.answer, c.found),
+			defects: scoreDefects(s.answer, c.found),
+			reason: s.reason,
+			problems: s.problems,
+		}));
+		const found = subs.some((s) => s.found);
 		let neg = null;
 		if (negatives && api.meter.spent < maxUsd) {
 			const n = await once(`bc-${c.id}-fixed`, c.fixed, c.fixedPiece);
 			// Not scored: a defect on the fixed code is as often new and real as a false alarm.
 			neg = {
-				status: n.status,
-				defects: (n.answer?.defects ?? []).map(
-					(d) => `${d.kind}: ${d.claim ?? ""}`,
+				statuses: n.subs.map((s) => `${s.concern}: ${s.status}`),
+				defects: n.subs.flatMap((s) =>
+					(s.answer?.defects ?? []).map(
+						(d) => `${s.concern}/${d.kind}: ${d.claim ?? ""}`,
+					),
 				),
 				usd: n.usd,
-				problems: n.problems,
 			};
 		}
 		results.push({
 			id: c.id,
 			found,
 			positive: {
-				status: pos.status,
-				verdict: pos.answer?.verdict ?? null,
-				defects,
+				investigations: subs,
 				usd: pos.usd,
 				calls: pos.calls,
 				seconds: pos.seconds,
-				reason: pos.reason,
-				problems: pos.problems,
 			},
 			negative: neg,
 		});
-		const r = results.at(-1);
+		const line = subs
+			.map(
+				(s) =>
+					`${concerns ? `${s.concern}: ` : ""}${s.status}, ${s.verdict ?? "-"}; ` +
+					(s.defects.length
+						? s.defects
+								.map(
+									(d) =>
+										`${d.kind}${d.isTheBug ? " = the bug" : d.at ? " (its lines, another defect)" : ""}`,
+								)
+								.join(", ")
+						: "no defect"),
+			)
+			.join(" | ");
 		console.log(
-			`[bench-code] ${c.id.padEnd(26)} ${found ? "FOUND" : "missed"} (${pos.status}, ${pos.answer?.verdict ?? "-"}; ` +
-				`${defects.length ? defects.map((d) => `${d.kind}${d.isTheBug ? " = the bug" : d.at ? " (its lines, another defect)" : ""}`).join(", ") : "no defect"})` +
-				(neg
-					? `  fixed: ${neg.defects.length} defect(s) to read (${neg.status})`
-					: "") +
+			`[bench-code] ${c.id.padEnd(26)} ${found ? "FOUND" : "missed"} (${line})` +
+				(neg ? `  fixed: ${neg.defects.length} defect(s) to read` : "") +
 				`  $${(pos.usd + (neg?.usd ?? 0)).toFixed(2)}`,
 		);
 	}
 	api.close();
-	const statuses = [...done.values()].map((r) => r.status);
+	const statuses = [...done.values()].flatMap((r) =>
+		r.subs.map((s) => s.status),
+	);
 	const report = {
 		model: modelId,
+		questions,
 		at: new Date().toISOString(),
 		spentUsd: Number(api.meter.spent.toFixed(4)),
 		investigations: api.meter.calls,
 		score: {
 			found: results.filter((r) => r.found).length,
 			cases: results.length,
+			defectsOnBugPieces: results.reduce(
+				(n, r) =>
+					n +
+					r.positive.investigations.reduce((m, s) => m + s.defects.length, 0),
+				0,
+			),
 			defectsOnFixedVersions: results.reduce(
 				(n, r) => n + (r.negative?.defects.length ?? 0),
 				0,
 			),
-
 			rejected: statuses.filter((s) => s === "rejected").length,
 			errors: statuses.filter((s) =>
 				["failed", "incomplete", "unresolved", "no-piece", "deferred"].includes(
@@ -225,12 +311,13 @@ async function main() {
 	writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 1));
 	const s = report.score;
 	console.log(
-		`[bench-code] ${modelId}: found ${s.found} of ${s.cases}; ${s.defectsOnFixedVersions} defect(s) on fixed versions to read; ` +
+		`[bench-code] ${modelId}, ${questions} question(s): found ${s.found} of ${s.cases}; ` +
+			`${s.defectsOnBugPieces} defect(s) reported on the bug pieces; ` +
+			`${s.defectsOnFixedVersions} defect(s) on fixed versions to read; ` +
 			`${s.rejected} answer(s) with citations code could not find; ${s.errors} error(s); ` +
 			`$${report.spentUsd}, ${report.investigations} investigations. Report: ${join(out, "report.json")}`,
 	);
 }
-
 if (!existsSync(join(W, "tools", "investigate.js"))) {
 	console.error("[bench-code] build first: npm run build");
 	process.exit(1);
