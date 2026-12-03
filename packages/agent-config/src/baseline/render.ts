@@ -11,6 +11,7 @@ import { ENTRY_CLASSES } from "./entry-classes.js";
 import { JOURNEYS } from "./journeys.js";
 import { OPERATIONS } from "./operations.js";
 import { PLATFORM_INVARIANTS } from "./platform-invariants.js";
+import { renderCatalogJson } from "./render-json.js";
 import { SECURITY_INVARIANTS } from "./security-invariants.js";
 import { DATA_STORES, EXTERNAL_SYSTEMS } from "./stores.js";
 import type {
@@ -341,5 +342,6 @@ export function renderBaselineDocs(): Record<string, string> {
 		"docs/product/operations.md": renderOperations(),
 		"docs/product/journeys.md": renderJourneys(),
 		"docs/architecture/components.md": renderComponents(),
+		"docs/product/catalog.json": renderCatalogJson(),
 	};
 }

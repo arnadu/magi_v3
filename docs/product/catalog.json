@@ -1,0 +1,2006 @@
+{
+	"about": "Generated from packages/agent-config/src/baseline/ by `npm run docs:baseline`; edit the catalog, not this file. A file belongs to the component whose root contains it and one of whose paths matches the rest of its path: `dir/` a directory, `**` the whole root, anything else a glob.",
+	"components": [
+		{
+			"id": "cp-api",
+			"name": "Mission API",
+			"layer": 3,
+			"root": "packages/control-plane/src",
+			"paths": [
+				"mission-routes-*",
+				"app-open-routes.ts",
+				"missions.ts",
+				"mission-drafts.ts",
+				"mission-scope.ts",
+				"mission-status.ts",
+				"mission-resource-routes.ts",
+				"catalog-routes.ts",
+				"platform-routes.ts",
+				"public-routes.ts",
+				"templates.ts",
+				"config-version.ts",
+				"async-handler.ts",
+				"api-surface.ts"
+			]
+		},
+		{
+			"id": "cp-mission-ops",
+			"name": "Mission operations",
+			"layer": 2,
+			"root": "packages/control-plane/src",
+			"paths": [
+				"mission-lifecycle-actions.ts",
+				"mission-claims.ts",
+				"mission-limits.ts",
+				"mission-spend.ts",
+				"spend-policy.ts",
+				"mission-stats-summary.ts"
+			]
+		},
+		{
+			"id": "cp-machines",
+			"name": "Machine lifecycle",
+			"layer": 1,
+			"root": "packages/control-plane/src",
+			"paths": [
+				"machine-*",
+				"fly-*",
+				"resource-upgrade*"
+			]
+		},
+		{
+			"id": "cp-scheduler",
+			"name": "Scheduler",
+			"layer": 2,
+			"root": "packages/control-plane/src",
+			"paths": [
+				"scheduler.ts"
+			]
+		},
+		{
+			"id": "cp-oversight",
+			"name": "Resource oversight",
+			"layer": 1,
+			"root": "packages/control-plane/src",
+			"paths": [
+				"resource-monitor.ts",
+				"resource-alerts.ts",
+				"resource-queries.ts",
+				"resource-report*",
+				"atlas-usage.ts",
+				"usage-queries.ts",
+				"platform-relay.ts",
+				"mailbox-writer.ts"
+			]
+		},
+		{
+			"id": "cp-records",
+			"name": "Mission records",
+			"layer": 1,
+			"root": "packages/control-plane/src",
+			"paths": [
+				"transcript-queries.ts"
+			]
+		},
+		{
+			"id": "cp-copilot",
+			"name": "Control copilot",
+			"layer": 4,
+			"root": "packages/control-plane/src",
+			"paths": [
+				"copilot-*",
+				"pending-actions.ts",
+				"github*.ts"
+			]
+		},
+		{
+			"id": "cp-mc-gateway",
+			"name": "Mission-copilot gateway",
+			"layer": 5,
+			"root": "packages/control-plane/src",
+			"paths": [
+				"mission-copilot-router.ts"
+			]
+		},
+		{
+			"id": "cp-edge",
+			"name": "Edge and identity",
+			"layer": 2,
+			"root": "packages/control-plane/src",
+			"paths": [
+				"auth*.ts",
+				"session-routes.ts",
+				"firebase.ts",
+				"users.ts",
+				"security-headers.ts",
+				"proxy.ts",
+				"monitor-token.ts"
+			]
+		},
+		{
+			"id": "cp-apps",
+			"name": "Apps host",
+			"layer": 2,
+			"root": "packages/control-plane/src",
+			"paths": [
+				"apps-host/"
+			]
+		},
+		{
+			"id": "cp-host",
+			"name": "Process host",
+			"layer": 6,
+			"root": "packages/control-plane/src",
+			"paths": [
+				"index.ts",
+				"app.ts",
+				"mongo.ts",
+				"process-guards.ts",
+				"types.d.ts"
+			]
+		},
+		{
+			"id": "mm-daemon",
+			"name": "Daemon",
+			"layer": 5,
+			"root": "packages/agent-runtime-worker/src",
+			"paths": [
+				"daemon.ts",
+				"daemon-boot/",
+				"orchestrator*",
+				"exit-on-fatal.ts",
+				"node-polyfill.ts"
+			]
+		},
+		{
+			"id": "mm-agent-loop",
+			"name": "Agent loop",
+			"layer": 3,
+			"root": "packages/agent-runtime-worker/src",
+			"paths": [
+				"agent-runner*",
+				"loop*.ts",
+				"repeated-tool-failure.ts",
+				"prompt.ts",
+				"prompts.ts",
+				"reflection.ts",
+				"context-utils.ts",
+				"limits.ts",
+				"llm-*",
+				"models.ts",
+				"openrouter-pricing.ts",
+				"retry-backoff.ts",
+				"agent-stats.ts",
+				"usage.ts",
+				"mental-map*",
+				"skills.ts"
+			]
+		},
+		{
+			"id": "mm-tools",
+			"name": "Agent tools",
+			"layer": 2,
+			"root": "packages/agent-runtime-worker/src",
+			"paths": [
+				"tools/",
+				"tools.ts",
+				"tool-catalog.ts",
+				"tool-args.ts",
+				"tool-executor.ts",
+				"images/",
+				"document-*",
+				"pdf-*",
+				"ocr-cap.ts",
+				"mime-types.ts",
+				"artifacts.ts"
+			]
+		},
+		{
+			"id": "mm-mission-copilot",
+			"name": "Mission copilot",
+			"layer": 4,
+			"root": "packages/agent-runtime-worker/src",
+			"paths": [
+				"mission-copilot*",
+				"resource-upgrade-tool.ts"
+			]
+		},
+		{
+			"id": "mm-monitor",
+			"name": "Monitor server",
+			"layer": 4,
+			"root": "packages/agent-runtime-worker/src",
+			"paths": [
+				"monitor-*",
+				"monitor-routes/"
+			]
+		},
+		{
+			"id": "mm-jobs",
+			"name": "Jobs and schedules",
+			"layer": 4,
+			"root": "packages/agent-runtime-worker/src",
+			"paths": [
+				"job-*",
+				"tool-api-server.ts",
+				"schedule-ingest.ts",
+				"platform-tasks.ts"
+			]
+		},
+		{
+			"id": "mm-apps",
+			"name": "Interactive apps",
+			"layer": 4,
+			"root": "packages/agent-runtime-worker/src",
+			"paths": [
+				"app-*"
+			]
+		},
+		{
+			"id": "mm-state",
+			"name": "Mission state",
+			"layer": 1,
+			"root": "packages/agent-runtime-worker/src",
+			"paths": [
+				"mailbox.ts",
+				"conversation-repository.ts",
+				"memory-search.ts",
+				"mission-config*",
+				"objectives/",
+				"anomaly*",
+				"resource-alert-state.ts",
+				"resource-sampler.ts",
+				"resource-thresholds.ts",
+				"mongo.ts"
+			]
+		},
+		{
+			"id": "mm-isolation",
+			"name": "Isolation and mission files",
+			"layer": 1,
+			"root": "packages/agent-runtime-worker/src",
+			"paths": [
+				"linux-user.ts",
+				"workspace-*",
+				"safe-*",
+				"ssrf.ts",
+				"machine-firewall.ts",
+				"remove-if-exists.ts"
+			]
+		},
+		{
+			"id": "mm-cli",
+			"name": "Developer CLI",
+			"layer": 6,
+			"root": "packages/agent-runtime-worker/src",
+			"paths": [
+				"cli*.ts",
+				"user-input.ts",
+				"index.ts"
+			]
+		},
+		{
+			"id": "ui-shell",
+			"name": "Cockpit shell",
+			"layer": 3,
+			"root": "packages/cockpit/src",
+			"paths": [
+				"main.tsx",
+				"App.tsx",
+				"Header.tsx",
+				"TabBar.tsx",
+				"HomeView.tsx",
+				"LoginScreen.tsx",
+				"SignOutButton.tsx",
+				"MissionDashboard.tsx",
+				"auth.ts",
+				"app-hooks.ts",
+				"styles.css",
+				"vite-env.d.ts"
+			]
+		},
+		{
+			"id": "ui-api",
+			"name": "Cockpit API client",
+			"layer": 1,
+			"root": "packages/cockpit/src",
+			"paths": [
+				"api/",
+				"data.ts",
+				"use-api-resource.ts",
+				"use-visible-poll.ts"
+			]
+		},
+		{
+			"id": "ui-missions",
+			"name": "Missions and drafts",
+			"layer": 2,
+			"root": "packages/cockpit/src",
+			"paths": [
+				"MissionsPanel.tsx",
+				"TemplatesPanel.tsx",
+				"Draft*.tsx",
+				"use-draft-*",
+				"mission-status-action.ts"
+			]
+		},
+		{
+			"id": "ui-config",
+			"name": "Mission configuration",
+			"layer": 2,
+			"root": "packages/cockpit/src",
+			"paths": [
+				"Config*.tsx",
+				"AgentToggles.tsx",
+				"MentalMap*.tsx",
+				"ImageSettingsFields.tsx",
+				"image-settings.ts",
+				"mental-map-diff.ts",
+				"available-skills.ts",
+				"use-catalog.ts",
+				"use-mission-config-editor.ts"
+			]
+		},
+		{
+			"id": "ui-activity",
+			"name": "Mission activity",
+			"layer": 2,
+			"root": "packages/cockpit/src",
+			"paths": [
+				"ConversationsPanel.tsx",
+				"conversations/",
+				"TranscriptsPanel.tsx",
+				"transcripts/",
+				"TracePanel.tsx",
+				"trace/",
+				"LogPanel.tsx",
+				"AgentErrorBanner.tsx",
+				"call-index.ts",
+				"llm-call-types.ts"
+			]
+		},
+		{
+			"id": "ui-files",
+			"name": "Mission files",
+			"layer": 2,
+			"root": "packages/cockpit/src",
+			"paths": [
+				"FilesPanel.tsx",
+				"use-file-node.ts"
+			]
+		},
+		{
+			"id": "ui-objectives",
+			"name": "Objectives",
+			"layer": 2,
+			"root": "packages/cockpit/src",
+			"paths": [
+				"ObjectivesPanel.tsx",
+				"types.ts"
+			]
+		},
+		{
+			"id": "ui-limits",
+			"name": "Spend, limits and schedules",
+			"layer": 2,
+			"root": "packages/cockpit/src",
+			"paths": [
+				"LimitsPanel.tsx",
+				"RuntimePanel.tsx",
+				"UpgradeLimitsSection.tsx",
+				"SchedulePanel.tsx",
+				"mission-spend.ts"
+			]
+		},
+		{
+			"id": "ui-copilot",
+			"name": "Copilot panel",
+			"layer": 2,
+			"root": "packages/cockpit/src",
+			"paths": [
+				"Copilot*.tsx",
+				"copilot/"
+			]
+		},
+		{
+			"id": "ui-apps",
+			"name": "Apps",
+			"layer": 2,
+			"root": "packages/cockpit/src",
+			"paths": [
+				"AppsPanel.tsx",
+				"open-app-param.ts",
+				"use-open-app-from-url.ts"
+			]
+		},
+		{
+			"id": "ui-kit",
+			"name": "Cockpit building blocks",
+			"layer": 1,
+			"root": "packages/cockpit/src",
+			"paths": [
+				"Markdown.tsx",
+				"markdown.ts",
+				"JsonTree.tsx",
+				"LoadingView.tsx",
+				"load-error.tsx",
+				"InputResizeGrip.tsx",
+				"use-input-resize.ts"
+			]
+		},
+		{
+			"id": "config",
+			"name": "Configuration and stored types",
+			"layer": 0,
+			"root": "packages/agent-config/src",
+			"paths": [
+				"**"
+			]
+		},
+		{
+			"id": "skills",
+			"name": "Platform skills",
+			"layer": 0,
+			"root": "packages/skills",
+			"paths": [
+				"**"
+			]
+		}
+	],
+	"operations": [
+		{
+			"id": "mission.create-draft",
+			"intent": "Start a mission as an editable draft",
+			"actors": [
+				"OP",
+				"CC"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"Valid id, owned by the requester",
+				"Nothing runs",
+				"Replaced by `template.create` when editable templates ship"
+			]
+		},
+		{
+			"id": "mission.edit-draft",
+			"intent": "Change a draft before launch",
+			"actors": [
+				"OP",
+				"CC"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"Validated as a launch would validate it",
+				"A write based on an outdated version is refused",
+				"Replaced by `template.edit` when editable templates ship"
+			]
+		},
+		{
+			"id": "mission.launch",
+			"intent": "Start a mission from a draft or a template",
+			"actors": [
+				"OP",
+				"CC"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"Only a draft, or a template: a draft is then created first, with `mission.create-draft`'s checks",
+				"Only once, even if asked twice at the same moment",
+				"Capped before any machine starts",
+				"A failure leaves the mission in `error` with its reason, and no orphaned resources",
+				"CC: a proposal the operator confirms"
+			]
+		},
+		{
+			"id": "mission.suspend",
+			"intent": "Stop a mission's machine, keeping its work",
+			"actors": [
+				"OP",
+				"CC"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"Only a running mission",
+				"Holds until a resume: nothing else starts it (mission.suspend-holds)"
+			]
+		},
+		{
+			"id": "mission.resume",
+			"intent": "Bring a suspended or failed mission back",
+			"actors": [
+				"OP",
+				"CC"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"Works whatever happened to the old machine; on the default machine and the existing volume",
+				"For a mission in `error`, CC diagnoses first, then may run this restore on its own, within a recovery budget the platform counts per mission",
+				"A failed attempt is never repeated without a new diagnosis",
+				"Each schedule that fell due while the mission was suspended runs once; the resume says which, and how many occurrences fell due",
+				"CC hands over to the operator, with its analysis and a plan, when the budget is spent, when it is unsure of the cause, or when the fix would change cost or size, delete anything or touch data"
+			]
+		},
+		{
+			"id": "mission.reconcile",
+			"intent": "Keep the stored status in step with the machine's actual state",
+			"actors": [
+				"PLT"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"On a timer, one home",
+				"An unplanned stop becomes `error` with its reason, and the operator is told",
+				"Never during a resize or another claimed transition",
+				"Reading a mission never changes it"
+			],
+			"planned": true
+		},
+		{
+			"id": "mission.wake",
+			"intent": "Start a stopped machine so due work is delivered",
+			"actors": [
+				"PLT"
+			],
+			"home": "cp-machines",
+			"rules": [
+				"Starts the machine as it is; never moves the mission to a new image or config (that is `mission.resume`)",
+				"Never starts a suspended mission, or one being resumed: a suspend holds until a resume",
+				"The operator is told what woke it"
+			]
+		},
+		{
+			"id": "mission.change-config",
+			"intent": "Change a mission's agents, prompts, models, settings, files or limits; or the control copilot's model and limits",
+			"actors": [
+				"OP",
+				"CC",
+				"MC"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"Applied while the mission runs; suspension is a last resort, only for a change that needs all activity stopped (a change of machine size or of the agents roster)",
+				"A change to an agent's mental map waits until that agent is paused; nothing else is stopped",
+				"Validated as a launch",
+				"A write based on an outdated version is refused",
+				"The operator is told what changed",
+				"OP: their own control copilot's model and limits (it belongs to no mission)"
+			]
+		},
+		{
+			"id": "mission.repair",
+			"intent": "Correct the mission's record of its machine and volume from the provider's actual state",
+			"actors": [
+				"CC"
+			],
+			"home": "cp-machines",
+			"rules": [
+				"Ids are taken from the provider, never from the request",
+				"Never creates or deletes a machine or a volume",
+				"CC: a proposal the operator confirms"
+			]
+		},
+		{
+			"id": "mission.archive",
+			"intent": "End a mission: stop all its costs, keep its results readable",
+			"actors": [
+				"OP"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"Until it is built, a mission ends suspended",
+				"Missions are not deleted (decision D-6, 2026-09-12)"
+			],
+			"planned": true
+		},
+		{
+			"id": "mission.status",
+			"intent": "A mission's state, machine and roster, and the reason for an error",
+			"actors": [
+				"OP",
+				"CC",
+				"MC",
+				"AG"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"AG: its own mission's roster only"
+			]
+		},
+		{
+			"id": "mission.read-config",
+			"intent": "A mission's stored configuration",
+			"actors": [
+				"OP",
+				"CC",
+				"MC"
+			],
+			"home": "cp-api",
+			"rules": [
+				"No secret values"
+			]
+		},
+		{
+			"id": "mission.log",
+			"intent": "The daemon's log, for diagnosis",
+			"actors": [
+				"OP",
+				"CC",
+				"MC"
+			],
+			"home": "mm-monitor",
+			"rules": [
+				"No secret values",
+				"Bounded in size"
+			]
+		},
+		{
+			"id": "template.browse",
+			"intent": "The templates on offer and everything each holds",
+			"actors": [
+				"OP",
+				"CC"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"Every template is visible to every operator"
+			],
+			"planned": true
+		},
+		{
+			"id": "template.create",
+			"intent": "A new template: blank, cloned from a template, or from a mission",
+			"actors": [
+				"OP",
+				"CC"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"A unique name",
+				"From a mission: its configuration, team files and agents' mental maps, never its conversations; only a mission the requester owns",
+				"Presets come from files in the repository, loaded at install"
+			],
+			"planned": true
+		},
+		{
+			"id": "template.edit",
+			"intent": "Change any part of a template, including copying skills from any template or mission",
+			"actors": [
+				"OP",
+				"CC"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"Validated as a launch would validate it",
+				"A write based on an outdated version is refused",
+				"Presets are read-only: clone one to change it"
+			],
+			"planned": true
+		},
+		{
+			"id": "mission.set-spend-cap",
+			"intent": "Set the most a mission may spend",
+			"actors": [
+				"OP",
+				"CC",
+				"MC"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"Never above the ceiling",
+				"Takes effect without a restart",
+				"A cap above current spend lifts a budget pause",
+				"The operator is told"
+			]
+		},
+		{
+			"id": "mission.set-ceiling",
+			"intent": "Set the most anyone may set the cap to",
+			"actors": [
+				"OP"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"OP up to the platform maximum; ADM above it",
+				"Not reachable by any copilot or agent"
+			]
+		},
+		{
+			"id": "spend.report",
+			"intent": "Spend against cap and ceiling: in total, per agent, over time, and runtime by machine shape; for one mission or all of one's missions",
+			"actors": [
+				"OP",
+				"CC",
+				"MC"
+			],
+			"home": "cp-mission-ops",
+			"rules": [
+				"Scope: one mission, or all of one's own missions; ADM: all missions; MC: its own mission only",
+				"One calculation behind every figure shown, always the same figure",
+				"Both copilots receive regular cost reports"
+			]
+		},
+		{
+			"id": "machine.upgrade",
+			"intent": "Run on a bigger machine for a while, then go back",
+			"actors": [
+				"MC",
+				"PLT"
+			],
+			"home": "cp-machines",
+			"rules": [
+				"AG asks through MC",
+				"Within the duration and daily caps",
+				"PLT reverts it on time",
+				"The operator is told"
+			]
+		},
+		{
+			"id": "machine.reset-upgrade-allowance",
+			"intent": "Reset the cumulative upgrade cap",
+			"actors": [
+				"OP"
+			],
+			"home": "cp-machines",
+			"rules": [
+				"Not reachable by any copilot or agent"
+			]
+		},
+		{
+			"id": "mission.platform-task",
+			"intent": "Run a platform task on the mission machine: housekeeping the mission's agents must not be able to do, such as keeping a read-only copy of a repository",
+			"actors": [
+				"PLT"
+			],
+			"home": "mm-jobs",
+			"rules": [
+				"Only task kinds shipped in the mission image run; the control plane chooses the kind, its schedule and its parameters, never the code",
+				"Parameters must match the kind's schema",
+				"A task runs as the platform user, never with the daemon's secrets",
+				"Agents can read a task's output but never write it",
+				"A failure keeps the last good output, marked stale; repeated failures raise an anomaly",
+				"Only the platform admin changes a mission's platform tasks"
+			]
+		},
+		{
+			"id": "agent.dispatch",
+			"intent": "Decide which agent or copilot runs next, and start its turn when it has news",
+			"actors": [
+				"PLT"
+			],
+			"home": "mm-daemon",
+			"rules": [
+				"Only an agent with unread mail",
+				"Never a paused agent, nor one cooling down after a model error",
+				"Nothing while the mission's spend has reached its cap",
+				"One turn per agent at a time",
+				"New mail during a turn is picked up after it",
+				"CC: within the copilot's own limits"
+			]
+		},
+		{
+			"id": "agent.turn",
+			"intent": "Run one turn: build the prompt, call the model, run the tools, record cost",
+			"actors": [
+				"PLT"
+			],
+			"home": "mm-agent-loop",
+			"rules": [
+				"The prompt holds the agent's role, its mental map and the regions the platform manages",
+				"Every turn ends, within the agent's limits and a wall-clock timeout",
+				"Spend counts against the mission",
+				"Tool arguments are checked against the tool's schema",
+				"When the supervisor's message started the turn and the agent did not answer it, the supervisor is told"
+			]
+		},
+		{
+			"id": "agent.reflect",
+			"intent": "Compact an agent's memory when its context grows too large or its turns stop producing output",
+			"actors": [
+				"PLT"
+			],
+			"home": "mm-agent-loop",
+			"rules": [
+				"Keeps the mental map and the conversation's history readable",
+				"Spend counts against the mission"
+			]
+		},
+		{
+			"id": "agent.remember",
+			"intent": "Edit one's own mental map",
+			"actors": [
+				"AG"
+			],
+			"home": "mm-agent-loop",
+			"rules": [
+				"Sections with an id only",
+				"Regions the platform manages are not editable by the agent"
+			]
+		},
+		{
+			"id": "agent.shell",
+			"intent": "Run a command in one's own workspace",
+			"actors": [
+				"AG",
+				"MC",
+				"CC",
+				"SUB"
+			],
+			"home": "mm-tools",
+			"rules": [
+				"As the agent's own OS user, with no secrets in its environment",
+				"Bounded in time and output",
+				"CC: in its own folder only, until the copilots' shell privileges are designed",
+				"SUB: the Research loop runs shell commands today; whether a sub-agent that reads web pages should is undecided"
+			]
+		},
+		{
+			"id": "web.search",
+			"intent": "Search the web",
+			"actors": [
+				"AG",
+				"SUB",
+				"JOB"
+			],
+			"home": "mm-tools",
+			"rules": [
+				"Bounded in size and time",
+				"Spend counts against the mission"
+			]
+		},
+		{
+			"id": "web.fetch",
+			"intent": "Fetch a page or a document, or inspect an image",
+			"actors": [
+				"AG",
+				"SUB",
+				"JOB"
+			],
+			"home": "mm-tools",
+			"rules": [
+				"Never reaches an internal address, at any redirect",
+				"Bounded in size and time",
+				"Spend counts against the mission"
+			]
+		},
+		{
+			"id": "web.browse",
+			"intent": "Drive a browser through a site",
+			"actors": [
+				"AG",
+				"SUB"
+			],
+			"home": "mm-tools",
+			"rules": [
+				"Through the egress proxy; never an internal address",
+				"Bounded in time; the browser is closed",
+				"Spend counts against the mission"
+			]
+		},
+		{
+			"id": "web.research",
+			"intent": "Research a question with a sub-agent",
+			"actors": [
+				"AG",
+				"JOB"
+			],
+			"home": "mm-tools",
+			"rules": [
+				"The sub-agent acts with the agent's identity and budget",
+				"Spend counts against the mission"
+			]
+		},
+		{
+			"id": "agent.investigate",
+			"intent": "Investigate one question with a sub-agent in a clean context",
+			"actors": [
+				"AG",
+				"JOB"
+			],
+			"home": "mm-tools",
+			"rules": [
+				"The sub-agent acts with the calling agent's identity, tools and budget, but none of its history",
+				"It reviews code in a read-only reference copy kept by a platform task",
+				"Its answer matches the caller's schema, or the call fails",
+				"It ends within its time, turn and money budget, answering from what it has and saying what it did not finish",
+				"It reports what it cost, also when it fails",
+				"Spend counts against the mission"
+			]
+		},
+		{
+			"id": "data.query",
+			"intent": "Query a data provider",
+			"actors": [
+				"JOB"
+			],
+			"home": "mm-tools",
+			"rules": [
+				"The provider's key never reaches the caller"
+			]
+		},
+		{
+			"id": "agent.pause",
+			"intent": "Stop one agent's dispatch",
+			"actors": [
+				"OP",
+				"CC",
+				"MC"
+			],
+			"home": "mm-daemon",
+			"rules": [
+				"Takes effect before the agent's next turn",
+				"Holds across restarts until someone resumes the agent",
+				"Agents never pause a teammate"
+			]
+		},
+		{
+			"id": "agent.resume",
+			"intent": "Restart one agent's dispatch",
+			"actors": [
+				"OP",
+				"CC",
+				"MC"
+			],
+			"home": "mm-daemon",
+			"rules": [
+				"Takes effect before the agent's next turn"
+			]
+		},
+		{
+			"id": "agent.history",
+			"intent": "What an agent did and why: its turns, transcripts, model calls, mental map and memories",
+			"actors": [
+				"OP",
+				"CC",
+				"MC",
+				"AG"
+			],
+			"home": "cp-records",
+			"rules": [
+				"AG: its own memories only",
+				"OP: their own control copilot only"
+			]
+		},
+		{
+			"id": "message.send",
+			"intent": "Give an agent work or information",
+			"actors": [
+				"OP",
+				"MC",
+				"AG",
+				"JOB"
+			],
+			"home": "mm-state",
+			"rules": [
+				"Recipients on the roster",
+				"Wakes the recipient",
+				"May carry a file the operator uploaded"
+			]
+		},
+		{
+			"id": "message.read",
+			"intent": "Read messages and mark them read; who talked to whom",
+			"actors": [
+				"OP",
+				"CC",
+				"MC",
+				"AG"
+			],
+			"home": "mm-state",
+			"rules": [
+				"AG: messages addressed to it only"
+			]
+		},
+		{
+			"id": "file.write",
+			"intent": "Write or edit a file in the mission's shared folder, or in an agent's workdir",
+			"actors": [
+				"OP",
+				"CC",
+				"AG"
+			],
+			"home": "mm-isolation",
+			"rules": [
+				"Contained in the shared folder or the workdir; no symlink escapes",
+				"An agent's workdir: OP only, besides the agent itself"
+			]
+		},
+		{
+			"id": "file.read",
+			"intent": "Browse and read the mission's shared files and their history, or an agent's workdir",
+			"actors": [
+				"OP",
+				"CC",
+				"MC"
+			],
+			"home": "mm-isolation",
+			"rules": [
+				"Contained in the shared folder or the workdir; no symlink escapes",
+				"An agent's workdir: OP and MC only"
+			]
+		},
+		{
+			"id": "file.upload",
+			"intent": "Put a file into the mission for the agents",
+			"actors": [
+				"OP"
+			],
+			"home": "mm-isolation",
+			"rules": [
+				"Contained in the shared folder",
+				"Bounded in size"
+			]
+		},
+		{
+			"id": "file.download",
+			"intent": "Download a file or a folder from the mission",
+			"actors": [
+				"OP"
+			],
+			"home": "mm-isolation",
+			"rules": [
+				"Contained in the shared folder or the workdir; no symlink escapes",
+				"Bounded in size"
+			]
+		},
+		{
+			"id": "schedule.create",
+			"intent": "Have a message or job delivered later or repeatedly",
+			"actors": [
+				"CC",
+				"MC",
+				"AG"
+			],
+			"home": "cp-scheduler",
+			"rules": [
+				"OP asks through CC only",
+				"AG: by writing a schedule file; its author is the file's owner",
+				"The schedule invariants hold (see the schedule entity)"
+			]
+		},
+		{
+			"id": "schedule.cancel",
+			"intent": "Stop a schedule",
+			"actors": [
+				"OP",
+				"CC",
+				"MC",
+				"AG"
+			],
+			"home": "cp-scheduler",
+			"rules": [
+				"AG: its own schedules only, by removing the schedule file",
+				"A cancelled file-backed schedule stays cancelled until its file is removed"
+			]
+		},
+		{
+			"id": "schedule.deliver",
+			"intent": "Deliver what is due, waking the mission if needed",
+			"actors": [
+				"PLT"
+			],
+			"home": "cp-scheduler",
+			"rules": [
+				"Each occurrence delivered once, even with two deliverers",
+				"Due occurrences missed while the platform was down are delivered when it is back",
+				"Retried a bounded number of times; the operator is told of a failure"
+			]
+		},
+		{
+			"id": "schedule.list",
+			"intent": "A mission's schedules",
+			"actors": [
+				"OP",
+				"CC",
+				"MC"
+			],
+			"home": "cp-scheduler",
+			"rules": []
+		},
+		{
+			"id": "job.submit",
+			"intent": "Run a script in the background",
+			"actors": [
+				"AG"
+			],
+			"home": "mm-jobs",
+			"rules": [
+				"Submitted by writing a job file; its author is the file's owner"
+			]
+		},
+		{
+			"id": "job.run",
+			"intent": "Start submitted jobs, and import file-backed schedules",
+			"actors": [
+				"PLT"
+			],
+			"home": "mm-jobs",
+			"rules": [
+				"A job runs as its author, with no secrets, within a timeout",
+				"A file whose author cannot be established is refused",
+				"Its author is told the outcome"
+			]
+		},
+		{
+			"id": "job.control",
+			"intent": "Cancel a running job, or restart a failed or cancelled one",
+			"actors": [
+				"MC"
+			],
+			"home": "mm-jobs",
+			"rules": [
+				"A restarted job runs as its original author",
+				"The operator is told"
+			]
+		},
+		{
+			"id": "job.status",
+			"intent": "A mission's jobs and their state",
+			"actors": [
+				"MC"
+			],
+			"home": "mm-jobs",
+			"rules": []
+		},
+		{
+			"id": "objectives.edit",
+			"intent": "Change the objective tree",
+			"actors": [
+				"CC",
+				"MC"
+			],
+			"home": "mm-state",
+			"rules": [
+				"No duplicate ids, unknown parents or cycles"
+			]
+		},
+		{
+			"id": "task.create",
+			"intent": "Add a task under an objective",
+			"actors": [
+				"AG",
+				"MC"
+			],
+			"home": "mm-state",
+			"rules": [
+				"Under an existing objective"
+			]
+		},
+		{
+			"id": "task.update",
+			"intent": "Record progress on a task",
+			"actors": [
+				"AG",
+				"MC"
+			],
+			"home": "mm-state",
+			"rules": [
+				"Assignee, creator, objective owner or MC only"
+			]
+		},
+		{
+			"id": "kpi.record",
+			"intent": "Record a KPI's value",
+			"actors": [
+				"AG",
+				"CC"
+			],
+			"home": "mm-state",
+			"rules": [
+				"AG: KPIs of objectives it owns",
+				"CC: KPIs assessed by judgement"
+			]
+		},
+		{
+			"id": "cost.allocate",
+			"intent": "Attribute one's spend to objectives",
+			"actors": [
+				"AG"
+			],
+			"home": "mm-state",
+			"rules": [
+				"Only one's own spend",
+				"To existing objectives"
+			]
+		},
+		{
+			"id": "objectives.progress",
+			"intent": "Objectives, tasks and KPIs, and their progress",
+			"actors": [
+				"OP",
+				"CC",
+				"MC"
+			],
+			"home": "mm-state",
+			"rules": []
+		},
+		{
+			"id": "image.create",
+			"intent": "Make images for the mission's work",
+			"actors": [
+				"AG",
+				"SUB"
+			],
+			"home": "mm-tools",
+			"rules": [
+				"Within the per-call budget",
+				"Spend counts against the mission"
+			]
+		},
+		{
+			"id": "app.declare",
+			"intent": "Serve a program for the operator to use in a browser: its name, its kind (a notebook, a Gradio app, a site) and its files",
+			"actors": [
+				"AG"
+			],
+			"home": "mm-apps",
+			"rules": [
+				"Declared by writing a request file into `shared/apps/requests/`; its owner is the file's owner, as for jobs",
+				"The platform builds the command line for each kind; an agent does not supply one",
+				"Re-declaring one's own app replaces it; another agent's app is refused"
+			]
+		},
+		{
+			"id": "app.run",
+			"intent": "Start declared apps, watch them, and stop them",
+			"actors": [
+				"PLT"
+			],
+			"home": "mm-apps",
+			"rules": [
+				"An app runs as its owner, with no secrets, like a job",
+				"The platform gives it its port (`$PORT`) and its path (`$BASE_PATH`)",
+				"It listens on 127.0.0.1 only, and the machine refuses connections to its port from any other machine and from any OS user but the daemon and its owner",
+				"Watched by its process and by a regular check that it answers: one that exits or stops answering is restarted, at most a few times an hour, then `failed`, and its owner told",
+				"Stopped when the mission is suspended, when the daemon restarts, and after the idle time unopened; nothing restarts by itself"
+			]
+		},
+		{
+			"id": "app.control",
+			"intent": "Start or stop an app",
+			"actors": [
+				"OP",
+				"MC",
+				"AG"
+			],
+			"home": "mm-apps",
+			"rules": [
+				"AG: its own apps only",
+				"At most a few apps of a mission run at once; starting one more is refused, with the running ones named",
+				"The owner is told when someone else stops its app"
+			]
+		},
+		{
+			"id": "app.status",
+			"intent": "A mission's apps: their state, owner, when each was last opened, its memory",
+			"actors": [
+				"OP",
+				"MC",
+				"AG"
+			],
+			"home": "mm-apps",
+			"rules": []
+		},
+		{
+			"id": "app.open",
+			"intent": "Use an app in the browser",
+			"actors": [
+				"OP"
+			],
+			"home": "cp-apps",
+			"rules": [
+				"Served from the apps host, never from the cockpit's address",
+				"Only the mission's owner gets in: checked when the app is opened, then by a signed session of at most 12 hours on every request, WebSockets included",
+				"Opening a stopped app starts it, within the limit on apps running at once",
+				"A link in the mission cockpit, or a URL to copy: it works for the mission's owner in another tab; anyone else is sent to sign in"
+			]
+		},
+		{
+			"id": "copilot.ask",
+			"intent": "Talk to one's copilot",
+			"actors": [
+				"OP"
+			],
+			"home": "cp-copilot",
+			"rules": [
+				"One's own copilot only",
+				"Within the copilot's limits; spend counts against the operator"
+			]
+		},
+		{
+			"id": "copilot.confirm",
+			"intent": "Accept a copilot's proposal",
+			"actors": [
+				"OP"
+			],
+			"home": "cp-copilot",
+			"rules": [
+				"Carried out once, even if confirmed twice",
+				"Validated against the action's schema when proposed and again when carried out; the label the operator sees is written by the server",
+				"Carried out with the proposer's rights, never more",
+				"The proposer is told the outcome"
+			]
+		},
+		{
+			"id": "copilot.dismiss",
+			"intent": "Refuse a copilot's proposal",
+			"actors": [
+				"OP"
+			],
+			"home": "cp-copilot",
+			"rules": [
+				"The proposer is told"
+			]
+		},
+		{
+			"id": "issue.track",
+			"intent": "Report and follow bugs and ideas about MAGI",
+			"actors": [
+				"CC",
+				"MC"
+			],
+			"home": "cp-copilot",
+			"rules": [
+				"Search freely; every write (file, comment, close) is a proposal the operator confirms",
+				"An issue from a mission is marked as such"
+			]
+		},
+		{
+			"id": "security.read-alerts",
+			"intent": "Read the repository's open security alerts (code scanning, Dependabot) to triage them",
+			"actors": [
+				"AG",
+				"JOB",
+				"MC"
+			],
+			"home": "cp-copilot",
+			"rules": [
+				"Only for agents the platform admin names on a mission a platform admin owns; anyone else gets the answer for a route that does not exist",
+				"Read-only, through the control plane: no token reaches the mission",
+				"The alerts never become public: not in a log, an artifact or the repository"
+			]
+		},
+		{
+			"id": "oversight.alert",
+			"intent": "Sample resources, raise alerts, send the daily report",
+			"actors": [
+				"PLT"
+			],
+			"home": "cp-oversight",
+			"rules": [
+				"An alert is raised once per episode, not on every sample",
+				"One report per user per day, even across restarts",
+				"CC receives the platform's reports and alerts; MC those about its mission"
+			]
+		},
+		{
+			"id": "platform.offerings",
+			"intent": "Templates, models and tools on offer",
+			"actors": [
+				"OP",
+				"CC"
+			],
+			"home": "cp-api",
+			"rules": []
+		},
+		{
+			"id": "session.sign-in",
+			"intent": "Start using the cockpit",
+			"actors": [
+				"OP"
+			],
+			"home": "cp-edge",
+			"rules": []
+		},
+		{
+			"id": "session.sign-out",
+			"intent": "Stop using the cockpit",
+			"actors": [
+				"OP"
+			],
+			"home": "cp-edge",
+			"rules": []
+		}
+	],
+	"stores": [
+		{
+			"collection": "missions",
+			"owner": "cp-mission-ops",
+			"alsoWrittenBy": [
+				"cp-machines"
+			],
+			"entity": "mission"
+		},
+		{
+			"collection": "missionConfigRevisions",
+			"owner": "cp-mission-ops",
+			"alsoWrittenBy": [],
+			"entity": null
+		},
+		{
+			"collection": "users",
+			"owner": "cp-edge",
+			"alsoWrittenBy": [],
+			"entity": null
+		},
+		{
+			"collection": "scheduledMessages",
+			"owner": "cp-scheduler",
+			"alsoWrittenBy": [],
+			"entity": "schedule"
+		},
+		{
+			"collection": "mailbox",
+			"owner": "mm-state",
+			"alsoWrittenBy": [],
+			"entity": "message"
+		},
+		{
+			"collection": "conversationMessages",
+			"owner": "mm-state",
+			"alsoWrittenBy": [],
+			"entity": null
+		},
+		{
+			"collection": "llmCallLog",
+			"owner": "mm-agent-loop",
+			"alsoWrittenBy": [
+				"cp-scheduler"
+			],
+			"entity": "llm-call"
+		},
+		{
+			"collection": "agentTurnStats",
+			"owner": "mm-agent-loop",
+			"alsoWrittenBy": [],
+			"entity": "turn"
+		},
+		{
+			"collection": "missionStats",
+			"owner": "mm-agent-loop",
+			"alsoWrittenBy": [],
+			"entity": null
+		},
+		{
+			"collection": "missionAnomalies",
+			"owner": "mm-state",
+			"alsoWrittenBy": [
+				"cp-oversight"
+			],
+			"entity": null
+		},
+		{
+			"collection": "objectivesGoals",
+			"owner": "mm-state",
+			"alsoWrittenBy": [],
+			"entity": "objective"
+		},
+		{
+			"collection": "objectivesEvents",
+			"owner": "mm-state",
+			"alsoWrittenBy": [],
+			"entity": "task"
+		},
+		{
+			"collection": "missionResources",
+			"owner": "mm-state",
+			"alsoWrittenBy": [],
+			"entity": null
+		},
+		{
+			"collection": "missionApps",
+			"owner": "mm-apps",
+			"alsoWrittenBy": [
+				"cp-apps"
+			],
+			"entity": "app"
+		},
+		{
+			"collection": "platformResources",
+			"owner": "cp-oversight",
+			"alsoWrittenBy": [],
+			"entity": null
+		},
+		{
+			"collection": "resourceAlertState",
+			"owner": "mm-state",
+			"alsoWrittenBy": [],
+			"entity": "alert"
+		},
+		{
+			"collection": "resourceSnapshots",
+			"owner": "cp-oversight",
+			"alsoWrittenBy": [],
+			"entity": null
+		},
+		{
+			"collection": "machineSegments",
+			"owner": "cp-machines",
+			"alsoWrittenBy": [],
+			"entity": "machine"
+		},
+		{
+			"collection": "copilotPendingActions",
+			"owner": "cp-copilot",
+			"alsoWrittenBy": [],
+			"entity": "pending-action"
+		}
+	],
+	"entities": [
+		{
+			"id": "mission",
+			"name": "Mission",
+			"states": [
+				"draft",
+				"provisioning",
+				"running",
+				"suspended",
+				"error",
+				"archived"
+			],
+			"invariants": [
+				{
+					"id": "mission.capped",
+					"text": "A mission never runs without a spend cap, and the cap is never above its ceiling.",
+					"enforced": false
+				},
+				{
+					"id": "mission.suspend-holds",
+					"text": "A suspended mission stays stopped until the operator resumes it, or the control copilot does with the operator's confirmation: no schedule, message or job starts it, and it costs nothing but its storage. A schedule that falls due meanwhile waits; at the resume each one runs once, then on its usual times, and the resume says what fell due.",
+					"enforced": true
+				},
+				{
+					"id": "mission.way-out",
+					"text": "Whatever state a mission is in, the operator can get it out of that state from the cockpit: no state is a dead end.",
+					"enforced": false
+				},
+				{
+					"id": "mission.work-kept",
+					"text": "A mission's volume (its work) survives every transition. Missions are not deleted: suspend is the end state until archive exists (decision D-6); archive will stop all costs and keep the results readable.",
+					"enforced": false
+				},
+				{
+					"id": "mission.status-follows-machine",
+					"text": "The status the cockpit shows is the machine's real state: when a machine stops or fails on its own, the platform notices on a timer and updates the status (`mission.reconcile`). Looking at a mission never changes it.",
+					"enforced": false
+				}
+			]
+		},
+		{
+			"id": "agent",
+			"name": "Agent (within a mission), and the copilots",
+			"states": [
+				"idle",
+				"running",
+				"paused",
+				"cooling-down",
+				"held"
+			],
+			"invariants": [
+				{
+					"id": "agent.one-turn",
+					"text": "An agent runs at most one turn at a time.",
+					"enforced": false
+				},
+				{
+					"id": "agent.turn-ends",
+					"text": "Every turn ends, within the agent's limits and a wall-clock timeout.",
+					"enforced": false
+				},
+				{
+					"id": "agent.within-budget",
+					"text": "No turn starts once the mission's spend has reached its cap.",
+					"enforced": false
+				},
+				{
+					"id": "agent.pause-holds",
+					"text": "A pause holds until someone resumes the agent, across any restart of the mission (resume, upgrade, crash).",
+					"enforced": false
+				},
+				{
+					"id": "agent.no-teammate-control",
+					"text": "Agents never act on a teammate. A supervisor agent works with the agents it oversees through the mailbox only.",
+					"enforced": false
+				}
+			]
+		},
+		{
+			"id": "schedule",
+			"name": "Schedule",
+			"states": [
+				"pending",
+				"delivering",
+				"delivered",
+				"failed",
+				"cancelled"
+			],
+			"invariants": [
+				{
+					"id": "schedule.min-interval",
+					"text": "A recurring schedule fires at most every 5 minutes, whoever creates it.",
+					"enforced": false
+				},
+				{
+					"id": "schedule.roster",
+					"text": "Recipients are on the mission's roster.",
+					"enforced": false
+				}
+			]
+		},
+		{
+			"id": "pending-action",
+			"name": "Pending action (a copilot's proposal)",
+			"states": [
+				"proposed",
+				"executed",
+				"failed",
+				"dismissed"
+			],
+			"invariants": []
+		},
+		{
+			"id": "job",
+			"name": "Background job",
+			"states": [
+				"pending",
+				"running",
+				"done",
+				"failed",
+				"cancelled"
+			],
+			"invariants": [
+				{
+					"id": "job.as-author",
+					"text": "A job runs as its author, with no secrets, whether its author submitted it or scheduled it; a job schedule names only its author.",
+					"enforced": false
+				}
+			]
+		},
+		{
+			"id": "objective",
+			"name": "Objective",
+			"states": [
+				"proposed",
+				"active",
+				"achieved",
+				"abandoned"
+			],
+			"invariants": [
+				{
+					"id": "objective.well-formed",
+					"text": "Objectives and their tasks form one tree (no duplicate ids, unknown parents or cycles), and each is changed only by those entitled to: the objective tree by the copilots; a task by its assignee, its creator, the objective's owner or the mission copilot.",
+					"enforced": false
+				}
+			]
+		},
+		{
+			"id": "task",
+			"name": "Task",
+			"states": [
+				"open",
+				"in-progress",
+				"blocked",
+				"completed",
+				"deferred",
+				"cancelled"
+			],
+			"invariants": [
+				{
+					"id": "task.done-checked",
+					"text": "A task with a finish line is completed only when it is met: its check script, run as the agent completing it, passes; or, without a check, the completion note says how. Only the operator or the mission copilot may complete it otherwise, and the reason is recorded.",
+					"enforced": true
+				},
+				{
+					"id": "task.terms-guarded",
+					"text": "A task's finish line, check and required skills are set by whoever assigned it (its creator, its objective's owner or the mission copilot), never by an assignee alone; its check script and required skills come only from the team and platform skills, which agents cannot write, and the assignee must have each required skill.",
+					"enforced": true
+				}
+			]
+		},
+		{
+			"id": "message",
+			"name": "Message",
+			"states": [
+				"unread",
+				"read"
+			],
+			"invariants": [
+				{
+					"id": "message.wakes",
+					"text": "A message wakes its recipient.",
+					"enforced": false
+				}
+			]
+		},
+		{
+			"id": "turn",
+			"name": "Turn (one agent's run from dispatch to its end)",
+			"states": [
+				"running",
+				"completed",
+				"failed",
+				"interrupted"
+			],
+			"invariants": [
+				{
+					"id": "turn.reconstructible",
+					"text": "Any turn can be reconstructed from what is stored: the prompt and mental map it started from, every model call, every tool call with its arguments and result, its cost, and how it ended.",
+					"enforced": false
+				},
+				{
+					"id": "turn.persisted-per-step",
+					"text": "Each step of a turn (a model answer, a tool result) is stored before the next step starts, so a crash loses at most the step in progress. A sub-agent's steps are stored the same way, whether it runs in a turn or in a background job.",
+					"enforced": true
+				},
+				{
+					"id": "turn.sub-agent-bounded",
+					"text": "A sub-agent (Investigate, Research) ends within its time, turn and (Investigate) money budget: its last step has no tools and tells it to answer from what it has, and its answer says what it did not finish and why. It is never extended, and never cut off without that last step except by its caller's abort or the backstop above its budget.",
+					"enforced": true
+				},
+				{
+					"id": "turn.no-silent-loss",
+					"text": "An interrupted turn is either resumed from its last stored step or closed with a recorded reason; it is never silently dropped or replayed from the start.",
+					"enforced": false
+				}
+			]
+		},
+		{
+			"id": "llm-call",
+			"name": "Model call",
+			"states": [
+				"recorded",
+				"summarized"
+			],
+			"invariants": [
+				{
+					"id": "llm-call.recorded",
+					"text": "Every model call made on a mission's behalf (by an agent, a copilot, a sub-agent, a tool or a job) is recorded with who made it, the model, tokens, cost and time, and its full input and output are kept for the retention period the operator sets.",
+					"enforced": true
+				},
+				{
+					"id": "llm-call.cost-counted",
+					"text": "Every recorded call's cost counts against its mission's spend. A sub-agent's calls count as its calling agent's: in a turn, that turn's; in a background job, the job's agent's.",
+					"enforced": true
+				}
+			]
+		},
+		{
+			"id": "work-item",
+			"name": "Work item (one entry of a review's backlog)",
+			"states": [
+				"due",
+				"deferred",
+				"held",
+				"incomplete",
+				"unresolved",
+				"set-aside",
+				"failed",
+				"over-budget",
+				"judged"
+			],
+			"invariants": [
+				{
+					"id": "work-item.within-budget",
+					"text": "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that comes back incomplete or unresolved twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too.",
+					"enforced": true
+				},
+				{
+					"id": "work-item.ordered",
+					"text": "Due items are worked pinned first, then new and changed before re-checks, then by the producer's priority, then the longest waiting; the agent changes the order only with a recorded reason.",
+					"enforced": true
+				},
+				{
+					"id": "work-item.not-a-verdict",
+					"text": "An incomplete, unresolved, set-aside, failed or over-budget outcome is recorded with its reason and never stored as a verdict. An investigation cut short whose answer is positive and passes the citation check is not incomplete: it is a lead (work-item.lead-checked), stored with what it did not finish.",
+					"enforced": true
+				},
+				{
+					"id": "work-item.lead-checked",
+					"text": "A positive answer reaches the owning agent only once code has checked that every file, line and quote it cites exists at the reviewed commit; it is a lead the agent verifies by reading the code, not a verdict on the defect.",
+					"enforced": true
+				},
+				{
+					"id": "work-item.negative-sampled",
+					"text": "A share of the negative answers set by the operator (0 to 100 percent, chosen reproducibly), and every one in the bands the operator lists, is investigated a second time by an investigator shown the first answer; a re-check that finds a problem with checked citations makes the item a lead, with both answers kept. The share of re-checks that disagree is reported as the false-negative rate.",
+					"enforced": true
+				},
+				{
+					"id": "work-item.verdict-stands",
+					"text": "A verdict changes only when something it depends on changes or it reaches its maximum age; never by hand.",
+					"enforced": true
+				}
+			]
+		},
+		{
+			"id": "template",
+			"name": "Template (planned: editable templates, on the roadmap)",
+			"states": [],
+			"invariants": [
+				{
+					"id": "template.decoupled",
+					"text": "Once launched, a mission is independent of its template: a change to either never reaches the other.",
+					"enforced": false
+				}
+			]
+		},
+		{
+			"id": "machine",
+			"name": "Mission machine",
+			"states": [
+				"default",
+				"upgraded"
+			],
+			"invariants": [
+				{
+					"id": "machine.upgrade-bounded",
+					"text": "An upgrade reverts on time, and a mission's upgrades stay within the daily allowance until the operator resets it.",
+					"enforced": false
+				}
+			]
+		},
+		{
+			"id": "mental-map",
+			"name": "Mental map",
+			"states": [],
+			"invariants": [
+				{
+					"id": "mental-map.platform-regions",
+					"text": "The regions the platform manages are written by the platform only; the agent edits its own sections.",
+					"enforced": false
+				},
+				{
+					"id": "mental-map.edit-between-turns",
+					"text": "An operator's or a copilot's edit to an agent's mental map never lands during that agent's turn.",
+					"enforced": false
+				}
+			]
+		},
+		{
+			"id": "file",
+			"name": "Mission file",
+			"states": [],
+			"invariants": []
+		},
+		{
+			"id": "app",
+			"name": "Interactive app",
+			"states": [
+				"starting",
+				"running",
+				"stopped",
+				"failed"
+			],
+			"invariants": [
+				{
+					"id": "app.loopback-only",
+					"text": "An app is reachable only through the apps host: it never listens on an address another machine can reach.",
+					"enforced": true
+				},
+				{
+					"id": "app.as-owner",
+					"text": "An app runs as its owner's OS user, with no secrets.",
+					"enforced": true
+				},
+				{
+					"id": "app.bounded",
+					"text": "No app runs while its mission is suspended or after the idle time unopened; no more than the limit run at once; a failing app is not restarted without limit.",
+					"enforced": true
+				}
+			]
+		},
+		{
+			"id": "alert",
+			"name": "Resource alert",
+			"states": [
+				"raised",
+				"cleared"
+			],
+			"invariants": [
+				{
+					"id": "alert.once-per-episode",
+					"text": "An alert is raised once per episode, not on every sample, and the daily report is sent once per user per day, even across restarts.",
+					"enforced": false
+				}
+			]
+		}
+	],
+	"platformInvariants": [
+		{
+			"id": "files.attributed",
+			"text": "Every change to a mission's files is attributed to an agent and a turn.",
+			"enforced": false
+		},
+		{
+			"id": "platform.no-memory-only-state",
+			"text": "Every piece of state that decides what the platform does next (pauses, holds, cooldowns, claims, queued work) is stored, and rebuilt after a restart.",
+			"enforced": false
+		},
+		{
+			"id": "platform.changes-audited",
+			"text": "Every change to a mission by the operator, a copilot or the platform (configuration, cap, schedule, pause, machine) is recorded: who, what, when and why.",
+			"enforced": false
+		},
+		{
+			"id": "platform.failures-surface",
+			"text": "Every failure that stops work (a crashed turn, a timeout, a failed delivery, a failed provisioning) is recorded with its reason and reaches the operator.",
+			"enforced": false
+		},
+		{
+			"id": "platform.config-in-view",
+			"text": "Every parameter that changes what a mission does or spends (agents' prompts, tools and skills, limits and caps, schedules, budgets, and the platform's safety bounds such as a sub-agent's time, turn and money caps or a job's time limit) is visible to the operator in the cockpit and editable there, by the operator or through a copilot; none lives only where an agent writes it, or only in code.",
+			"enforced": false
+		},
+		{
+			"id": "platform.spend-in-view",
+			"text": "Every cost and usage the platform records is visible to the operator in the cockpit, attributed (mission, agent, turn or background job, and the tool or queue that spent it) and shown against the limit that governs it.",
+			"enforced": false
+		}
+	],
+	"securityInvariants": [
+		{
+			"id": "sec.authenticated",
+			"text": "Every route and Tool API name requires an authenticated caller (a session, the admin key, the mission's monitor token, a job's tool token), except the entry points of the `infrastructure` class.",
+			"enforced": true
+		},
+		{
+			"id": "sec.authorized",
+			"text": "Every request about a mission is checked against the caller's right to that mission before it reaches the operation's home.",
+			"enforced": true
+		},
+		{
+			"id": "sec.tenant-scoped",
+			"text": "Every database query on mission data is scoped to one mission, and to one user where the data is a user's; input supplies values, never operators or field names.",
+			"enforced": true
+		},
+		{
+			"id": "sec.no-secrets-to-agents",
+			"text": "No secret reaches an agent's or a job's environment, prompt, files or tool results.",
+			"enforced": true
+		},
+		{
+			"id": "sec.secrets-not-recorded",
+			"text": "No secret value is written to logs, conversations or model-call records.",
+			"enforced": false
+		},
+		{
+			"id": "sec.contained-paths",
+			"text": "Every path that comes from input is resolved inside its root, after following symlinks, before it is used.",
+			"enforced": true
+		},
+		{
+			"id": "sec.safe-egress",
+			"text": "Every outbound request to a URL an agent or the web can influence is checked against internal addresses, at every redirect.",
+			"enforced": true
+		},
+		{
+			"id": "sec.input-validated",
+			"text": "Every input from outside a component's trust boundary is checked against a schema before it is used.",
+			"enforced": true
+		},
+		{
+			"id": "sec.untrusted-text-labelled",
+			"text": "Text written by agents or taken from the web, when placed in a more privileged actor's context, is marked as data, not instructions.",
+			"enforced": true
+		},
+		{
+			"id": "sec.output-safe",
+			"text": "Content written by agents or taken from the web is escaped or sandboxed wherever the cockpit shows it.",
+			"enforced": true
+		},
+		{
+			"id": "sec.served-apart",
+			"text": "Code an agent serves live runs in the operator's browser from an origin other than the cockpit's, so it never acts with the operator's cockpit session; and one mission's app cannot reach another mission's app through that browser.",
+			"enforced": true
+		},
+		{
+			"id": "sec.least-privilege",
+			"text": "Each agent's tools and jobs run as its own OS user. Only the daemon may use `sudo`, only to become an agent's user, with a minimal environment.",
+			"enforced": true
+		},
+		{
+			"id": "sec.confirmed-effects",
+			"text": "Every change the control copilot makes, and every GitHub write from either copilot, is a proposal the operator confirms. The mission copilot changes only its own mission, within its ceilings, and reports each change to the operator.",
+			"enforced": true
+		}
+	]
+}
