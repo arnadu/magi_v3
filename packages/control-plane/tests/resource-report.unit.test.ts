@@ -149,7 +149,7 @@ describe("computeFlags (via buildDailyReport)", () => {
 					date: "2026-09-21",
 					generatedAt: new Date(NOW.getTime() - DAY),
 					missions: {
-						m1: { diskUsedBytes: 9.0e9, llmTotalUsd: 0, upgradedMs: 0 },
+						m1: { diskUsedBytes: 9.0e9, llmTotalUsd: 0, upgradedMs24h: 0 },
 					},
 				},
 			],
@@ -287,7 +287,7 @@ describe("computeFlags (via buildDailyReport)", () => {
 				userId: "u1",
 				date: `2026-09-${21 - i}`,
 				generatedAt: new Date(NOW.getTime() - i * DAY),
-				missions: { m1: { llmTotalUsd: 0, upgradedMs: HOUR } },
+				missions: { m1: { llmTotalUsd: 0, upgradedMs24h: HOUR } },
 			});
 		}
 		const { db } = setup({
@@ -296,6 +296,33 @@ describe("computeFlags (via buildDailyReport)", () => {
 		});
 		const report = await buildDailyReport(db, "u1", NOW);
 		expect(report.flags.some((f) => f.label === "Chronic upgrade")).toBe(true);
+	});
+
+	it("does not flag a chronic upgrade for one upgrade long ago (#92)", async () => {
+		// Snapshots written before #92 held the cumulative time since the last reset, above zero
+		// every day after a single upgrade; each day now records only that day's upgrade time.
+		const snapshots: Doc[] = [];
+		for (let i = 1; i <= 7; i++) {
+			snapshots.push({
+				userId: "u1",
+				date: `2026-09-${21 - i}`,
+				generatedAt: new Date(NOW.getTime() - i * DAY),
+				missions: {
+					m1:
+						i === 7
+							? { llmTotalUsd: 0, upgradedMs24h: HOUR, upgradedMs: HOUR }
+							: i >= 5
+								? { llmTotalUsd: 0, upgradedMs: HOUR }
+								: { llmTotalUsd: 0, upgradedMs24h: 0 },
+				},
+			});
+		}
+		const { db } = setup({
+			missions: [missionDoc()],
+			resourceSnapshots: snapshots,
+		});
+		const report = await buildDailyReport(db, "u1", NOW);
+		expect(report.flags.some((f) => f.label === "Chronic upgrade")).toBe(false);
 	});
 
 	it("flags a rejected upgrade request from the last 24h (upgrade-cap-reached anomaly)", async () => {
@@ -420,6 +447,20 @@ describe("renderDailyReport", () => {
 });
 
 describe("runDailyReportsIfDue", () => {
+	it("records each mission's upgrade time in the last 24 h, not the cumulative figure (#92)", async () => {
+		const { db, data } = setup({ missions: [missionDoc()] });
+		await runDailyReportsIfDue(db, {
+			platformAdminUserIds: [],
+			now: () => NOW,
+		});
+		const entry = (data.resourceSnapshots[0] as Doc).missions as Record<
+			string,
+			Doc
+		>;
+		expect(entry.m1).toHaveProperty("upgradedMs24h", 0);
+		expect(entry.m1).not.toHaveProperty("upgradedMs");
+	});
+
 	it("does nothing before the report hour", async () => {
 		const before = new Date("2026-09-22T11:00:00.000Z");
 		const { db, data } = setup({ missions: [missionDoc()] });

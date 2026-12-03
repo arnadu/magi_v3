@@ -58,7 +58,13 @@ export type MissionDocForReport = Pick<
 export interface SnapshotMissionEntry {
 	diskUsedBytes?: number;
 	llmTotalUsd: number;
-	upgradedMs: number;
+	/** Time upgraded in the 24 h before the snapshot: what the chronic-upgrade flag counts. */
+	upgradedMs24h?: number;
+	/**
+	 * Snapshots before 2026-12-03 only: the cumulative time since the operator's last reset,
+	 * which stayed above zero every day after one upgrade (#92). Not read.
+	 */
+	upgradedMs?: number;
 }
 
 export interface ResourceSnapshotDoc {

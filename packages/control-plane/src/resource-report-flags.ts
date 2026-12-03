@@ -145,7 +145,7 @@ export function chronicUpgradeFlags(
 ): ReportFlag[] {
 	return missions.flatMap((m) => {
 		const upgradedDays = recentSnapshots.filter(
-			(s) => (s.missions[m.missionId]?.upgradedMs ?? 0) > 0,
+			(s) => (s.missions[m.missionId]?.upgradedMs24h ?? 0) > 0,
 		).length;
 		return upgradedDays >= REPORT_FLAGS.chronicUpgradeDays
 			? [

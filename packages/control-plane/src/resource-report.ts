@@ -225,7 +225,7 @@ async function claimAndPersistSnapshot(
 		missions[m.missionId] = {
 			diskUsedBytes: m.diskUsedBytes,
 			llmTotalUsd: m.llmTotalUsd,
-			upgradedMs: m.upgradedMsSinceReset,
+			upgradedMs24h: m.upgradedMs24h,
 		};
 	}
 	const result = await snapshotCollection(db).updateOne(
