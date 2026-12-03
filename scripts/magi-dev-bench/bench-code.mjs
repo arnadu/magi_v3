@@ -24,7 +24,7 @@ import {
 	rmSync,
 	writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+
 import { join } from "node:path";
 import { promisify } from "node:util";
 import {
@@ -37,11 +37,11 @@ import {
 	startToolApi,
 	W,
 } from "./bench-lib.mjs";
+import { isFound, scoreDefects } from "./bench-score.mjs";
 
 const SKILL = join(ROOT, "config", "teams", "magi-dev", "skills", "code-queue");
 const REVIEW = join(ROOT, "packages", "skills", "review-pipeline", "scripts");
 const UNITS = `node ${join(ROOT, "packages", "agent-runtime-worker", "scripts", "review-units.mjs")}`;
-const NEAR = 3;
 
 /** Review one piece of one commit's range; returns its ledger line and stored verdict. */
 async function reviewPiece(api, refRoot, out, name, rev, piece) {
@@ -118,36 +118,16 @@ async function reviewPiece(api, refRoot, out, name, rev, piece) {
 	};
 }
 
-/** The answer's defects, each with whether it cites one of `places` and whether its kind is one
- * of `kinds`. */
-function defectsOf(answer, kinds, places) {
-	return (answer?.defects ?? []).map((d) => {
-		const cited = [...(d.evidence ?? []), ...(answer.evidence ?? [])];
-		const at = cited.some((e) =>
-			places.some(
-				(p) =>
-					e.file === p.file &&
-					e.line >= p.lines[0] - NEAR &&
-					e.line <= p.lines[1] + NEAR,
-			),
-		);
-		return {
-			kind: d.kind,
-			claim: d.claim,
-			at,
-			sameKind: kinds.includes(d.kind),
-		};
-	});
-}
-
-const isLead = (r) => r.status === "finding" || r.status === "disputed";
 async function main() {
 	loadKeys();
 	const modelId = arg("model", "z-ai/glm-5.2");
 	const maxUsd = Number(arg("max-usd", "5"));
 	const only = arg("only", null);
 	const negatives = !process.argv.includes("--no-negatives");
-	const out = arg("out", join(tmpdir(), `magi-bench-code-${Date.now()}`));
+	// Kept in the repository (gitignored), not a temporary folder: the transcripts are what a
+	// score has to be checked against, and a temporary folder is cleared without notice.
+	const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+	const out = arg("out", join(ROOT, ".bench", `code-${stamp}`));
 	buildShellImage();
 	const { cases } = JSON.parse(
 		readFileSync(join(HERE, "cases-code.json"), "utf8"),
@@ -177,21 +157,18 @@ async function main() {
 			console.log(`[bench-code] budget of $${maxUsd} reached before ${c.id}`);
 			break;
 		}
-		const places = [c.defect, ...(c.also ? [c.also] : [])];
 		const pos = await once(`bc-${c.id}`, c.range, c.piece);
-		const defects = defectsOf(pos.answer, c.defect.criteria, places);
-		const found = isLead(pos) && defects.some((d) => d.at);
+		const defects = scoreDefects(pos.answer, c.found);
+		const found = isFound(pos.status, pos.answer, c.found);
 		let neg = null;
 		if (negatives && api.meter.spent < maxUsd) {
 			const n = await once(`bc-${c.id}-fixed`, c.fixed, c.fixedPiece);
-			const nd = defectsOf(n.answer, c.defect.criteria, []);
+			// Not scored: a defect on the fixed code is as often new and real as a false alarm.
 			neg = {
 				status: n.status,
-				falseAlarm: isLead(n) && nd.some((d) => d.sameKind),
-				sameKind: nd
-					.filter((d) => d.sameKind)
-					.map((d) => `${d.kind}: ${d.claim ?? ""}`),
-				otherDefects: nd.filter((d) => !d.sameKind).map((d) => d.kind),
+				defects: (n.answer?.defects ?? []).map(
+					(d) => `${d.kind}: ${d.claim ?? ""}`,
+				),
 				usd: n.usd,
 				problems: n.problems,
 			};
@@ -214,9 +191,9 @@ async function main() {
 		const r = results.at(-1);
 		console.log(
 			`[bench-code] ${c.id.padEnd(26)} ${found ? "FOUND" : "missed"} (${pos.status}, ${pos.answer?.verdict ?? "-"}; ` +
-				`${defects.length ? defects.map((d) => `${d.kind}${d.at ? "@lines" : ""}`).join(", ") : "no defect"})` +
+				`${defects.length ? defects.map((d) => `${d.kind}${d.isTheBug ? " = the bug" : d.at ? " (its lines, another defect)" : ""}`).join(", ") : "no defect"})` +
 				(neg
-					? `  fixed: ${neg.falseAlarm ? "FALSE ALARM" : "clean"} (${neg.status})`
+					? `  fixed: ${neg.defects.length} defect(s) to read (${neg.status})`
 					: "") +
 				`  $${(pos.usd + (neg?.usd ?? 0)).toFixed(2)}`,
 		);
@@ -231,8 +208,11 @@ async function main() {
 		score: {
 			found: results.filter((r) => r.found).length,
 			cases: results.length,
-			falseAlarms: results.filter((r) => r.negative?.falseAlarm).length,
-			negatives: results.filter((r) => r.negative).length,
+			defectsOnFixedVersions: results.reduce(
+				(n, r) => n + (r.negative?.defects.length ?? 0),
+				0,
+			),
+
 			rejected: statuses.filter((s) => s === "rejected").length,
 			errors: statuses.filter((s) =>
 				["failed", "incomplete", "unresolved", "no-piece", "deferred"].includes(
@@ -245,7 +225,7 @@ async function main() {
 	writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 1));
 	const s = report.score;
 	console.log(
-		`[bench-code] ${modelId}: found ${s.found} of ${s.cases}; ${s.falseAlarms} false alarm(s) in ${s.negatives} fixed pieces; ` +
+		`[bench-code] ${modelId}: found ${s.found} of ${s.cases}; ${s.defectsOnFixedVersions} defect(s) on fixed versions to read; ` +
 			`${s.rejected} answer(s) with citations code could not find; ${s.errors} error(s); ` +
 			`$${report.spentUsd}, ${report.investigations} investigations. Report: ${join(out, "report.json")}`,
 	);

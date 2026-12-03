@@ -49,3 +49,6 @@ fly.missions-*.toml
 
 # Output of `npm run trace` (scripts/trace/), regenerated on every run
 /analysis/
+
+# MAGI DEV benchmark runs (scripts/magi-dev-bench): transcripts and reports, kept locally.
+.bench/
