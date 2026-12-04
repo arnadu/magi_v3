@@ -1,7 +1,6 @@
 /**
- * POST /pause-agent, /resume-agent — characterization tests written as part
- * of the Sprint 28c route-table extraction (issue #32). Previously
- * untested at the HTTP level.
+ * POST /pause-agent, /resume-agent over a stored mission config: a pause is the
+ * agent's `active: false`, so it survives a restart (agent.pause-holds, #109).
  */
 
 import { randomUUID } from "node:crypto";
@@ -12,6 +11,7 @@ import {
 	createMongoAgentStatsRepository,
 	StatsCollector,
 } from "../src/agent-stats.js";
+import { storedAgentSwitch } from "../src/agent-switch.js";
 import { createMongoMailboxRepository } from "../src/mailbox.js";
 import { createMongoMissionConfigRepository } from "../src/mission-config.js";
 import { CLAUDE_SONNET } from "../src/models.js";
@@ -47,7 +47,14 @@ beforeAll(async () => {
 			id: missionId,
 			name: "Pause/Resume Route Test",
 		} as TeamConfig["mission"],
-		agents: [],
+		agents: [
+			{
+				id: "analyst",
+				supervisor: "user",
+				systemPrompt: "You analyse.",
+				initialMentalMap: "<section></section>",
+			},
+		],
 	});
 
 	const mailboxRepo = createMongoMailboxRepository(conn.db, missionId);
@@ -70,6 +77,12 @@ beforeAll(async () => {
 		mailboxRepo,
 		agents,
 		() => {},
+	);
+	// As the daemon sets it for a mission provisioned by the control plane.
+	monitor.agentSwitch = storedAgentSwitch(
+		missionConfigRepo,
+		missionId,
+		(await missionConfigRepo.readTeamConfig(missionId)) as TeamConfig,
 	);
 	await monitor.start(port);
 	base = `http://127.0.0.1:${port}`;
@@ -110,6 +123,21 @@ describe("POST /pause-agent", () => {
 		const json = (await res.json()) as { ok: boolean; paused: string[] };
 		expect(json).toEqual({ ok: true, paused: ["analyst"] });
 	});
+
+	it("agent.pause-holds: the pause is the agent's stored active flag, so a restart keeps it (#109)", async () => {
+		const missionConfigRepo = createMongoMissionConfigRepository(
+			client.db("magi-test"),
+		);
+		const stored = await missionConfigRepo.readTeamConfig(missionId);
+		expect(stored?.agents.find((a) => a.id === "analyst")?.active).toBe(false);
+		// A restarted daemon builds its switch from the stored config, as at boot.
+		const afterRestart = storedAgentSwitch(
+			missionConfigRepo,
+			missionId,
+			stored as TeamConfig,
+		);
+		expect([...(await afterRestart.inactive())]).toEqual(["analyst"]);
+	});
 });
 
 describe("POST /resume-agent", () => {
@@ -121,5 +149,9 @@ describe("POST /resume-agent", () => {
 		expect(res.status).toBe(200);
 		const json = (await res.json()) as { ok: boolean; paused: string[] };
 		expect(json).toEqual({ ok: true, paused: [] });
+		const stored = await createMongoMissionConfigRepository(
+			client.db("magi-test"),
+		).readTeamConfig(missionId);
+		expect(stored?.agents.find((a) => a.id === "analyst")?.active).toBe(true);
 	});
 });

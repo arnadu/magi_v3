@@ -133,7 +133,7 @@ export const ACTION_DOCS: Record<ActionType, string> = {
 		"{ missionId } — for a mission whose GetMissionStatus shows its volumeId as NOT FOUND on Fly: finds the real volume by name and corrects mission.volumeId; never touches Fly itself and refuses rather than guessing. Follow with resume_mission",
 	write_mission_file: "{ missionId, path, content, agentId? }",
 	save_session_config:
-		"{ missionId, mission?, agents?, missionCopilotLimits?, teamFiles?: [{path, content}], mentalMaps?: {[agentId]: html} } — mission must be suspended. Structured partial patch (ADR-0021): mission is shallow-merged; agents are upserted by id (reuse an id to rename; submit active: false to remove — omitting an agent does NOT delete it); missionCopilotLimits replaces wholesale; omit teamFiles to keep them (teamFiles: [] clears them). There is no teamConfigYaml field",
+		"{ missionId, mission?, agents?, missionCopilotLimits?, teamFiles?: [{path, content}], mentalMaps?: {[agentId]: html} } — mission must be suspended. Structured partial patch (ADR-0021): mission is shallow-merged; agents are upserted by id (reuse an id to rename; active: false switches an agent off, the same as pausing it — omitting an agent does NOT delete it); missionCopilotLimits replaces wholesale; omit teamFiles to keep them (teamFiles: [] clears them). There is no teamConfigYaml field",
 	cancel_schedule: "{ id } — the 24-hex id from ListSchedule",
 	create_schedule:
 		"{ missionId, to: [agentId…], subject, body, cron? | deliverAt?, label? } — cron (5-field, UTC) for a recurring wakeup or deliverAt (ISO date-time) for a one-off; one of them is required",

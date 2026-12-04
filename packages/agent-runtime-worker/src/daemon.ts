@@ -249,6 +249,7 @@ type DataLayer = Pick<
 	| "platformTasksRaw"
 	| "securityAlertsAgents"
 	| "teamConfig"
+	| "configStored"
 	| "mailboxRepo"
 	| "conversationRepo"
 	| "llmCallLog"
@@ -323,6 +324,7 @@ async function bootDataLayer(): Promise<DataLayer | null> {
 		platformTasksRaw,
 		securityAlertsAgents,
 		teamConfig,
+		configStored: Boolean(missionIdEnv),
 		...repos,
 		anomalyRecorder,
 		...models,
@@ -366,6 +368,7 @@ async function startServices(data: DataLayer): Promise<RunningMission> {
 			usageAccumulator,
 			statsCollector: data.statsCollector,
 			missionConfigRepo: data.missionConfigRepo,
+			configStored: data.configStored,
 			mailboxRepo,
 			ac,
 			workdir,
@@ -489,7 +492,7 @@ async function runAndShutdown(ctx: RunningMission): Promise<void> {
 				waitForStep: () => monitor.waitForStep(),
 				waitForBudget: () => monitor.waitForBudget(),
 				isBudgetPaused: () => monitor.isBudgetPaused(),
-				isAgentPaused: (agentId) => monitor.isAgentPaused(agentId),
+				inactiveAgents: () => monitor.agentSwitch.inactive(),
 				// Keyed on the literal agent id, never on anything from teamConfig —
 				// see buildMissionCopilotTools' doc comment (daemon-boot/copilot-tools.ts).
 				getAdditionalTools: (agentId) =>

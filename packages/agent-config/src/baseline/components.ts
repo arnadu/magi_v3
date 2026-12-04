@@ -317,6 +317,7 @@ export const COMPONENTS: readonly Component<ComponentId>[] = [
 			"conversation-repository.ts",
 			"memory-search.ts",
 			"mission-config*",
+			"agent-switch.ts",
 			"objectives/",
 			"anomaly*",
 			"resource-alert-state.ts",

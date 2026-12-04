@@ -14,7 +14,7 @@ function pauseAgentTool(deps: MissionCopilotToolDeps): MagiTool {
 		name: "PauseAgent",
 		operation: "agent.pause",
 		description:
-			"Halt a teammate at its next dispatch boundary. Rejects targeting yourself. Posts an audit message to the user's mailbox.",
+			"Halt a teammate at its next dispatch boundary: it is switched off (`active: false` in the mission's config) and stays off across any restart until resumed. Rejects targeting yourself. Posts an audit message to the user's mailbox.",
 		parameters: Type.Object({
 			agentId: Type.String({ description: "Teammate to pause" }),
 		}),

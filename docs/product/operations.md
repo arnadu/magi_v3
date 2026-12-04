@@ -73,8 +73,8 @@
 | `web.research` | Research a question with a sub-agent | AG, JOB | `mm-tools` | The sub-agent acts with the agent's identity and budget; Spend counts against the mission |
 | `agent.investigate` | Investigate one question with a sub-agent in a clean context | AG, JOB | `mm-tools` | The sub-agent acts with the calling agent's identity, tools and budget, but none of its history; It reviews code in a read-only reference copy kept by a platform task; Its answer matches the caller's schema, or the call fails; It ends within its time, turn and money budget, answering from what it has and saying what it did not finish; It reports what it cost, also when it fails; Spend counts against the mission |
 | `data.query` | Query a data provider | JOB | `mm-tools` | The provider's key never reaches the caller |
-| `agent.pause` | Stop one agent's dispatch | OP, CC, MC | `mm-daemon` | Takes effect before the agent's next turn; Holds across restarts until someone resumes the agent; Agents never pause a teammate |
-| `agent.resume` | Restart one agent's dispatch | OP, CC, MC | `mm-daemon` | Takes effect before the agent's next turn |
+| `agent.pause` | Stop one agent's dispatch | OP, CC, MC | `mm-state` | Takes effect before the agent's next turn; Holds across restarts until someone resumes the agent; Agents never pause a teammate |
+| `agent.resume` | Restart one agent's dispatch | OP, CC, MC | `mm-state` | Takes effect before the agent's next turn |
 | `agent.history` (read) | What an agent did and why: its turns, transcripts, model calls, mental map and memories | OP, CC, MC, AG | `cp-records` | The same figure wherever it is shown; reading never changes it; AG: its own memories only; OP: their own control copilot only |
 
 ## Messages

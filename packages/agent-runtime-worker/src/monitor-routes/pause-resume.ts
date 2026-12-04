@@ -1,9 +1,11 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import type { AgentSwitch } from "../agent-switch.js";
 import type { MonitorEventType } from "../monitor-server.js";
-import type { RouteEntry } from "./types.js";
+import type { RequestCtx, RouteEntry } from "./types.js";
 
 export interface PauseResumeDeps {
-	pausedAgents: Set<string>;
+	/** The switch in force: the stored config's `active` flags (agent-switch.ts). */
+	agentSwitch: () => AgentSwitch;
 	push: (type: MonitorEventType, payload: unknown) => void;
 	statusPayload: () => Promise<unknown>;
 	readAgentId: (
@@ -12,38 +14,53 @@ export interface PauseResumeDeps {
 	) => Promise<string | null>;
 }
 
-/** POST /pause-agent, /resume-agent — per-agent pause toggled from the dashboard. */
+/**
+ * POST /pause-agent, /resume-agent — the one home of agent.pause and agent.resume, for the
+ * cockpit, the control copilot (through the proxy) and the mission copilot. A pause switches
+ * the agent off (`active: false` in the mission's config), so it holds across any restart until
+ * someone resumes it; the dispatcher reads the switch before each turn.
+ */
 export function createPauseResumeRoutes(deps: PauseResumeDeps): RouteEntry[] {
+	const toggle =
+		(active: boolean) =>
+		async ({ req, res }: RequestCtx): Promise<void> => {
+			const agentId = await deps.readAgentId(req, res);
+			if (agentId === null) return;
+			const sw = deps.agentSwitch();
+			const verb = active ? "resume" : "pause";
+			try {
+				await sw.set(agentId, active, `operator (agent.${verb})`);
+			} catch (e) {
+				console.error(
+					`[monitor] agent.${verb} failed to write the switch { agentId: "${agentId}", error: "${(e as Error).message}" } — the agent's state is unchanged`,
+				);
+				res.writeHead(500, { "Content-Type": "application/json" });
+				res.end(
+					JSON.stringify({
+						ok: false,
+						error: `could not ${verb} ${agentId}: ${(e as Error).message}`,
+					}),
+				);
+				return;
+			}
+			console.log(`[monitor] Agent "${agentId}" ${verb}d`);
+			deps.push(active ? "agent-resumed" : "agent-paused", { agentId });
+			deps.push("status", await deps.statusPayload());
+			res.writeHead(200, { "Content-Type": "application/json" });
+			res.end(JSON.stringify({ ok: true, paused: [...(await sw.inactive())] }));
+		};
 	return [
 		{
 			method: "POST",
 			path: "/pause-agent",
 			operation: "agent.pause",
-			async handler({ req, res }) {
-				const agentId = await deps.readAgentId(req, res);
-				if (agentId === null) return;
-				deps.pausedAgents.add(agentId);
-				console.log(`[monitor] Agent "${agentId}" paused`);
-				deps.push("agent-paused", { agentId });
-				deps.push("status", await deps.statusPayload());
-				res.writeHead(200, { "Content-Type": "application/json" });
-				res.end(JSON.stringify({ ok: true, paused: [...deps.pausedAgents] }));
-			},
+			handler: toggle(false),
 		},
 		{
 			method: "POST",
 			path: "/resume-agent",
 			operation: "agent.resume",
-			async handler({ req, res }) {
-				const agentId = await deps.readAgentId(req, res);
-				if (agentId === null) return;
-				deps.pausedAgents.delete(agentId);
-				console.log(`[monitor] Agent "${agentId}" resumed`);
-				deps.push("agent-resumed", { agentId });
-				deps.push("status", await deps.statusPayload());
-				res.writeHead(200, { "Content-Type": "application/json" });
-				res.end(JSON.stringify({ ok: true, paused: [...deps.pausedAgents] }));
-			},
+			handler: toggle(true),
 		},
 	];
 }

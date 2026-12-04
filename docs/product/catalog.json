@@ -246,6 +246,7 @@
 				"conversation-repository.ts",
 				"memory-search.ts",
 				"mission-config*",
+				"agent-switch.ts",
 				"objectives/",
 				"anomaly*",
 				"resource-alert-state.ts",
@@ -926,7 +927,7 @@
 				"CC",
 				"MC"
 			],
-			"home": "mm-daemon",
+			"home": "mm-state",
 			"rules": [
 				"Takes effect before the agent's next turn",
 				"Holds across restarts until someone resumes the agent",
@@ -941,7 +942,7 @@
 				"CC",
 				"MC"
 			],
-			"home": "mm-daemon",
+			"home": "mm-state",
 			"rules": [
 				"Takes effect before the agent's next turn"
 			]
@@ -1595,7 +1596,7 @@
 				{
 					"id": "agent.pause-holds",
 					"text": "A pause holds until someone resumes the agent, across any restart of the mission (resume, upgrade, crash).",
-					"enforced": false
+					"enforced": true
 				},
 				{
 					"id": "agent.no-teammate-control",

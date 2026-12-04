@@ -469,7 +469,7 @@ describe("TC-6: maxRuns cap stops further dispatch", () => {
 // TC-7: Paused agent is skipped
 // ---------------------------------------------------------------------------
 
-describe("TC-7: isAgentPaused skips the paused agent", () => {
+describe("TC-7: an agent switched off (paused) is skipped", () => {
 	it("dispatches only agent-b when agent-a is paused", async () => {
 		const tc = makeTeamConfig(["agent-a", "agent-b"]);
 		const { repo } = makeMockMailbox({
@@ -487,7 +487,7 @@ describe("TC-7: isAgentPaused skips the paused agent", () => {
 		await runOrchestrationLoop(
 			buildConfig(tc, repo, {
 				onAgentStart,
-				isAgentPaused: (id) => id === "agent-a",
+				inactiveAgents: async () => new Set(["agent-a"]),
 			}),
 		);
 

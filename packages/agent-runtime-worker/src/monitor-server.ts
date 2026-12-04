@@ -9,6 +9,7 @@ import { entryTrigger, storedCollection } from "@magi/agent-config";
 import type { Model } from "@mariozechner/pi-ai";
 import type { Db } from "mongodb";
 import type { StatsCollector } from "./agent-stats.js";
+import { type AgentSwitch, inMemoryAgentSwitch } from "./agent-switch.js";
 import {
 	createDescribeImage,
 	createOcrPage,
@@ -206,14 +207,12 @@ export class MonitorServer {
 	/** Meters the upload pipeline's vision/OCR calls into the audit log (COST-1); set at boot. */
 	llmMeter?: LlmCallMeter;
 
-	// Per-agent pause gate (copilot/operator intervention). Agents in this set are
-	// skipped by the orchestrator at the next dispatch boundary until resumed.
-	private readonly pausedAgents = new Set<string>();
-
-	/** Read by the orchestrator's isAgentPaused hook before dispatching an agent. */
-	isAgentPaused(agentId: string): boolean {
-		return this.pausedAgents.has(agentId);
-	}
+	/**
+	 * Which agents are switched off (paused): the stored config's `active` flags, set by the
+	 * daemon at boot (agent-switch.ts). The default, for a monitor built on its own, holds it
+	 * in memory over this monitor's roster.
+	 */
+	agentSwitch: AgentSwitch;
 
 	/** Interactive apps (ADR-0037), set by the daemon once they start. */
 	apps?: MonitorApps;
@@ -250,6 +249,7 @@ export class MonitorServer {
 		workspaceGit?: WorkspaceGit,
 	) {
 		this.workspaceGit = workspaceGit ?? new WorkspaceGit(this.sharedDir);
+		this.agentSwitch = inMemoryAgentSwitch(this.agents.map((a) => a.id));
 		this.routes = [
 			...createDashboardShellRoutes({
 				statusPayload: () => this.statusPayload(),
@@ -308,7 +308,7 @@ export class MonitorServer {
 				push: (type, payload) => this.push(type, payload),
 			}),
 			...createPauseResumeRoutes({
-				pausedAgents: this.pausedAgents,
+				agentSwitch: () => this.agentSwitch,
 				push: (type, payload) => this.push(type, payload),
 				statusPayload: () => this.statusPayload(),
 				readAgentId: (req, res) => this.readAgentId(req, res),
@@ -1051,7 +1051,7 @@ export class MonitorServer {
 			started: this.started,
 			stepEnabled: this.stepEnabled,
 			running: [...this.runningAgents],
-			pausedAgents: [...this.pausedAgents],
+			pausedAgents: [...(await this.agentSwitch.inactive())],
 			missionTotalUsd: missionLifetimeCostUsd(snapshot),
 			maxCostUsd: liveConfig?.mission.maxCostUsd ?? null,
 			budgetPaused: this.budgetPaused,

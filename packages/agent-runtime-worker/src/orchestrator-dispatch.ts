@@ -152,12 +152,22 @@ export class Dispatcher {
 		}
 	}
 
-	private skips(agent: AgentConfig): boolean {
+	private skips(agent: AgentConfig, off: ReadonlySet<string>): boolean {
 		return (
 			this.active.has(agent.id) ||
-			this.deps.config.isAgentPaused?.(agent.id) === true ||
-			agent.active === false ||
+			off.has(agent.id) ||
 			this.cooldown.active(agent.id)
+		);
+	}
+
+	/** Switched-off agents, read once per pass so a pause or resume counts at the next one. */
+	private async switchedOff(): Promise<ReadonlySet<string>> {
+		const { config } = this.deps;
+		if (config.inactiveAgents) return config.inactiveAgents();
+		return new Set(
+			config.teamConfig.agents
+				.filter((a) => a.active === false)
+				.map((a) => a.id),
 		);
 	}
 
@@ -191,15 +201,17 @@ export class Dispatcher {
 		const { mailboxRepo } = config;
 		if (signal?.aborted) return;
 		await this.flushInputBuffer();
+		const off = await this.switchedOff();
 		for (const agent of config.teamConfig.agents) {
-			if (this.skips(agent)) continue;
+			if (this.skips(agent, off)) continue;
 			if (this.runs >= maxRuns) break;
 			// No permits are taken for an agent with nothing to read.
 			if (!(await mailboxRepo.hasUnread(agent.id))) continue;
 			if (!(await this.passGates(agent))) return;
-			// Re-check after yielding at the gates: the mail may have been read, or a
-			// concurrent pass may have started the agent.
+			// Re-check after yielding at the gates: the mail may have been read, a
+			// concurrent pass may have started the agent, or it may have been paused.
 			if (this.active.has(agent.id)) continue;
+			if ((await this.switchedOff()).has(agent.id)) continue;
 			if (!(await mailboxRepo.hasUnread(agent.id))) continue;
 			const messages = await mailboxRepo.listUnread(agent.id);
 			if (messages.length === 0) continue;

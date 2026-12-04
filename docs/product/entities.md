@@ -44,7 +44,7 @@ Invariants:
 
 ## Agent (within a mission), and the copilots (`agent`)
 
-Stored in: The mission's configuration (`agents`, the roster) and the daemon's dispatch state.
+Stored in: The mission's configuration (`agents`, the roster; a paused agent is `active: false` there) and the daemon's dispatch state.
 
 The agent loop is the operations `agent.dispatch`, `agent.turn` and `agent.reflect`. A turn's work is the agent's tool calls, each an operation of its own. The copilots are agents with privileged access; the control copilot belongs to no mission, runs on the control plane and is stored there.
 
@@ -52,7 +52,7 @@ The agent loop is the operations `agent.dispatch`, `agent.turn` and `agent.refle
 |---|---|
 | `idle` | No turn running; dispatched when it has unread mail |
 | `running` | A turn is running |
-| `paused` | Never dispatched until resumed |
+| `paused` | Switched off (`active: false` in the mission's configuration, the same switch whether set by a pause or a config save): never dispatched until resumed |
 | `cooling-down` | Its last turn ended on a model error; not dispatched until the cooldown ends |
 | `held` | The mission's spend has reached its cap; not dispatched until the cap is raised |
 
@@ -72,7 +72,7 @@ Invariants:
 - `agent.one-turn`: An agent runs at most one turn at a time. *(not yet enforced)*
 - `agent.turn-ends`: Every turn ends, within the agent's limits and a wall-clock timeout. *(not yet enforced)*
 - `agent.within-budget`: No turn starts once the mission's spend has reached its cap. *(not yet enforced)*
-- `agent.pause-holds`: A pause holds until someone resumes the agent, across any restart of the mission (resume, upgrade, crash). *(not yet enforced)*
+- `agent.pause-holds`: A pause holds until someone resumes the agent, across any restart of the mission (resume, upgrade, crash). *(enforced by a test)*
 - `agent.no-teammate-control`: Agents never act on a teammate. A supervisor agent works with the agents it oversees through the mailbox only. *(not yet enforced)*
 
 ## Schedule (`schedule`)

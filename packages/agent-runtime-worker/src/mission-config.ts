@@ -57,6 +57,17 @@ export interface MissionConfigRepository {
 	 * the containment fix's commit) and writeMissionCap imposes no upper bound.
 	 */
 	readMaxCostCeiling(missionId: string): Promise<number | null>;
+	/**
+	 * Switch one agent on or off (`active`): a pause is `active: false`, held in the stored
+	 * config so it survives any restart (agent.pause-holds). Validated and written as a config
+	 * revision by `by`. Throws on a missing mission doc or an agent not on the roster.
+	 */
+	writeAgentActive(
+		missionId: string,
+		agentId: string,
+		active: boolean,
+		by: string,
+	): Promise<void>;
 }
 
 export function createMongoMissionConfigRepository(
@@ -131,6 +142,35 @@ export function createMongoMissionConfigRepository(
 					missionCopilotLimits: validated.missionCopilotLimits,
 				},
 				"system",
+			);
+		},
+
+		async writeAgentActive(missionId, agentId, active, by) {
+			const doc = await missions.findOne(
+				{ missionId },
+				{ projection: { mission: 1, agents: 1, missionCopilotLimits: 1 } },
+			);
+			if (!doc?.mission || !doc.agents) {
+				throw new Error(`No structured config stored for mission ${missionId}`);
+			}
+			if (!doc.agents.some((a) => a.id === agentId)) {
+				throw new Error(`No agent ${agentId} on mission ${missionId}'s roster`);
+			}
+			const validated = parseTeamConfig({
+				mission: doc.mission,
+				agents: doc.agents.map((a) =>
+					a.id === agentId ? { ...a, active } : a,
+				),
+				missionCopilotLimits: doc.missionCopilotLimits,
+			});
+			await writer.write(
+				missionId,
+				{
+					mission: validated.mission,
+					agents: validated.agents,
+					missionCopilotLimits: validated.missionCopilotLimits,
+				},
+				by,
 			);
 		},
 	};

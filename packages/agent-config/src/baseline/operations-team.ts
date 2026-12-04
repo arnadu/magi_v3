@@ -143,7 +143,7 @@ export const TEAM_OPERATIONS = defineOperations([
 		group: "agents",
 		intent: "Stop one agent's dispatch",
 		actors: ["OP", "CC", "MC"],
-		home: "mm-daemon",
+		home: "mm-state",
 		rules: [
 			"Takes effect before the agent's next turn",
 			"Holds across restarts until someone resumes the agent",
@@ -155,7 +155,7 @@ export const TEAM_OPERATIONS = defineOperations([
 		group: "agents",
 		intent: "Restart one agent's dispatch",
 		actors: ["OP", "CC", "MC"],
-		home: "mm-daemon",
+		home: "mm-state",
 		rules: ["Takes effect before the agent's next turn"],
 	},
 	{

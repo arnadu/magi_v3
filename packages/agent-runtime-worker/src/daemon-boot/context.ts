@@ -40,6 +40,8 @@ export interface BootContext {
 	workdir: string;
 	teamDir: string;
 	teamConfig: TeamConfig;
+	/** True when the config was read from the mission's stored document (MISSION_ID), false for a local YAML file. */
+	configStored: boolean;
 	workspaceManager: WorkspaceManager;
 	modelId: string;
 	model: Model<string>;

@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { storedCollection } from "@magi/agent-config";
 import { ObjectId } from "mongodb";
+import { agentSwitchFor } from "../agent-switch.js";
 import { createLogOnlyMeter } from "../llm-meter.js";
 import { MonitorServer } from "../monitor-server.js";
 import { ToolApiServer, type ToolApiSpend } from "../tool-api-server.js";
@@ -32,6 +33,7 @@ export async function startMonitorServer(
 		| "usageAccumulator"
 		| "statsCollector"
 		| "missionConfigRepo"
+		| "configStored"
 		| "mailboxRepo"
 		| "ac"
 		| "workdir"
@@ -60,13 +62,12 @@ export async function startMonitorServer(
 		process.exit(1);
 	}
 
-	const agents = ctx.teamConfig.agents
-		.filter((a) => a.active !== false)
-		.map((a) => ({
-			id: a.id,
-			name: a.name ?? a.id,
-			role: a.role ?? a.id,
-		}));
+	// Every agent, switched on or off: a paused agent stays on the roster so it can be resumed.
+	const agents = ctx.teamConfig.agents.map((a) => ({
+		id: a.id,
+		name: a.name ?? a.id,
+		role: a.role ?? a.id,
+	}));
 	const sharedDir = join(ctx.workdir, "missions", ctx.missionId, "shared");
 	// Shared between the orchestrator (agent turn-end commits) and MonitorServer
 	// (operator file-edit commits) — one serialized queue, so the two can never
@@ -108,6 +109,12 @@ export async function startMonitorServer(
 		workspaceGit,
 	);
 	// Vision model for the upload pipeline's image captioning (Sprint 25).
+	monitor.agentSwitch = agentSwitchFor(
+		ctx.teamConfig,
+		ctx.configStored
+			? { repo: ctx.missionConfigRepo, missionId: ctx.missionId }
+			: null,
+	);
 	monitor.visionModel = ctx.visionModel;
 	monitor.llmMeter = createLogOnlyMeter(
 		ctx.llmCallLog,

@@ -152,7 +152,7 @@ const agent = defineEntity({
 	store: {
 		kind: "other",
 		where:
-			"The mission's configuration (`agents`, the roster) and the daemon's dispatch state",
+			"The mission's configuration (`agents`, the roster; a paused agent is `active: false` there) and the daemon's dispatch state",
 	},
 	states: [
 		{
@@ -160,7 +160,11 @@ const agent = defineEntity({
 			meaning: "No turn running; dispatched when it has unread mail",
 		},
 		{ id: "running", meaning: "A turn is running" },
-		{ id: "paused", meaning: "Never dispatched until resumed" },
+		{
+			id: "paused",
+			meaning:
+				"Switched off (`active: false` in the mission's configuration, the same switch whether set by a pause or a config save): never dispatched until resumed",
+		},
 		{
 			id: "cooling-down",
 			meaning:
@@ -245,7 +249,7 @@ const agent = defineEntity({
 		{
 			id: "agent.pause-holds",
 			text: "A pause holds until someone resumes the agent, across any restart of the mission (resume, upgrade, crash).",
-			enforcedBy: [],
+			enforcedBy: [{ kind: "test" }],
 		},
 		{
 			id: "agent.no-teammate-control",

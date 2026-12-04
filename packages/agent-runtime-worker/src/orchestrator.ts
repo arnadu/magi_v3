@@ -157,10 +157,11 @@ export interface OrchestratorConfig {
 	 */
 	teardownOnExit?: boolean;
 	/**
-	 * Optional predicate; returns true if the named agent should be skipped in
-	 * dispatch. Reserved for the Copilot sprint (PauseAgent capability).
+	 * The agents switched off (paused, or `active: false`), read fresh at each
+	 * dispatch pass (agent-switch.ts). Without it, the `active` flags of
+	 * `teamConfig` as loaded decide.
 	 */
-	isAgentPaused?: (agentId: string) => boolean;
+	inactiveAgents?: () => Promise<ReadonlySet<string>>;
 	/** Cooldown before re-dispatching an agent whose last LLM call failed; default failureBackoffMs (30 s → 5 min, or Retry-After). */
 	errorCooldownMs?: (failures: number, errorMessage: string) => number;
 	/**

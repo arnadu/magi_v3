@@ -196,10 +196,9 @@ function getAgents({ col }: MissionRouteDeps): RequestHandler {
 				);
 			}
 		}
+		// Every agent, as the live roster lists them: one switched off (paused) is still on it.
 		res.json(
-			(mission.agents ?? [])
-				.filter((a) => a.active !== false)
-				.map((a) => ({ id: a.id, name: a.name ?? a.id })),
+			(mission.agents ?? []).map((a) => ({ id: a.id, name: a.name ?? a.id })),
 		);
 	};
 }
