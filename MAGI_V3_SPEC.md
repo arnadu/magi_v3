@@ -422,7 +422,7 @@ agents:
     limits:
       maxLlmCallsPerTurn: 60       # hard: abort a runaway turn
       maxCostPerTurnUsd: 0.80      # hard: per-turn cost cap
-      maxLifetimeCostUsd: 25       # hard: per-agent lifetime cost cap (trips mid-turn)
+      maxLifetimeCostUsd: 25       # hard: per-agent lifetime cost cap over its turns, jobs and their sub-agents (trips mid-turn; over it, no turn or job starts and its jobs' model calls are refused)
       warnLlmCallsPerTurn: 25      # soft: override the default (40) warning threshold
 ```
 

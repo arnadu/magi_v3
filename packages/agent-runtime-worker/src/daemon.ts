@@ -41,12 +41,9 @@
 
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-	entryTrigger,
-	storedCollection,
-	type TeamConfig,
-} from "@magi/agent-config";
+import { storedCollection } from "@magi/agent-config";
 import { config as dotenvConfig } from "dotenv";
+import { heldAgents } from "./agent-spend-limit.js";
 import { startApps } from "./daemon-boot/apps-start.js";
 import { initMachineFirewall } from "./machine-firewall.js";
 import { removeIfExists } from "./remove-if-exists.js";
@@ -80,8 +77,6 @@ export const DATA_KEY_NAMES = [
 	"NEWSAPIORG_API_KEY",
 ] as const;
 
-import type { Db } from "mongodb";
-import type { AnomalyRecorder } from "./anomaly.js";
 import { wireAbortSignal } from "./daemon-boot/abort-signal.js";
 import { provisionAgentIdentities } from "./daemon-boot/agent-identity.js";
 import type { BootContext } from "./daemon-boot/context.js";
@@ -102,24 +97,18 @@ import {
 	createRemainingOrchestrationCallbacks,
 } from "./daemon-boot/orchestration-callbacks.js";
 import { lockPidFile } from "./daemon-boot/pid-lock.js";
-import { constructRepositories } from "./daemon-boot/repositories.js";
+import {
+	constructRepositories,
+	spendLimitFor,
+} from "./daemon-boot/repositories.js";
 import { loadDaemonTeamConfig } from "./daemon-boot/team-config.js";
 import { syncTeamFiles } from "./daemon-boot/team-files-sync.js";
 import { resolveUsageAndCap } from "./daemon-boot/usage-cap.js";
 import { constructWorkspaceManager } from "./daemon-boot/workspace.js";
-import {
-	cancelBackgroundJob,
-	runningJobCount,
-	runPendingJobs,
-} from "./job-runner.js";
-import { buildUidToAgentId } from "./linux-user.js";
-import type { MailboxRepository } from "./mailbox.js";
+import { cancelBackgroundJob } from "./job-runner.js";
 import { MISSION_COPILOT_AGENT_ID } from "./mission-copilot.js";
 import { runOrchestrationLoop } from "./orchestrator.js";
 import { startPlatformTasks } from "./platform-tasks.js";
-import { sampleDiskUsage } from "./resource-sampler.js";
-import { createScheduleIngestor } from "./schedule-ingest.js";
-import type { ToolApiServer } from "./tool-api-server.js";
 import {
 	createSecurityAlertsTool,
 	type SecurityAlertsClient,
@@ -134,104 +123,6 @@ import {
  * production without incident.
  */
 const missionCopilotEnabled = process.env.MISSION_COPILOT_ENABLED !== "false";
-
-// ---------------------------------------------------------------------------
-// Background jobs
-// ---------------------------------------------------------------------------
-// JobSpec and recoverOrphanedJobs live in job-recovery.ts (kept out of this
-// script's module scope so they're importable in unit tests without
-// triggering daemon.ts's unconditional main() at module load).
-
-/** Default job wall-clock timeout: 30 minutes (F-006). */
-// ---------------------------------------------------------------------------
-// Background job runner
-// ---------------------------------------------------------------------------
-
-/**
- * Start a heartbeat that, every minute: imports the agents' schedule files
- * into `scheduled_messages` and turns the control plane's job-fire stamps
- * into queued jobs (schedule-ingest.ts, ADR-0033 §3), then runs pending
- * background jobs. Scheduled delivery itself — the clock — is the control
- * plane's (scheduler.ts); the daemon only executes.
- *
- * Returns a cleanup function that stops the interval.
- */
-function startJobRunner(
-	sharedDir: string,
-	workdir: string,
-	missionId: string,
-	toolApiServer: ToolApiServer,
-	toolPort: number,
-	mailboxRepo: MailboxRepository,
-	teamConfig: TeamConfig,
-	db: Db,
-	anomalyRecorder: AnomalyRecorder,
-): () => void {
-	// Who may submit a job: resolved once; the roster does not change while
-	// the daemon runs (a config change restarts it).
-	const uidToAgentId = buildUidToAgentId(teamConfig.agents);
-	const daemonUid = process.getuid?.() ?? -1;
-	const schedules = createScheduleIngestor({
-		sharedDir,
-		missionId,
-		db,
-		teamConfig,
-		uidToAgentId,
-		daemonUid,
-		anomalyRecorder,
-	});
-	function tick(): void {
-		sampleDiskUsage({
-			db,
-			anomalyRecorder,
-			missionId,
-			// The Fly Volume mount root, not the per-agent `workdir` above — any
-			// path on the same filesystem gives statfs() the same totals, but
-			// `du`'s breakdown should cover the whole mission, not one agent.
-			workdir: process.env.AGENT_WORKDIR ?? process.cwd(),
-			rssMb: Math.round(process.memoryUsage().rss / (1024 * 1024)),
-			runningJobs: runningJobCount(),
-			// FLY_APP_NAME is unset in local dev, where AGENT_WORKDIR is an
-			// ordinary host directory, not a real volume — alerting on its
-			// fill level there would be meaningless.
-			alertsEnabled: Boolean(process.env.FLY_APP_NAME),
-		}).catch((e) =>
-			console.error(
-				`[resource-sampler] Uncaught failure { missionId: "${missionId}", error: "${(e as Error).message}" }`,
-			),
-		);
-		// Schedules first so a job fired this minute runs this minute; a
-		// failure there must not stop the job runner.
-		schedules
-			.ingest()
-			.then(() => schedules.claimJobFires())
-			.catch((e) =>
-				console.error(
-					`[daemon:scheduler] Schedule tick failed { missionId: "${missionId}", error: "${(e as Error).message}" } — schedule files and job fires are retried next minute`,
-				),
-			)
-			.then(() =>
-				runPendingJobs({
-					sharedDir,
-					workdir,
-					missionId,
-					teamConfig,
-					toolApiServer,
-					toolPort,
-					mailboxRepo,
-					missionCopilotEnabled,
-					uidToAgentId,
-					daemonUid,
-				}),
-			);
-	}
-
-	// Run any pending jobs immediately on startup (handles crash recovery).
-	tick();
-
-	const handle = setInterval(entryTrigger("job.run", tick), 60_000);
-	return () => clearInterval(handle);
-}
 
 // ---------------------------------------------------------------------------
 // Entry point
@@ -254,6 +145,7 @@ type DataLayer = Pick<
 	| "conversationRepo"
 	| "llmCallLog"
 	| "statsCollector"
+	| "spendLimit"
 	| "missionConfigRepo"
 	| "objectivesRepo"
 	| "anomalyRecorder"
@@ -326,6 +218,12 @@ async function bootDataLayer(): Promise<DataLayer | null> {
 		teamConfig,
 		configStored: Boolean(missionIdEnv),
 		...repos,
+		spendLimit: spendLimitFor({
+			missionId,
+			teamConfig,
+			missionIdEnv,
+			...repos,
+		}),
 		anomalyRecorder,
 		...models,
 		workdir,
@@ -391,6 +289,7 @@ async function startServices(data: DataLayer): Promise<RunningMission> {
 		maxCostUsd,
 		anomalyRecorder,
 		securityAlertsAgents: data.securityAlertsAgents,
+		spendLimit: data.spendLimit,
 	});
 
 	// Scheduled message delivery has moved to the control plane (Sprint 14).
@@ -406,8 +305,9 @@ async function startServices(data: DataLayer): Promise<RunningMission> {
 			toolPort,
 			teamConfig,
 			db,
+			spendLimit: data.spendLimit,
 		},
-		startJobRunner,
+		missionCopilotEnabled,
 	);
 
 	const { apps, stopApps } = await startApps({
@@ -492,7 +392,7 @@ async function runAndShutdown(ctx: RunningMission): Promise<void> {
 				waitForStep: () => monitor.waitForStep(),
 				waitForBudget: () => monitor.waitForBudget(),
 				isBudgetPaused: () => monitor.isBudgetPaused(),
-				inactiveAgents: () => monitor.agentSwitch.inactive(),
+				inactiveAgents: heldAgents(monitor.agentSwitch, ctx.spendLimit),
 				// Keyed on the literal agent id, never on anything from teamConfig —
 				// see buildMissionCopilotTools' doc comment (daemon-boot/copilot-tools.ts).
 				getAdditionalTools: (agentId) =>

@@ -797,18 +797,21 @@ describe("startBackgroundJobs", () => {
 			collection: () => ({ createIndex: async () => "ok" }),
 		} as unknown as Parameters<typeof startBackgroundJobs>[0]["db"];
 
+		const ctx = {
+			sharedDir: "/tmp/magi-shared-test",
+			workdir: "/tmp/magi-workdir-test",
+			missionId: "m1",
+			mailboxRepo,
+			anomalyRecorder,
+			toolApiServer,
+			toolPort: 4001,
+			teamConfig,
+			db,
+			spendLimit: {} as Parameters<typeof startBackgroundJobs>[0]["spendLimit"],
+		};
 		const { stopJobRunner } = await startBackgroundJobs(
-			{
-				sharedDir: "/tmp/magi-shared-test",
-				workdir: "/tmp/magi-workdir-test",
-				missionId: "m1",
-				mailboxRepo,
-				anomalyRecorder,
-				toolApiServer,
-				toolPort: 4001,
-				teamConfig,
-				db,
-			},
+			ctx,
+			false,
 			fakeStartJobRunner,
 		);
 
@@ -818,17 +821,7 @@ describe("startBackgroundJobs", () => {
 			mailboxRepo,
 			anomalyRecorder,
 		);
-		expect(fakeStartJobRunner).toHaveBeenCalledWith(
-			"/tmp/magi-shared-test",
-			"/tmp/magi-workdir-test",
-			"m1",
-			toolApiServer,
-			4001,
-			mailboxRepo,
-			teamConfig,
-			db,
-			anomalyRecorder,
-		);
+		expect(fakeStartJobRunner).toHaveBeenCalledWith(ctx, false);
 		expect(callOrder).toEqual(["recover", "start"]);
 		expect(stopJobRunner).toBe(stopFn);
 	});

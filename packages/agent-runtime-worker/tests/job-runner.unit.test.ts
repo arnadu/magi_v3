@@ -96,6 +96,7 @@ function deps(over: Partial<JobRunnerDeps> = {}): JobRunnerDeps & {
 			[UID_A2, "a2"],
 		]),
 		daemonUid: DAEMON_UID,
+		spendRefusal: async () => null,
 		spawnFn: ((cmd: string, args: string[]) => {
 			spawned.push([cmd, ...args]);
 			const c = fakeChild();
@@ -170,6 +171,20 @@ describe("runPendingJobs — agent-submitted specs", () => {
 		expect(d.tokens).toEqual({ issued: 1, revoked: 0 });
 		expect(readdirSync(jobDirs(sharedDir).pending)).toEqual([]);
 		expect(readdirSync(jobDirs(sharedDir).running)).toEqual(["job-1.json"]);
+	});
+
+	it("agent.spend-limit: does not start a job of an agent over its lifetime cap, nor issue its token", async () => {
+		const d = deps({
+			spendRefusal: async (agentId) =>
+				agentId === "a1"
+					? "agent a1 has spent $31.00 of its $30 lifetime cap"
+					: null,
+		});
+		pending(d, spec({ scriptPath: script() }), UID_A1);
+		await runPendingJobs(d);
+		expect(d.spawned).toEqual([]);
+		expect(d.tokens).toEqual({ issued: 0, revoked: 0 });
+		expect(readdirSync(jobDirs(sharedDir).running)).toEqual([]);
 	});
 
 	it("refuses a spec whose agentId is not the file's owner — it would run as the other agent", async () => {

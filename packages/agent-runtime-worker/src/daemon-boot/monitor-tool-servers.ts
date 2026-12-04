@@ -158,6 +158,7 @@ export function startToolApiServer(
 		| "maxCostUsd"
 		| "anomalyRecorder"
 		| "conversationRepo"
+		| "spendLimit"
 	>,
 ): Pick<BootContext, "toolApiServer"> {
 	const toolApiServer = new ToolApiServer(
@@ -183,7 +184,9 @@ export function startToolApiServer(
 /**
  * How a background job's LLM calls are charged and gated: logged under the
  * job's agent, added to that agent's lifetime cost, then the mission-cap
- * check every agent call gets — so jobs alone can trip the pause.
+ * check every agent call gets — so jobs alone can trip the pause. A job's
+ * calls are refused while the mission is paused or its agent is over its own
+ * lifetime cap (agent-spend-limit.ts).
  */
 export function createJobSpend(
 	ctx: Pick<
@@ -198,6 +201,7 @@ export function createJobSpend(
 		| "mailboxRepo"
 		| "model"
 		| "conversationRepo"
+		| "spendLimit"
 	>,
 ): ToolApiSpend {
 	const capState: CapCheckState = { alertedAt: 0, consecutiveFailures: 0 };
@@ -218,7 +222,10 @@ export function createJobSpend(
 					await enforceMissionCap(ctx, capState);
 				},
 			),
-		isBudgetPaused: () => ctx.monitor.isBudgetPaused(),
+		refusal: async (agentId) =>
+			ctx.monitor.isBudgetPaused()
+				? "the mission's spend cap is reached and the mission is paused"
+				: ctx.spendLimit.refusal(agentId),
 		// Turn 0 is outside any turn, as the meter logs these calls; parentToolUseId
 		// keeps the steps out of the agent's own history, as a turn's sub-agent steps.
 		recordStep: (agentId, jobId, toolUseId, message) =>

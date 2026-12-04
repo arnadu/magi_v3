@@ -72,6 +72,7 @@ Invariants:
 - `agent.one-turn`: An agent runs at most one turn at a time. *(not yet enforced)*
 - `agent.turn-ends`: Every turn ends, within the agent's limits and a wall-clock timeout. *(not yet enforced)*
 - `agent.within-budget`: No turn starts once the mission's spend has reached its cap. *(not yet enforced)*
+- `agent.spend-limit`: Everything done on an agent's behalf (its turns, its background jobs and their sub-agents) is charged to that agent's lifetime cost, and all of it stops while that cost is over the agent's cap: no turn or job starts and no job's model call is made until the cap is raised. *(enforced by a test)*
 - `agent.pause-holds`: A pause holds until someone resumes the agent, across any restart of the mission (resume, upgrade, crash). *(enforced by a test)*
 - `agent.no-teammate-control`: Agents never act on a teammate. A supervisor agent works with the agents it oversees through the mailbox only. *(not yet enforced)*
 

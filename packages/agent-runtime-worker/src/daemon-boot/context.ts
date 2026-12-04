@@ -1,6 +1,7 @@
 import type { TeamConfig } from "@magi/agent-config";
 import type { Model } from "@mariozechner/pi-ai";
 import type { Db, MongoClient } from "mongodb";
+import type { AgentSpendLimit } from "../agent-spend-limit.js";
 import type { StatsCollector } from "../agent-stats.js";
 import type { AnomalyRecorder } from "../anomaly.js";
 import type { AppSupervisor } from "../app-supervisor.js";
@@ -34,6 +35,8 @@ export interface BootContext {
 	conversationRepo: ConversationRepository;
 	llmCallLog: LlmCallLogRepository;
 	statsCollector: StatsCollector;
+	/** Each agent's lifetime cap over everything charged to it: turns, jobs, sub-agents (agent-spend-limit.ts). */
+	spendLimit: AgentSpendLimit;
 	missionConfigRepo: MissionConfigRepository;
 	objectivesRepo: ObjectivesRepository;
 	anomalyRecorder: AnomalyRecorder;

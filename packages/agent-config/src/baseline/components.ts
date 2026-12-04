@@ -229,6 +229,7 @@ export const COMPONENTS: readonly Component<ComponentId>[] = [
 			"reflection.ts",
 			"context-utils.ts",
 			"limits.ts",
+			"agent-spend-limit.ts",
 			"llm-*",
 			"models.ts",
 			"openrouter-pricing.ts",

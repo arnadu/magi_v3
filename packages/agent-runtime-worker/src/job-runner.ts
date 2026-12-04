@@ -154,6 +154,8 @@ export interface JobRunnerDeps {
 	uidToAgentId: ReadonlyMap<number, string>;
 	/** The daemon's own uid: a pending file it owns was renamed or planted, never submitted. */
 	daemonUid: number;
+	/** Why a job of `agentId` may not start now (it is over its lifetime cap: agent-spend-limit.ts), or null. */
+	spendRefusal: (agentId: string) => Promise<string | null>;
 	/** Injected by tests. */
 	spawnFn?: typeof spawn;
 	/** Test seam for killJobGroup. */
@@ -284,7 +286,13 @@ export async function runPendingJobs(deps: JobRunnerDeps): Promise<void> {
 	for (const claim of candidates) {
 		if (runningJobs >= MAX_CONCURRENT_JOBS) break;
 		const claimed = claim();
-		if (claimed) startJob(claimed, deps, dirs);
+		if (claimed)
+			startJob(
+				claimed,
+				deps,
+				dirs,
+				await deps.spendRefusal(claimed.spec.agentId),
+			);
 	}
 }
 
@@ -336,6 +344,7 @@ function startJob(
 	claimed: Claimed,
 	deps: JobRunnerDeps,
 	dirs: JobDirs,
+	spendRefusal: string | null,
 ): undefined {
 	const { spec, runningPath } = claimed;
 	const drop = (reason: string): undefined => {
@@ -346,6 +355,7 @@ function startJob(
 		);
 		return undefined;
 	};
+	if (spendRefusal) return drop(spendRefusal);
 	const who = resolveJobIdentity(spec, deps);
 	if ("refused" in who) return drop(who.refused);
 	const { linuxUser, agentWorkdir, permittedPaths, resolvedScript } = who;

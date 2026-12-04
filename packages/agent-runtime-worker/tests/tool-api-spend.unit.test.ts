@@ -13,7 +13,12 @@ import { jobSubAgentHooks, ToolApiServer } from "../src/tool-api-server.js";
 
 type SpendCtx = Parameters<typeof createJobSpend>[0];
 
-function spendCtx(opts: { spentUsd: number; capUsd: number }) {
+function spendCtx(opts: {
+	spentUsd: number;
+	capUsd: number;
+	missionPaused?: boolean;
+	agentOver?: string;
+}) {
 	const append = vi.fn(async () => {});
 	const recordOutOfTurnCost = vi.fn(async () => {});
 	const notifyCostPause = vi.fn(async () => {});
@@ -33,7 +38,15 @@ function spendCtx(opts: { spentUsd: number; capUsd: number }) {
 			readTeamConfig: async () => ({ mission: { maxCostUsd: opts.capUsd } }),
 		},
 		maxCostUsd: null,
-		monitor: { notifyCostPause, isBudgetPaused: () => false },
+		monitor: {
+			notifyCostPause,
+			isBudgetPaused: () => opts.missionPaused ?? false,
+		},
+		spendLimit: {
+			overLimit: async () => new Map(),
+			refusal: async (agentId: string) =>
+				opts.agentOver === agentId ? `agent ${agentId} is over its cap` : null,
+		},
 		anomalyRecorder: { record: async () => {} },
 		mailboxRepo: { post: async () => {} },
 	} as unknown as SpendCtx;
@@ -111,7 +124,11 @@ describe("createJobSpend", () => {
 	it("llm-call.cost-counted: a job's sub-agent is charged to its agent, and stopped by the cap's pause", async () => {
 		const s = spendCtx({ spentUsd: 1, capUsd: 5 });
 		let paused = false;
-		const spend = { ...createJobSpend(s.ctx), isBudgetPaused: () => paused };
+		const spend = {
+			...createJobSpend(s.ctx),
+			refusal: async () =>
+				paused ? "the mission's spend cap is reached" : null,
+		};
 		const hooks = jobSubAgentHooks(spend, "a1", "job-7", CLAUDE_SONNET);
 		await hooks.beforeLlmCall();
 		const { model: _named, ...subLoopEvent } = event as { model: unknown };
@@ -125,6 +142,21 @@ describe("createJobSpend", () => {
 		);
 		paused = true;
 		await expect(hooks.beforeLlmCall()).rejects.toThrow(/spend cap/);
+	});
+
+	it("agent.spend-limit: a job's model calls are refused while its agent is over its cap or the mission is paused", async () => {
+		const over = createJobSpend(
+			spendCtx({ spentUsd: 1, capUsd: 5, agentOver: "a1" }).ctx,
+		);
+		expect(await over.refusal("a1")).toMatch(/over its cap/);
+		expect(await over.refusal("a2")).toBeNull();
+		await expect(
+			jobSubAgentHooks(over, "a1", "job-7", CLAUDE_SONNET).beforeLlmCall(),
+		).rejects.toThrow(/over its cap; the sub-agent stopped/);
+		const paused = createJobSpend(
+			spendCtx({ spentUsd: 1, capUsd: 5, missionPaused: true }).ctx,
+		);
+		expect(await paused.refusal("a2")).toMatch(/mission is paused/);
 	});
 
 	it("does not pause below the cap", async () => {
@@ -155,7 +187,8 @@ describe("ToolApiServer while the mission is budget-paused", () => {
 			{ mission: { id: "m1", name: "t" }, agents: [{ id: "a1" }] } as never,
 			{
 				meterFor: () => async () => {},
-				isBudgetPaused: () => true,
+				refusal: async () =>
+					"the mission's spend cap is reached and the mission is paused",
 				recordStep: async () => {},
 			},
 		);

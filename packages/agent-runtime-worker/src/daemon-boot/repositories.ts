@@ -1,3 +1,4 @@
+import { type AgentSpendLimit, agentSpendLimit } from "../agent-spend-limit.js";
 import {
 	createMongoAgentStatsRepository,
 	StatsCollector,
@@ -28,4 +29,22 @@ export function constructRepositories(
 		missionConfigRepo: createMongoMissionConfigRepository(ctx.db),
 		objectivesRepo: createMongoObjectivesRepository(ctx.db),
 	};
+}
+
+/** Each agent's lifetime cap over everything charged to it, read from the stored config when the mission keeps one. */
+export function spendLimitFor(
+	ctx: Pick<
+		BootContext,
+		"missionId" | "teamConfig" | "missionConfigRepo" | "statsCollector"
+	> & { missionIdEnv: string | undefined },
+): AgentSpendLimit {
+	return agentSpendLimit({
+		missionId: ctx.missionId,
+		bootConfig: ctx.teamConfig,
+		readConfig: async () =>
+			ctx.missionIdEnv
+				? ctx.missionConfigRepo.readTeamConfig(ctx.missionId)
+				: null,
+		readSnapshot: () => ctx.statsCollector.readMissionSnapshot(ctx.missionId),
+	});
 }

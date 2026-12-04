@@ -137,8 +137,11 @@ async function executeWithTimeout(
 export interface ToolApiSpend {
 	/** Meter for LLM calls a job makes as `agentId`: log, charge the agent's lifetime cost, check the cap. */
 	meterFor: (agentId: string) => LlmCallMeter;
-	/** True while the spend cap has paused the mission. */
-	isBudgetPaused: () => boolean;
+	/**
+	 * Why a job of `agentId` may not spend now (the mission's spend cap has paused it, or the
+	 * agent is over its own lifetime cap: agent-spend-limit.ts), or null. Read fresh per call.
+	 */
+	refusal: (agentId: string) => Promise<string | null>;
 	/** Stores one step of a job's sub-agent, under its agent, outside any turn. */
 	recordStep: (
 		agentId: string,
@@ -165,10 +168,8 @@ export function jobSubAgentHooks(
 			spend.recordStep(agentId, jobId, toolUseId, msg),
 		onLlmCall: spend.meterFor(agentId),
 		beforeLlmCall: async () => {
-			if (spend.isBudgetPaused())
-				throw new Error(
-					"the mission's spend cap is reached and the mission is paused; the sub-agent stopped",
-				);
+			const refused = await spend.refusal(agentId);
+			if (refused) throw new Error(`${refused}; the sub-agent stopped`);
 		},
 	};
 }
@@ -302,13 +303,16 @@ export class ToolApiServer {
 			return;
 		}
 
-		// The cap's pause stops jobs' LLM spend as it stops the agents'.
+		// The caps stop a job's LLM spend as they stop its agent's turns.
 		const entry = this.entryFor(toolName);
-		if (entry?.callsLlm && this.spend.isBudgetPaused()) {
+		const refused = entry?.callsLlm
+			? await this.spend.refusal(ctx.acl.agentId)
+			: null;
+		if (refused) {
 			res.writeHead(503, { "Content-Type": "application/json" });
 			res.end(
 				JSON.stringify({
-					error: `tool ${toolName} refused: the mission's spend cap is reached and the mission is paused; retry after the cap is raised`,
+					error: `tool ${toolName} refused: ${refused}; retry after the cap is raised`,
 				}),
 			);
 			return;

@@ -166,6 +166,7 @@
 				"reflection.ts",
 				"context-utils.ts",
 				"limits.ts",
+				"agent-spend-limit.ts",
 				"llm-*",
 				"models.ts",
 				"openrouter-pricing.ts",
@@ -1593,6 +1594,11 @@
 					"id": "agent.within-budget",
 					"text": "No turn starts once the mission's spend has reached its cap.",
 					"enforced": false
+				},
+				{
+					"id": "agent.spend-limit",
+					"text": "Everything done on an agent's behalf (its turns, its background jobs and their sub-agents) is charged to that agent's lifetime cost, and all of it stops while that cost is over the agent's cap: no turn or job starts and no job's model call is made until the cap is raised.",
+					"enforced": true
 				},
 				{
 					"id": "agent.pause-holds",

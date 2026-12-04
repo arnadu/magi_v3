@@ -83,7 +83,7 @@ describe("the Tool API's security-alerts", () => {
 			} as never,
 			{
 				meterFor: () => async () => {},
-				isBudgetPaused: () => false,
+				refusal: async () => null,
 				recordStep: async () => {},
 			},
 			{ agents: ["appsec"], client: c.client },

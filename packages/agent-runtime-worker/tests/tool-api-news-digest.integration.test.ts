@@ -193,7 +193,7 @@ describe("Tool API: research with news digest (Sprint 12)", () => {
 				meterFor: (agentId) => async () => {
 					meteredAgents.push(agentId);
 				},
-				isBudgetPaused: () => false,
+				refusal: async () => null,
 				recordStep: async () => {},
 			},
 		);

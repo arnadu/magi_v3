@@ -247,6 +247,11 @@ const agent = defineEntity({
 			enforcedBy: [],
 		},
 		{
+			id: "agent.spend-limit",
+			text: "Everything done on an agent's behalf (its turns, its background jobs and their sub-agents) is charged to that agent's lifetime cost, and all of it stops while that cost is over the agent's cap: no turn or job starts and no job's model call is made until the cap is raised.",
+			enforcedBy: [{ kind: "test" }],
+		},
+		{
 			id: "agent.pause-holds",
 			text: "A pause holds until someone resumes the agent, across any restart of the mission (resume, upgrade, crash).",
 			enforcedBy: [{ kind: "test" }],
