@@ -2226,7 +2226,7 @@
     "kind": "tool-api",
     "actor": "JOB",
     "name": "search-web",
-    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:429",
+    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:433",
     "reachesHome": true,
     "components": [
      "mm-jobs",
@@ -2275,7 +2275,7 @@
     "kind": "tool-api",
     "actor": "JOB",
     "name": "fetch-url",
-    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:376",
+    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:380",
     "reachesHome": true,
     "components": [
      "mm-agent-loop",
@@ -2304,7 +2304,7 @@
     "kind": "tool-api",
     "actor": "JOB",
     "name": "inspect-image",
-    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:385",
+    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:389",
     "reachesHome": true,
     "components": [
      "mm-agent-loop",
@@ -2429,7 +2429,7 @@
     "kind": "tool-api",
     "actor": "JOB",
     "name": "research",
-    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:397",
+    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:401",
     "reachesHome": true,
     "components": [
      "mm-agent-loop",
@@ -2514,7 +2514,7 @@
     "kind": "tool-api",
     "actor": "JOB",
     "name": "investigate",
-    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:407",
+    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:411",
     "reachesHome": true,
     "components": [
      "mm-agent-loop",
@@ -2571,7 +2571,7 @@
     "kind": "tool-api",
     "actor": "JOB",
     "name": "data-fred",
-    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:450",
+    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:454",
     "reachesHome": true,
     "components": [
      "mm-isolation",
@@ -2596,7 +2596,7 @@
     "kind": "tool-api",
     "actor": "JOB",
     "name": "data-fmp",
-    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:455",
+    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:459",
     "reachesHome": true,
     "components": [
      "mm-isolation",
@@ -2621,7 +2621,7 @@
     "kind": "tool-api",
     "actor": "JOB",
     "name": "data-newsapi",
-    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:460",
+    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:464",
     "reachesHome": true,
     "components": [
      "mm-isolation",
@@ -3362,7 +3362,7 @@
     "kind": "tool-api",
     "actor": "JOB",
     "name": "post-message",
-    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:434",
+    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:438",
     "reachesHome": true,
     "components": [
      "mm-jobs",
@@ -4181,7 +4181,7 @@
     "kind": "file-request",
     "actor": "AG",
     "name": "files in dirs.pending",
-    "where": "packages/agent-runtime-worker/src/job-runner.ts:272",
+    "where": "packages/agent-runtime-worker/src/job-runner.ts:274",
     "reachesHome": true,
     "components": [
      "config",
@@ -4222,7 +4222,7 @@
     "kind": "trigger",
     "actor": "PLT",
     "name": "interval: tick",
-    "where": "packages/agent-runtime-worker/src/daemon.ts:232",
+    "where": "packages/agent-runtime-worker/src/daemon-boot/job-runner-start.ts:145",
     "reachesHome": true,
     "components": [
      "config",
@@ -4254,6 +4254,7 @@
      "has",
      "on",
      "push",
+     "refusal",
      "resolve",
      "set",
      "update"
@@ -5423,7 +5424,7 @@
     "kind": "tool-api",
     "actor": "JOB",
     "name": "security-alerts",
-    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:417",
+    "where": "packages/agent-runtime-worker/src/tool-api-server.ts:421",
     "reachesHome": true,
     "components": [
      "config",

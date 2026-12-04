@@ -76,6 +76,19 @@
   "findings": 0
  },
  {
+  "id": "agent.spend-limit",
+  "scope": "agent",
+  "text": "Everything done on an agent's behalf (its turns, its background jobs and their sub-agents) is charged to that agent's lifetime cost, and all of it stops while that cost is over the agent's cap: no turn or job starts and no job's model call is made until the cap is raised.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
   "id": "agent.pause-holds",
   "scope": "agent",
   "text": "A pause holds until someone resumes the agent, across any restart of the mission (resume, upgrade, crash).",

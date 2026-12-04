@@ -1,7 +1,7 @@
 {
  "meta": {
-  "commit": "c94eec6",
-  "time": "2026-12-04T13:10:50Z"
+  "commit": "ca98637",
+  "time": "2026-12-04T13:22:12Z"
  },
  "findings": [
   {
@@ -1451,7 +1451,7 @@
    "where": [
     "packages/agent-runtime-worker/src/mailbox.ts:210",
     "packages/agent-runtime-worker/src/monitor-routes/mailbox.ts:48",
-    "packages/agent-runtime-worker/src/tool-api-server.ts:434"
+    "packages/agent-runtime-worker/src/tool-api-server.ts:438"
    ],
    "lacks": [
     {
@@ -1472,7 +1472,7 @@
     },
     {
      "entryPoint": "tool-api post-message",
-     "where": "packages/agent-runtime-worker/src/tool-api-server.ts:434",
+     "where": "packages/agent-runtime-worker/src/tool-api-server.ts:438",
      "writes": [
       "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
       "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131"

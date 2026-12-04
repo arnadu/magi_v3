@@ -2322,6 +2322,17 @@
   "ownerOk": false
  },
  {
+  "file": "packages/agent-runtime-worker/src/resource-sampler.ts",
+  "line": 134,
+  "function": "sampleDiskUsage",
+  "method": "updateOne",
+  "collection": "missionResources",
+  "docType": "MissionResourceSample",
+  "fn": "packages/agent-runtime-worker/src/resource-sampler.ts:122:8",
+  "component": "mm-state",
+  "ownerOk": true
+ },
+ {
   "file": "packages/agent-runtime-worker/src/daemon-boot/monitor-tool-servers.ts",
   "line": 97,
   "function": "(anonymous)",
@@ -2359,16 +2370,5 @@
    ],
    "filterChecksStatus": false
   }
- },
- {
-  "file": "packages/agent-runtime-worker/src/resource-sampler.ts",
-  "line": 134,
-  "function": "sampleDiskUsage",
-  "method": "updateOne",
-  "collection": "missionResources",
-  "docType": "MissionResourceSample",
-  "fn": "packages/agent-runtime-worker/src/resource-sampler.ts:122:8",
-  "component": "mm-state",
-  "ownerOk": true
  }
 ]
