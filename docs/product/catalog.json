@@ -322,7 +322,8 @@
 				"TemplatesPanel.tsx",
 				"Draft*.tsx",
 				"use-draft-*",
-				"mission-status-action.ts"
+				"mission-status-action.ts",
+				"mission-actions.ts"
 			]
 		},
 		{

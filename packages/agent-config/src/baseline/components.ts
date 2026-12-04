@@ -400,6 +400,7 @@ export const COMPONENTS: readonly Component<ComponentId>[] = [
 			"Draft*.tsx",
 			"use-draft-*",
 			"mission-status-action.ts",
+			"mission-actions.ts",
 		],
 	},
 	{

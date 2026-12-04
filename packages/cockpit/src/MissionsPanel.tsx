@@ -11,7 +11,14 @@ import {
 	suspendMission,
 	type TemplateSummary,
 } from "./data";
-import { pendingStatus, statusAction } from "./mission-status-action";
+import {
+	type ActionsInFlight,
+	finishAction,
+	rowState,
+	settleActions,
+	startAction,
+} from "./mission-actions";
+import { statusAction } from "./mission-status-action";
 
 /** Relative-time formatting for "last activity" — matches index.html's relativeTime(). */
 function relativeTime(iso: string): string {
@@ -428,12 +435,7 @@ export function MissionsPanel({
 }) {
 	const [creating, setCreating] = useState(!!initialTemplateId);
 	const [creatingDraft, setCreatingDraft] = useState(false);
-	const [busyId, setBusyId] = useState<string | null>(null);
-	// The status shown while an action's request is in flight (pendingStatus).
-	const [pending, setPending] = useState<{
-		id: string;
-		status: MissionStatusValue;
-	} | null>(null);
+	const [actions, setActions] = useState<ActionsInFlight>({});
 	const [error, setError] = useState<string | null>(null);
 	const [stats, setStats] = useState<Record<string, MissionStatsEntry>>({});
 
@@ -456,25 +458,23 @@ export function MissionsPanel({
 		};
 	}, [missions]);
 
-	// Kept until the refreshed list arrives, so the old status never flashes back in between.
+	// An action whose request ended gives way to the server's status once a refreshed list arrives.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new missions array is the signal, not a value read here
 	useEffect(() => {
-		setPending(null);
+		setActions(settleActions);
 	}, [missions]);
 
 	async function runAction(id: string, kind: "suspend" | "resume") {
-		setBusyId(id);
 		setError(null);
-		const shown = pendingStatus(kind);
-		if (shown) setPending({ id, status: shown });
+		setActions((a) => startAction(a, id, kind));
 		try {
 			await (kind === "suspend" ? suspendMission : resumeMission)(id);
 		} catch (e) {
 			setError((e as Error).message);
 		} finally {
 			// Refreshed either way: a failed resume leaves the mission in `error`.
+			setActions((a) => finishAction(a, id));
 			onRefresh();
-			setBusyId(null);
 		}
 	}
 
@@ -529,10 +529,7 @@ export function MissionsPanel({
 						key={m.missionId}
 						m={m}
 						s={stats[m.missionId]}
-						shownStatus={
-							pending?.id === m.missionId ? pending.status : m.status
-						}
-						busy={busyId === m.missionId}
+						{...rowState(actions, m.missionId, m.status)}
 						onAction={(kind) => runAction(m.missionId, kind)}
 					/>
 				))}
