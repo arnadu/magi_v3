@@ -993,12 +993,12 @@
    "(anonymous) packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:8",
    "(anonymous) packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:9",
    "deriveMonitorToken packages/control-plane/src/monitor-token.ts:14",
-   "inactive packages/agent-runtime-worker/src/agent-switch.ts:12",
+   "inactive packages/agent-runtime-worker/src/agent-switch.ts:16",
    "log packages/agent-runtime-worker/src/tool-executor.ts:17",
    "monitorUrl packages/control-plane/src/monitor-token.ts:35",
    "pauseOrResumeAgent packages/control-plane/src/copilot-action-handlers.ts:322",
    "postToMissionMonitor packages/control-plane/src/copilot-action-handlers.ts:358",
-   "set packages/agent-runtime-worker/src/agent-switch.ts:14",
+   "set packages/agent-runtime-worker/src/agent-switch.ts:18",
    "toggle packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:25"
   ],
   "unresolved": [
@@ -1034,12 +1034,12 @@
    "(anonymous) packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:8",
    "(anonymous) packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:9",
    "deriveMonitorToken packages/control-plane/src/monitor-token.ts:14",
-   "inactive packages/agent-runtime-worker/src/agent-switch.ts:12",
+   "inactive packages/agent-runtime-worker/src/agent-switch.ts:16",
    "log packages/agent-runtime-worker/src/tool-executor.ts:17",
    "monitorUrl packages/control-plane/src/monitor-token.ts:35",
    "pauseOrResumeAgent packages/control-plane/src/copilot-action-handlers.ts:322",
    "postToMissionMonitor packages/control-plane/src/copilot-action-handlers.ts:358",
-   "set packages/agent-runtime-worker/src/agent-switch.ts:14",
+   "set packages/agent-runtime-worker/src/agent-switch.ts:18",
    "toggle packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:25"
   ],
   "unresolved": [
@@ -3710,7 +3710,7 @@
    "createIndex packages/agent-runtime-worker/src/agent-stats.ts:198",
    "set packages/agent-runtime-worker/src/agent-stats.ts:297",
    "get packages/agent-runtime-worker/src/agent-stats.ts:299",
-   "end packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:50",
+   "end packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:51",
    "collection packages/control-plane/src/machine-segments.ts:45",
    "has packages/control-plane/src/machine-segments.ts:46",
    "add packages/control-plane/src/machine-segments.ts:47",
@@ -6826,11 +6826,11 @@
    "auditPost packages/agent-runtime-worker/src/mission-copilot-tool-deps.ts:47",
    "err packages/agent-runtime-worker/src/mission-copilot-tool-result.ts:9",
    "execute packages/agent-runtime-worker/src/mission-copilot-intervention-tools.ts:21",
-   "inactive packages/agent-runtime-worker/src/agent-switch.ts:12",
+   "inactive packages/agent-runtime-worker/src/agent-switch.ts:16",
    "log packages/agent-runtime-worker/src/tool-executor.ts:17",
    "monitorPost packages/agent-runtime-worker/src/mission-copilot-tool-deps.ts:43",
    "ok packages/agent-runtime-worker/src/mission-copilot-tool-result.ts:6",
-   "set packages/agent-runtime-worker/src/agent-switch.ts:14",
+   "set packages/agent-runtime-worker/src/agent-switch.ts:18",
    "toggle packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:25",
    "truncate packages/agent-runtime-worker/src/tools.ts:172"
   ],
@@ -6861,11 +6861,11 @@
    "auditPost packages/agent-runtime-worker/src/mission-copilot-tool-deps.ts:47",
    "err packages/agent-runtime-worker/src/mission-copilot-tool-result.ts:9",
    "execute packages/agent-runtime-worker/src/mission-copilot-intervention-tools.ts:47",
-   "inactive packages/agent-runtime-worker/src/agent-switch.ts:12",
+   "inactive packages/agent-runtime-worker/src/agent-switch.ts:16",
    "log packages/agent-runtime-worker/src/tool-executor.ts:17",
    "monitorPost packages/agent-runtime-worker/src/mission-copilot-tool-deps.ts:43",
    "ok packages/agent-runtime-worker/src/mission-copilot-tool-result.ts:6",
-   "set packages/agent-runtime-worker/src/agent-switch.ts:14",
+   "set packages/agent-runtime-worker/src/agent-switch.ts:18",
    "toggle packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:25",
    "truncate packages/agent-runtime-worker/src/tools.ts:172"
   ],
@@ -7573,8 +7573,8 @@
    "handler packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:21"
   ],
   "unresolved": [
-   "write packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:27",
-   "write packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:28",
+   "write packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:29",
+   "write packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:30",
    "add packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:31",
    "on packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:32",
    "delete packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:32"
@@ -7602,7 +7602,7 @@
   "actor": "OP",
   "file": "packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts",
   "line": 44,
-  "endLine": 52,
+  "endLine": 53,
   "name": "GET \"/status\"",
   "tag": "mission.status",
   "reached": [
@@ -7610,7 +7610,7 @@
    "handler packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:48"
   ],
   "unresolved": [
-   "end packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:50"
+   "end packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:51"
   ],
   "httpHops": []
  },
@@ -7837,9 +7837,9 @@
    "(anonymous) packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:26",
    "(anonymous) packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:8",
    "(anonymous) packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:9",
-   "inactive packages/agent-runtime-worker/src/agent-switch.ts:12",
+   "inactive packages/agent-runtime-worker/src/agent-switch.ts:16",
    "log packages/agent-runtime-worker/src/tool-executor.ts:17",
-   "set packages/agent-runtime-worker/src/agent-switch.ts:14",
+   "set packages/agent-runtime-worker/src/agent-switch.ts:18",
    "toggle packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:25"
   ],
   "unresolved": [
@@ -7864,9 +7864,9 @@
    "(anonymous) packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:26",
    "(anonymous) packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:8",
    "(anonymous) packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:9",
-   "inactive packages/agent-runtime-worker/src/agent-switch.ts:12",
+   "inactive packages/agent-runtime-worker/src/agent-switch.ts:16",
    "log packages/agent-runtime-worker/src/tool-executor.ts:17",
-   "set packages/agent-runtime-worker/src/agent-switch.ts:14",
+   "set packages/agent-runtime-worker/src/agent-switch.ts:18",
    "toggle packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:25"
   ],
   "unresolved": [
