@@ -145,6 +145,35 @@ def test_the_agent_is_mailed_for_a_finding_or_trouble_and_once_a_day_otherwise()
     assert s == "Alert triage: daily backlog" and daily
 
 
+
+def test_waiting_leads_are_in_every_mail_and_a_long_wait_sends_a_reminder_every_4_hours():
+    import calendar
+    import time
+
+    import notify_triage
+    now = calendar.timegm(time.strptime("2026-12-04T12:00:00", "%Y-%m-%dT%H:%M:%S"))
+    awaiting = {"count": 8, "byBand": {"high": {"count": 6, "oldestSince": "2026-12-04T03:20:36Z"},
+                                       "medium": {"count": 2, "oldestSince": "2026-12-04T01:20:34Z"}}}
+    quiet = summary({"negative": 2, "deferred": 3})
+    s, b, daily = notify_triage.decide("x", quiet, "2026-12-04", "2026-12-04", "Code review",
+                                       "code-queue", awaiting=awaiting, now=now)
+    assert s == "Code review: 8 lead(s) waiting for you" and not daily
+    assert "8 lead(s), the oldest since 2026-12-04T01:20:34Z (11 h)" in b
+    # Reminded 3 hours ago: silent; 4 hours ago: again.
+    assert notify_triage.decide("x", quiet, "2026-12-04", "2026-12-04", awaiting=awaiting, now=now,
+                                last_reminder=now - 3 * 3600) is None
+    assert notify_triage.decide("x", quiet, "2026-12-04", "2026-12-04", awaiting=awaiting, now=now,
+                                last_reminder=now - 4 * 3600) is not None
+    # A lead waiting under 2 hours: no reminder, but a lead mail still carries the line.
+    fresh = {"count": 1, "byBand": {"low": {"count": 1, "oldestSince": "2026-12-04T11:00:00Z"}}}
+    assert notify_triage.decide("x", quiet, "2026-12-04", "2026-12-04", awaiting=fresh, now=now) is None
+    _, b, _ = notify_triage.decide("x", summary({"finding": 1}, findings=1), "2026-12-04", "2026-12-04",
+                                   awaiting=fresh, now=now)
+    assert "1 lead(s), the oldest since 2026-12-04T11:00:00Z (1 h)" in b
+    # Nothing waiting: as before.
+    assert notify_triage.decide("x", quiet, "2026-12-04", "2026-12-04", awaiting={"count": 0},
+                                now=now) is None
+
 IMAGE_ALERT = {"source": "code-scanning", "number": 88, "tool": "Trivy", "rule": "CVE-2026-140252",
                "severity": "high", "path": "usr/local/lib/node_modules/npm/node_modules/tar/package.json",
                "line": 1, "message": "Package: tar\nInstalled Version: 7.5.22\nVulnerability CVE-2026-140252\n"

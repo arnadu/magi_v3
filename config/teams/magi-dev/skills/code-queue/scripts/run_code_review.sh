@@ -58,5 +58,6 @@ python3 "$SHARED_DIR/skills/_team/findings-register/scripts/fix_claims.py" commi
   --state "$OUT/fix-claims" --register "$SHARED_DIR/reports/register" \
   || echo "fix_claims.py commits failed (exit $?); the next run tries again" >&2
 if [[ -n "$NOTIFY" ]]; then
-  python3 "$TRIAGE/notify_triage.py" "$OUT/state" "$NOTIFY" "Code review" code-queue
+  python3 "$TRIAGE/notify_triage.py" "$OUT/state" "$NOTIFY" "Code review" code-queue \
+    --status "$SHARED_DIR/status/code-queue.json"
 fi

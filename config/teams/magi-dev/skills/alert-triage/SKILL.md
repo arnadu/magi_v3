@@ -129,7 +129,8 @@ run's summary (`overrideNotes`). Remove an entry once it has served.
 
 The run mails you ("Alert triage: …") when it has a lead to verify, when an item failed,
 was rejected or came back incomplete or unresolved, and otherwise once a day with the backlog line. Runs in
-between are silent: the next mail covers them. Each run has a folder
+between are silent: the next mail covers them. Every mail says how many leads wait for your verification and since when; a lead waiting
+over 2 hours sends "… lead(s) waiting for you", again every 4 hours while it waits. Each run has a folder
 `$WORKDIR/review/state/runs/<stamp>/`; work from the newest, and read the findings of every run
 since the last one in your map.
 

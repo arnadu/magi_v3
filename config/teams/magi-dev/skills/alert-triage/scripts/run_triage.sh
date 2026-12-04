@@ -70,5 +70,6 @@ python3 "$SHARED_DIR/skills/_team/findings-register/scripts/fix_claims.py" alert
   --state "$OUT/fix-claims" --register "$SHARED_DIR/reports/register" \
   || echo "fix_claims.py alerts failed (exit $?); the next run tries again" >&2
 if [[ -n "$NOTIFY" ]]; then
-  python3 "$SK/scripts/notify_triage.py" "$OUT/state" "$NOTIFY"
+  python3 "$SK/scripts/notify_triage.py" "$OUT/state" "$NOTIFY" \
+    --status "$SHARED_DIR/status/alert-triage.json"
 fi

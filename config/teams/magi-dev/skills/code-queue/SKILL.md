@@ -66,7 +66,8 @@ to `$SHARED_DIR/status/code-queue.json` for the user's daily brief.
 ## After a run
 
 The run mails you ("Code review: …") when it has a lead to verify, when an item failed, was
-rejected or came back incomplete or unresolved, and otherwise once a day with the backlog line.
+rejected or came back incomplete or unresolved, and otherwise once a day with the backlog line. Every mail says how many leads wait for your verification and since when; a lead waiting
+over 2 hours sends "… lead(s) waiting for you", again every 4 hours while it waits.
 Each run has a folder `$WORKDIR/code-review/state/runs/<stamp>/`.
 
 1. **Check the run.** Read its `summary.json` (commit, items, counts per outcome, cost, the
