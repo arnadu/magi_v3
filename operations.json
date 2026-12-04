@@ -866,7 +866,7 @@
     "kind": "route",
     "actor": "OP",
     "name": "GET /",
-    "where": "packages/control-plane/src/mission-routes-read.ts:284",
+    "where": "packages/control-plane/src/mission-routes-read.ts:283",
     "reachesHome": false,
     "components": [
      "cp-api",
@@ -882,7 +882,7 @@
     "kind": "route",
     "actor": "OP",
     "name": "GET /:id",
-    "where": "packages/control-plane/src/mission-routes-read.ts:286",
+    "where": "packages/control-plane/src/mission-routes-read.ts:285",
     "reachesHome": false,
     "components": [
      "cp-api",
@@ -901,7 +901,7 @@
     "kind": "route",
     "actor": "OP",
     "name": "GET /:id/agents",
-    "where": "packages/control-plane/src/mission-routes-read.ts:288",
+    "where": "packages/control-plane/src/mission-routes-read.ts:287",
     "reachesHome": false,
     "components": [
      "cp-api",
@@ -1417,7 +1417,7 @@
     "kind": "route",
     "actor": "OP",
     "name": "GET /stats",
-    "where": "packages/control-plane/src/mission-routes-read.ts:285",
+    "where": "packages/control-plane/src/mission-routes-read.ts:284",
     "reachesHome": true,
     "components": [
      "config",
@@ -2719,7 +2719,7 @@
  {
   "id": "agent.pause",
   "intent": "Stop one agent's dispatch",
-  "home": "mm-daemon",
+  "home": "mm-state",
   "actors": [
    "OP",
    "CC",
@@ -2733,17 +2733,16 @@
     "actor": "CC",
     "name": "pause_agent",
     "where": "packages/control-plane/src/copilot-actions.ts:162",
-    "reachesHome": false,
+    "reachesHome": true,
     "components": [
      "cp-copilot",
      "cp-edge",
      "mm-monitor",
+     "mm-state",
      "mm-tools"
     ],
     "writes": [],
     "unresolved": [
-     "add",
-     "delete",
      "end",
      "error",
      "update"
@@ -2758,15 +2757,15 @@
     "actor": "MC",
     "name": "PauseAgent",
     "where": "packages/agent-runtime-worker/src/mission-copilot-intervention-tools.ts:13",
-    "reachesHome": false,
+    "reachesHome": true,
     "components": [
      "mm-mission-copilot",
      "mm-monitor",
+     "mm-state",
      "mm-tools"
     ],
     "writes": [],
     "unresolved": [
-     "add",
      "end",
      "error"
     ],
@@ -2778,15 +2777,15 @@
     "kind": "monitor-route",
     "actor": "OP",
     "name": "POST \"/pause-agent\"",
-    "where": "packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:18",
-    "reachesHome": false,
+    "where": "packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:53",
+    "reachesHome": true,
     "components": [
      "mm-monitor",
+     "mm-state",
      "mm-tools"
     ],
     "writes": [],
     "unresolved": [
-     "add",
      "end",
      "error"
     ],
@@ -2797,7 +2796,7 @@
  {
   "id": "agent.resume",
   "intent": "Restart one agent's dispatch",
-  "home": "mm-daemon",
+  "home": "mm-state",
   "actors": [
    "OP",
    "CC",
@@ -2811,17 +2810,16 @@
     "actor": "CC",
     "name": "resume_agent",
     "where": "packages/control-plane/src/copilot-actions.ts:163",
-    "reachesHome": false,
+    "reachesHome": true,
     "components": [
      "cp-copilot",
      "cp-edge",
      "mm-monitor",
+     "mm-state",
      "mm-tools"
     ],
     "writes": [],
     "unresolved": [
-     "add",
-     "delete",
      "end",
      "error",
      "update"
@@ -2836,15 +2834,15 @@
     "actor": "MC",
     "name": "ResumeAgent",
     "where": "packages/agent-runtime-worker/src/mission-copilot-intervention-tools.ts:39",
-    "reachesHome": false,
+    "reachesHome": true,
     "components": [
      "mm-mission-copilot",
      "mm-monitor",
+     "mm-state",
      "mm-tools"
     ],
     "writes": [],
     "unresolved": [
-     "delete",
      "end",
      "error"
     ],
@@ -2856,15 +2854,15 @@
     "kind": "monitor-route",
     "actor": "OP",
     "name": "POST \"/resume-agent\"",
-    "where": "packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:33",
-    "reachesHome": false,
+    "where": "packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:59",
+    "reachesHome": true,
     "components": [
      "mm-monitor",
+     "mm-state",
      "mm-tools"
     ],
     "writes": [],
     "unresolved": [
-     "delete",
      "end",
      "error"
     ],
@@ -3014,7 +3012,7 @@
     "kind": "route",
     "actor": "OP",
     "name": "GET /:id/conversations",
-    "where": "packages/control-plane/src/mission-routes-read.ts:287",
+    "where": "packages/control-plane/src/mission-routes-read.ts:286",
     "reachesHome": false,
     "components": [
      "config",
@@ -3303,7 +3301,7 @@
     "kind": "route",
     "actor": "OP",
     "name": "POST /:id/messages/send",
-    "where": "packages/control-plane/src/mission-routes-read.ts:290",
+    "where": "packages/control-plane/src/mission-routes-read.ts:289",
     "reachesHome": true,
     "components": [
      "config",
@@ -3412,7 +3410,7 @@
     "kind": "route",
     "actor": "OP",
     "name": "POST /:id/messages/read",
-    "where": "packages/control-plane/src/mission-routes-read.ts:289",
+    "where": "packages/control-plane/src/mission-routes-read.ts:288",
     "reachesHome": false,
     "components": [
      "config",
@@ -3420,7 +3418,7 @@
      "cp-edge"
     ],
     "writes": [
-     "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:224"
+     "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
     ],
     "unresolved": [
      "collection",

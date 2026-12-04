@@ -1,7 +1,7 @@
 {
  "meta": {
-  "commit": "d6f72fb",
-  "time": "2026-12-04T01:27:36Z"
+  "commit": "dda4f1c",
+  "time": "2026-12-04T02:27:32Z"
  },
  "findings": [
   {
@@ -453,9 +453,9 @@
    "where": [
     "packages/control-plane/src/copilot-read-tools.ts:35",
     "packages/control-plane/src/copilot-read-tools.ts:131",
-    "packages/control-plane/src/mission-routes-read.ts:284",
-    "packages/control-plane/src/mission-routes-read.ts:286",
-    "packages/control-plane/src/mission-routes-read.ts:288",
+    "packages/control-plane/src/mission-routes-read.ts:283",
+    "packages/control-plane/src/mission-routes-read.ts:285",
+    "packages/control-plane/src/mission-routes-read.ts:287",
     "packages/agent-runtime-worker/src/mailbox.ts:274",
     "packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:35",
     "packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:44"
@@ -491,7 +491,7 @@
     },
     {
      "name": "route GET /",
-     "where": "packages/control-plane/src/mission-routes-read.ts:284",
+     "where": "packages/control-plane/src/mission-routes-read.ts:283",
      "components": [
       "cp-api",
       "cp-edge"
@@ -502,7 +502,7 @@
     },
     {
      "name": "route GET /:id",
-     "where": "packages/control-plane/src/mission-routes-read.ts:286",
+     "where": "packages/control-plane/src/mission-routes-read.ts:285",
      "components": [
       "cp-api",
       "cp-edge",
@@ -514,7 +514,7 @@
     },
     {
      "name": "route GET /:id/agents",
-     "where": "packages/control-plane/src/mission-routes-read.ts:288",
+     "where": "packages/control-plane/src/mission-routes-read.ts:287",
      "components": [
       "cp-api",
       "cp-edge",
@@ -567,9 +567,9 @@
    "where": [
     "packages/control-plane/src/copilot-read-tools.ts:35",
     "packages/control-plane/src/copilot-read-tools.ts:131",
-    "packages/control-plane/src/mission-routes-read.ts:284",
-    "packages/control-plane/src/mission-routes-read.ts:286",
-    "packages/control-plane/src/mission-routes-read.ts:288",
+    "packages/control-plane/src/mission-routes-read.ts:283",
+    "packages/control-plane/src/mission-routes-read.ts:285",
+    "packages/control-plane/src/mission-routes-read.ts:287",
     "packages/agent-runtime-worker/src/mailbox.ts:274",
     "packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:35",
     "packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:44"
@@ -593,7 +593,7 @@
     },
     {
      "entryPoint": "route GET /",
-     "where": "packages/control-plane/src/mission-routes-read.ts:284",
+     "where": "packages/control-plane/src/mission-routes-read.ts:283",
      "writes": [
       "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:81",
       "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:88",
@@ -602,7 +602,7 @@
     },
     {
      "entryPoint": "route GET /:id",
-     "where": "packages/control-plane/src/mission-routes-read.ts:286",
+     "where": "packages/control-plane/src/mission-routes-read.ts:285",
      "writes": [
       "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:81",
       "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:88"
@@ -610,7 +610,7 @@
     },
     {
      "entryPoint": "route GET /:id/agents",
-     "where": "packages/control-plane/src/mission-routes-read.ts:288",
+     "where": "packages/control-plane/src/mission-routes-read.ts:287",
      "writes": [
       "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:81",
       "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:88",
@@ -969,7 +969,7 @@
    "text": "Entry points of spend.report reach different database writes: route GET /:id/machine-runtime lacks 4; route GET /stats lacks 6; route GET /api/usage lacks 6; tool ReadAgentUsage lacks 6; tool ReadMissionCostSeries lacks 6; tool ReadMissionLifetimeStats lacks 6; monitor-route GET /^\\/agents\\/([^/]+)\\/usage$/ lacks 6; monitor-route GET \"/mission-stats\" lacks 6; monitor-route GET \"/cost-series\" lacks 6.",
    "where": [
     "packages/control-plane/src/mission-resource-routes.ts:36",
-    "packages/control-plane/src/mission-routes-read.ts:285",
+    "packages/control-plane/src/mission-routes-read.ts:284",
     "packages/control-plane/src/platform-routes.ts:67",
     "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:84",
     "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts:100",
@@ -991,7 +991,7 @@
     },
     {
      "entryPoint": "route GET /stats",
-     "where": "packages/control-plane/src/mission-routes-read.ts:285",
+     "where": "packages/control-plane/src/mission-routes-read.ts:284",
      "writes": [
       "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:81",
       "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:88",
@@ -1242,122 +1242,6 @@
    "new": false
   },
   {
-   "key": "caf258c3bc5c",
-   "kind": "op.home-not-reached",
-   "about": "agent.pause",
-   "text": "None of the 3 entry point(s) of agent.pause reaches code in its home, mm-daemon: copilot-action pause_agent; tool PauseAgent; monitor-route POST \"/pause-agent\".",
-   "where": [
-    "packages/control-plane/src/copilot-actions.ts:162",
-    "packages/agent-runtime-worker/src/mission-copilot-intervention-tools.ts:13",
-    "packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:18"
-   ],
-   "entryPoints": [
-    {
-     "name": "copilot-action pause_agent",
-     "where": "packages/control-plane/src/copilot-actions.ts:162",
-     "components": [
-      "cp-copilot",
-      "cp-edge",
-      "mm-monitor",
-      "mm-tools"
-     ],
-     "unresolved": [
-      "add",
-      "delete",
-      "end",
-      "error",
-      "update"
-     ]
-    },
-    {
-     "name": "tool PauseAgent",
-     "where": "packages/agent-runtime-worker/src/mission-copilot-intervention-tools.ts:13",
-     "components": [
-      "mm-mission-copilot",
-      "mm-monitor",
-      "mm-tools"
-     ],
-     "unresolved": [
-      "add",
-      "end",
-      "error"
-     ]
-    },
-    {
-     "name": "monitor-route POST \"/pause-agent\"",
-     "where": "packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:18",
-     "components": [
-      "mm-monitor",
-      "mm-tools"
-     ],
-     "unresolved": [
-      "add",
-      "end",
-      "error"
-     ]
-    }
-   ],
-   "new": false
-  },
-  {
-   "key": "10df78115964",
-   "kind": "op.home-not-reached",
-   "about": "agent.resume",
-   "text": "None of the 3 entry point(s) of agent.resume reaches code in its home, mm-daemon: copilot-action resume_agent; tool ResumeAgent; monitor-route POST \"/resume-agent\".",
-   "where": [
-    "packages/control-plane/src/copilot-actions.ts:163",
-    "packages/agent-runtime-worker/src/mission-copilot-intervention-tools.ts:39",
-    "packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:33"
-   ],
-   "entryPoints": [
-    {
-     "name": "copilot-action resume_agent",
-     "where": "packages/control-plane/src/copilot-actions.ts:163",
-     "components": [
-      "cp-copilot",
-      "cp-edge",
-      "mm-monitor",
-      "mm-tools"
-     ],
-     "unresolved": [
-      "add",
-      "delete",
-      "end",
-      "error",
-      "update"
-     ]
-    },
-    {
-     "name": "tool ResumeAgent",
-     "where": "packages/agent-runtime-worker/src/mission-copilot-intervention-tools.ts:39",
-     "components": [
-      "mm-mission-copilot",
-      "mm-monitor",
-      "mm-tools"
-     ],
-     "unresolved": [
-      "delete",
-      "end",
-      "error"
-     ]
-    },
-    {
-     "name": "monitor-route POST \"/resume-agent\"",
-     "where": "packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts:33",
-     "components": [
-      "mm-monitor",
-      "mm-tools"
-     ],
-     "unresolved": [
-      "delete",
-      "end",
-      "error"
-     ]
-    }
-   ],
-   "new": false
-  },
-  {
    "key": "7538f54ab657",
    "kind": "op.home-not-reached",
    "about": "agent.history",
@@ -1366,7 +1250,7 @@
     "packages/control-plane/src/copilot-read-tools.ts:417",
     "packages/control-plane/src/copilot-router.ts:174",
     "packages/control-plane/src/copilot-visibility-routes.ts:100",
-    "packages/control-plane/src/mission-routes-read.ts:287",
+    "packages/control-plane/src/mission-routes-read.ts:286",
     "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:16",
     "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:38",
     "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:120",
@@ -1418,7 +1302,7 @@
     },
     {
      "name": "route GET /:id/conversations",
-     "where": "packages/control-plane/src/mission-routes-read.ts:287",
+     "where": "packages/control-plane/src/mission-routes-read.ts:286",
      "components": [
       "config",
       "cp-api",
@@ -1604,7 +1488,7 @@
    "text": "7 of 9 entry points of message.read reach no code in its home, mm-state: tool ReadMissionMailbox; route POST /:id/messages/read; tool ReadMissionMailboxAll; tool ReadMissionInteractions; monitor-route GET \"/mailbox\"; monitor-route GET \"/interactions\"; monitor-route GET \"/message-events\".",
    "where": [
     "packages/control-plane/src/copilot-read-tools.ts:174",
-    "packages/control-plane/src/mission-routes-read.ts:289",
+    "packages/control-plane/src/mission-routes-read.ts:288",
     "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:205",
     "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:241",
     "packages/agent-runtime-worker/src/monitor-routes/mailbox.ts:16",
@@ -1625,7 +1509,7 @@
     },
     {
      "name": "route POST /:id/messages/read",
-     "where": "packages/control-plane/src/mission-routes-read.ts:289",
+     "where": "packages/control-plane/src/mission-routes-read.ts:288",
      "components": [
       "config",
       "cp-api",
@@ -1719,56 +1603,56 @@
      "entryPoint": "tool ReadMissionMailbox",
      "where": "packages/control-plane/src/copilot-read-tools.ts:174",
      "writes": [
-      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:224"
+      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     },
     {
      "entryPoint": "tool ListMessages",
      "where": "packages/agent-runtime-worker/src/mailbox.ts:291",
      "writes": [
-      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:224"
+      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     },
     {
      "entryPoint": "tool ReadMessage",
      "where": "packages/agent-runtime-worker/src/mailbox.ts:327",
      "writes": [
-      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:224"
+      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     },
     {
      "entryPoint": "tool ReadMissionMailboxAll",
      "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:205",
      "writes": [
-      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:224"
+      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     },
     {
      "entryPoint": "tool ReadMissionInteractions",
      "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:241",
      "writes": [
-      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:224"
+      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     },
     {
      "entryPoint": "monitor-route GET \"/mailbox\"",
      "where": "packages/agent-runtime-worker/src/monitor-routes/mailbox.ts:16",
      "writes": [
-      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:224"
+      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     },
     {
      "entryPoint": "monitor-route GET \"/interactions\"",
      "where": "packages/agent-runtime-worker/src/monitor-routes/trace.ts:72",
      "writes": [
-      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:224"
+      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     },
     {
      "entryPoint": "monitor-route GET \"/message-events\"",
      "where": "packages/agent-runtime-worker/src/monitor-routes/trace.ts:102",
      "writes": [
-      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:224"
+      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     }
    ],
@@ -2775,7 +2659,7 @@
    "about": "mailbox",
    "text": "cp-api writes mailbox (updateMany in (anonymous)); its owner is mm-state.",
    "where": [
-    "packages/control-plane/src/mission-routes-read.ts:224"
+    "packages/control-plane/src/mission-routes-read.ts:223"
    ],
    "new": false
   },
@@ -2958,7 +2842,7 @@
    "about": "scheduledMessages",
    "text": "mm-daemon writes scheduledMessages (updateOne in (anonymous)); its owner is cp-scheduler.",
    "where": [
-    "packages/agent-runtime-worker/src/daemon-boot/monitor-tool-servers.ts:96"
+    "packages/agent-runtime-worker/src/daemon-boot/monitor-tool-servers.ts:97"
    ],
    "new": false
   },
@@ -3322,7 +3206,7 @@
    "about": "schedule",
    "text": "(anonymous) (mm-daemon) can change a schedule status in ways the catalog does not allow: delivering → cancelled, delivered → cancelled, failed → cancelled, cancelled → cancelled. Its filter does not check the current status.",
    "where": [
-    "packages/agent-runtime-worker/src/daemon-boot/monitor-tool-servers.ts:96"
+    "packages/agent-runtime-worker/src/daemon-boot/monitor-tool-servers.ts:97"
    ],
    "undeclared": [
     "delivering → cancelled",
@@ -3577,14 +3461,6 @@
    "kind": "inv.unenforced",
    "about": "agent.within-budget",
    "text": "The catalog names nothing that enforces agent.within-budget (its enforcedBy is empty).",
-   "where": [],
-   "new": false
-  },
-  {
-   "key": "9ba9d2a131b7",
-   "kind": "inv.unenforced",
-   "about": "agent.pause-holds",
-   "text": "The catalog names nothing that enforces agent.pause-holds (its enforcedBy is empty).",
    "where": [],
    "new": false
   },

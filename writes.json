@@ -940,12 +940,12 @@
  },
  {
   "file": "packages/control-plane/src/mission-routes-read.ts",
-  "line": 224,
+  "line": 223,
   "function": "(anonymous)",
   "method": "updateMany",
   "collection": "mailbox",
   "docType": "MailboxMessage",
-  "fn": "packages/control-plane/src/mission-routes-read.ts:209:9",
+  "fn": "packages/control-plane/src/mission-routes-read.ts:208:9",
   "component": "cp-api",
   "ownerOk": false
  },
@@ -2323,7 +2323,7 @@
  },
  {
   "file": "packages/agent-runtime-worker/src/daemon-boot/monitor-tool-servers.ts",
-  "line": 96,
+  "line": 97,
   "function": "(anonymous)",
   "method": "updateOne",
   "collection": "scheduledMessages",
@@ -2337,7 +2337,7 @@
     "op": "any"
    }
   },
-  "fn": "packages/agent-runtime-worker/src/daemon-boot/monitor-tool-servers.ts:89:3",
+  "fn": "packages/agent-runtime-worker/src/daemon-boot/monitor-tool-servers.ts:90:3",
   "component": "mm-daemon",
   "ownerOk": false,
   "statusCheck": {

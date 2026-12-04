@@ -79,7 +79,11 @@
   "id": "agent.pause-holds",
   "scope": "agent",
   "text": "A pause holds until someone resumes the agent, across any restart of the mission (resume, upgrade, crash).",
-  "enforcedBy": [],
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
   "decidedBy": null,
   "open": null,
   "findings": 0
