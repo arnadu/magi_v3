@@ -299,8 +299,9 @@ describe("computeFlags (via buildDailyReport)", () => {
 	});
 
 	it("does not flag a chronic upgrade for one upgrade long ago (#92)", async () => {
-		// Snapshots written before #92 held the cumulative time since the last reset, above zero
-		// every day after a single upgrade; each day now records only that day's upgrade time.
+		// One upgrade seven days ago. Snapshots written before #92 held the cumulative time
+		// since the last reset (`upgradedMs`), above zero on every day after it: counted, they
+		// flag 7 of 7 days. Each day's own upgrade time (`upgradedMs24h`) flags only that day.
 		const snapshots: Doc[] = [];
 		for (let i = 1; i <= 7; i++) {
 			snapshots.push({
@@ -311,9 +312,7 @@ describe("computeFlags (via buildDailyReport)", () => {
 					m1:
 						i === 7
 							? { llmTotalUsd: 0, upgradedMs24h: HOUR, upgradedMs: HOUR }
-							: i >= 5
-								? { llmTotalUsd: 0, upgradedMs: HOUR }
-								: { llmTotalUsd: 0, upgradedMs24h: 0 },
+							: { llmTotalUsd: 0, upgradedMs24h: 0, upgradedMs: HOUR },
 				},
 			});
 		}
