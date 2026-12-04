@@ -1051,7 +1051,7 @@ export class MonitorServer {
 			started: this.started,
 			stepEnabled: this.stepEnabled,
 			running: [...this.runningAgents],
-			pausedAgents: [...(await this.agentSwitch.inactive())],
+			pausedAgents: [...(await this.agentSwitch.inactive(liveConfig))],
 			missionTotalUsd: missionLifetimeCostUsd(snapshot),
 			maxCostUsd: liveConfig?.mission.maxCostUsd ?? null,
 			budgetPaused: this.budgetPaused,

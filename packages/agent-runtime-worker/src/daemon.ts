@@ -180,6 +180,8 @@ async function bootDataLayer(): Promise<DataLayer | null> {
 	if (!teamConfigResult.ok) {
 		process.stderr.write(`${teamConfigResult.exitMessage}\n`);
 		process.exitCode = 1;
+		// An open client keeps the event loop alive: the daemon would hang instead of exiting.
+		await client.close();
 		return null;
 	}
 	const {

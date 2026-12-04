@@ -44,6 +44,26 @@ describe("storedAgentSwitch", () => {
 		expect([...(await sw.inactive())]).toEqual(["b"]);
 	});
 
+	it("uses a config the caller has just read instead of reading it again", async () => {
+		const r = repo(() => config());
+		const sw = storedAgentSwitch(r, "m1", config());
+		expect([...(await sw.inactive(config(["a"])))]).toEqual(["a"]);
+		expect(r.readTeamConfig).not.toHaveBeenCalled();
+	});
+
+	it("never rejects: a failed read falls back to the switches read at boot", async () => {
+		const err = vi.spyOn(console, "error").mockImplementation(() => {});
+		const r = {
+			readTeamConfig: vi.fn(async () => {
+				throw new Error("connection reset");
+			}),
+		} as unknown as MissionConfigRepository;
+		const sw = storedAgentSwitch(r, "m1", config(["b"]));
+		expect([...(await sw.inactive())]).toEqual(["b"]);
+		expect(err.mock.calls[0]?.[0]).toMatch(/connection reset/);
+		err.mockRestore();
+	});
+
 	it("writes a pause as the agent's active flag in the stored config", async () => {
 		const r = repo(() => config());
 		await storedAgentSwitch(r, "m1", config()).set("a", false, "operator");

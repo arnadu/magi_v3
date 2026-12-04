@@ -61,6 +61,10 @@ view; it never edits the rest.
 into the repository; record the `F-NNN` or the issue) → `fix proposed` → `fixed, verified` (you
 saw the fix in a later commit and checked it).
 
+A change of status changes the title line (`### CR-007 · HIGH · fixed, verified — <title>`) and
+adds a History line saying why; the title is what the brief, the gate and the fix-claim mails
+read, so an entry whose title still says `new` is counted as open.
+
 Other ends: `accepted risk` (the user decided not to fix; record the rationale and where it is
 written), `false positive` (record why, and add a lesson to your mental map), `duplicate of
 <id>` or `duplicate of F-NNN`.

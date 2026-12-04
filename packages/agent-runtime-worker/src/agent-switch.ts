@@ -8,8 +8,12 @@ import type { TeamConfig } from "@magi/agent-config";
 import type { MissionConfigRepository } from "./mission-config.js";
 
 export interface AgentSwitch {
-	/** The agents switched off, read fresh: never dispatched until switched on. */
-	inactive(): Promise<ReadonlySet<string>>;
+	/**
+	 * The agents switched off, read fresh: never dispatched until switched on. `known` is the
+	 * stored config a caller has just read, so it is not read twice (the in-memory switch
+	 * ignores it). Never rejects: an unreadable config falls back to the switches read at boot.
+	 */
+	inactive(known?: TeamConfig | null): Promise<ReadonlySet<string>>;
 	/** Switch an agent on or off; `by` is recorded with the config revision. */
 	set(agentId: string, active: boolean, by: string): Promise<void>;
 }
@@ -24,8 +28,18 @@ export function storedAgentSwitch(
 	boot: TeamConfig,
 ): AgentSwitch {
 	return {
-		async inactive() {
-			const config = await repo.readTeamConfig(missionId);
+		async inactive(known) {
+			let config = known ?? null;
+			if (!config) {
+				try {
+					config = await repo.readTeamConfig(missionId);
+				} catch (e) {
+					console.error(
+						`[agent-switch] could not read the stored config { missionId: ${missionId}, error: "${(e as Error).message}" } — using the switches read at boot until the next read`,
+					);
+					return offIn(boot);
+				}
+			}
 			if (config) return offIn(config);
 			// readTeamConfig has logged why; dispatch goes on with the roster read at boot.
 			console.error(
