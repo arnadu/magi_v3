@@ -8,6 +8,7 @@ import {
 	fetchObjectives,
 	type MissionSummary,
 } from "./data";
+import { statusPollMs } from "./mission-status-action";
 import type { FoldedTree } from "./types";
 
 /** Drives whether the cockpit shows the login screen or the rest of the app. */
@@ -119,26 +120,41 @@ export function useView(
 		// list fetch is shown as the failure it is: this used to fall back to a
 		// bundled demo dashboard, which made an outage or a 500 look like a
 		// working cockpit with odd data (CK2).
-		(async () => {
+		// Re-read on a timer (statusPollMs): statuses change on the server
+		// without a click here. A failed re-read keeps the list already shown.
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		let shown = false;
+		const loadPicker = async () => {
+			let next = statusPollMs([]);
 			try {
-				const missions = await fetchMissions();
-				if (cancelled) return;
-				setView({ kind: "picker", missions });
+				if (document.visibilityState !== "hidden" || !shown) {
+					const missions = await fetchMissions();
+					if (cancelled) return;
+					setView({ kind: "picker", missions });
+					shown = true;
+					next = statusPollMs(missions.map((m) => m.status));
+				}
 			} catch (e) {
 				if (cancelled) return;
 				if (e instanceof AuthError) {
 					setView({ kind: "auth" });
 					return;
 				}
-				setView({
-					kind: "error",
-					message: `Could not load your missions: ${(e as Error).message}`,
-				});
+				if (!shown) {
+					setView({
+						kind: "error",
+						message: `Could not load your missions: ${(e as Error).message}`,
+					});
+					return;
+				}
 			}
-		})();
+			timer = setTimeout(loadPicker, next);
+		};
+		void loadPicker();
 
 		return () => {
 			cancelled = true;
+			clearTimeout(timer);
 		};
 	}, [refreshKey, authStatus]);
 

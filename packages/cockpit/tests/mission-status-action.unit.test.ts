@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { pendingStatus, statusAction } from "../src/mission-status-action";
+import {
+	pendingStatus,
+	statusAction,
+	statusPollMs,
+} from "../src/mission-status-action";
 
 describe("statusAction", () => {
 	it("offers Resume for a suspended mission and for one in error", () => {
@@ -22,5 +26,13 @@ describe("pendingStatus", () => {
 
 	it("shows nothing in between for a suspend, which returns quickly", () => {
 		expect(pendingStatus("suspend")).toBeNull();
+	});
+});
+
+describe("statusPollMs", () => {
+	it("re-reads quickly while a mission is provisioning, slowly otherwise", () => {
+		expect(statusPollMs(["running", "provisioning"])).toBe(4_000);
+		expect(statusPollMs(["running", "suspended", null])).toBe(30_000);
+		expect(statusPollMs([])).toBe(30_000);
 	});
 });

@@ -23,3 +23,13 @@ export function pendingStatus(
 ): "provisioning" | null {
 	return action === "resume" ? "provisioning" : null;
 }
+
+/**
+ * How soon to re-read mission statuses. The server moves a mission out of
+ * `provisioning` on its own (the resume finishing after the browser's request
+ * gave up, a resume from a copilot), so a list or pill showing it is re-read
+ * quickly until it settles; otherwise slowly, to catch changes made elsewhere.
+ */
+export function statusPollMs(statuses: readonly (string | null)[]): number {
+	return statuses.includes("provisioning") ? 4_000 : 30_000;
+}

@@ -7,7 +7,11 @@ import {
 	suspendMission,
 } from "./data";
 import { headerSpend } from "./mission-spend";
-import { pendingStatus, statusAction } from "./mission-status-action";
+import {
+	pendingStatus,
+	statusAction,
+	statusPollMs,
+} from "./mission-status-action";
 import { SignOutButton } from "./SignOutButton";
 import type { FoldedTree } from "./types";
 
@@ -31,6 +35,29 @@ export function MissionStatusButton({ missionId }: { missionId: string }) {
 			cancelled = true;
 		};
 	}, [missionId]);
+
+	// A resume can finish after its request gave up: re-read until it settles.
+	useEffect(() => {
+		if (status !== "provisioning" || busy) return;
+		let cancelled = false;
+		const timer = setInterval(
+			() => {
+				fetchMissionStatus(missionId).then(
+					(s) => {
+						if (!cancelled) setStatus(s);
+					},
+					() => {
+						// A failed re-read keeps `provisioning`; the next tick tries again.
+					},
+				);
+			},
+			statusPollMs([status]),
+		);
+		return () => {
+			cancelled = true;
+			clearInterval(timer);
+		};
+	}, [status, busy, missionId]);
 
 	const action = statusAction(status);
 
