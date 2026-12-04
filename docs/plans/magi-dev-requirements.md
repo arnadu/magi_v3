@@ -2116,6 +2116,24 @@ harm. Everything it says is a count or a quotation of a record.
   only security findings can be "verified resolved". Spend per agent needs the stats store, which
   a job cannot read; it stays in the cockpit.
 
+### The investigator stays on glm-5.2 (2026-12-04)
+
+Two candidates were run on the code reviewer's known-answer benchmark (`bench-code.mjs`, seven
+bugs this repository fixed, one question per piece), against glm-5.2's run of 2026-12-03:
+
+| Model | Found | Cost | Per investigation | Notes |
+|---|---|---|---|---|
+| glm-5.2 | 5 of 7 | $0.71 | $0.12 | no rejected citations |
+| glm-5.3-flash | 3 of 7 | $0.53 | $0.04 | 2 answers citing code that does not exist; 15 defects raised on the fixed versions |
+| glm-5.3 | 4 of 6 | $2.12 | $0.19 | the only one to find pid-held-by-thread; missed scheduler-stall; one case failed; the $2 cap ended the run before the seventh |
+
+Priced on the mission's own token mix (investigations are about 98% reading), flash would have
+cut the investigators' bill by 40 to 50%, but it misses bugs glm-5.2 finds and invents citations;
+glm-5.3 costs about three times as much per investigation for no better score. The sponsor kept
+glm-5.2 for the investigator, and for the agents too: their turns are almost all cache reads,
+which glm-5.3 charges eleven times more for (about twice the bill). One run per model: the
+same model varies from run to run, so a later candidate is judged on at least two runs.
+
 ### Closing the loop on each entry (2026-12-04)
 
 The register's life-cycle ends at `fixed, verified`, but nothing told an entry's owner that a fix
