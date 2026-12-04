@@ -54,6 +54,10 @@ Each item ends a run with one outcome:
 A `finding` or `disputed` item is a lead whose citations exist, not a vulnerability. A `negative` is the
 pipeline's best answer, not proof of safety.
 
+After each run, a register entry that names an alert (`cs-<number>`) no longer open on GitHub
+sends the entry's owner a "Fix claimed" mail, once per alert (skill `findings-register`, "A
+claimed fix").
+
 ## Dependency alerts (Dependabot)
 
 The question an investigator would need to answer for a Dependabot alert, whether MAGI can reach

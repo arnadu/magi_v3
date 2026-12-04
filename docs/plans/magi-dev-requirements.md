@@ -2116,6 +2116,20 @@ harm. Everything it says is a count or a quotation of a record.
   only security findings can be "verified resolved". Spend per agent needs the stats store, which
   a job cannot read; it stays in the cockpit.
 
+### Closing the loop on each entry (2026-12-04)
+
+The register's life-cycle ends at `fixed, verified`, but nothing told an entry's owner that a fix
+had landed: a fix commit reached the code queue as one more change, an alert fixed on GitHub just
+dropped out of the open list, and the developer's verdicts (a false positive, a test gap the
+cockpit's convention covers another way) stayed in the developer's conversation with the sponsor. Entries
+would have stayed open until the monthly review, and the agents would never learn from the
+developer's judgement of their work. Now the developer marks a fix with a commit trailer
+(`Fixes-finding: <ids>`; ids only, the repository being public), and a closed alert an entry
+names counts as a claimed fix; both hourly jobs mail each entry's owner, who reads the fix before
+marking it (`findings-register`, "A claimed fix"). Verdicts go by private mail, never in the
+repository, and a false positive becomes a lesson in the owner's mental map. No model call: the
+claims are found by code, and the owner's verification is its own turn.
+
 ### One change review: intent, maintainability and security (2026-12-02)
 
 The sponsor's picture of MAGI DEV at this stage: a triage machine with two reviews combined into

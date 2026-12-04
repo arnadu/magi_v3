@@ -190,6 +190,12 @@ MAGI DEV, read the reports newer than the last ones you acted on:
 - Verified findings go where any finding goes: a fix in the same session when small and in
   scope; otherwise `docs/security/findings.md` (security, with an official `F-NNN`), a GitHub
   issue, or a line in the roadmap's backlog or the relevant sprint row. Tell the user which.
+- **Close the loop on every entry you act on.** A commit that fixes a register entry carries a
+  trailer `Fixes-finding: CR-009` (several ids comma-separated; ids only, never a description,
+  since the repository is public): the hourly jobs send the entry's owner a mail to verify the
+  fix (`findings-register` skill, "A claimed fix"). An entry you will not fix gets a verdict mail
+  to its owner (`cli:post`, after the user agrees): false positive with the reason and the code
+  that shows it, accepted, or accepted risk. Tell the user which entries you closed or answered.
 - **Don't fix the known-answer items unprompted.** Stale statements listed in
   [#96](https://github.com/arnadu/magi_v3/issues/96) (BND-, DOC-, LLM- items) are left in place
   on purpose until an agent's run has been scored against them; fix one only after it was found,

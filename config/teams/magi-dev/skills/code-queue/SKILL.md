@@ -42,6 +42,9 @@ record the result in the findings register. The pipeline narrows; it does not de
   first (trust-boundary files, larger changes, a source file changed without its usual test,
   files with past fixes; tests and configuration last) within a daily budget; a piece already
   judged is not investigated again until its text changes.
+- **Announces claimed fixes.** A commit whose message carries `Fixes-finding: <ids>` sends each
+  entry's owner a mail to verify the fix (skill `findings-register`, "A claimed fix"); this costs
+  no model call and is not part of the daily budget.
 
 The outcomes (`finding`, `disputed`, `negative`, `rejected`, `unresolved`, `incomplete`,
 `set-aside`, `failed`, `deferred`, `held`, `over-budget`, `skipped`) mean what they mean in skill

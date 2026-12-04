@@ -70,6 +70,30 @@ written), `false positive` (record why, and add a lesson to your mental map), `d
 reason, and the file and line that show it. The triage status reads both, so a lead counts as
 handled once its item id is in either.
 
+## A claimed fix
+
+The developer marks a fix in the commit message with a trailer, `Fixes-finding: CR-009` (ids
+only). Your hourly job's `fix_claims.py` sends each entry's owner a mail "Fix claimed: <ids>",
+naming the commit; the alert-triage job sends the same mail when a code-scanning alert an entry
+names (`cs-<number>`) is no longer open on GitHub, fixed or dismissed there. For each id:
+1. Open the entry and the commit (`git -C <mirror> show <commit>`), or for an alert, the code at
+   the entry's citations at the reference copy's current commit.
+2. Does the change close the failure path the entry describes, and its variants? Is there a test
+   that fails without it? Read it; do not take the commit message's word for it.
+3. It holds: status `fixed, verified`, with a History line naming the commit and what you read.
+   It does not, or only partly: keep the status, add a History line saying what is still open
+   and where, and say so in your next summary.
+4. An alert dismissed on GitHub with no fix in the code: record who dismissed it and why, if the
+   alert says, and keep the entry open until the user decides (`accepted risk` needs their word).
+
+## A verdict from the developer
+
+The developer may answer an entry by mail: a false positive (with the reason and the code that
+shows it), accepted, or accepted risk. Record it as the end state with that reason as given, in
+a History line naming the mail. A false positive also gets a lesson in your mental map: what in
+the lead misled you, and what to check next time. If you disagree, keep the entry, add your
+reason, and put it under questions for the user.
+
 ## The gate
 
 The report gate checks every new or changed entry, as it checks reports. A rejected entry stays,

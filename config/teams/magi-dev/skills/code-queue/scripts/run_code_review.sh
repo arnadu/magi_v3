@@ -52,6 +52,11 @@ python3 "$SHARED_DIR/skills/_platform/review-pipeline/scripts/review.py" \
 # Counts only, for the daily brief; the state itself stays private.
 python3 "$TRIAGE/publish_status.py" "$OUT/state" "$OUT/items.jsonl" \
   "$SHARED_DIR/reports/register" "$SHARED_DIR/status/code-queue.json"
+# Fixes claimed for register entries go to each entry's owner to verify (findings-register).
+# Its own failure never fails the run.
+python3 "$SHARED_DIR/skills/_team/findings-register/scripts/fix_claims.py" commits --reference magi-v3 \
+  --state "$OUT/fix-claims" --register "$SHARED_DIR/reports/register" \
+  || echo "fix_claims.py commits failed (exit $?); the next run tries again" >&2
 if [[ -n "$NOTIFY" ]]; then
   python3 "$TRIAGE/notify_triage.py" "$OUT/state" "$NOTIFY" "Code review" code-queue
 fi
