@@ -2116,6 +2116,17 @@ harm. Everything it says is a count or a quotation of a record.
   only security findings can be "verified resolved". Spend per agent needs the stats store, which
   a job cannot read; it stays in the cockpit.
 
+### One list of recommended actions (2026-12-04)
+
+The third gap of 2026-12-02: the register held 55 entries from three reviewers and nothing said
+which to act on. The daily brief now opens with every open entry in one group, by rules code
+applies: act now (CRITICAL or HIGH, or security of MEDIUM and above), later, discard? (LOW and
+open 30 days: the sponsor's call, never the reviewer's), and register to correct. The last group
+exists because the first run on the live register found seven entries whose title line could
+not be trusted (a status that is not one, "issue · non-blocking" where the severity goes): a list
+that silently mis-grouped them would look complete and be wrong. The sponsor answers through the
+developer, who acts (a fix with its `Fixes-finding` trailer, or a verdict mail to the owner).
+
 ### The investigator stays on glm-5.2 (2026-12-04)
 
 Two candidates were run on the code reviewer's known-answer benchmark (`bench-code.mjs`, seven

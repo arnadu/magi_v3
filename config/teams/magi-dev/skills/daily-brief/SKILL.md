@@ -7,6 +7,10 @@ description: The user's daily brief from MAGI DEV, built by a script from the mi
 
 Once a day a background job sends the user one message, built by code from the team's records:
 
+- **Recommended actions**: every open register entry in one group (`scripts/actions.py`): act
+  now (CRITICAL or HIGH, or security of MEDIUM and above), later, discard? (LOW and open 30 days),
+  and register to correct (a title line or status the life-cycle does not know). The sponsor
+  answers through the developer, who acts and mails the entry's owner.
 - **Major issues discovered** since the last brief: new entries of the security register, any
   severity; the blocking code-review findings and the wrong documentation statements named in
   each new report's `**Findings:**` line. A report rejected by the citation gate is marked so.

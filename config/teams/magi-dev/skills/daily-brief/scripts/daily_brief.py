@@ -9,6 +9,8 @@ Scheduled in UTC at the two hours that can be 18:00 in New York (`0 22,23 * * *`
 18:00 New York time in summer and in winter.
 
 Every line comes from a record, by code; no model writes any of it:
+- recommended actions: every open register entry in one group, act now, later, discard? or
+  register to correct (actions.py);
 - major issues: new entries of the shared findings register (`reports/register/`, one file per
   finding: `MD-` security, `CR-` code, `DC-` documentation, `QA-` journeys), and the blocking
   code-review findings and wrong documentation statements in each new report's `**Findings:**`
@@ -31,6 +33,9 @@ import re
 import sys
 from zoneinfo import ZoneInfo
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import actions  # noqa: E402
+
 AREAS = ("security", "code-review", "docs")
 SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
 BANDS = ("critical", "high", "medium", "low")
@@ -38,7 +43,6 @@ MAJOR_TAGS = {"blocking", "wrong"}
 STALE_HOURS = 3
 REFERENCE_STATUS = "/var/lib/magi/reference/magi-v3/status.json"
 
-HEADING = re.compile(r"^###\s+((?:MD|CR|DC|QA)-\d{3})\s*·\s*([A-Za-z]+)\s*·\s*(.+?)\s+—\s+(.+?)\s*$")
 DATE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 FINDINGS_LINE = re.compile(r"^\*\*Findings:\*\*\s*(.*)$", re.IGNORECASE | re.MULTILINE)
 FINDING = re.compile(r"^([A-Z]{2,4}-\d{2,4})\s*\(([^)]*)\)\s*(.*)$")
@@ -92,15 +96,17 @@ def is_closed_otherwise(status):
 
 
 def parse_register(text):
-    """One entry per `### XX-NNN · SEVERITY · status — title` section; `found` is the first
-    date of its Found line, else of its History line."""
+    """One entry per `### XX-NNN · SEVERITY · status — title` section (actions.parse_heading:
+    another shape is kept and marked malformed); `found` is the first date of its Found line,
+    else of its History line; `route` its Route line."""
     entries, current = [], None
     for line in text.splitlines():
-        m = HEADING.match(line)
-        if m:
-            current = {"id": m[1], "severity": m[2].upper(), "status": m[3].strip(),
-                       "title": m[4], "found": None, "_history": None}
+        heading = actions.parse_heading(line)
+        if heading:
+            current = {**heading, "found": None, "_history": None, "route": None}
             entries.append(current)
+        elif current and line.startswith("- **Route:**"):
+            current["route"] = line.split("**Route:**", 1)[1].strip()
         elif current and line.startswith("- **Found:**"):
             d = DATE.search(line)
             current["found"] = current["found"] or (d[1] if d else None)
@@ -398,6 +404,7 @@ def build(inputs, prev, now_utc, tz):
                   else "the last 24 hours (first brief)")
     n_major = sum(1 for ln in major if ln.startswith("- **"))
     body = [f"**MAGI DEV — {local:%A %d %B %Y, %H:%M} {tz.key}** · {since_text}", "",
+            "## Recommended actions", *actions.section(register, now_utc), "",
             "## Major issues discovered", *major, "",
             "## Verified resolved", *resolved_section(resolved, closed, prev is None), "",
             "## Backlog", open_findings_line(register, now_utc), "",

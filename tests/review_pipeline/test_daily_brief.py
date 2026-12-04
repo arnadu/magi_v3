@@ -88,7 +88,7 @@ def test_the_brief_lists_the_major_issues_and_the_backlog_by_priority(mission):
     (to, subject, body), = run(mission, utc(2026, 11, 28, 23))
     assert to == "user"
     assert "MD-003 · HIGH · fix proposed — Token kept after exit" in body  # found in the last day
-    assert "MD-002" not in body.split("## Verified resolved")[0]  # older: not new
+    assert "MD-002" not in body.split("## Major issues discovered")[1].split("## Verified resolved")[0]  # older: not new
     assert "CR-031 (blocking, issue) lock never released" in body
     assert "CR-032" not in body and "1 in code-review reports" in body
     assert "DC-012 (wrong)" in body and "rejected by the citation gate" in body
@@ -205,7 +205,7 @@ def test_register_entries_of_every_area_and_the_gate_s_escalations_are_reported(
         "code-review/2026-11-23-x.md": {"status": "rejected", "author": "code-reviewer",
                                          "escalated": True, "gated_at": "2026-11-23T21:15Z"}}}))
     (_, _, body), = run(mission, utc(2026, 11, 28, 23))
-    major = body.split("## Verified resolved")[0]
+    major = body.split("## Major issues discovered")[1].split("## Verified resolved")[0]
     assert "**Code** CR-031 · HIGH · new — lock never released" in major
     assert "rejected by the citation gate" in major
     assert major.count("lock never released") == 1  # the report's Findings line does not repeat it
