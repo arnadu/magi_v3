@@ -7,7 +7,8 @@ Prints, as Markdown:
 1. the current recommendation (the header of reports/next/next.md), or that there is none;
 2. the developer's commits on main over the last --days, newest first, with their trailers
    (`Fixes-finding:` names register entries, `Closes-item:` the item a commit finishes);
-3. the product priorities, in their order (team/product-priorities.md);
+3. the ranked product priorities, in their order (team/product-priorities.json, skill
+   product-backlog);
 4. every open entry of the findings register, by the groups of the daily brief's recommended
    actions, with severity, status, age, route and file.
 
@@ -16,6 +17,7 @@ Open GitHub issues are not listed here; the skill says how to read them.
 """
 import argparse
 import datetime as dt
+import json
 import os
 import re
 import subprocess
@@ -29,13 +31,9 @@ import daily_brief  # noqa: E402
 
 REFERENCE_ROOT = "/var/lib/magi/reference"
 NEXT_FILE = os.path.join("reports", "next", "next.md")
-PRIORITIES_FILE = os.path.join("team", "product-priorities.md")
+PRIORITIES_FILE = os.path.join("team", "product-priorities.json")
 HEADER_FIELD = re.compile(r"^\*\*(?P<name>[A-Za-z ]+):\*\*\s*(?P<value>.*)$")
 TRAILER = re.compile(r"^(?P<name>Fixes-finding|Closes-item):\s*(?P<value>.+)$", re.MULTILINE)
-# A ranked item: a numbered line, or a numbered heading ("### 2. Every dollar is counted").
-PRIORITY = re.compile(r"^(?:#{2,4}\s+)?(?P<rank>\d+)\.\s+(?P<text>\S.*)$")
-
-
 def read_text(path):
     try:
         with open(path, encoding="utf-8") as f:
@@ -75,9 +73,19 @@ def commits(git_dir, days):
 
 
 def priorities(text):
-    """The ranked items of the product priorities file (numbered lines or numbered headings),
-    in its order; the lead reads the file itself for each item's detail."""
-    return [f"{m['rank']}. {m['text']}" for m in map(PRIORITY.match, (text or "").splitlines()) if m]
+    """The ranked items of the product priorities, in order, each with its key, progress and
+    dependencies; the lead reads the file for the rest (skill product-backlog)."""
+    try:
+        doc = json.loads(text or "")
+    except ValueError:
+        return []
+    ranked = sorted((i for i in doc.get("items", []) if i.get("state") == "ranked"),
+                    key=lambda i: i.get("rank", 0))
+    out = []
+    for i in ranked:
+        deps = f" · after {', '.join(i['dependsOn'])}" if i.get("dependsOn") else ""
+        out.append(f"{i.get('rank')}. {i.get('id')} {i.get('title')} ({i.get('progress', 'not-started')}{deps})")
+    return out
 
 
 def render(shared, git_dir, days, now_utc):
@@ -98,7 +106,7 @@ def render(shared, git_dir, days, now_utc):
 
     out += ["", "## 3. Product priorities, in their order (not yours to change)"]
     out += priorities(read_text(os.path.join(shared, PRIORITIES_FILE))) or [
-        f"- None set ({PRIORITIES_FILE} missing or has no numbered items): ask the sponsor."]
+        f"- None set ({PRIORITIES_FILE} missing or has no ranked items): ask the product manager."]
 
     out += ["", "## 4. Open findings in the register"]
     groups = actions.group(daily_brief.read_register(shared), now_utc)

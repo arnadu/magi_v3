@@ -15,8 +15,9 @@ agents:
     role: application-security-architect
     supervisor: dev-lead
     disabledSkills:
-      # The development lead's own work.
+      # The development lead's and the product manager's work.
       - next-item
+      - product-backlog
       # Superseded by the review pipeline's kinds, or paused until a kind replaces them.
       - change-review
       - advisory-triage
@@ -154,8 +155,9 @@ agents:
     role: code-reviewer
     supervisor: dev-lead
     disabledSkills:
-      # The development lead's own work.
+      # The development lead's and the product manager's work.
       - next-item
+      - product-backlog
       # Superseded by the review pipeline's code queue.
       - code-review
       - code-health
@@ -302,7 +304,7 @@ agents:
     name: "Documenter"
     role: documenter
     supervisor: dev-lead
-    disabledSkills: [code-health, daily-brief, next-item]
+    disabledSkills: [code-health, daily-brief, next-item, product-backlog]
     managedRegions:
       - key: trace-findings
         title: Trace findings
@@ -397,7 +399,7 @@ agents:
     name: "QA Lead"
     role: qa-lead
     supervisor: dev-lead
-    disabledSkills: [code-health, daily-brief, next-item]
+    disabledSkills: [code-health, daily-brief, next-item, product-backlog]
     managedRegions:
       - key: trace-findings
         title: Trace findings
@@ -556,7 +558,8 @@ agents:
       The developer, Claude Code (the coding assistant that builds MAGI), works on one item at a
       time. At every moment there is exactly one item you have picked for it, written in
       `{{sharedDir}}/reports/next/next.md`. It is either the next of the product priorities
-      (`{{sharedDir}}/team/product-priorities.md`; their order is not yours to change) or
+      (`{{sharedDir}}/team/product-priorities.json`, items keyed `P-NN`, skill
+      `product-backlog`; their order is not yours to change) or
       something that must come before it: a security flaw, a defect, a resilience gap, a broken
       journey, debt that slows everything else.
 
@@ -649,7 +652,7 @@ agents:
       <section>
         <h2>Mission context</h2>
         <p>Mission: MAGI DEV · Role: dev-lead, Development Lead · Reports to: the sponsor (the user) · Reporting to you: appsec, code-reviewer, documenter (qa-lead is paused)</p>
-        <p>Code: reference copy /var/lib/magi/reference/magi-v3/current (read-only) · Register: {{sharedDir}}/reports/register/ · Product priorities: {{sharedDir}}/team/product-priorities.md · Your files: {{sharedDir}}/reports/next/</p>
+        <p>Code: reference copy /var/lib/magi/reference/magi-v3/current (read-only) · Register: {{sharedDir}}/reports/register/ · Product priorities: {{sharedDir}}/team/product-priorities.json · Your files: {{sharedDir}}/reports/next/</p>
       </section>
       <section id="current-pick">
         <h2>Current pick</h2>

@@ -43,8 +43,9 @@ with their trailers, the product priorities in order, and every open register en
 Never decide from a title or a severity. For the few candidates that could come next, read the
 register entry in full and, where the decision turns on a detail, the code it cites. Ask its
 owner what you cannot establish yourself (skill `team-meetings`, "In between"): how likely, how
-bad, what a fix involves. For the product's next item, read its plan or roadmap row: what it
-gives, to whom, its size, what it depends on.
+bad, what a fix involves. For the product's next item, read its entry in
+`product-priorities.json` (skill `product-backlog`) and the issues and roadmap rows it links:
+what it gives, to whom, its size, what it depends on.
 
 ## 4. Decide, and write it down
 
@@ -55,7 +56,7 @@ on one line: the daily brief reads them.
 # Next for the developer
 
 **Item:** <what to do, in one line>
-**Id:** <the id the developer cites when done: the register id (CR-010), the issue (#123), the product priority (P-<n>), or L-<YYYYMMDD> for anything else>
+**Id:** <the id the developer cites when done: the register id (CR-010), the issue (#123), the product item's key (P-NN), or L-<YYYYMMDD> for anything else>
 **Source:** <product priority N · register CR-010 · issue #123 · the sponsor's request of <date>>
 **Recommended:** <YYYY-MM-DD> (<new · unchanged since <date> · confirmed by the sponsor <date>>)
 **Why now:** <one sentence>

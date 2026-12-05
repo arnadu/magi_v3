@@ -1,194 +1,175 @@
 # Product priorities
 
-What MAGI should become next, most important first, as outcomes for the people who use it. The
-development lead does not reorder this list: it decides whether the first unfinished item goes
-ahead now, or waits behind a defect, a vulnerability or another need of the team (skill
-`next-item`).
+<!-- Generated from product-priorities.json by product-backlog/scripts/priorities.py; edit the JSON, not this file. -->
 
-> **Draft v2 (2026-12-05), written by the developer from the roadmap (`MAGI_V3_ROADMAP.md`) and
-> the 47 open GitHub issues, for the sponsor to confirm, reorder or rewrite.** Ranks 1, 3 to 6
-> follow the roadmap's plan of 2026-11-09. Rank 2 (spend) is proposed: it gathers work that the
-> roadmap spreads across 28h and its backlogs, and spend is the sponsor's first concern.
+Updated 2026-12-05 by the product manager (for now the developer, Claude Code, acting for the sponsor). Status: draft: for the sponsor to confirm, reorder or rewrite.
 
-## Where MAGI is
+What MAGI should become next, as outcomes for the people who use it. Each item has a key (`P-NN`) that does not change when the order does. The development lead does not reorder the ranked items: it decides whether the first unfinished one goes ahead now, or waits behind a defect, a vulnerability or another need of the team.
 
-MAGI reached its MVP at sprint 27. Today it runs on two installations:
-- **dev:** every push to `main` deploys it. The sponsor's own missions run there (meteo,
-  gold-digest, AI News Digest, MAGI DEV and others).
-- **beta:** promoted by hand, for one trusted outside user.
+## Ranked
 
-MAGI DEV, the team of agents that reviews MAGI, is in its phase 0 (sprint 30): read-only, on the
-dev installation.
+### 1. MAGI DEV directs the developer's work (P-01)
 
-## How to read an item
+- **Progress:** in-progress · **Concerns:** code-quality, spend · **For:** sponsor, developer
+- **Problem today:** The reviewers find defects, but nobody decides which one the developer should fix next, or whether a fix should come before the product's next item. The sponsor does this by hand, from many reports.
+- **Done when:** A development lead picks the developer's next item, manages the reviewers, and keeps the sponsor agreeing with the direction and its cost. The developer and the lead talk through a mail address of the developer's own.
+- **Includes:** roadmap: 30; 30t; Near-term: Supervision support; Near-term: The developer's mail address · also: the development lead (designed 2026-12-05, docs/plans/magi-dev-requirements.md)
+- **Size:** supervision support and the developer address: a few days each, not yet estimated
+- **Why this rank:** Sprint 30 is in progress; every later item is directed by it. The lead is not launched until the platform supports supervision. (the sponsor's decision, 2026-12-05)
 
-Each item states:
-- the problem today, and for whom;
-- what is true when it is done;
-- what it includes: roadmap rows and issues. Each open issue appears in exactly one place in this
-  file;
-- its dependencies, and why it holds this rank.
+### 2. Every dollar is counted, capped and visible (P-02)
 
-## The priorities
+- **Progress:** not-started · **Concerns:** spend · **For:** sponsor, operator
+- **Problem today:** Some LLM spend is not metered or not counted in usage: BrowseWeb's own calls, reflection, retried calls and a failed call-log write (the audit's CST-7 to CST-11, not yet verified). Conversation history grows without limit and drives the database bill. The operator cannot see spend across their missions in the cockpit, and the copilots cannot explore it.
+- **Done when:** Every call is metered and counted against its agent's limit, storage stops growing without bound, and the operator and the copilots can see what is spent where.
+- **Includes:** issues [#77](https://github.com/arnadu/magi_v3/issues/77), [#93](https://github.com/arnadu/magi_v3/issues/93), [#54](https://github.com/arnadu/magi_v3/issues/54), [#106](https://github.com/arnadu/magi_v3/issues/106) · roadmap: 28h: spend-metering gaps; Near-term: Automatic sleep for idle missions (later) · catalog gaps: Spend for the copilots; Configuration and spend in view
+- **Size:** not yet estimated
+- **Why this rank:** Spend is the sponsor's first concern, and #54 is a prerequisite of P-06. The roadmap spreads this work across 28h and its backlogs. (proposed, not yet decided, 2026-12-05)
 
-### 1. MAGI DEV directs the developer's work
+### 3. Missions run unattended, and say so when they cannot (P-03)
 
-- **Problem today:** the reviewers find defects, but nobody decides which one the developer
-  should fix next, or whether a fix should come before the product's next item. The sponsor does
-  this by hand, from many reports.
-- **Done when:** a development lead picks the developer's next item, manages the reviewers, and
-  keeps the sponsor agreeing with the direction and its cost. The developer and the lead talk
-  through a mail address of the developer's own.
-- **Includes:**
-  - the development lead (designed 2026-12-05);
-  - **supervision support in the platform**: a supervisor can see its own reports' objectives,
-    KPIs, tasks and spend, and a platform skill describes how a supervisor and its reports work
-    together. **The lead is not launched without it** (the sponsor, 2026-12-05);
-  - the `developer` mail address;
-  - traceability T3 and T4 (sprint 30t).
-- **Rank:** this is sprint 30, in progress. Every later item is directed by it.
+- **Progress:** not-started · **Concerns:** adoption · **For:** operator
+- **Problem today:** A mission can fail quietly: scheduled jobs lost, messages marked delivered that never arrive, a status corrected only when someone opens the mission, a daemon that hangs instead of restarting, a machine thrashing for memory with no alert. Nothing warns the operator outside the cockpit.
+- **Done when:** These failures are fixed, or detected and reported, and the operator is alerted outside the cockpit when a mission needs them.
+- **Includes:** issues [#88](https://github.com/arnadu/magi_v3/issues/88), [#89](https://github.com/arnadu/magi_v3/issues/89), [#90](https://github.com/arnadu/magi_v3/issues/90), [#95](https://github.com/arnadu/magi_v3/issues/95), [#97](https://github.com/arnadu/magi_v3/issues/97), [#104](https://github.com/arnadu/magi_v3/issues/104), [#105](https://github.com/arnadu/magi_v3/issues/105), [#3](https://github.com/arnadu/magi_v3/issues/3), [#4](https://github.com/arnadu/magi_v3/issues/4), [#110](https://github.com/arnadu/magi_v3/issues/110), [#111](https://github.com/arnadu/magi_v3/issues/111), [#112](https://github.com/arnadu/magi_v3/issues/112), [#113](https://github.com/arnadu/magi_v3/issues/113), [#115](https://github.com/arnadu/magi_v3/issues/115) · roadmap: 28h: reliability; Operational resilience gaps: G-5 · catalog gaps: Keep the status in step with the machine
+- **Size:** not yet estimated
+- **Why this rank:** The roadmap puts 28h before 31; #95 and G-5 are prerequisites of P-06. (the sponsor's decision, 2026-11-09)
 
-### 2. Every dollar is counted, capped and visible (proposed)
+### 4. One place to approve what agents ask to do (governance engine) (P-04)
 
-- **Problem today:** some LLM spend is not metered, or not counted in usage:
-  - BrowseWeb's own calls ([#77](https://github.com/arnadu/magi_v3/issues/77));
-  - reflection ([#93](https://github.com/arnadu/magi_v3/issues/93));
-  - retried calls, and a failed call-log write (the audit's CST-7 to CST-11, not yet verified).
-  
-  In addition, conversation history grows without limit and drives the database bill
-  ([#54](https://github.com/arnadu/magi_v3/issues/54)). The operator cannot see spend across their
-  missions in the cockpit, and the copilots cannot explore it.
-- **Done when:** every call is metered and counted against its agent's limit, storage stops
-  growing without bound, and the operator and the copilots can see what is spent where.
-- **Includes:**
-  - the spend-metering gaps listed in sprint 28h;
-  - [#54](https://github.com/arnadu/magi_v3/issues/54);
-  - catalog gaps "Spend for the copilots" and "Configuration and spend in view";
-  - sizing the machine to the team ([#106](https://github.com/arnadu/magi_v3/issues/106)).
-  - Later: automatic sleep for idle missions (near-term candidate).
-- **Rank:** spend is the sponsor's first concern, and #54 is a prerequisite of item 6.
+- **Progress:** not-started · **Concerns:** architecture-security, adoption · **For:** operator
+- **Problem today:** What agents propose reaches the operator as cards scattered across chats, and some actions need no approval at all: the mission copilot can pause agents or change the spend cap on its own (F-026).
+- **Done when:** A decisions inbox gathers everything awaiting the operator, and the platform enforces gates on work. Piloted on meteo: a chapter is reviewed, approved by a committee chaired by the user, then published.
+- **Includes:** issues [#87](https://github.com/arnadu/magi_v3/issues/87) · roadmap: 31 · findings: F-026
+- **Depends on:** P-03 (Missions run unattended, and say so when they cannot)
+- **Size:** a sprint (roadmap)
+- **Why this rank:** Roadmap plan, after 28h; needed by P-06. (the sponsor's decision, 2026-11-09)
 
-### 3. Missions run unattended, and say so when they cannot
+### 5. Agents use outside services without holding their keys (API gateway) (P-05)
 
-- **Problem today:** a mission can fail quietly:
-  - scheduled jobs lost ([#115](https://github.com/arnadu/magi_v3/issues/115));
-  - messages marked delivered that never arrive ([#113](https://github.com/arnadu/magi_v3/issues/113));
-  - a status that is only corrected when someone opens the mission ([#112](https://github.com/arnadu/magi_v3/issues/112));
-  - a daemon that hangs instead of restarting ([#88](https://github.com/arnadu/magi_v3/issues/88));
-  - a machine thrashing for memory with no alert ([#104](https://github.com/arnadu/magi_v3/issues/104), [#105](https://github.com/arnadu/magi_v3/issues/105)).
-  
-  Nothing warns the operator outside the cockpit.
-- **Done when:** these failures are fixed, or detected and reported, and the operator is alerted
-  outside the cockpit when a mission needs them.
-- **Includes:**
-  - sprint 28h's reliability list: [#88](https://github.com/arnadu/magi_v3/issues/88),
-    [#89](https://github.com/arnadu/magi_v3/issues/89), [#90](https://github.com/arnadu/magi_v3/issues/90),
-    [#95](https://github.com/arnadu/magi_v3/issues/95), [#97](https://github.com/arnadu/magi_v3/issues/97),
-    [#104](https://github.com/arnadu/magi_v3/issues/104), [#105](https://github.com/arnadu/magi_v3/issues/105);
-  - out-of-band alerting, G-5 ([#3](https://github.com/arnadu/magi_v3/issues/3), [#4](https://github.com/arnadu/magi_v3/issues/4));
-  - [#110](https://github.com/arnadu/magi_v3/issues/110), [#111](https://github.com/arnadu/magi_v3/issues/111),
-    [#112](https://github.com/arnadu/magi_v3/issues/112), [#113](https://github.com/arnadu/magi_v3/issues/113),
-    [#115](https://github.com/arnadu/magi_v3/issues/115);
-  - the catalog gap "Keep the status in step with the machine".
-- **Rank:** the roadmap puts 28h before 31. [#95](https://github.com/arnadu/magi_v3/issues/95) and
-  G-5 are prerequisites of item 6.
+- **Progress:** not-started · **Concerns:** architecture-security · **For:** operator, agents
+- **Problem today:** Each external data source needs a hand-built proxy, and there is no egress policy for agents' programs.
+- **Done when:** One gateway reaches any external API on an agent's behalf, under a policy, with an audit record; the agent never sees the key. The MAGI DEV documenter opens documentation pull requests through it.
+- **Includes:** roadmap: 32; Post-MVP: Generic operator-managed secret registry
+- **Depends on:** P-04 (One place to approve what agents ask to do (governance engine))
+- **Size:** a sprint (roadmap)
+- **Why this rank:** Roadmap plan, after 31; needed by P-06. (the sponsor's decision, 2026-11-09)
 
-### 4. One place to approve what agents ask to do (governance engine)
+### 6. MAGI DEV on its own installation (phase 1) (P-06)
 
-- **Problem today:** what agents propose reaches the operator as cards scattered across chats,
-  and some actions need no approval at all: the mission copilot can pause agents or change the
-  spend cap on its own (F-026).
-- **Done when:** a decisions inbox gathers everything awaiting the operator, and the platform
-  enforces gates on work. Piloted on meteo: a chapter is reviewed, approved by a committee
-  chaired by the user, then published.
-- **Includes:** sprint 31; [#87](https://github.com/arnadu/magi_v3/issues/87); F-026's
-  confirmation gates.
-- **Rank:** roadmap plan of 2026-11-09, after 28h. Needed by item 6.
+- **Progress:** not-started · **Concerns:** code-quality · **For:** sponsor
+- **Problem today:** MAGI DEV only reads the repository, on the dev installation.
+- **Done when:** MAGI DEV runs on its own installation and sees production through a read-only operations API and GitHub, with community, planning and monitoring reports.
+- **Includes:** roadmap: 33
+- **Depends on:** P-02 (Every dollar is counted, capped and visible), P-03 (Missions run unattended, and say so when they cannot), P-04 (One place to approve what agents ask to do (governance engine)), P-05 (Agents use outside services without holding their keys (API gateway))
+- **Size:** a sprint (roadmap)
+- **Why this rank:** Roadmap plan; depends on P-02 to P-05. (the sponsor's decision, 2026-11-09)
 
-### 5. Agents use outside services without holding their keys (API gateway)
+### 7. The operator sees and controls everything from the cockpit (P-07)
 
-- **Problem today:** each external data source needs a hand-built proxy, and there is no egress
-  policy for agents' programs.
-- **Done when:** one gateway reaches any external API on an agent's behalf, under a policy, with
-  an audit record. The agent never sees the key. The MAGI DEV documenter opens documentation pull
-  requests through it.
-- **Includes:** sprint 32.
-- **Rank:** roadmap plan of 2026-11-09, after 31. Needed by item 6.
+- **Progress:** not-started · **Concerns:** adoption · **For:** operator
+- **Problem today:** Some things can only be done by asking a copilot, or not at all: pause or resume an agent, see an agent's private files, see every sub-agent's transcript, create a schedule by hand, inspect a draft's configuration, use the cockpit on a phone.
+- **Done when:** Every operation in the catalog that an operator may ask for has a cockpit control.
+- **Includes:** issues [#116](https://github.com/arnadu/magi_v3/issues/116), [#118](https://github.com/arnadu/magi_v3/issues/118), [#108](https://github.com/arnadu/magi_v3/issues/108), [#47](https://github.com/arnadu/magi_v3/issues/47), [#57](https://github.com/arnadu/magi_v3/issues/57) · catalog gaps: Cockpit controls
+- **Size:** not yet estimated
+- **Why this rank:** Not in the roadmap's sequence; user adoption depends on it. (proposed, not yet decided, 2026-12-05)
 
-### 6. MAGI DEV on its own installation (phase 1)
+### 8. Editable templates (P-08)
 
-- **Problem today:** MAGI DEV only reads the repository on the dev installation.
-- **Done when:** MAGI DEV runs on its own installation and sees production through a read-only
-  operations API and GitHub, with community, planning and monitoring reports.
-- **Includes:** sprint 33.
-- **Rank:** roadmap plan; depends on items 2 to 5.
-
-### 7. The operator sees and controls everything from the cockpit
-
-- **Problem today:** some things can only be done by asking a copilot, or not at all:
-  - pause or resume an agent, see an agent's private files ([#116](https://github.com/arnadu/magi_v3/issues/116));
-  - see every sub-agent's transcript ([#118](https://github.com/arnadu/magi_v3/issues/118));
-  - create a schedule by hand ([#108](https://github.com/arnadu/magi_v3/issues/108));
-  - inspect a draft's configuration ([#47](https://github.com/arnadu/magi_v3/issues/47));
-  - use the cockpit on a phone ([#57](https://github.com/arnadu/magi_v3/issues/57)).
-- **Done when:** every operation in the catalog that an operator may ask for has a cockpit
-  control.
-- **Includes:** the catalog gap "Cockpit controls", and the issues above.
-- **Rank:** not on the roadmap's sequence. Proposed here because user adoption depends on it.
-
-### 8. Editable templates
-
-- **Problem today:** templates are read-only files. Starting a mission from a running one, or
-  sharing a team's setup, is not possible.
-- **Done when:** operators create and edit templates (blank, cloned, or from a running mission),
-  and launching one asks only for a name.
-- **Includes:** the near-term row "Editable templates"; an ADR first.
-- **Rank:** agreed 2026-11-19 (catalog review, decision 6), not yet sequenced.
+- **Progress:** not-started · **Concerns:** adoption · **For:** operator
+- **Problem today:** Templates are read-only files: an operator cannot start a mission from a running one, or share a team's setup.
+- **Done when:** Operators create and edit templates (blank, cloned, or from a running mission), and launching one asks only for a name.
+- **Includes:** roadmap: Near-term: Editable templates · catalog gaps: Editable templates
+- **Size:** not yet estimated; an ADR first
+- **Why this rank:** Agreed in the catalog review (decision 6), not yet sequenced. (the sponsor's decision, 2026-11-19)
 
 ## Not yet ranked: the sponsor to decide
 
-| Item | Notes |
-|---|---|
-| Scenario test harness, with the evaluation harness ([#45](https://github.com/arnadu/magi_v3/issues/45)) | Playing the operator's stories against the real copilots; the shared basis of the evaluation harness. Proposed 2026-11-13. |
-| The mission copilot edits other agents' mental maps ([#114](https://github.com/arnadu/magi_v3/issues/114)) | |
-| Edit one objective without rewriting the tree | It has corrupted MAGI DEV's objectives twice. It could join item 1 or item 4. |
-| Similarity search for agents' memory | Under investigation. |
-| pi-ai 1.x | New models are refused until added by hand. |
-| Fly access for the copilots and MAGI DEV | Postponed until tokens can be scoped and the governance engine decides who approves what. |
-| Security testing and detection plan | Agreed 2026-11-21 as a plan; no probing by agents. |
+### Scenario test harness, with the evaluation harness (P-09)
+
+- **Progress:** not-started · **Concerns:** code-quality, adoption · **For:** developer
+- **Problem today:** Nothing plays the operator's stories against the real copilots, and research quality is not measured.
+- **Done when:** Operator stories run against the real copilots, with state assertions and friction budgets; the same runner serves the evaluation harness.
+- **Includes:** issues [#45](https://github.com/arnadu/magi_v3/issues/45) · roadmap: Near-term: Scenario test harness
+- **Size:** about 7 days in 5 steps (plan)
+
+### The mission copilot edits other agents' mental maps (P-10)
+
+- **Progress:** not-started · **Concerns:** adoption · **For:** operator
+- **Problem today:** Correcting an agent's mental map needs the developer.
+- **Done when:** The mission copilot can edit any agent's mental map, protected regions included, on the operator's request.
+- **Includes:** issues [#114](https://github.com/arnadu/magi_v3/issues/114)
+
+### Edit one objective without rewriting the tree (P-11)
+
+- **Progress:** not-started · **Concerns:** adoption · **For:** operator, agents
+- **Problem today:** Changing one field means sending the whole objectives tree back, and a model retyping it drifts: it has corrupted MAGI DEV's objectives twice.
+- **Done when:** An EditObjective tool changes one objective's fields, and EditObjectiveTree reports what changed besides what was asked.
+- **Includes:** roadmap: Near-term: Edit one objective without rewriting the tree
+
+### Similarity search for agents' memory (P-12)
+
+- **Progress:** not-started · **Concerns:** adoption · **For:** agents
+- **Problem today:** Agents search their past by keywords only.
+- **Done when:** To be defined by the investigation.
+- **Includes:** roadmap: Near-term: Similarity search for agents' memory
+
+### pi-ai 1.x (P-13)
+
+- **Progress:** not-started · **Concerns:** adoption, code-quality · **For:** operator
+- **Problem today:** Every model released since July is refused unless added to the platform by hand.
+- **Done when:** MAGI runs on pi-ai 1.x, or validates models against OpenRouter's live catalog.
+- **Includes:** roadmap: Near-term: pi-ai 1.x
+
+### Fly access for the copilots and MAGI DEV (P-14)
+
+- **Progress:** not-started · **Concerns:** architecture-security, adoption · **For:** operator, agents
+- **Problem today:** The copilots cannot see why a machine fails while Fly holds the evidence.
+- **Done when:** A scoped, read-only access, once tokens can be limited and approvals governed.
+- **Includes:** roadmap: Near-term: Fly access for the copilots and MAGI DEV
+- **Depends on:** P-04 (One place to approve what agents ask to do (governance engine))
+
+### Security testing and detection plan (P-15)
+
+- **Progress:** not-started · **Concerns:** architecture-security · **For:** sponsor
+- **Problem today:** Guards are reviewed but not tested against attack, and few attacks would be detected.
+- **Done when:** A test plan from appsec, and detections per trust boundary; agents never probe live systems.
+- **Includes:** roadmap: Near-term: Security testing and detection
 
 ## Not now, and why
 
-- **Before paying tenants:**
-  - Sprint 29 (at-rest encryption): after 33;
-  - the restore runbook ([#70](https://github.com/arnadu/magi_v3/issues/70)): scoped out
-    2026-11-09;
-  - multi-tenant billing (post-MVP).
-- **Deferred 2026-10-16:**
-  - parked machines count against the Fly machine limit ([#76](https://github.com/arnadu/magi_v3/issues/76));
-  - the archive path for finished missions ([#71](https://github.com/arnadu/magi_v3/issues/71)).
-- **Post-MVP list:** independent auditor agent, mission builder UI, RAG, secret registry
-  (absorbed by item 5), and the others in the roadmap's table.
+### Ready for paying tenants (P-16)
 
-## Left to the development lead: defects, security and quality
+- **Progress:** not-started · **Concerns:** architecture-security, spend · **For:** sponsor
+- **Problem today:** Data is not encrypted at rest, the restore runbook is not written or rehearsed, and there is no billing.
+- **Done when:** At-rest encryption, a rehearsed restore, and multi-tenant billing.
+- **Includes:** issues [#70](https://github.com/arnadu/magi_v3/issues/70) · roadmap: 29; Post-MVP: Multi-tenant + billing
+- **Why not now:** Needed before paying tenants, not before: Sprint 29 comes after 33; the restore runbook was scoped out of 28h on 2026-11-09.
 
-These are not product features. The lead weighs them against the items above, together with the
-findings register:
-- **Security (audit remainder):** [#66](https://github.com/arnadu/magi_v3/issues/66),
-  [#67](https://github.com/arnadu/magi_v3/issues/67), [#75](https://github.com/arnadu/magi_v3/issues/75),
-  [#78](https://github.com/arnadu/magi_v3/issues/78).
-- **Bugs not in an item above:** [#91](https://github.com/arnadu/magi_v3/issues/91),
-  [#94](https://github.com/arnadu/magi_v3/issues/94), [#62](https://github.com/arnadu/magi_v3/issues/62)
-  (root cause), [#65](https://github.com/arnadu/magi_v3/issues/65) and
-  [#31](https://github.com/arnadu/magi_v3/issues/31) (both need investigation).
-- **Engineering and code quality:** [#44](https://github.com/arnadu/magi_v3/issues/44),
-  [#68](https://github.com/arnadu/magi_v3/issues/68), [#69](https://github.com/arnadu/magi_v3/issues/69),
-  [#72](https://github.com/arnadu/magi_v3/issues/72), [#74](https://github.com/arnadu/magi_v3/issues/74).
-- **[#96](https://github.com/arnadu/magi_v3/issues/96):** the audit's 65 low findings. Its stale
-  statements are held unfixed on purpose as MAGI DEV's known-answer test.
+### Reclaiming finished and suspended missions (P-17)
 
-## Fixed on `main`, issue still open (to close)
+- **Progress:** not-started · **Concerns:** spend · **For:** operator
+- **Problem today:** Suspended missions each park a stopped machine that counts against the machine limit, and nothing archives finished missions.
+- **Done when:** Finished missions can be archived, and suspended ones do not hold machines.
+- **Includes:** issues [#76](https://github.com/arnadu/magi_v3/issues/76), [#71](https://github.com/arnadu/magi_v3/issues/71)
+- **Why not now:** Deferred 2026-10-16.
 
-[#92](https://github.com/arnadu/magi_v3/issues/92), [#109](https://github.com/arnadu/magi_v3/issues/109),
-[#117](https://github.com/arnadu/magi_v3/issues/117), [#119](https://github.com/arnadu/magi_v3/issues/119):
-fixed between 2026-12-02 and 12-04. Closing them is a GitHub write the sponsor confirms.
+### The rest of the post-MVP list (P-18)
+
+- **Progress:** not-started · **Concerns:** adoption · **For:** operator
+- **Problem today:** See the roadmap's post-MVP table.
+- **Done when:** See the roadmap's post-MVP table.
+- **Includes:** roadmap: Post-MVP: Independent auditor agent; Post-MVP: Mission builder UI; Post-MVP: RAG facility; Post-MVP: ProcessMore; Post-MVP: Extract-before-destroy; Post-MVP: Interactive HTML preview in Files
+- **Why not now:** Post-MVP, not sequenced.
+
+## Left to the development lead
+
+Defects, security and code quality, not product features. The development lead weighs them with the findings register.
+
+- **security:** [#66](https://github.com/arnadu/magi_v3/issues/66), [#67](https://github.com/arnadu/magi_v3/issues/67), [#75](https://github.com/arnadu/magi_v3/issues/75), [#78](https://github.com/arnadu/magi_v3/issues/78)
+- **bugs:** [#91](https://github.com/arnadu/magi_v3/issues/91), [#94](https://github.com/arnadu/magi_v3/issues/94), [#62](https://github.com/arnadu/magi_v3/issues/62), [#65](https://github.com/arnadu/magi_v3/issues/65), [#31](https://github.com/arnadu/magi_v3/issues/31)
+- **quality:** [#44](https://github.com/arnadu/magi_v3/issues/44), [#68](https://github.com/arnadu/magi_v3/issues/68), [#69](https://github.com/arnadu/magi_v3/issues/69), [#72](https://github.com/arnadu/magi_v3/issues/72), [#74](https://github.com/arnadu/magi_v3/issues/74), [#96](https://github.com/arnadu/magi_v3/issues/96)
+
+## Fixed, issue still open
+
+[#92](https://github.com/arnadu/magi_v3/issues/92), [#109](https://github.com/arnadu/magi_v3/issues/109), [#117](https://github.com/arnadu/magi_v3/issues/117), [#119](https://github.com/arnadu/magi_v3/issues/119): Fixed on main between 2026-12-02 and 12-04; closing them is a GitHub write the sponsor confirms.

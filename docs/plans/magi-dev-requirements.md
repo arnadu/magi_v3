@@ -2126,7 +2126,7 @@ the sponsor agreeing with the direction and its cost. Decisions behind its desig
 sponsor's, 2026-12-05):
 
 - **Its prompt starts from the action.** The job is to pick the developer's next item: either
-  the next of the product priorities (`team/product-priorities.md`, whose order is not the
+  the next of the product priorities (`team/product-priorities.json`, whose order is not the
   lead's to change) or something that must come before it. What it does follows: know what the
   team needs, keep the pick right, keep the sponsor with it, supervise the team, and ask when in
   doubt. An earlier draft described the role at length and said too little about what to do.
@@ -2218,7 +2218,8 @@ Next:
 
 The first list of product priorities was five roadmap labels. The sponsor could not tell how
 they related to earlier discussions, or whether open issues were covered; a lead given that
-list could not have used it either. The second version (`team/product-priorities.md`) follows
+list could not have used it either. The second version (`team/product-priorities.json`, skill
+`product-backlog`) follows
 a method that the sponsor applies by hand today, and a product manager agent will apply later:
 
 1. **Gather every source.**
@@ -2235,11 +2236,19 @@ a method that the sponsor applies by hand today, and a product manager agent wil
    (the decision and its date).
 4. **Place every open issue exactly once:** in an item, under "not yet ranked", under "not now"
    with the reason, under "left to the development lead" (defects, security, quality), or under
-   "fixed, to close". A check can count this; it found all 47 placed on 2026-12-05.
+   "fixed, to close". A check can count this; it found all 48 placed on 2026-12-05.
 5. **Rank with the sponsor,** saying which ranks follow a recorded decision and which are
    proposals.
 6. **Keep it current:** a new issue or roadmap change is placed when it appears, and the whole
    list is reviewed with the sponsor at a regular interval.
+
+The list is a keyed JSON file, not prose, at the sponsor's request. Each item has a key
+(`P-NN`) that does not change when the order does, so the sponsor, the lead, the product manager
+and a commit's `Closes-item:` all name the same thing. It holds the fields above, plus `concerns`
+(which of the sponsor's concerns the item serves), `rankReason.by` (`sponsor` or `proposed`) and
+`dependsOn`, and links issues and roadmap rows as data. `priorities.py check` enforces the
+placement and ranking rules, and `render` writes the Markdown view the sponsor reads; a test
+fails when that view is stale.
 
 The roadmap stays the record of sequencing and history. The priorities file is the product
 view the development lead reads, so a stale roadmap row is corrected when it is found (image

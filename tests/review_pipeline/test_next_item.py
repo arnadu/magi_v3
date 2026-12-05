@@ -1,5 +1,6 @@
 """backlog.py: the development lead's facts, gathered by code (skill next-item)."""
 import datetime as dt
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -40,8 +41,10 @@ def world(tmp_path, next_md=None):
     (register / "CR-011.md").write_text(
         "### CR-011 · LOW · fixed, verified — done\n- **Owner:** code-reviewer\n- **Found:** 2026-12-03\n")
     (shared / "team").mkdir()
-    (shared / "team" / "product-priorities.md").write_text(
-        "# Product priorities\n\n> 1. a quoted line is not an item\n\n1. Governance engine\n2. Image generation\n")
+    (shared / "team" / "product-priorities.json").write_text(json.dumps({"items": [
+        {"id": "P-02", "title": "Image generation", "state": "ranked", "rank": 2, "dependsOn": ["P-01"]},
+        {"id": "P-01", "title": "Governance engine", "state": "ranked", "rank": 1, "progress": "in-progress"},
+        {"id": "P-09", "title": "an unranked item", "state": "unranked"}]}))
     if next_md:
         (shared / "reports" / "next").mkdir()
         (shared / "reports" / "next" / "next.md").write_text(next_md)
@@ -56,8 +59,9 @@ def test_the_backlog_lists_commits_priorities_and_open_entries(tmp_path):
     assert commits.index("fix: the scheduler") < commits.index("feat: first")
     assert "[Fixes-finding: CR-010; Closes-item: CR-010]" in commits
     prios = out.split("## 3.")[1].split("## 4.")[0]
-    assert "1. Governance engine" in prios and "2. Image generation" in prios
-    assert "quoted" not in prios
+    assert "1. P-01 Governance engine (in-progress)" in prios
+    assert "2. P-02 Image generation (not-started · after P-01)" in prios
+    assert "unranked" not in prios
     register = out.split("## 4.")[1]
     assert "CR-010 · HIGH" in register and "route appsec" in register
     assert "MD-002 · MEDIUM" in register
@@ -73,18 +77,8 @@ def test_the_current_recommendation_and_an_unreadable_history_are_reported(tmp_p
     assert "- Unknown: the history could not be read" in out
 
 
-def test_numbered_headings_are_read_as_ranked_items(tmp_path):
-    shared, root = world(tmp_path)
-    (shared / "team" / "product-priorities.md").write_text(
-        "# Product priorities\n\n## The priorities\n\n### 1. MAGI DEV directs the work\n"
-        "- **Includes:** 1. not an item\n\n### 2. Every dollar is counted\n")
-    prios = backlog.render(str(shared), str(root / "magi-v3" / "mirror.git"), 14, NOW).split("## 3.")[1]
-    assert "1. MAGI DEV directs the work" in prios and "2. Every dollar is counted" in prios
-    assert "not an item" not in prios
-
-
 def test_without_product_priorities_the_lead_is_told_to_ask(tmp_path):
     shared, root = world(tmp_path)
-    (shared / "team" / "product-priorities.md").unlink()
+    (shared / "team" / "product-priorities.json").unlink()
     out = backlog.render(str(shared), str(root / "magi-v3" / "mirror.git"), 14, NOW)
-    assert "ask the sponsor" in out.split("## 3.")[1]
+    assert "ask the product manager" in out.split("## 3.")[1]
