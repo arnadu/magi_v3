@@ -494,13 +494,12 @@ found.
 ## Addendum 2026-12-05 — the development lead
 
 Apply only this section, and only once the mission has the agent `dev-lead` (the operator adds it
-to the mission's configuration before the resume).
+to the mission's configuration before the resume, with the reviewers now reporting to it).
 
-The development lead decides the one item the developer (Claude Code) works on next, across the
-product manager's priorities (held by the sponsor in `team/product-priorities.md` until that
-agent exists), the reviewers' findings, open issues and the work in progress, weighed against
-the sponsor's risk appetite, which it keeps in its mental map and confirms with the sponsor
-(skill `next-item`).
+The development lead directs the developer's work (Claude Code): it picks the one item the
+developer works on next, meets its team (appsec, code-reviewer, documenter) and the sponsor every
+week, and keeps the sponsor agreeing with the direction and its cost (skills `next-item` and
+`team-meetings`).
 
 **Objectives.** EditObjectiveTree replaces the whole tree, and a retyped tree has drifted before.
 So: call ReadMissionObjectives and keep its output as your snapshot; call EditObjectiveTree with
@@ -508,44 +507,45 @@ the snapshot's tree unchanged plus these two objectives appended; then call
 ReadMissionObjectives again and compare every other objective and KPI with the snapshot, field by
 field. Any difference is your error: restore it from the snapshot before going on, and report it.
 
-`{"id":"LEAD","parent":null,"title":"The developer always works on the item that best serves MAGI","description":"The development lead weighs the product's next item against every verified finding, issue and the work in progress, by their consequences now and later and the sponsor's risk appetite, and publishes one recommendation with its reasoning (skill next-item).","owner":"dev-lead","status":"active","budgetUsd":5,"kpis":[{"id":"K-lead-agreed","label":"share of recommendations the sponsor accepted","owner":"dev-lead","kind":"quantitative","source":"agent-reported","target":80,"unit":"%"},{"id":"K-lead-fresh","label":"days since the recommendation was last checked against the backlog","owner":"dev-lead","kind":"quantitative","source":"agent-reported","target":1,"unit":"days"},{"id":"K-lead-regret","label":"harm from what waited","owner":"dev-lead","kind":"qualitative","source":"manual","rubric":"Did anything the development lead made wait cause harm while it waited, that a different choice would have avoided?"},{"id":"K-lead-cost","label":"spend","owner":"dev-lead","kind":"quantitative","source":"auto-stat","metricKey":"objectiveCostUsd","target":5,"unit":"USD"}]}`
+`{"id":"LEAD","parent":null,"title":"Direct the developer's work so that MAGI succeeds","description":"Pick the one item the developer works on next, balancing the product's priorities against security, quality and every other need of the team, by the sponsor's concerns.","owner":"dev-lead","status":"active","budgetUsd":5,"kpis":[{"id":"K-lead-judgement","label":"the developer works on what matters most","owner":"dev-lead","kind":"qualitative","source":"manual","rubric":"In the sponsor's judgement, was the developer working on the right thing this month?"},{"id":"K-lead-cost","label":"spend","owner":"dev-lead","kind":"quantitative","source":"auto-stat","metricKey":"objectiveCostUsd","target":5,"unit":"USD"}]}`
 
-`{"id":"LEAD-1","parent":"LEAD","title":"The development lead's picture of the sponsor's risk appetite is the sponsor's","description":"The Risk appetite section of the lead's mental map holds the sponsor's precedents and principles, each from the sponsor's own decisions; doubts are asked, not guessed (skill next-item, 'Keeping the risk appetite').","owner":"dev-lead","status":"active","kpis":[{"id":"K-lead-confirmed","label":"share of risk-appetite entries the sponsor has confirmed","owner":"dev-lead","kind":"quantitative","source":"agent-reported","target":100,"unit":"%"},{"id":"K-lead-question-age","label":"age of the oldest open question to the sponsor","owner":"dev-lead","kind":"quantitative","source":"agent-reported","target":7,"unit":"days"}]}`
+`{"id":"LEAD-2","parent":"LEAD","title":"The sponsor understands and agrees with the direction of travel and its cost","description":"A weekly touch-base presents what was achieved, current issues, spend and the direction until the next one, and the sponsor confirms or corrects it.","owner":"dev-lead","status":"active","kpis":[{"id":"K-lead-agreed","label":"days since the sponsor last confirmed the direction","owner":"dev-lead","kind":"quantitative","source":"agent-reported","target":7,"unit":"days"}]}`
 
 **Tasks.** AddTask, one call each, with exactly these fields (assignee `dev-lead`; if an id is
 taken, use the next free one and report the mapping).
 
-DL-T0 · objective LEAD-1 · priority high · title "Confirm the risk appetite with the sponsor"
-- instructions: "The Risk appetite section of your mental map was written by the developer from
-  the sponsor's recorded decisions. PostMessage the user (subject 'Your risk appetite: please
-  confirm') the principles and precedents as they stand, asking which hold, which are wrong and
-  what is missing, and the open questions, each with what it would change in your decisions.
-  Record the answers as the skill next-item says ('Keeping the risk appetite')."
-- doneWhen: "The sponsor has answered; every entry of your Risk appetite section is marked
-  confirmed or corrected, and each answered question is recorded as a precedent or principle."
-- skills: `["next-item"]`
+DL-T1 · objective LEAD · priority high · title "Meet the team, then make the first pick"
+- instructions: "Hold the first check-in with appsec, code-reviewer and documenter (skill
+  team-meetings). With their answers, pick the developer's next item (skill next-item), write
+  reports/next/next.md and the first line of reports/next/log.md, and mail the user the pick."
+- doneWhen: "Each reviewer has answered the check-in or is named as not answering, and
+  reports/next/next.md has its header fields."
+- skills: `["team-meetings","next-item"]`
 
-DL-T1 · objective LEAD · priority high · title "First recommendation"
-- instructions: "Follow skill next-item from step 1: gather, understand the serious candidates,
-  weigh them, and write reports/next/next.md and the first entry of reports/next/log.md. Do not
-  wait for DL-T0: the risk appetite and team/product-priorities.md are drafts awaiting the
-  sponsor's confirmation, so say in your decision which precedents it rests on, and put the open
-  questions that bear on it under 'For the sponsor'. Mail the user the decision."
-- doneWhen: "shared/reports/next/next.md has the header fields Item, Source, Recommended, Why
-  now, Done when and Size, and shared/reports/next/log.md has an entry; the user has the mail."
-- skills: `["next-item","findings-register","working-agreements"]`
+DL-T2 · objective LEAD-2 · priority high · title "First touch-base with the sponsor"
+- instructions: "After DL-T1, hold the first touch-base (skill team-meetings). Also present the
+  sponsor's concerns as your mental map states them (Risk appetite) and ask whether they are
+  right and in the right order; record the answer."
+- doneWhen: "The touch-base file is written and mailed, and the sponsor has confirmed or
+  corrected the direction and the concerns."
+- skills: `["team-meetings"]`
 
-**Schedule.** CreateScheduledMessage: label `dev-lead-daily`, to `dev-lead`, cron `30 21 * * *`
-(before the daily brief), subject "Next item", body "Follow skill next-item: check whether the
-current recommendation still holds, and decide again if the facts changed."
+**Schedules.** CreateScheduledMessage, one call each, to `dev-lead` (cron in UTC):
 
-**Check what you wrote.** Compare the task and the schedule with this text, word for word; fix
-any difference before reporting.
+| label | cron | subject | body |
+|---|---|---|---|
+| dev-lead-daily | `30 21 * * *` | Next item | Follow skill next-item: does the current pick still hold? Decide again only if the facts changed. |
+| dev-lead-check-in | `0 13 * * 1` | Weekly check-in | Follow skill team-meetings: check in with each active reviewer. |
+| dev-lead-touch-base | `0 19 * * 1` | Weekly touch-base | Follow skill team-meetings: write and send the touch-base to the sponsor. |
 
-**Then PostMessage appsec, code-reviewer and documenter** (subject "A development lead"): "MAGI
-DEV has a development lead (dev-lead). It decides which single item the developer works on next,
-weighing your verified findings against the product's priorities and everything else. When you
-enter a CRITICAL or HIGH finding in the register, mail dev-lead its id in one line (skill
-findings-register, Rules). Its decision is in shared/reports/next/next.md."
+**Check what you wrote.** Compare the tasks and schedules with this text, word for word; fix any
+difference before reporting.
+
+**Then PostMessage appsec, code-reviewer and documenter** (subject "You now report to the
+development lead"): "MAGI DEV has a development lead (dev-lead), and you now report to it rather
+than to the user: findings, summaries, questions and failures go to dev-lead, which decides what
+the developer works on next and what reaches the user (skill working-agreements, rule 0). It will
+check in with you every Monday (skill team-meetings): answer in the same turn. A new HIGH or
+CRITICAL still goes out at once, to dev-lead."
 
 Report to the user what you changed, with the ids as created and what your comparison found.

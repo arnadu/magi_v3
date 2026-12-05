@@ -7,8 +7,7 @@ Prints, as Markdown:
 1. the current recommendation (the header of reports/next/next.md), or that there is none;
 2. the developer's commits on main over the last --days, newest first, with their trailers
    (`Fixes-finding:` names register entries, `Closes-item:` the item a commit finishes);
-3. the product priorities, in the order the product manager (until there is one, the sponsor)
-   set them (team/product-priorities.md);
+3. the product priorities, in their order (team/product-priorities.md);
 4. every open entry of the findings register, by the groups of the daily brief's recommended
    actions, with severity, status, age, route and file.
 
@@ -95,7 +94,7 @@ def render(shared, git_dir, days, now_utc):
     except (OSError, RuntimeError, subprocess.TimeoutExpired) as e:
         out.append(f"- Unknown: the history could not be read from {git_dir} ({e}).")
 
-    out += ["", "## 3. Product priorities (the product manager's order; the sponsor's until there is one)"]
+    out += ["", "## 3. Product priorities, in their order (not yours to change)"]
     out += priorities(read_text(os.path.join(shared, PRIORITIES_FILE))) or [
         f"- None set ({PRIORITIES_FILE} missing or has no numbered items): ask the sponsor."]
 

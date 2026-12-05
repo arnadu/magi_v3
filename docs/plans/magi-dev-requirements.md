@@ -2120,49 +2120,57 @@ harm. Everything it says is a count or a quotation of a record.
 
 Every reviewer triages its own area, and the daily brief groups the register's entries by
 severity. None of that answers the question the developer faces: one developer (the coding
-assistant) builds one thing at a time, so which one now? The sponsor's answer is a new agent
-with the authority and responsibility of a human development lead (`dev-lead`): it recommends
-the single next item, across the product's priorities, the reviewers' verified findings, open
-issues, the roadmap's defect backlogs and the work in progress, and the sponsor decides.
+assistant) builds one thing at a time, so which one now? The sponsor's answer is a new agent,
+the development lead (`dev-lead`). Like a human lead, it directs the developer's work and keeps
+the sponsor agreeing with the direction and its cost. Decisions behind its design (the
+sponsor's, 2026-12-05):
 
-Decisions behind its design (the sponsor's, 2026-12-05):
-- **Judgement, not rules.** Its prompt gives no ranking formula and no rule that a severity jumps
-  the queue. It is asked to reason, for each candidate that could come next, about the
-  consequences of doing it now and of making it wait (who is affected, how likely and how bad on
-  the evidence, whether waiting makes it worse, what doing it gives, unlocks, costs and risks,
-  short term and long term), to compare the closest candidates directly, and to defend the
-  choice. A formula would decide the cases nobody foresaw badly and could not explain itself.
-- **The sponsor's risk appetite, not its own, kept as precedents.** It lives in the lead's mental
-  map, not in a file: a few principles and mostly precedents, concrete decisions the sponsor made
-  (situation, choice, reason, what it teaches), because a model reasons more reliably from cases
-  than from general statements, and a new case can be placed by how it resembles them. An
-  objective (LEAD-1) makes keeping it true part of the role: every entry comes from the sponsor's
-  own decisions, each answer to a recommendation becomes a precedent, and when no precedent
-  settles a choice the lead recommends and asks. The first version was written from the
-  sponsor's recorded decisions (the audits' remediation, accepted findings, deferrals, the spend
-  limit and model choices) and its first task is to have the sponsor confirm it. The prompt
-  also states the context those judgements depend on (one developer, push deploys dev, a beta
-  promoted by hand, a public repository, single tenant for MAGI DEV, real money), so a change of
-  context is seen to change the weighing.
-- **It does not order the product.** Ordering the product's items by what users want most is a
-  product manager's job, a later agent; until then the sponsor keeps that list
-  (`team/product-priorities.md`). The lead decides whether the product's next item goes ahead or
-  waits behind something more consequential.
-- **One recommendation, stable.** It changes when the facts change, not when something new
-  arrives; switching the developer mid-item is a cost it weighs.
-- **Visible to both sides.** `reports/next/next.md` (header fields read by code into the daily
-  brief's first section; the reasoning, what was weighed against it, the risk the choice takes,
-  what would change it) and `reports/next/log.md` (every decision and the sponsor's answer). The
-  developer reads `next.md` at the start of each session and may challenge it with facts.
-  Reviewers mail it each CRITICAL or HIGH entry.
-- **Measured by** the share of recommendations the sponsor accepts, freshness, and, looking back,
-  harm caused by what it made wait (`K-lead-regret`, judged by the sponsor).
+- **Its prompt starts from the action.** The job is to pick the developer's next item: either
+  the next of the product priorities (`team/product-priorities.md`, whose order is not the
+  lead's to change) or something that must come before it. The routine follows: check the pick
+  daily, check in with the team weekly, touch base with the sponsor weekly, and ask when in
+  doubt. An earlier draft described the role at length and said too little about what to do.
+- **The reviewers report to the lead, not to the sponsor.** appsec, the code reviewer, the
+  documenter and the QA lead have `supervisor: dev-lead`. Their mail to "the user" goes to the
+  lead (`working-agreements`, rule 0), and the lead decides what reaches the sponsor.
+- **It works like a human lead, by meetings** (skill `team-meetings`). A weekly check-in asks
+  each reviewer what it found, what it needs from the developer (at most three items, each with
+  what waiting a month costs) and what blocks it; the lead also asks the owner of a candidate
+  whenever a decision turns on that area. A weekly touch-base gives the sponsor what was
+  achieved, current issues and initiatives, spend, and the direction until the next one, and
+  asks the sponsor to confirm or correct it.
+- **Judgement, not rules.** There is no ranking formula. The lead weighs the consequences of
+  doing each candidate now against making it wait, in the short and the long term.
+- **The sponsor's concerns, in order, with example decisions.** The appetite is kept in the
+  lead's mental map as four concerns in the sponsor's order:
+  1. spend;
+  2. a fundamental security flaw in the architecture that only extensive re-engineering could fix;
+  3. code quality, since an AI writes most of the code;
+  4. user adoption, through user experience, essential functionality and AI alignment.
+  Each concern carries an example decision from the sponsor's past, because a model reasons
+  more reliably from cases than from general statements. Each new decision the sponsor makes on
+  the lead's proposals is added as another example, and only the sponsor's decisions go in.
+- **Two objectives, plainly measured.**
+  - LEAD, directing the developer's work, measured by the sponsor's monthly judgement and the
+    spend.
+  - LEAD-2, the sponsor understanding and agreeing with the direction and its cost, measured
+    by the days since the sponsor last confirmed it.
+- **Visible to both sides.** `reports/next/next.md` is the pick; its header is copied into the
+  daily brief's first section. `log.md` holds every pick and the sponsor's answer, and
+  `touch-base-<date>.md` each weekly touch-base. The developer reads `next.md` at the start of
+  each session and may challenge it with facts.
 
-Built: the agent in `config/teams/magi-dev.yaml`, skill `next-item` with `backlog.py` (the facts,
-gathered by code), the risk appetite in the lead's initial mental map and the draft product
-priorities (both written from the sponsor's recorded decisions, to confirm), the brief's "Next for the developer" section, the bootstrap addendum of
-2026-12-05. Next: a replay test (the backlog as it stood on a past day, e.g. 2026-12-01, and
-whether the lead would have put the double delivery first), and the product manager.
+What was built:
+- the agent in `config/teams/magi-dev.yaml`;
+- the skills `next-item` (with `backlog.py`, which gathers the facts by code) and
+  `team-meetings`;
+- the reviewers' reporting line;
+- the draft product priorities, written from the roadmap for the sponsor to confirm;
+- the brief's "Next for the developer" section;
+- the bootstrap addendum of 2026-12-05.
+
+Next: a replay test. Give the lead the backlog as it stood on a past day, such as 2026-12-01,
+and check whether it would have put the double delivery first.
 
 ### One list of recommended actions (2026-12-04)
 

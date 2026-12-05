@@ -113,4 +113,4 @@ finds the document corrected, read the change and mark the entry `fixed, verifie
 commit; the daily brief reports it as resolved.
 
 Move your cursor past the commits checked, update your mental map and KPIs. The weekly sweep's
-report ends with a short PostMessage to the user.
+report ends with a short PostMessage to `dev-lead`.

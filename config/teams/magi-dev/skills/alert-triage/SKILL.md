@@ -152,7 +152,7 @@ since the last one in your map.
    - Judge it with `security-judgement`.
    - **It holds:** add it to the register (`findings-register`) with your severity, the
      citations, the item id and run stamp, and "verified by reading at <commit>". A new HIGH
-     or CRITICAL is mailed to the user at once (`security-reporting`).
+     or CRITICAL is mailed to `dev-lead` at once (`security-reporting`).
    - **It does not:** add it to your dismissed list (`reports/register/dismissed-appsec.md`,
      `findings-register`) with its item id and run stamp,
      the reason, and the file and line that show it; note it under "Pipeline calibration".

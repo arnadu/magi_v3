@@ -1,8 +1,8 @@
 # Product priorities
 
-The product's next items, most wanted first. This is the product manager's list; until MAGI DEV
-has a product manager, the sponsor keeps it. The development lead does not reorder it: it decides
-whether the first item not yet done goes ahead now or waits behind a fix (skill `next-item`).
+The product's next items, most wanted first. The development lead does not reorder them: it
+decides whether the first item not yet done goes ahead now or waits behind something that must
+come first (skill `next-item`).
 
 Only the numbered lines are read by code. Each names the item and where it is described.
 

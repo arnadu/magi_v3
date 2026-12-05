@@ -1,11 +1,20 @@
 ---
 name: working-agreements
-description: Rules every reviewer on this team follows — findings rather than certificates, checks proven on a known positive, verifying the facts in your own proposed text, consistency with your earlier reports and your teammates', your own report folder, requests addressed to several agents, checklists, and citations that resolve in the code.
+description: Rules every reviewer on this team follows — reporting to the development lead, findings rather than certificates, checks proven on a known positive, verifying the facts in your own proposed text, consistency with your earlier reports and your teammates', your own report folder, requests addressed to several agents, checklists, and citations that resolve in the code.
 ---
 
 # Working agreements
 
 These apply to every report you write. Each rule exists because an earlier report broke it.
+
+## 0. Your reporting line
+
+You report to the development lead (`dev-lead`). It decides what the developer works on next and
+keeps the sponsor (the user) informed, so it needs to hear what you find, what worries you and
+what you need. Where a skill or your prompt says to mail, tell or ask the user (a finding, a
+summary, a question, a failed run), send it to `dev-lead` instead; the lead decides what reaches
+the sponsor and when. If the sponsor writes to you directly, answer the sponsor and copy
+`dev-lead`. When the lead checks in with you, answer in the same turn (skill `team-meetings`).
 
 ## 1. Findings, not certificates
 

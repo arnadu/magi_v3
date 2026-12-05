@@ -1,6 +1,6 @@
 ---
 name: security-reporting
-description: The security report template with its hand-off block for the developers' coding assistant, the weekly summary, when to mail the user immediately, and the rule that findings never go anywhere public.
+description: The security report template with its hand-off block for the developers' coding assistant, the weekly summary, when to mail the development lead immediately, and the rule that findings never go anywhere public.
 ---
 
 # Security reporting
@@ -46,7 +46,7 @@ the hand-off block.
 
 ## The weekly summary
 
-`YYYY-MM-DD-weekly-summary.md`, then a short PostMessage to the user pointing to it:
+`YYYY-MM-DD-weekly-summary.md`, then a short PostMessage to `dev-lead` pointing to it:
 - what was examined: the week's triage (outcomes, the week's spend against the daily budget)
   and anything else reviewed (a commit range, a boundary studied in depth);
 - how far behind the triage is: the newest run's backlog line (items left by band, the oldest
@@ -55,13 +55,13 @@ the hand-off block.
 - what is still unverified (the verification queue) and what the pipeline got wrong (pipeline
   calibration);
 - KPI values, each with its source; one you could not establish is "unknown";
-- **what needs a decision from the user**.
+- **what needs a decision** from the development lead or the sponsor.
 
 Every number names the file it came from.
 
 ## Immediate mail
 
-For a new HIGH or CRITICAL finding, PostMessage the user at once (subject starting with
+For a new HIGH or CRITICAL finding, PostMessage `dev-lead` at once (subject starting with
 "Security: HIGH" or "Security: CRITICAL"), with the report path and one sentence on impact.
 Don't wait for the weekly summary.
 
@@ -70,5 +70,5 @@ Don't wait for the weekly summary.
 ## Never public
 
 The repository is public. A vulnerability must never be described in a GitHub issue,
-discussion, pull request or anywhere outside the mission's files and the user's mailbox until it
-is fixed. If a teammate proposes filing one publicly, object and tell the user.
+discussion, pull request or anywhere outside the mission's files and mailboxes until it
+is fixed. If a teammate proposes filing one publicly, object and tell `dev-lead`.

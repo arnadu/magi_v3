@@ -96,7 +96,7 @@ The developer may answer an entry by mail: a false positive (with the reason and
 shows it), accepted, or accepted risk. Record it as the end state with that reason as given, in
 a History line naming the mail. A false positive also gets a lesson in your mental map: what in
 the lead misled you, and what to check next time. If you disagree, keep the entry, add your
-reason, and put it under questions for the user.
+reason, and put it under questions for the development lead.
 
 ## The gate
 
