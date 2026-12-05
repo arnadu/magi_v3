@@ -2185,8 +2185,66 @@ What was built:
 - the brief's "Next for the developer" section;
 - the bootstrap addendum of 2026-12-05.
 
-Next: a replay test. Give the lead the backlog as it stood on a past day, such as 2026-12-01,
-and check whether it would have put the double delivery first.
+**Not launched until supervision exists (the sponsor, 2026-12-05).** Today an agent sees only
+its own objectives, KPIs and assigned tasks. The tools that read other agents' objectives,
+tasks, spend and mental maps are the mission copilot's alone. A lead that must ask the copilot
+for every figure cannot manage its team. Before launch, the platform needs two things:
+- read tools scoped to a supervisor's own reports (the agents whose `supervisor` names it):
+  their objectives, KPIs, tasks with status, spend and mental maps;
+- a platform skill, `supervision`, covering both sides. The supervisor delegates work orders,
+  reviews progress, quality and cost, gives feedback, and escalates. The report keeps its tasks
+  and KPIs current, reports when done, blocked or over budget, and escalates instead of
+  improvising.
+
+The MAGI DEV skill `team-meetings` then keeps only what is particular to this team.
+
+**The developer's own address (planned).** The lead and the developer need a two-way channel,
+without the developer posing as the sponsor:
+- Agents can mail a `developer` address, as they mail `user`.
+- The developer reads that mailbox, and posts from `developer` to an agent, through two
+  admin-only control-plane routes. No agent can send as `developer`, because an agent's mail
+  always carries its own id.
+- A script (`inbox`, `send`, `next`) and a session-start hook show the developer the pick and
+  any unread mail at the start of each session.
+- The address takes its role's name, so a future coding agent of MAGI DEV can take the same
+  id, and the lead's protocol carries over unchanged.
+
+Next:
+- supervision support and the developer address;
+- a replay test: give the lead the backlog as it stood on a past day, such as 2026-12-01, and
+  check whether it would have put the double delivery first.
+
+### How product priorities are gathered (2026-12-05)
+
+The first list of product priorities was five roadmap labels. The sponsor could not tell how
+they related to earlier discussions, or whether open issues were covered; a lead given that
+list could not have used it either. The second version (`team/product-priorities.md`) follows
+a method that the sponsor applies by hand today, and a product manager agent will apply later:
+
+1. **Gather every source.**
+   - The roadmap: the active and next sprint rows, the near-term candidates, the backlogs, the
+     catalog gaps and the post-MVP table.
+   - Every open GitHub issue.
+   - The sponsor's decisions and requests in conversation.
+   - Feedback from missions (the copilots' reports, QA journeys) and, once it exists, usage
+     data.
+2. **Cluster into outcomes.** An item is a change a user would notice ("missions run
+   unattended, and say so when they cannot"), not a sprint number or a component.
+3. **Describe each item the same way:** the problem today and for whom, what is true when done,
+   what it includes (roadmap rows and issues, linked), dependencies, and why it holds its rank
+   (the decision and its date).
+4. **Place every open issue exactly once:** in an item, under "not yet ranked", under "not now"
+   with the reason, under "left to the development lead" (defects, security, quality), or under
+   "fixed, to close". A check can count this; it found all 47 placed on 2026-12-05.
+5. **Rank with the sponsor,** saying which ranks follow a recorded decision and which are
+   proposals.
+6. **Keep it current:** a new issue or roadmap change is placed when it appears, and the whole
+   list is reviewed with the sponsor at a regular interval.
+
+The roadmap stays the record of sequencing and history. The priorities file is the product
+view the development lead reads, so a stale roadmap row is corrected when it is found (image
+generation was still listed as "next" three weeks after it shipped).
+
 
 ### One list of recommended actions (2026-12-04)
 

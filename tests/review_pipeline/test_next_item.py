@@ -73,6 +73,16 @@ def test_the_current_recommendation_and_an_unreadable_history_are_reported(tmp_p
     assert "- Unknown: the history could not be read" in out
 
 
+def test_numbered_headings_are_read_as_ranked_items(tmp_path):
+    shared, root = world(tmp_path)
+    (shared / "team" / "product-priorities.md").write_text(
+        "# Product priorities\n\n## The priorities\n\n### 1. MAGI DEV directs the work\n"
+        "- **Includes:** 1. not an item\n\n### 2. Every dollar is counted\n")
+    prios = backlog.render(str(shared), str(root / "magi-v3" / "mirror.git"), 14, NOW).split("## 3.")[1]
+    assert "1. MAGI DEV directs the work" in prios and "2. Every dollar is counted" in prios
+    assert "not an item" not in prios
+
+
 def test_without_product_priorities_the_lead_is_told_to_ask(tmp_path):
     shared, root = world(tmp_path)
     (shared / "team" / "product-priorities.md").unlink()

@@ -32,7 +32,8 @@ NEXT_FILE = os.path.join("reports", "next", "next.md")
 PRIORITIES_FILE = os.path.join("team", "product-priorities.md")
 HEADER_FIELD = re.compile(r"^\*\*(?P<name>[A-Za-z ]+):\*\*\s*(?P<value>.*)$")
 TRAILER = re.compile(r"^(?P<name>Fixes-finding|Closes-item):\s*(?P<value>.+)$", re.MULTILINE)
-PRIORITY = re.compile(r"^\s*(?P<rank>\d+)\.\s+(?P<text>\S.*)$")
+# A ranked item: a numbered line, or a numbered heading ("### 2. Every dollar is counted").
+PRIORITY = re.compile(r"^(?:#{2,4}\s+)?(?P<rank>\d+)\.\s+(?P<text>\S.*)$")
 
 
 def read_text(path):
@@ -74,7 +75,8 @@ def commits(git_dir, days):
 
 
 def priorities(text):
-    """The numbered lines of the product priorities file, in its order."""
+    """The ranked items of the product priorities file (numbered lines or numbered headings),
+    in its order; the lead reads the file itself for each item's detail."""
     return [f"{m['rank']}. {m['text']}" for m in map(PRIORITY.match, (text or "").splitlines()) if m]
 
 
