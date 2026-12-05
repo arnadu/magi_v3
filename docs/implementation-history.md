@@ -1570,6 +1570,14 @@ machine states) — closed with no code change.
 
 All four closed on GitHub; F-025 moved to Fixed in `docs/security/findings.md`.
 
+## Sprint 28e — Critical security fixes (from the roadmap row, moved here 2026-12-05)
+
+**Critical security fixes — the two pieces closable without a multi-tenant credential redesign.** **CR-03/F-002** (BrowseWeb SSRF, reopened a second time after Stagehand V3 removed the interceptor the threat model assumed still existed) fixed via a loopback egress-filtering proxy in front of Chromium, checking every request the browser makes, not just top-level navigation — caught and fixed two real bugs empirically along the way (Chromium's implicit loopback proxy-bypass; a CONNECT-tunnel socket leak that hung teardown indefinitely). **CR-04/F-030, job-env half** (background jobs got the raw `FRED_API_KEY`/`FMP_API_KEY`/`NEWSAPIORG_API_KEY` in their env, no privilege escalation needed) fixed via the same scoped-proxy pattern — job code now gets a capability through the existing ToolApiServer, never the reusable key. Both were High severity and live today, not preventive hardening.
+
+## Sprint 28f — Third-party audit remediation (from the roadmap row, moved here 2026-12-05)
+
+**Third-party audit remediation** (re-scoped 2026-10-16; plan [audit-oct26-remediation-plan.md](plans/audit-oct26-remediation-plan.md), per-finding record in [findings.md](security/findings.md) F-032…F-078). M0 gates (verify, tripwires, structure/coverage ratchets, one Quality pipeline gating deploys); M1 every High fixed (path containment, monitor auth on every route, SSRF redo, job identity, workdir isolation, GitHub writes behind confirmation, XSS/CSP/HttpOnly session, legacy dashboard deleted); M2–M3 reliability and supply-chain fixes; M4 scheduler ingestion (ADR-0033); M5 decomposition, typed stored documents, env catalog; M6 contract tests and the [consistency-matrix re-check](review/2026-10-consistency-matrix.md); follow-ups #79, #80, #82, #83, #85; CLAUDE.md split into package files and `docs/practices/`. Closed with the first whole-repo **`/sprint-audit`** (106 findings, 0 refuted): fixed F-073 (Research cache → daemon secret read, CRITICAL), F-074/F-075 (symlink-following daemon writes), F-076/F-077 (jobs metered, no mission ever uncapped, running turns pause at the cap), F-078 (control-plane copilot default cap + turn bound, managed in the cockpit), RES-1/RES-3/SCH-1, 13 LLM-text and 7 doc findings; the rest filed as [#88](https://github.com/arnadu/magi_v3/issues/88)–[#96](https://github.com/arnadu/magi_v3/issues/96). ADR-0027/0033/0034 amended.
+
 ## Deferred design — Interactive HTML preview in Files
 
 Not yet built; designed post-26b as a candidate for whenever an agent needs to present something

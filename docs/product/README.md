@@ -63,7 +63,7 @@ catalog, not the tables.** This README is the only hand-written page.
   (`llm-call.recorded`); whether an interrupted turn is resumed or closed
   (`turn.no-silent-loss`).
 - **Decision D-6** (missions are not deleted), behind `mission.work-kept`, has no ADR.
-- **Where the code falls short of the catalog:** the roadmap's "Backlog: catalog gaps".
+- **Where the code falls short of the catalog:** the roadmap's "Backlog: catalog gaps" (`catalogGaps` in `docs/roadmap.json`).
 - **The threat model and the trust-boundaries table** still state their guards in their own
   words; they will cite the security invariants by id.
 - **Transitions of objectives and tasks** are not yet specified.

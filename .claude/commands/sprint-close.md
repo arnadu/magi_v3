@@ -106,8 +106,8 @@ Run `npm run trace` (install CodeQL first with `bash scripts/trace/install-codeq
 needed). In `analysis/findings.json`, take the findings whose places are in files the sprint
 changed. Each should already have been examined while coding (CLAUDE.md, "Traceability"):
 fixed, raised as a catalog question for the product owner, or set aside with a reason.
-Also confirm that catalog gaps the sprint closed are updated in the roadmap's "Backlog:
-catalog gaps", and that operations the sprint built are no longer `planned`.
+Also confirm that catalog gaps the sprint closed are updated in `docs/roadmap.json`'s `catalogGaps` (the roadmap's "Backlog:
+catalog gaps"), and that operations the sprint built are no longer `planned`.
 
 If examined: "✅ Catalog is current"
 If not: "⚠️ PROCESS GAP — N trace findings on this sprint's changes were not examined", listed

@@ -557,3 +557,57 @@ team-meetings): answer in the same turn. A new HIGH or
 CRITICAL still goes out at once, to dev-lead."
 
 Report to the user what you changed, with the ids as created and what your comparison found.
+
+## Addendum 2026-12-05 (2) — the product manager
+
+Apply only this section, and only once the mission has the agent `product-manager` (the operator
+adds it to the mission's configuration before the resume). It does not depend on the development
+lead's addendum.
+
+The product manager keeps MAGI's roadmap with the sponsor: themes, deliverables, the ranked
+priorities and the place of every open GitHub issue, in its working copy
+`$SHARED_DIR/product/roadmap.json` (skill `product-roadmap`). The sponsor and the developer
+transcribe it into the repository. It sets its own pace and keeps its own schedules.
+
+**Objectives.** EditObjectiveTree replaces the whole tree, and a retyped tree has drifted before.
+So: call ReadMissionObjectives and keep its output as your snapshot; call EditObjectiveTree with
+the snapshot's tree unchanged plus this one objective appended; then call ReadMissionObjectives
+again and compare every other objective and KPI with the snapshot, field by field. Any difference
+is your error: restore it from the snapshot before going on, and report it.
+
+`{"id":"PROD","parent":null,"title":"MAGI's roadmap reflects what its users need most, agreed with the sponsor","description":"The product manager keeps the roadmap (themes, deliverables, ranked priorities, every open issue placed) true to what users need, and agreed with the sponsor (skill product-roadmap).","owner":"product-manager","status":"active","budgetUsd":3,"kpis":[{"id":"K-prod-unplaced","label":"open issues not placed in the roadmap","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":0},{"id":"K-prod-agreed","label":"days since the sponsor last agreed the priorities","owner":"product-manager","kind":"quantitative","source":"agent-reported","unit":"days"},{"id":"K-prod-cost","label":"spend","owner":"product-manager","kind":"quantitative","source":"auto-stat","metricKey":"objectiveCostUsd","target":3,"unit":"USD"}]}`
+
+**Tasks.** AddTask, one call each, with exactly these fields (assignee `product-manager`; if an
+id is taken, use the next free one and report the mapping).
+
+PM-T1 · objective PROD · priority high · title "Take over the roadmap"
+- instructions: "Copy the published roadmap (docs/roadmap.json in the reference copy) to
+  shared/product/roadmap.json, unless that file already exists. Read it whole, with the plans
+  and ADRs it cites. List the open issues and run the roadmap's check (skill product-roadmap,
+  'Check before publishing'). Note in your mental map what is stale, unclear or missing, with
+  the evidence, and add your questions to the roadmap's questions list."
+- doneWhen: "shared/product/roadmap.json exists and its check passes against the open issues, and
+  your mental map's Roadmap state lists what you found."
+- skills: `["product-roadmap","working-agreements"]`
+
+PM-T2 · objective PROD · priority high · title "First review with the sponsor"
+- instructions: "After PM-T1, mail the user: the priorities as they stand (which are the
+  sponsor's decisions and which are proposals), what you found stale or unclear, and the
+  questions, each with your recommendation. Agree how often you review the roadmap together.
+  Record the answers in the roadmap and your mental map, then schedule your own reviews and
+  issue checks (skill schedule-task)."
+- doneWhen: "The sponsor has answered, the answers are in the roadmap, its check passes, and your
+  schedules exist."
+- skills: `["product-roadmap","schedule-task"]`
+
+**Schedules.** None: the product manager keeps its own (skill `schedule-task`).
+
+**Check what you wrote.** Compare the tasks with this text, word for word; fix any difference
+before reporting.
+
+**Then PostMessage appsec, code-reviewer and documenter** (subject "A product manager"): "MAGI DEV
+has a product manager (product-manager), who keeps MAGI's roadmap with the user. When something
+you find is a missing capability rather than a defect (operators cannot do something they need,
+a feature is incomplete), tell product-manager in one line, with the register id or report."
+
+Report to the user what you changed, with the ids as created and what your comparison found.

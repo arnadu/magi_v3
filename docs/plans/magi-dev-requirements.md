@@ -2126,7 +2126,7 @@ the sponsor agreeing with the direction and its cost. Decisions behind its desig
 sponsor's, 2026-12-05):
 
 - **Its prompt starts from the action.** The job is to pick the developer's next item: either
-  the next of the product priorities (`team/product-priorities.json`, whose order is not the
+  the next of the roadmap's priorities (`docs/roadmap.json`, whose order is not the
   lead's to change) or something that must come before it. What it does follows: know what the
   team needs, keep the pick right, keep the sponsor with it, supervise the team, and ask when in
   doubt. An earlier draft described the role at length and said too little about what to do.
@@ -2218,8 +2218,8 @@ Next:
 
 The first list of product priorities was five roadmap labels. The sponsor could not tell how
 they related to earlier discussions, or whether open issues were covered; a lead given that
-list could not have used it either. The second version (`team/product-priorities.json`, skill
-`product-backlog`) follows
+list could not have used it either. The second version (now the roadmap's `priorities`, skill
+`product-roadmap`) follows
 a method that the sponsor applies by hand today, and a product manager agent will apply later:
 
 1. **Gather every source.**
@@ -2254,6 +2254,53 @@ The roadmap stays the record of sequencing and history. The priorities file is t
 view the development lead reads, so a stale roadmap row is corrected when it is found (image
 generation was still listed as "next" three weeks after it shipped).
 
+
+### The product manager and a structured roadmap (2026-12-05)
+
+The sponsor's decisions:
+- **Launch a product manager before the development lead.** It has no reports, so it does not
+  wait for supervision support. It produces the lead's main input, so running it first shows
+  whether the priorities make sense to an agent.
+- **The product manager keeps the roadmap itself, not only the priorities.** It keeps a working
+  copy in the mission (`product/roadmap.json` in the shared folder). The sponsor and the
+  developer transcribe the agreed version into the repository.
+- **The roadmap becomes structured data:** `docs/roadmap.json`, with `MAGI_V3_ROADMAP.md`
+  generated from it. The Markdown roadmap mixed 30 sprints of history with plans in very long
+  rows, and had drifted. Reviewed on 2026-12-05, it had:
+  - an objective naming a use case that was no longer the flagship;
+  - two features listed as upcoming weeks after they shipped;
+  - a sprint waiting on a launch that had happened;
+  - one statement reversed by ADR-0042;
+  - two duplicated entries.
+
+The structure:
+- **themes**;
+- **deliverables** with ids that never change (`GOV-1`) and parts (`GOV-1.2`), each with the
+  fields of the product priorities (problem, done when, linked issues and documents,
+  dependencies, concerns);
+- **ranked priorities** naming deliverables, each marked as the sponsor's decision or a proposal;
+- **the catalog gaps**, each naming the deliverable that closes it;
+- **the open issues' triage**;
+- **questions for the sponsor**;
+- **one line per past sprint**.
+
+The earlier product priorities file (`P-NN` items) is folded into it, so each fact has one home.
+`roadmap.py check` enforces the rules: ids, parents, themes, dependencies, live ranked
+deliverables with their reasons, cited documents that exist, and every open issue placed once.
+`render` writes the view, and a test fails when the view is stale. The rows of sprints 28e and
+28f, whose detail existed only in the old roadmap, moved to `docs/implementation-history.md`.
+
+The product manager, like the lead:
+- starts from the action: know what users need most, and keep the roadmap true to it, agreed
+  with the sponsor;
+- sets its own pace and improves its own skills;
+- reports to the sponsor.
+
+Its users today are the sponsor's own missions, one outside tester on beta, and MAGI DEV itself;
+GitHub issues are the only community channel. It reads issues through GitHub's public API and
+writes nothing public. The reviewers tell it when a finding is a missing capability rather than
+a defect. Objective PROD is measured by open issues not placed (target 0), the days since the
+sponsor last agreed the priorities, and spend.
 
 ### One list of recommended actions (2026-12-04)
 

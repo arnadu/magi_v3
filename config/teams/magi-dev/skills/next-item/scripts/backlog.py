@@ -7,8 +7,9 @@ Prints, as Markdown:
 1. the current recommendation (the header of reports/next/next.md), or that there is none;
 2. the developer's commits on main over the last --days, newest first, with their trailers
    (`Fixes-finding:` names register entries, `Closes-item:` the item a commit finishes);
-3. the ranked product priorities, in their order (team/product-priorities.json, skill
-   product-backlog);
+3. the roadmap's priorities, in their order: the product manager's working copy
+   (product/roadmap.json in the shared folder), else the published one in the reference copy
+   (docs/roadmap.json); skill product-roadmap;
 4. every open entry of the findings register, by the groups of the daily brief's recommended
    actions, with severity, status, age, route and file.
 
@@ -31,7 +32,8 @@ import daily_brief  # noqa: E402
 
 REFERENCE_ROOT = "/var/lib/magi/reference"
 NEXT_FILE = os.path.join("reports", "next", "next.md")
-PRIORITIES_FILE = os.path.join("team", "product-priorities.json")
+WORKING_ROADMAP = os.path.join("product", "roadmap.json")
+PUBLISHED_ROADMAP = os.path.join("current", "docs", "roadmap.json")
 HEADER_FIELD = re.compile(r"^\*\*(?P<name>[A-Za-z ]+):\*\*\s*(?P<value>.*)$")
 TRAILER = re.compile(r"^(?P<name>Fixes-finding|Closes-item):\s*(?P<value>.+)$", re.MULTILINE)
 def read_text(path):
@@ -73,22 +75,23 @@ def commits(git_dir, days):
 
 
 def priorities(text):
-    """The ranked items of the product priorities, in order, each with its key, progress and
-    dependencies; the lead reads the file for the rest (skill product-backlog)."""
+    """The roadmap's ranked deliverables, in order, each with its id, status and dependencies;
+    the lead reads the roadmap for the rest (skill product-roadmap)."""
     try:
         doc = json.loads(text or "")
     except ValueError:
         return []
-    ranked = sorted((i for i in doc.get("items", []) if i.get("state") == "ranked"),
-                    key=lambda i: i.get("rank", 0))
+    by_id = {d.get("id"): d for d in doc.get("deliverables", [])}
     out = []
-    for i in ranked:
-        deps = f" · after {', '.join(i['dependsOn'])}" if i.get("dependsOn") else ""
-        out.append(f"{i.get('rank')}. {i.get('id')} {i.get('title')} ({i.get('progress', 'not-started')}{deps})")
+    for n, p in enumerate(doc.get("priorities", []), 1):
+        d = by_id.get(p.get("deliverable"), {})
+        deps = f" · after {', '.join(d['dependsOn'])}" if d.get("dependsOn") else ""
+        out.append(f"{n}. {p.get('deliverable')} {d.get('title', '(unknown deliverable)')} "
+                   f"({d.get('status', '?')}{deps})")
     return out
 
 
-def render(shared, git_dir, days, now_utc):
+def render(shared, git_dir, days, now_utc, published=None):
     out = ["# Backlog for the development lead", f"Built {now_utc:%Y-%m-%d %H:%M} UTC by backlog.py.", ""]
 
     out.append("## 1. The current recommendation")
@@ -104,9 +107,11 @@ def render(shared, git_dir, days, now_utc):
     except (OSError, RuntimeError, subprocess.TimeoutExpired) as e:
         out.append(f"- Unknown: the history could not be read from {git_dir} ({e}).")
 
-    out += ["", "## 3. Product priorities, in their order (not yours to change)"]
-    out += priorities(read_text(os.path.join(shared, PRIORITIES_FILE))) or [
-        f"- None set ({PRIORITIES_FILE} missing or has no ranked items): ask the product manager."]
+    working = os.path.join(shared, WORKING_ROADMAP)
+    source = working if os.path.exists(working) else published
+    out += ["", f"## 3. The roadmap's priorities, in their order (not yours to change; from {source})"]
+    out += priorities(read_text(source) if source else None) or [
+        "- None found (no roadmap, or no priorities in it): ask the product manager."]
 
     out += ["", "## 4. Open findings in the register"]
     groups = actions.group(daily_brief.read_register(shared), now_utc)
@@ -128,7 +133,9 @@ def main(argv, now_utc=None):
     ap.add_argument("--days", type=int, default=14)
     a = ap.parse_args(argv)
     git_dir = os.path.join(a.reference_root, a.reference, "mirror.git")
-    sys.stdout.write(render(a.shared, git_dir, a.days, now_utc or dt.datetime.now(dt.timezone.utc)))
+    published = os.path.join(a.reference_root, a.reference, PUBLISHED_ROADMAP)
+    sys.stdout.write(render(a.shared, git_dir, a.days, now_utc or dt.datetime.now(dt.timezone.utc),
+                            published))
     return 0
 
 

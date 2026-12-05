@@ -8,7 +8,7 @@ MAGI V3 is an autonomous multi-agent system where teams of AI agents run long-ho
 
 **Key documents:**
 - [MAGI_V3_SPEC.md](MAGI_V3_SPEC.md) — full technical specification (agent loop, Mental Map, tool system, identity, mailbox, artifacts)
-- [MAGI_V3_ROADMAP.md](MAGI_V3_ROADMAP.md) — sprint roadmap and history
+- [MAGI_V3_ROADMAP.md](MAGI_V3_ROADMAP.md) — the roadmap: themes, deliverables, priorities, history (generated from [docs/roadmap.json](docs/roadmap.json); edit the JSON)
 - [USER_GUIDE.md](USER_GUIDE.md) — developer quick-start (setup, build, run)
 - [docs/implementation-history.md](docs/implementation-history.md) — sprint-by-sprint build log and key file descriptions
 - [docs/env.md](docs/env.md) — every environment variable (generated, test-checked)
@@ -69,9 +69,13 @@ See [MAGI_V3_SPEC.md](MAGI_V3_SPEC.md) for the full design.
 
 ## Sprint Roadmap
 
-Sprint status — what is done, what is active, what is next — lives only in
-[MAGI_V3_ROADMAP.md](MAGI_V3_ROADMAP.md) (build log: [docs/implementation-history.md](docs/implementation-history.md)).
-Read it there; this file deliberately keeps no copy, so the two cannot drift.
+What is done, what is active and what is next lives only in [docs/roadmap.json](docs/roadmap.json),
+shown as [MAGI_V3_ROADMAP.md](MAGI_V3_ROADMAP.md) (build log: [docs/implementation-history.md](docs/implementation-history.md)).
+Read it there; this file deliberately keeps no copy, so the two cannot drift. Never edit the
+Markdown: change the JSON (skill `product-roadmap` in `config/teams/magi-dev/skills/`), run
+`roadmap.py check` and `render`; a test fails when the view is stale. The product manager agent
+keeps a working copy in the MAGI DEV mission; transcribing it into the repository is yours and
+the user's.
 
 ---
 
@@ -113,7 +117,7 @@ These apply continuously, not at sprint close. Each has a full write-up in
 - A test that walks a journey or enforces an invariant names its id.
 - A change can make the catalog wrong without failing a test: an operation's implementation
   moved to another component (its `home`), a new database write or status value, a renamed
-  function the catalog names, a catalog gap closed (the roadmap's "Backlog: catalog gaps"), a
+  function the catalog names, a catalog gap closed (`catalogGaps` in `docs/roadmap.json`), a
   planned operation built. Propose the catalog change in the same commit and say so; never
   edit the catalog quietly. [What each change means](docs/practices/traceability.md#what-each-change-means-for-the-catalog).
 - Before committing such a change, run `npm run trace -- --no-security` and read "new since the

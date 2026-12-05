@@ -41,10 +41,13 @@ def world(tmp_path, next_md=None):
     (register / "CR-011.md").write_text(
         "### CR-011 · LOW · fixed, verified — done\n- **Owner:** code-reviewer\n- **Found:** 2026-12-03\n")
     (shared / "team").mkdir()
-    (shared / "team" / "product-priorities.json").write_text(json.dumps({"items": [
-        {"id": "P-02", "title": "Image generation", "state": "ranked", "rank": 2, "dependsOn": ["P-01"]},
-        {"id": "P-01", "title": "Governance engine", "state": "ranked", "rank": 1, "progress": "in-progress"},
-        {"id": "P-09", "title": "an unranked item", "state": "unranked"}]}))
+    (shared / "product").mkdir()
+    (shared / "product" / "roadmap.json").write_text(json.dumps({
+        "deliverables": [
+            {"id": "GOV-1", "title": "Governance engine", "status": "planned", "dependsOn": ["RUN-1"]},
+            {"id": "RUN-1", "title": "Unattended missions", "status": "in-progress"},
+            {"id": "OPS-5", "title": "an unranked deliverable", "status": "parked"}],
+        "priorities": [{"deliverable": "RUN-1"}, {"deliverable": "GOV-1"}]}))
     if next_md:
         (shared / "reports" / "next").mkdir()
         (shared / "reports" / "next" / "next.md").write_text(next_md)
@@ -59,8 +62,8 @@ def test_the_backlog_lists_commits_priorities_and_open_entries(tmp_path):
     assert commits.index("fix: the scheduler") < commits.index("feat: first")
     assert "[Fixes-finding: CR-010; Closes-item: CR-010]" in commits
     prios = out.split("## 3.")[1].split("## 4.")[0]
-    assert "1. P-01 Governance engine (in-progress)" in prios
-    assert "2. P-02 Image generation (not-started · after P-01)" in prios
+    assert "1. RUN-1 Unattended missions (in-progress)" in prios
+    assert "2. GOV-1 Governance engine (planned · after RUN-1)" in prios
     assert "unranked" not in prios
     register = out.split("## 4.")[1]
     assert "CR-010 · HIGH" in register and "route appsec" in register
@@ -77,8 +80,12 @@ def test_the_current_recommendation_and_an_unreadable_history_are_reported(tmp_p
     assert "- Unknown: the history could not be read" in out
 
 
-def test_without_product_priorities_the_lead_is_told_to_ask(tmp_path):
+def test_without_a_working_copy_the_published_roadmap_is_read(tmp_path):
     shared, root = world(tmp_path)
-    (shared / "team" / "product-priorities.json").unlink()
-    out = backlog.render(str(shared), str(root / "magi-v3" / "mirror.git"), 14, NOW)
+    published = shared / "product" / "roadmap.json"
+    moved = tmp_path / "published.json"
+    published.rename(moved)
+    out = backlog.render(str(shared), str(root / "magi-v3" / "mirror.git"), 14, NOW, str(moved))
+    assert "1. RUN-1 Unattended missions" in out.split("## 3.")[1]
+    out = backlog.render(str(shared), str(root / "magi-v3" / "mirror.git"), 14, NOW, None)
     assert "ask the product manager" in out.split("## 3.")[1]
