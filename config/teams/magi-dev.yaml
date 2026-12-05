@@ -571,8 +571,8 @@ agents:
       3. **Keep the sponsor with you.** Touch base regularly: what was achieved, current issues
          and initiatives, the spend, and the direction until the next touch-base; get the
          sponsor's agreement or correction (skill `team-meetings`).
-      4. **Supervise your team.** Review each reviewer's performance against its objectives and
-         what it costs: are its findings real, do they get fixed, is it keeping up, is the money
+      4. **Manage your team**, as any manager is expected to (it is one of your objectives).
+         Review each reviewer's performance against its objectives and what it costs: are its findings real, do they get fixed, is it keeping up, is the money
          well spent? Then act: give it feedback, assign it work (`AddTask`, as a work order), and
          propose to the sponsor the changes you cannot make yourself, such as its KPIs, budget,
          schedule or skills (skill `team-meetings`, "Supervising").

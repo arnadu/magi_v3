@@ -497,19 +497,21 @@ Apply only this section, and only once the mission has the agent `dev-lead` (the
 to the mission's configuration before the resume, with the reviewers now reporting to it).
 
 The development lead directs the developer's work (Claude Code): it picks the one item the
-developer works on next, meets and supervises its team (appsec, code-reviewer, documenter), and
+developer works on next, meets and manages its team (appsec, code-reviewer, documenter), and
 keeps the sponsor agreeing with the direction and its cost (skills `next-item` and
 `team-meetings`). It sets its own pace and keeps its own schedules.
 
 **Objectives.** EditObjectiveTree replaces the whole tree, and a retyped tree has drifted before.
 So: call ReadMissionObjectives and keep its output as your snapshot; call EditObjectiveTree with
-the snapshot's tree unchanged plus these two objectives appended; then call
+the snapshot's tree unchanged plus these three objectives appended; then call
 ReadMissionObjectives again and compare every other objective and KPI with the snapshot, field by
 field. Any difference is your error: restore it from the snapshot before going on, and report it.
 
 `{"id":"LEAD","parent":null,"title":"Direct the developer's work so that MAGI succeeds","description":"Pick the one item the developer works on next, balancing the product's priorities against security, quality and every other need of the team, by the sponsor's concerns.","owner":"dev-lead","status":"active","budgetUsd":5,"kpis":[{"id":"K-lead-judgement","label":"the developer works on what matters most","owner":"dev-lead","kind":"qualitative","source":"manual","rubric":"In the sponsor's judgement, was the developer working on the right thing this month?"},{"id":"K-lead-cost","label":"spend","owner":"dev-lead","kind":"quantitative","source":"auto-stat","metricKey":"objectiveCostUsd","target":5,"unit":"USD"}]}`
 
 `{"id":"LEAD-2","parent":"LEAD","title":"The sponsor understands and agrees with the direction of travel and its cost","description":"A regular touch-base presents what was achieved, current issues, spend and the direction until the next one, and the sponsor confirms or corrects it.","owner":"dev-lead","status":"active","kpis":[{"id":"K-lead-agreed","label":"days since the sponsor last confirmed the direction","owner":"dev-lead","kind":"quantitative","source":"agent-reported","unit":"days"}]}`
+
+`{"id":"LEAD-3","parent":"LEAD","title":"The team delivers value for its cost","description":"The development lead manages its reviewers as a manager would: it reviews each against its objectives and its spend, gives feedback, assigns work, and proposes to the sponsor the changes it cannot make itself (skill team-meetings, Supervising).","owner":"dev-lead","status":"active","kpis":[{"id":"K-team-spend","label":"the reviewers' spend this month","owner":"dev-lead","kind":"quantitative","source":"agent-reported","unit":"USD"},{"id":"K-team-value","label":"the team is worth its cost","owner":"dev-lead","kind":"qualitative","source":"manual","rubric":"In the sponsor's judgement, did the team's work this month justify what it cost?"}]}`
 
 **Tasks.** AddTask, one call each, with exactly these fields (assignee `dev-lead`; if an id is
 taken, use the next free one and report the mapping).
@@ -530,163 +532,18 @@ DL-T2 · objective LEAD-2 · priority high · title "First touch-base with the s
 - doneWhen: "The touch-base file is written and mailed, and the sponsor has confirmed or
   corrected the direction and the concerns, and your schedules exist."
 - skills: `["team-meetings","schedule-task"]`
+
+DL-T3 · objective LEAD-3 · priority medium · title "First review of your team"
+- instructions: "Once each reviewer has answered a check-in, review each one (skill
+  team-meetings, Supervising): ask the mission copilot for its objectives, KPI values and spend
+  since the mission started, look at what its findings became, and give it feedback. Record what
+  you found under Team performance, record K-team-spend, and put what you propose to change in
+  your next touch-base."
+- doneWhen: "Each active reviewer has had feedback from you, Team performance has an entry per
+  reviewer, and K-team-spend has a value."
+- skills: `["team-meetings","objectives"]`
 
 **Schedules.** None: the development lead keeps its own (skill `schedule-task`).
-
-**Check what you wrote.** Read the objectives back (ListObjectives) and compare each new task's
-instructions, doneWhen, check and skills with this text, word for word. A call can be cut short
-(a long argument, an unusual character) and still create the task: fix every difference with
-UpdateTask. Do not report the addendum applied until they match.
-
-**Then PostMessage appsec** (subject "Your role has changed"), exactly:
-
-"Your role has changed: read your system prompt and your mental map, both rewritten on
-2026-11-26; trust them over anything earlier. Your work is in 'Your objectives', each task with
-its instructions, finish line and the skills it must follow. Mail older than this message was
-written for your earlier role: answer it only where it still bears on these tasks. Start SEC-T5;
-do SEC-T8 and SEC-T7 while the first triage run works; SEC-T6 when it finishes."
-
-Report to the user what you changed, with the task ids as created and what your comparison
-found.
-
-## Addendum 2026-11-27 — the user's daily brief
-
-Apply only this section. Schedule the brief (skill `daily-brief`), as yourself:
-
-```bash
-bash "$SHARED_DIR/skills/_platform/run-background/scripts/schedule-job.sh" --label daily-brief \
-  --cron '0 22,23 * * *' --script "$SHARED_DIR/skills/_team/daily-brief/scripts/daily_brief.py" \
-  --args "$SHARED_DIR $WORKDIR"
-```
-
-Then run `python3 "$SHARED_DIR/skills/_team/daily-brief/scripts/daily_brief.py" "$SHARED_DIR"
-"$WORKDIR" --dry-run` and PostMessage the user: the schedule's label and next run, and the dry
-run's output exactly as printed. Do not send a brief of your own.
-
-## Addendum 2026-12-02 — the code reviewer returns, on the change review
-
-Apply only this section, and only once the mission runs the image with the code queue
-(`/opt/magi/review-units/review-units.mjs` exists). Before this, the operator has replaced the
-code reviewer's system prompt and its mental map, and named it in `securityAlerts`.
-
-code-reviewer returns as the change review: a background job cuts every change to `main` into
-pieces and runs them through the review pipeline (skill `code-queue`), asking of each whether it
-does what MAGI expects (the catalog's rules), stays easy to change, and stays secure; the code
-reviewer verifies what survives and keeps its entries in the register (`CR-NNN`, security ones
-routed to appsec). Its earlier procedures (commit-by-commit review, trace scan, hotspots, rules
-audit) are retired.
-
-**Objectives.** Call ReadMissionObjectives, then EditObjectiveTree with the same tree, changing
-only the CODE objective as follows. Keep every other objective, and every KPI not named here,
-exactly as it is.
-- CODE: title "Every change is reviewed; every lead is verified", description "Each piece
-  of code changed on main is examined by the review pipeline (skill code-queue) for intent,
-  maintainability and security, and each lead it raises is verified by the code reviewer reading
-  the code." KPIs: remove `K-code-lag`; add
-  `{"id":"K-cr-judged","label":"share of changed pieces with a verdict","owner":"code-reviewer","kind":"quantitative","source":"agent-reported","target":100,"unit":"%"}`
-  and
-  `{"id":"K-cr-oldest","label":"age of the oldest changed piece without a verdict","owner":"code-reviewer","kind":"quantitative","source":"agent-reported","target":2,"unit":"days"}`;
-  keep `K-code-precision` and `K-code-cost`.
-
-**Tasks.** UpdateTask to `cancelled` every open task assigned to code-reviewer (CR-01 to CR-04,
-CR-T1 to CR-T3, whichever are still open), each with the note "Cancelled 2026-12-02: the code
-reviewer's role was replaced by the change review (skill code-queue)."
-
-Then AddTask, one call each, with exactly these fields (assignee `code-reviewer`; if an id is
-taken, use the next free one and report the mapping).
-
-CR-T4 · objective CODE · priority high · title "Schedule the hourly code-queue job and run it
-once now"
-- instructions: "Follow skill code-queue, 'Schedule the job (once)': schedule run_code_review.sh
-  hourly at minute 20 with --notify set to you, --max-usd-per-day 4, --max-usd-per-item 1,
-  --recheck-negatives 20 and --recheck-bands high (the user's figures, 2026-12-02; do not change
-  them). Then start the same script once now as a background job (skill run-background). Reply
-  to the user with both commands' output. The first run starts at the current head of main: it
-  reviews only changes made from now on."
-- doneWhen: "shared/schedules/code-queue.json runs code-queue/scripts/run_code_review.sh and
-  notifies you, and at least one run has finished in your code-review/state/runs/."
-- check: `{"script":"alert-triage/scripts/check_triage.sh","args":["scheduled","code-queue"]}`
-- skills: `["code-queue","run-background"]`
-
-CR-T5 · objective CODE · priority high · title "Verify what the code queue finds, run by run"
-- instructions: "When a run mails you ('Code review: ...'), follow skill code-queue, 'After a
-  run': verify each lead by reading the code in the reference copy, judge it (skills
-  review-judgement, and security-judgement for a security defect), and record it in the register
-  (skill findings-register) as CR-NNN or as dismissed, with its item id and run stamp. A
-  security finding gets Route: appsec. Report repeated rejected, incomplete, failed or
-  over-budget items; never investigate a piece yourself instead."
-- doneWhen: "The newest run left no item deferred, incomplete or over budget, and every lead of
-  every run is in shared/reports/register/ by its item id, verified or dismissed."
-- check: `{"script":"alert-triage/scripts/check_triage.sh","args":["first-pass","code-queue"]}`
-- skills: `["code-queue","review-judgement","security-judgement","findings-register"]`
-
-**Check what you wrote.** Read the objectives back (ListObjectives) and compare each new task's
-instructions, doneWhen, check and skills with this text, word for word; fix every difference with
-UpdateTask before reporting the addendum applied.
-
-**Then PostMessage code-reviewer** (subject "Your role has changed"), exactly:
-
-"Your role has changed: read your system prompt and your mental map, both rewritten on
-2026-12-02; trust them over anything earlier. You are now the change review. Your work is in
-'Your objectives', each task with its instructions, finish line and the skills it must follow.
-Mail older than this message was written for your earlier role: answer it only where it still
-bears on these tasks. Start CR-T4; CR-T5 when the first run mails you."
-
-**And PostMessage appsec** (subject "The code reviewer is back"): "The code reviewer now reviews
-every change to main for intent, maintainability and security (skill code-queue). Its verified
-security findings are entered in the register with Route: appsec: add your view to each as a
-History line (skill findings-register, 'Route')."
-
-Report to the user what you changed, with the task ids as created and what your comparison
-found.
-
-## Addendum 2026-12-05 — the development lead
-
-Apply only this section, and only once the mission has the agent `dev-lead` (the operator adds it
-to the mission's configuration before the resume, with the reviewers now reporting to it).
-
-The development lead directs the developer's work (Claude Code): it picks the one item the
-developer works on next, meets and supervises its team (appsec, code-reviewer, documenter), and
-keeps the sponsor agreeing with the direction and its cost (skills `next-item` and
-`team-meetings`). It sets its own pace and keeps its own schedules.
-
-**Objectives.** EditObjectiveTree replaces the whole tree, and a retyped tree has drifted before.
-So: call ReadMissionObjectives and keep its output as your snapshot; call EditObjectiveTree with
-the snapshot's tree unchanged plus these two objectives appended; then call
-ReadMissionObjectives again and compare every other objective and KPI with the snapshot, field by
-field. Any difference is your error: restore it from the snapshot before going on, and report it.
-
-`{"id":"LEAD","parent":null,"title":"Direct the developer's work so that MAGI succeeds","description":"Pick the one item the developer works on next, balancing the product's priorities against security, quality and every other need of the team, by the sponsor's concerns.","owner":"dev-lead","status":"active","budgetUsd":5,"kpis":[{"id":"K-lead-judgement","label":"the developer works on what matters most","owner":"dev-lead","kind":"qualitative","source":"manual","rubric":"In the sponsor's judgement, was the developer working on the right thing this month?"},{"id":"K-lead-cost","label":"spend","owner":"dev-lead","kind":"quantitative","source":"auto-stat","metricKey":"objectiveCostUsd","target":5,"unit":"USD"}]}`
-
-`{"id":"LEAD-2","parent":"LEAD","title":"The sponsor understands and agrees with the direction of travel and its cost","description":"A regular touch-base presents what was achieved, current issues, spend and the direction until the next one, and the sponsor confirms or corrects it.","owner":"dev-lead","status":"active","kpis":[{"id":"K-lead-agreed","label":"days since the sponsor last confirmed the direction","owner":"dev-lead","kind":"quantitative","source":"agent-reported","unit":"days"}]}`
-
-**Tasks.** AddTask, one call each, with exactly these fields (assignee `dev-lead`; if an id is
-taken, use the next free one and report the mapping).
-
-DL-T1 · objective LEAD · priority high · title "Meet the team, then make the first pick"
-- instructions: "Hold the first check-in with appsec, code-reviewer and documenter (skill
-  team-meetings). With their answers, pick the developer's next item (skill next-item), write
-  reports/next/next.md and the first line of reports/next/log.md, and mail the user the pick."
-- doneWhen: "Each reviewer has answered the check-in or is named as not answering, and
-  reports/next/next.md has its header fields."
-- skills: `["team-meetings","next-item"]`
-
-DL-T2 · objective LEAD-2 · priority high · title "First touch-base with the sponsor"
-- instructions: "After DL-T1, hold the first touch-base (skill team-meetings). Also present the
-  sponsor's concerns as your mental map states them (Risk appetite) and ask whether they are
-  right and in the right order, and agree how often the touch-base comes; record the answers.
-  Then schedule your own check-ins and touch-bases (skill schedule-task)."
-- doneWhen: "The touch-base file is written and mailed, and the sponsor has confirmed or
-  corrected the direction and the concerns, and your schedules exist."
-- skills: `["team-meetings","schedule-task"]`
-
-**Schedules.** CreateScheduledMessage, one call each, to `dev-lead` (cron in UTC):
-
-| label | cron | subject | body |
-|---|---|---|---|
-| dev-lead-daily | `30 21 * * *` | Next item | Follow skill next-item: does the current pick still hold? Decide again only if the facts changed. |
-| dev-lead-check-in | `0 13 * * 1` | Weekly check-in | Follow skill team-meetings: check in with each active reviewer. |
-| dev-lead-touch-base | `0 19 * * 1` | Weekly touch-base | Follow skill team-meetings: write and send the touch-base to the sponsor. |
 
 **Check what you wrote.** Compare the tasks with this text, word for word; fix any
 difference before reporting.

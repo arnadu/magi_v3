@@ -2133,7 +2133,7 @@ sponsor's, 2026-12-05):
 - **It sets its own pace.** Neither the prompt nor the objectives fix a rhythm. The lead keeps
   its own schedules (`schedule-task`) and must never leave itself without a next wake-up. It
   agrees the touch-base's rhythm with the sponsor; the skill suggests weekly as a starting point.
-- **It supervises its team.** From time to time it reviews each reviewer against its objectives
+- **It manages its team, as an objective (LEAD-3, "the team delivers value for its cost").** From time to time it reviews each reviewer against its objectives
   (the reality of its findings, whether it keeps up) and its cost. It gives feedback and assigns
   work orders (`AddTask`). Changes it cannot make itself (KPIs, budgets, schedules, prompts,
   skills) go to the sponsor, and are applied by the mission copilot or the developer. The lead
@@ -2161,12 +2161,14 @@ sponsor's, 2026-12-05):
   Each concern carries an example decision from the sponsor's past, because a model reasons
   more reliably from cases than from general statements. Each new decision the sponsor makes on
   the lead's proposals is added as another example, and only the sponsor's decisions go in.
-- **Two objectives, plainly measured.**
+- **Three objectives, plainly measured.**
   - LEAD, directing the developer's work, measured by the sponsor's monthly judgement and the
     spend.
   - LEAD-2, the sponsor understanding and agreeing with the direction and its cost, measured
     by the days since the sponsor last confirmed it (no target: the rhythm is agreed with the
     sponsor).
+  - LEAD-3, the team delivering value for its cost, measured by the reviewers' monthly spend
+    and the sponsor's judgement of whether it was worth it.
 - **Visible to both sides.** `reports/next/next.md` is the pick; its header is copied into the
   daily brief's first section. `log.md` holds every pick and the sponsor's answer, and
   `touch-base-<date>.md` each touch-base. `next.md` carries an Id (cited as `Closes-item:` when
