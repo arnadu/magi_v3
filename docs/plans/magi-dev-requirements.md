@@ -2132,11 +2132,18 @@ Decisions behind its design (the sponsor's, 2026-12-05):
   the evidence, whether waiting makes it worse, what doing it gives, unlocks, costs and risks,
   short term and long term), to compare the closest candidates directly, and to defend the
   choice. A formula would decide the cases nobody foresaw badly and could not explain itself.
-- **The sponsor's risk appetite, not its own.** The sponsor states it (`team/risk-appetite.md`,
-  read-only to agents); the lead also learns it from the sponsor's past decisions (accepted risks
-  and deferrals in the findings tracker and roadmap) and from the sponsor's answers to its
-  recommendations, recorded under "Calibration" in its mental map. A choice that needs a
-  judgement with no precedent is recommended and asked, not guessed.
+- **The sponsor's risk appetite, not its own, kept as precedents.** It lives in the lead's mental
+  map, not in a file: a few principles and mostly precedents, concrete decisions the sponsor made
+  (situation, choice, reason, what it teaches), because a model reasons more reliably from cases
+  than from general statements, and a new case can be placed by how it resembles them. An
+  objective (LEAD-1) makes keeping it true part of the role: every entry comes from the sponsor's
+  own decisions, each answer to a recommendation becomes a precedent, and when no precedent
+  settles a choice the lead recommends and asks. The first version was written from the
+  sponsor's recorded decisions (the audits' remediation, accepted findings, deferrals, the spend
+  limit and model choices) and its first task is to have the sponsor confirm it. The prompt
+  also states the context those judgements depend on (one developer, push deploys dev, a beta
+  promoted by hand, a public repository, single tenant for MAGI DEV, real money), so a change of
+  context is seen to change the weighing.
 - **It does not order the product.** Ordering the product's items by what users want most is a
   product manager's job, a later agent; until then the sponsor keeps that list
   (`team/product-priorities.md`). The lead decides whether the product's next item goes ahead or
@@ -2152,8 +2159,8 @@ Decisions behind its design (the sponsor's, 2026-12-05):
   harm caused by what it made wait (`K-lead-regret`, judged by the sponsor).
 
 Built: the agent in `config/teams/magi-dev.yaml`, skill `next-item` with `backlog.py` (the facts,
-gathered by code), the drafts of the two sponsor files (written from the sponsor's recorded
-decisions, to confirm), the brief's "Next for the developer" section, the bootstrap addendum of
+gathered by code), the risk appetite in the lead's initial mental map and the draft product
+priorities (both written from the sponsor's recorded decisions, to confirm), the brief's "Next for the developer" section, the bootstrap addendum of
 2026-12-05. Next: a replay test (the backlog as it stood on a past day, e.g. 2026-12-01, and
 whether the lead would have put the double delivery first), and the product manager.
 

@@ -499,25 +499,38 @@ to the mission's configuration before the resume).
 The development lead decides the one item the developer (Claude Code) works on next, across the
 product manager's priorities (held by the sponsor in `team/product-priorities.md` until that
 agent exists), the reviewers' findings, open issues and the work in progress, weighed against
-the sponsor's risk appetite (`team/risk-appetite.md`; skill `next-item`).
+the sponsor's risk appetite, which it keeps in its mental map and confirms with the sponsor
+(skill `next-item`).
 
 **Objectives.** EditObjectiveTree replaces the whole tree, and a retyped tree has drifted before.
 So: call ReadMissionObjectives and keep its output as your snapshot; call EditObjectiveTree with
-the snapshot's tree unchanged plus this one top-level objective appended; then call
+the snapshot's tree unchanged plus these two objectives appended; then call
 ReadMissionObjectives again and compare every other objective and KPI with the snapshot, field by
 field. Any difference is your error: restore it from the snapshot before going on, and report it.
 
 `{"id":"LEAD","parent":null,"title":"The developer always works on the item that best serves MAGI","description":"The development lead weighs the product's next item against every verified finding, issue and the work in progress, by their consequences now and later and the sponsor's risk appetite, and publishes one recommendation with its reasoning (skill next-item).","owner":"dev-lead","status":"active","budgetUsd":5,"kpis":[{"id":"K-lead-agreed","label":"share of recommendations the sponsor accepted","owner":"dev-lead","kind":"quantitative","source":"agent-reported","target":80,"unit":"%"},{"id":"K-lead-fresh","label":"days since the recommendation was last checked against the backlog","owner":"dev-lead","kind":"quantitative","source":"agent-reported","target":1,"unit":"days"},{"id":"K-lead-regret","label":"harm from what waited","owner":"dev-lead","kind":"qualitative","source":"manual","rubric":"Did anything the development lead made wait cause harm while it waited, that a different choice would have avoided?"},{"id":"K-lead-cost","label":"spend","owner":"dev-lead","kind":"quantitative","source":"auto-stat","metricKey":"objectiveCostUsd","target":5,"unit":"USD"}]}`
 
-**Task.** AddTask with exactly these fields (assignee `dev-lead`; if the id is taken, use the next
-free one and report the mapping).
+`{"id":"LEAD-1","parent":"LEAD","title":"The development lead's picture of the sponsor's risk appetite is the sponsor's","description":"The Risk appetite section of the lead's mental map holds the sponsor's precedents and principles, each from the sponsor's own decisions; doubts are asked, not guessed (skill next-item, 'Keeping the risk appetite').","owner":"dev-lead","status":"active","kpis":[{"id":"K-lead-confirmed","label":"share of risk-appetite entries the sponsor has confirmed","owner":"dev-lead","kind":"quantitative","source":"agent-reported","target":100,"unit":"%"},{"id":"K-lead-question-age","label":"age of the oldest open question to the sponsor","owner":"dev-lead","kind":"quantitative","source":"agent-reported","target":7,"unit":"days"}]}`
+
+**Tasks.** AddTask, one call each, with exactly these fields (assignee `dev-lead`; if an id is
+taken, use the next free one and report the mapping).
+
+DL-T0 · objective LEAD-1 · priority high · title "Confirm the risk appetite with the sponsor"
+- instructions: "The Risk appetite section of your mental map was written by the developer from
+  the sponsor's recorded decisions. PostMessage the user (subject 'Your risk appetite: please
+  confirm') the principles and precedents as they stand, asking which hold, which are wrong and
+  what is missing, and the open questions, each with what it would change in your decisions.
+  Record the answers as the skill next-item says ('Keeping the risk appetite')."
+- doneWhen: "The sponsor has answered; every entry of your Risk appetite section is marked
+  confirmed or corrected, and each answered question is recorded as a precedent or principle."
+- skills: `["next-item"]`
 
 DL-T1 · objective LEAD · priority high · title "First recommendation"
 - instructions: "Follow skill next-item from step 1: gather, understand the serious candidates,
-  weigh them, and write reports/next/next.md and the first entry of reports/next/log.md. Both
-  team files the sponsor owns are drafts awaiting the sponsor's confirmation: say in your
-  decision which of their statements it rests on, and put the questions at the end of
-  risk-appetite.md that bear on it under 'For the sponsor'. Mail the user the decision."
+  weigh them, and write reports/next/next.md and the first entry of reports/next/log.md. Do not
+  wait for DL-T0: the risk appetite and team/product-priorities.md are drafts awaiting the
+  sponsor's confirmation, so say in your decision which precedents it rests on, and put the open
+  questions that bear on it under 'For the sponsor'. Mail the user the decision."
 - doneWhen: "shared/reports/next/next.md has the header fields Item, Source, Recommended, Why
   now, Done when and Size, and shared/reports/next/log.md has an entry; the user has the mail."
 - skills: `["next-item","findings-register","working-agreements"]`

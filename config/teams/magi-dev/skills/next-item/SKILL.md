@@ -34,8 +34,7 @@ register entry grouped as in the daily brief. Then read:
   remainder", "Backlog: catalog gaps", and near-term rows that describe a defect rather than a
   feature. These are candidates like the register's; the product's features are the product
   manager's list;
-- the sponsor's risk appetite, `$SHARED_DIR/team/risk-appetite.md`, and your calibration notes
-  in your mental map;
+- the "Risk appetite" section of your mental map: its precedents first, and its open questions;
 - your decision log, `$SHARED_DIR/reports/next/log.md`: what you recommended before, and what
   the sponsor and the developer said.
 
@@ -118,17 +117,36 @@ unchanged, the runner-up, and one line on why. The log is how you, and the spons
 
 - **The sponsor decides.** "Yes" makes the item confirmed (update **Recommended**); a different
   choice is followed, with the sponsor's reason in the log. Each such answer tells you something
-  about the sponsor's risk appetite or the product's needs: record what it teaches in your mental
-  map ("Calibration"), and say in your next decision how it changed your weighing.
+  about the sponsor's risk appetite or the product's needs: record it as a precedent (below), and
+  say in your next decision how it changed your weighing.
 - **The developer may challenge** a recommendation with facts (it is already done; it is much
   bigger; it depends on something else first). Check the facts, then decide again; the sponsor
   settles a disagreement.
 - **A reviewer may disagree** with how you weighed its finding. Weigh its argument; it does not
   outrank the others because it is louder.
 
+## Keeping the risk appetite
+
+The "Risk appetite" section of your mental map is your picture of the sponsor's, and an objective
+of yours is to keep it true.
+- **A precedent** is one line: the date; the situation in a sentence (what was at stake, for
+  whom); the sponsor's choice; the sponsor's reason, in their words where you have them; what it
+  teaches for later cases. Write one for every decision the sponsor makes on your
+  recommendations, agreeing or not; an agreement teaches as much as an override.
+- **Only the sponsor's decisions go in.** Your own reasoning goes in your decisions, not there.
+  An entry written from the repository's records rather than the sponsor's words says so, until
+  the sponsor confirms it.
+- **When in doubt, ask.** A choice no precedent settles, or two precedents pulling apart: put the
+  question under "For the sponsor" in your decision, with your recommendation, and under "Questions
+  for the sponsor (open)" in your map. One question at a time, phrased so that the answer settles
+  the case and the ones like it.
+- **Keep it short enough to use.** When precedents say the same thing, merge them into a principle
+  and keep the clearest one as its example. Keep a precedent the sponsor later contradicted only
+  with the newer decision next to it.
+
 ## Looking back (monthly)
 
 For each item recommended in the month: was it done, how long did it take against your size,
 and did the sponsor agree? For what waited: did any of it cause harm while it waited (an
-incident, a finding exploited, a user blocked)? Write what you learn in "Calibration", and report
+incident, a finding exploited, a user blocked)? Record what you learn under "Risk appetite", and report
 the month to the sponsor in three lines.
