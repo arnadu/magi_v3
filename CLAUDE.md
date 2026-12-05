@@ -191,11 +191,13 @@ MAGI DEV, read the reports newer than the last ones you acted on:
 - Verified findings go where any finding goes: a fix in the same session when small and in
   scope; otherwise `docs/security/findings.md` (security, with an official `F-NNN`), a GitHub
   issue, or a line in the roadmap's backlog or the relevant sprint row. Tell the user which.
-- **Start from the development lead's decision.** `reports/next/next.md` (same files route) is
-  the agent `dev-lead`'s recommendation of the one item to work on next, with its reasoning. Read
-  it at the start of a session and tell the user what it says; if its facts are wrong (already
-  done, much bigger, blocked), say so and mail it the correction. The user decides. A commit
-  that finishes the item carries `Closes-item: <its id or title>`.
+- **Start from the development lead's pick.** `reports/next/next.md` (same files route) is the
+  agent `dev-lead`'s pick of the one item to work on next: its header (Item, Id, Why now, Done
+  when, Size) and "For the developer" (where to start, scope, constraints). Read it at the start
+  of a session and tell the user what it says; the user decides. Report back to `dev-lead` by
+  mail (posted through the mission's mailbox repository, after the user agrees): done
+  differently than asked, or a challenge with facts (already done, much bigger, blocked). The
+  commit that finishes the item carries `Closes-item: <Id>`.
 - **Close the loop on every entry you act on.** A commit that fixes a register entry carries a
   trailer `Fixes-finding: CR-009` (several ids comma-separated; ids only, never a description,
   since the repository is public): the hourly jobs send the entry's owner a mail to verify the

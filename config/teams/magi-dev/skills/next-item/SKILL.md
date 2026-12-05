@@ -7,8 +7,8 @@ description: How the development lead picks the one item the developer works on 
 
 ## When
 
-- Every day, on your scheduled message: does the current pick still hold?
-- When something changes: the developer finished or challenged the item, the sponsor answered, a
+- Whenever you wake (a schedule you set, or mail), ask whether the current pick still holds.
+- In particular when something changes: the developer finished or challenged the item, the sponsor answered, a
   reviewer reported a HIGH or CRITICAL, a check-in showed a need you had not weighed.
 - Not on every new finding: most do not change what comes next, and a pick that moves every day
   is no direction.
@@ -55,6 +55,7 @@ on one line: the daily brief reads them.
 # Next for the developer
 
 **Item:** <what to do, in one line>
+**Id:** <the id the developer cites when done: the register id (CR-010), the issue (#123), the product priority (P-<n>), or L-<YYYYMMDD> for anything else>
 **Source:** <product priority N · register CR-010 · issue #123 · the sponsor's request of <date>>
 **Recommended:** <YYYY-MM-DD> (<new · unchanged since <date> · confirmed by the sponsor <date>>)
 **Why now:** <one sentence>
@@ -63,6 +64,14 @@ on one line: the daily brief reads them.
 
 ## Why this, and why now
 <the consequences of doing it now and of waiting, by the sponsor's concerns; the evidence>
+
+## For the developer
+- **Start from:** <the register entry, issue, plan or roadmap row, and the files or functions it
+  concerns>
+- **Scope:** <what is in, and what is deliberately left out>
+- **Constraints:** <anything the fix must not break or change, and decisions it must respect>
+- **When done:** cite `Closes-item: <Id>` in the commit (and `Fixes-finding:` for register
+  entries); tell the lead if the item is done differently from what was asked.
 
 ## Weighed against
 - <candidate>: <what waiting costs, why that is acceptable now, what would bring it forward>
@@ -77,8 +86,10 @@ unchanged, the runner-up, and why in a sentence.
 ## 5. Tell
 
 - **A new pick:** PostMessage the user, subject "Next: <item>", with the header and the reasons
-  in a few lines. The developer reads `next.md` at the start of each session.
-- **Unchanged:** no mail; the daily brief and the weekly touch-base show it.
+  in a few lines. The sponsor starts the developer's sessions, and the developer reads `next.md`
+  at the start of each one. So write "For the developer" for someone starting cold: it does not
+  know your reasoning or the register unless you point to it.
+- **Unchanged:** no mail; the daily brief and the touch-base show it.
 - The details of an unfixed vulnerability never leave the mission.
 
 ## When someone answers
@@ -86,7 +97,8 @@ unchanged, the runner-up, and why in a sentence.
 - **The sponsor decides.** Agreement marks the pick confirmed; a different choice is followed,
   with the sponsor's reason in the log. Either way, record what it teaches under "Risk appetite"
   in your mental map, as an example decision: the situation, the choice, the reason.
-- **The developer may challenge** a pick with facts (already done, much bigger, blocked). Check
-  them and decide again; the sponsor settles a disagreement.
+- **The developer reports back by mail** and in its commits: done (a `Closes-item:` trailer),
+  done differently, or challenged with facts (already done, much bigger, blocked by something
+  else). Check the facts and decide again; the sponsor settles a disagreement.
 - **A reviewer may disagree** with how you weighed its finding: weigh the argument, not the
   insistence.

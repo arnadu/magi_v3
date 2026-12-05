@@ -2127,16 +2127,27 @@ sponsor's, 2026-12-05):
 
 - **Its prompt starts from the action.** The job is to pick the developer's next item: either
   the next of the product priorities (`team/product-priorities.md`, whose order is not the
-  lead's to change) or something that must come before it. The routine follows: check the pick
-  daily, check in with the team weekly, touch base with the sponsor weekly, and ask when in
+  lead's to change) or something that must come before it. What it does follows: know what the
+  team needs, keep the pick right, keep the sponsor with it, supervise the team, and ask when in
   doubt. An earlier draft described the role at length and said too little about what to do.
+- **It sets its own pace.** Neither the prompt nor the objectives fix a rhythm. The lead keeps
+  its own schedules (`schedule-task`) and must never leave itself without a next wake-up. It
+  agrees the touch-base's rhythm with the sponsor; the skill suggests weekly as a starting point.
+- **It supervises its team.** From time to time it reviews each reviewer against its objectives
+  (the reality of its findings, whether it keeps up) and its cost. It gives feedback and assigns
+  work orders (`AddTask`). Changes it cannot make itself (KPIs, budgets, schedules, prompts,
+  skills) go to the sponsor, and are applied by the mission copilot or the developer. The lead
+  reads the reviewers' objectives and spend through the mission copilot, which holds those
+  tools; read access of its own is a possible platform change.
+- **It improves its own skills.** Its skills are a first version. It writes what it learns as
+  private skills (`skill-creator`) and proposes changes to the team skills to the developer.
 - **The reviewers report to the lead, not to the sponsor.** appsec, the code reviewer, the
   documenter and the QA lead have `supervisor: dev-lead`. Their mail to "the user" goes to the
   lead (`working-agreements`, rule 0), and the lead decides what reaches the sponsor.
-- **It works like a human lead, by meetings** (skill `team-meetings`). A weekly check-in asks
+- **It works like a human lead, by meetings** (skill `team-meetings`). A check-in asks
   each reviewer what it found, what it needs from the developer (at most three items, each with
   what waiting a month costs) and what blocks it; the lead also asks the owner of a candidate
-  whenever a decision turns on that area. A weekly touch-base gives the sponsor what was
+  whenever a decision turns on that area. A touch-base gives the sponsor what was
   achieved, current issues and initiatives, spend, and the direction until the next one, and
   asks the sponsor to confirm or correct it.
 - **Judgement, not rules.** There is no ranking formula. The lead weighs the consequences of
@@ -2154,11 +2165,14 @@ sponsor's, 2026-12-05):
   - LEAD, directing the developer's work, measured by the sponsor's monthly judgement and the
     spend.
   - LEAD-2, the sponsor understanding and agreeing with the direction and its cost, measured
-    by the days since the sponsor last confirmed it.
+    by the days since the sponsor last confirmed it (no target: the rhythm is agreed with the
+    sponsor).
 - **Visible to both sides.** `reports/next/next.md` is the pick; its header is copied into the
   daily brief's first section. `log.md` holds every pick and the sponsor's answer, and
-  `touch-base-<date>.md` each weekly touch-base. The developer reads `next.md` at the start of
-  each session and may challenge it with facts.
+  `touch-base-<date>.md` each touch-base. `next.md` carries an Id (cited as `Closes-item:` when
+  done) and a "For the developer" section (where to start, scope, constraints), so the developer
+  can start cold. The developer reads it at the start of each session and reports back by mail
+  and in its commits.
 
 What was built:
 - the agent in `config/teams/magi-dev.yaml`;

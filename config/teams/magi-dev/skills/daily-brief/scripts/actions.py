@@ -107,7 +107,7 @@ def section(entries, now_utc):
     return out
 
 
-NEXT_FIELDS = ("Item", "Why now", "Done when", "Recommended")
+NEXT_FIELDS = ("Item", "Id", "Why now", "Done when", "Recommended")
 
 
 def next_lines(text):
