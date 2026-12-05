@@ -65,3 +65,15 @@ def test_the_section_names_each_entry_once_and_caps_long_groups():
     assert "- and 2 more." in lines
     assert actions.section([entry("### CR-024 · HIGH · fixed, verified — done")], NOW) == [
         "- Nothing open in the register."]
+
+
+def test_the_brief_copies_the_development_leads_header_only():
+    text = ("# Next for the developer\n\n**Item:** Add EditObjective\n**Source:** issue\n"
+            "**Recommended:** 2026-12-05 (new)\n**Why now:** the tree drifts on every edit\n"
+            "**Done when:** a one-field edit changes one field\n\n## Weighed against\n"
+            "**Item:** not the header\n")
+    lines = actions.next_lines(text)
+    assert lines[0] == "- **Item:** Add EditObjective"
+    assert "- **Done when:** a one-field edit changes one field" in lines
+    assert not any("not the header" in ln or "Source" in ln for ln in lines)
+    assert actions.next_lines("")[0].startswith("- No recommendation")

@@ -490,3 +490,49 @@ History line (skill findings-register, 'Route')."
 
 Report to the user what you changed, with the task ids as created and what your comparison
 found.
+
+## Addendum 2026-12-05 — the development lead
+
+Apply only this section, and only once the mission has the agent `dev-lead` (the operator adds it
+to the mission's configuration before the resume).
+
+The development lead decides the one item the developer (Claude Code) works on next, across the
+product manager's priorities (held by the sponsor in `team/product-priorities.md` until that
+agent exists), the reviewers' findings, open issues and the work in progress, weighed against
+the sponsor's risk appetite (`team/risk-appetite.md`; skill `next-item`).
+
+**Objectives.** EditObjectiveTree replaces the whole tree, and a retyped tree has drifted before.
+So: call ReadMissionObjectives and keep its output as your snapshot; call EditObjectiveTree with
+the snapshot's tree unchanged plus this one top-level objective appended; then call
+ReadMissionObjectives again and compare every other objective and KPI with the snapshot, field by
+field. Any difference is your error: restore it from the snapshot before going on, and report it.
+
+`{"id":"LEAD","parent":null,"title":"The developer always works on the item that best serves MAGI","description":"The development lead weighs the product's next item against every verified finding, issue and the work in progress, by their consequences now and later and the sponsor's risk appetite, and publishes one recommendation with its reasoning (skill next-item).","owner":"dev-lead","status":"active","budgetUsd":5,"kpis":[{"id":"K-lead-agreed","label":"share of recommendations the sponsor accepted","owner":"dev-lead","kind":"quantitative","source":"agent-reported","target":80,"unit":"%"},{"id":"K-lead-fresh","label":"days since the recommendation was last checked against the backlog","owner":"dev-lead","kind":"quantitative","source":"agent-reported","target":1,"unit":"days"},{"id":"K-lead-regret","label":"harm from what waited","owner":"dev-lead","kind":"qualitative","source":"manual","rubric":"Did anything the development lead made wait cause harm while it waited, that a different choice would have avoided?"},{"id":"K-lead-cost","label":"spend","owner":"dev-lead","kind":"quantitative","source":"auto-stat","metricKey":"objectiveCostUsd","target":5,"unit":"USD"}]}`
+
+**Task.** AddTask with exactly these fields (assignee `dev-lead`; if the id is taken, use the next
+free one and report the mapping).
+
+DL-T1 · objective LEAD · priority high · title "First recommendation"
+- instructions: "Follow skill next-item from step 1: gather, understand the serious candidates,
+  weigh them, and write reports/next/next.md and the first entry of reports/next/log.md. Both
+  team files the sponsor owns are drafts awaiting the sponsor's confirmation: say in your
+  decision which of their statements it rests on, and put the questions at the end of
+  risk-appetite.md that bear on it under 'For the sponsor'. Mail the user the decision."
+- doneWhen: "shared/reports/next/next.md has the header fields Item, Source, Recommended, Why
+  now, Done when and Size, and shared/reports/next/log.md has an entry; the user has the mail."
+- skills: `["next-item","findings-register","working-agreements"]`
+
+**Schedule.** CreateScheduledMessage: label `dev-lead-daily`, to `dev-lead`, cron `30 21 * * *`
+(before the daily brief), subject "Next item", body "Follow skill next-item: check whether the
+current recommendation still holds, and decide again if the facts changed."
+
+**Check what you wrote.** Compare the task and the schedule with this text, word for word; fix
+any difference before reporting.
+
+**Then PostMessage appsec, code-reviewer and documenter** (subject "A development lead"): "MAGI
+DEV has a development lead (dev-lead). It decides which single item the developer works on next,
+weighing your verified findings against the product's priorities and everything else. When you
+enter a CRITICAL or HIGH finding in the register, mail dev-lead its id in one line (skill
+findings-register, Rules). Its decision is in shared/reports/next/next.md."
+
+Report to the user what you changed, with the ids as created and what your comparison found.

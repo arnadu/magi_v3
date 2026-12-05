@@ -2116,6 +2116,47 @@ harm. Everything it says is a count or a quotation of a record.
   only security findings can be "verified resolved". Spend per agent needs the stats store, which
   a job cannot read; it stays in the cockpit.
 
+### The development lead: the last step of triage (2026-12-05)
+
+Every reviewer triages its own area, and the daily brief groups the register's entries by
+severity. None of that answers the question the developer faces: one developer (the coding
+assistant) builds one thing at a time, so which one now? The sponsor's answer is a new agent
+with the authority and responsibility of a human development lead (`dev-lead`): it recommends
+the single next item, across the product's priorities, the reviewers' verified findings, open
+issues, the roadmap's defect backlogs and the work in progress, and the sponsor decides.
+
+Decisions behind its design (the sponsor's, 2026-12-05):
+- **Judgement, not rules.** Its prompt gives no ranking formula and no rule that a severity jumps
+  the queue. It is asked to reason, for each candidate that could come next, about the
+  consequences of doing it now and of making it wait (who is affected, how likely and how bad on
+  the evidence, whether waiting makes it worse, what doing it gives, unlocks, costs and risks,
+  short term and long term), to compare the closest candidates directly, and to defend the
+  choice. A formula would decide the cases nobody foresaw badly and could not explain itself.
+- **The sponsor's risk appetite, not its own.** The sponsor states it (`team/risk-appetite.md`,
+  read-only to agents); the lead also learns it from the sponsor's past decisions (accepted risks
+  and deferrals in the findings tracker and roadmap) and from the sponsor's answers to its
+  recommendations, recorded under "Calibration" in its mental map. A choice that needs a
+  judgement with no precedent is recommended and asked, not guessed.
+- **It does not order the product.** Ordering the product's items by what users want most is a
+  product manager's job, a later agent; until then the sponsor keeps that list
+  (`team/product-priorities.md`). The lead decides whether the product's next item goes ahead or
+  waits behind something more consequential.
+- **One recommendation, stable.** It changes when the facts change, not when something new
+  arrives; switching the developer mid-item is a cost it weighs.
+- **Visible to both sides.** `reports/next/next.md` (header fields read by code into the daily
+  brief's first section; the reasoning, what was weighed against it, the risk the choice takes,
+  what would change it) and `reports/next/log.md` (every decision and the sponsor's answer). The
+  developer reads `next.md` at the start of each session and may challenge it with facts.
+  Reviewers mail it each CRITICAL or HIGH entry.
+- **Measured by** the share of recommendations the sponsor accepts, freshness, and, looking back,
+  harm caused by what it made wait (`K-lead-regret`, judged by the sponsor).
+
+Built: the agent in `config/teams/magi-dev.yaml`, skill `next-item` with `backlog.py` (the facts,
+gathered by code), the drafts of the two sponsor files (written from the sponsor's recorded
+decisions, to confirm), the brief's "Next for the developer" section, the bootstrap addendum of
+2026-12-05. Next: a replay test (the backlog as it stood on a past day, e.g. 2026-12-01, and
+whether the lead would have put the double delivery first), and the product manager.
+
 ### One list of recommended actions (2026-12-04)
 
 The third gap of 2026-12-02: the register held 55 entries from three reviewers and nothing said

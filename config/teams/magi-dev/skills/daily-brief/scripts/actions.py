@@ -105,3 +105,23 @@ def section(entries, now_utc):
         if len(items) > SHOWN_PER_GROUP:
             out.append(f"- and {len(items) - SHOWN_PER_GROUP} more.")
     return out
+
+
+NEXT_FIELDS = ("Item", "Why now", "Done when", "Recommended")
+
+
+def next_lines(text):
+    """The brief's "Next for the developer" lines, from the header of the development lead's
+    reports/next/next.md (skill next-item); the decision itself is the lead's, not code's."""
+    fields = {}
+    for raw in (text or "").splitlines():
+        ln = raw.strip()
+        if ln.startswith("## "):
+            break
+        for name in NEXT_FIELDS:
+            if ln.startswith(f"**{name}:**"):
+                fields.setdefault(name, ln.split(":**", 1)[1].strip())
+    if "Item" not in fields:
+        return ["- No recommendation from the development lead yet (`reports/next/next.md`)."]
+    return [f"- **{name}:** {fields[name]}" for name in NEXT_FIELDS if name in fields] + [
+        "- The reasoning and what was weighed against it: `reports/next/next.md`."]

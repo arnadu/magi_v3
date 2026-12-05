@@ -112,6 +112,9 @@ reported to the mission copilot; a finding you remove to pass is recorded as wit
 - **Verify fixes yourself.** When a commit claims to fix a finding (or the user tells you), read
   the fix: does it close the path you described, and its variants? Is there a test that fails
   without it? Only then mark `fixed, verified`, naming the commit.
+- **Tell the development lead.** When you enter a CRITICAL or HIGH finding, or raise one to
+  either, PostMessage `dev-lead` its id and title in one line: it decides whether the finding
+  changes what the developer works on next (skill next-item).
 - **Keep the summary current.** After every change to your entries, update the findings summary
   in your mental map (counts by severity and status, the top open items), and the KPIs you own.
 - The register is private to the mission. Never copy an unfixed finding anywhere public.

@@ -9,6 +9,8 @@ Scheduled in UTC at the two hours that can be 18:00 in New York (`0 22,23 * * *`
 18:00 New York time in summer and in winter.
 
 Every line comes from a record, by code; no model writes any of it:
+- next for the developer: copied from the header of the development lead's decision
+  (`reports/next/next.md`), the one part a model wrote;
 - recommended actions: every open register entry in one group, act now, later, discard? or
   register to correct (actions.py);
 - major issues: new entries of the shared findings register (`reports/register/`, one file per
@@ -404,6 +406,7 @@ def build(inputs, prev, now_utc, tz):
                   else "the last 24 hours (first brief)")
     n_major = sum(1 for ln in major if ln.startswith("- **"))
     body = [f"**MAGI DEV — {local:%A %d %B %Y, %H:%M} {tz.key}** · {since_text}", "",
+            "## Next for the developer", *actions.next_lines(inputs.get("next")), "",
             "## Recommended actions", *actions.section(register, now_utc), "",
             "## Major issues discovered", *major, "",
             "## Verified resolved", *resolved_section(resolved, closed, prev is None), "",
@@ -415,7 +418,8 @@ def build(inputs, prev, now_utc, tz):
             *reports_lines(fresh, gate), "",
             *[x for ln in gate_lines(gate, (prev or {}).get("withdrawn", [])) for x in (ln, "")],
             "*Built by code from the register, the reports, the triage status, the review cursors "
-            "and the citation gate (skill daily-brief); no model wrote it.*"]
+            "and the citation gate (skill daily-brief); no model wrote it, except the development "
+            "lead's words copied under Next.*"]
     subject = (f"MAGI DEV daily brief, {local:%d %b}: {n_major} major issue(s), "
                f"{len(resolved)} verified resolved")
     state = next_state(register, reports, local.date().isoformat(), now_utc)
@@ -426,6 +430,7 @@ def build(inputs, prev, now_utc, tz):
 def gather(shared, reference_status):
     return {
         "register": read_register(shared),
+        "next": read_text(os.path.join(shared, "reports", "next", "next.md")),
         "reports": list_reports(shared),
         "gate": read_json(os.path.join(shared, "reports", "gate", "state.json"), {}).get("reports", {}),
         "triage": read_json(os.path.join(shared, "status", "alert-triage.json"), None),
