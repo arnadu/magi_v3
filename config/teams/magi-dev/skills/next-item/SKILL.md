@@ -1,6 +1,6 @@
 ---
 name: next-item
-description: How the development lead picks the one item the developer works on next — what to read (the product priorities, the register, open issues, the roadmap's backlogs, the team's check-ins, the work in progress), how to check a candidate with its owner, the decision file reports/next/next.md and its log, and what to do when the developer or the sponsor answers.
+description: How the development lead picks the one item the developer works on next — what to read (the roadmap's next deliverables, the register, open issues, the roadmap's backlogs, the team's check-ins, the work in progress), how to check a candidate with its owner, the decision file reports/next/next.md and its log, and what to do when the developer or the sponsor answers.
 ---
 
 # Picking the next item
@@ -21,12 +21,11 @@ python3 $SHARED_DIR/skills/_team/next-item/scripts/backlog.py $SHARED_DIR > $WOR
 ```
 
 `backlog.md` lists, by code: the current pick, the developer's commits of the last two weeks
-with their trailers, the product priorities in order, and every open register entry. Also read:
+with their trailers, the roadmap's next deliverables in order, and every open register entry. Also read:
 - open GitHub issues: `https://github.com/<owner>/<repo>/issues` with FetchUrl (the repository
   is in `$SHARED_DIR/team/repositories.json`);
-- the roadmap's work outside the product priorities (`MAGI_V3_ROADMAP.md` in the reference copy):
-  the active sprint's open rows, "Operational resilience gaps", "Backlog: audit remainder",
-  "Backlog: catalog gaps", and near-term rows that describe a defect rather than a feature;
+- the roadmap beyond its next deliverables (skill `product-roadmap`): the issues left to you
+  (`placement: lead`), and the catalog gaps;
 - your mental map: the team picture, the sponsor's direction, the risk appetite.
 
 ## 2. What changed
@@ -43,9 +42,9 @@ with their trailers, the product priorities in order, and every open register en
 Never decide from a title or a severity. For the few candidates that could come next, read the
 register entry in full and, where the decision turns on a detail, the code it cites. Ask its
 owner what you cannot establish yourself (skill `team-meetings`, "In between"): how likely, how
-bad, what a fix involves. For the product's next item, read its entry in
-the roadmap (skill `product-roadmap`) and the issues and documents it links:
-what it gives, to whom, its size, what it depends on.
+bad, what a fix involves. For the roadmap's next deliverable, read its entry
+(skill `product-roadmap`) and the issues and documents it links: what is built, why, the harm
+so far, its difficulty, what it depends on, and the journey steps it fixes.
 
 ## 4. Decide, and write it down
 
@@ -56,8 +55,8 @@ on one line: the daily brief reads them.
 # Next for the developer
 
 **Item:** <what to do, in one line>
-**Id:** <the id the developer cites when done: the register id (CR-010), the issue (#123), the roadmap deliverable's id (SPEND-1), or L-<YYYYMMDD> for anything else>
-**Source:** <product priority N · register CR-010 · issue #123 · the sponsor's request of <date>>
+**Id:** <the id the developer cites when done: the register id (CR-010), the issue (#123), the roadmap deliverable's id (model-call-gate), or L-<YYYYMMDD> for anything else>
+**Source:** <roadmap deliverable N · register CR-010 · issue #123 · the sponsor's request of <date>>
 **Recommended:** <YYYY-MM-DD> (<new · unchanged since <date> · confirmed by the sponsor <date>>)
 **Why now:** <one sentence>
 **Done when:** <the check that shows it is done: a test, a behaviour, a closed entry>

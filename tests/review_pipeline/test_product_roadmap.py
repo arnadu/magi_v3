@@ -21,28 +21,62 @@ def by_id(doc, did):
     return next(d for d in doc["deliverables"] if d["id"] == did)
 
 
-def test_issues_placed_twice_or_unplaced_are_reported():
-    doc = copy.deepcopy(DOC)
-    by_id(doc, "OPS-1")["includes"]["issues"].append(54)
-    doc["issueTriage"]["leftToTheLead"]["bugs"].remove(91)
-    found = roadmap.problems(doc, open_issues=set(roadmap.placements(DOC)) | {999})
-    assert any(p.startswith("#54 is placed 2 times") for p in found)
-    assert "#91 is open but placed nowhere" in found
-    assert "#999 is open but placed nowhere" in found
+def issue(doc, number):
+    return next(r for r in doc["issues"] if r["number"] == number)
 
 
-def test_structure_priorities_and_citations_are_checked():
+def test_every_issue_has_one_valid_row():
     doc = copy.deepcopy(DOC)
-    by_id(doc, "GOV-1.2")["parent"] = "RUN-1"
-    by_id(doc, "OPS-2")["dependsOn"] = ["OPS-99"]
-    by_id(doc, "SPEND-3").pop("parkedReason")
-    by_id(doc, "AGENT-1")["includes"]["docs"] = ["docs/no-such-file.md"]
-    doc["priorities"].append({"deliverable": "SPEND-3", "reason": "x", "by": "sponsor", "date": "2026-12-05"})
-    doc["priorities"].append({"deliverable": "DEV-1", "reason": "", "by": "maybe", "date": ""})
+    doc["issues"].append(dict(issue(doc, 54)))
+    issue(doc, 87)["placement"] = "no-such-deliverable"
+    issue(doc, 91).pop("kind")
+    doc["issues"].remove(issue(doc, 31))
+    found = roadmap.problems(doc, open_issues={r["number"] for r in DOC["issues"]} | {999})
+    assert "#54 has two rows" in found
+    assert "#87: placement 'no-such-deliverable' is not a deliverable, 'lead' or 'close'" in found
+    assert "#91: left to the lead as one of bug, security, quality" in found
+    assert "#31 is open but has no row" in found
+    assert "#999 is open but has no row" in found
+    assert "#119 has a row but is no longer open: drop it" in roadmap.problems(
+        DOC, open_issues={r["number"] for r in DOC["issues"]} - {119})
+
+
+def test_journeys_and_deliverables_stay_tied():
+    doc = copy.deepcopy(DOC)
+    by_id(doc, "data-encrypted-at-rest")["fixes"] = []
+    by_id(doc, "schedule-form").pop("otherwiseFor")
+    by_id(doc, "email-alerts")["fixes"] = [{"mission": "gold-digest", "step": 99}]
+    found = roadmap.problems(doc)
+    assert "mission household-economist step 6: is missing and no deliverable fixes it" in found
+    assert "data-encrypted-at-rest: names the journey steps it fixes, or otherwiseFor" in found
+    assert "schedule-form: names the journey steps it fixes, or otherwiseFor" in found
+    assert "email-alerts: fixes unknown step gold-digest 99" in found
+
+
+def test_tags_rationale_order_and_citations_are_checked():
+    doc = copy.deepcopy(DOC)
+    by_id(doc, "model-call-gate").pop("harmSoFar")
+    by_id(doc, "developer-address").pop("temporaryUntil")
+    by_id(doc, "email-alerts").pop("whyHere")
+    by_id(doc, "missions-archived").pop("parkedReason")
+    by_id(doc, "machine-fits-team")["nature"] = "wish"
+    by_id(doc, "product-manager")["dependsOn"] = ["development-lead", "nothing"]
+    by_id(doc, "editable-templates")["docs"] = ["docs/no-such-file.md"]
+    by_id(doc, "schedule-form")["sprint"] = "31"
     found = roadmap.problems(doc, root=str(REPO))
-    assert "GOV-1.2: a part's id starts with its parent's (RUN-1.)" in found
-    assert "OPS-2: depends on unknown OPS-99" in found
-    assert "SPEND-3: a parked deliverable needs parkedReason" in found
-    assert "AGENT-1: cites docs/no-such-file.md, which does not exist" in found
-    assert "priorities: SPEND-3 is parked, not planned or in progress" in found
-    assert "priorities: DEV-1 is ranked twice" in found
+    assert "model-call-gate: a bug fix states harmSoFar" in found
+    assert "developer-address: a tactical deliverable states temporaryUntil" in found
+    assert "email-alerts: a deliverable in a sprint needs whyHere" in found
+    assert "missions-archived: a parked deliverable needs parkedReason" in found
+    assert any(p.startswith("machine-fits-team: nature 'wish' is not one of") for p in found)
+    assert "product-manager: is ordered before development-lead, which it depends on" in found
+    assert "product-manager: depends on unknown nothing" in found
+    assert "editable-templates: cites docs/no-such-file.md, which does not exist" in found
+    assert any(p.startswith("deliverables: list each sprint's deliverables together") for p in found)
+
+
+def test_next_lists_the_first_open_deliverables_in_order():
+    lines = roadmap.next_lines(DOC, 2)
+    assert len(lines) == 2 and lines[0].startswith("1. ")
+    first_open = next(d for d in DOC["deliverables"] if d["status"] in roadmap.OPEN)
+    assert first_open["id"] in lines[0]

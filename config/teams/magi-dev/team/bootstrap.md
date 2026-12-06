@@ -564,8 +564,8 @@ Apply only this section, and only once the mission has the agent `product-manage
 adds it to the mission's configuration before the resume). It does not depend on the development
 lead's addendum.
 
-The product manager keeps MAGI's roadmap with the sponsor: themes, deliverables, the ranked
-priorities and the place of every open GitHub issue, in its working copy
+The product manager keeps MAGI's roadmap with the sponsor: the flagship missions' journeys, one
+ordered list of deliverables cut into sprints, and the place of every open GitHub issue, in its working copy
 `$SHARED_DIR/product/roadmap.json` (skill `product-roadmap`). The sponsor and the developer
 transcribe it into the repository. It sets its own pace and keeps its own schedules.
 
@@ -575,7 +575,7 @@ the snapshot's tree unchanged plus this one objective appended; then call ReadMi
 again and compare every other objective and KPI with the snapshot, field by field. Any difference
 is your error: restore it from the snapshot before going on, and report it.
 
-`{"id":"PROD","parent":null,"title":"MAGI's roadmap reflects what its users need most, agreed with the sponsor","description":"The product manager keeps the roadmap (themes, deliverables, ranked priorities, every open issue placed) true to what users need, and agreed with the sponsor (skill product-roadmap).","owner":"product-manager","status":"active","budgetUsd":3,"kpis":[{"id":"K-prod-unplaced","label":"open issues not placed in the roadmap","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":0},{"id":"K-prod-agreed","label":"days since the sponsor last agreed the priorities","owner":"product-manager","kind":"quantitative","source":"agent-reported","unit":"days"},{"id":"K-prod-cost","label":"spend","owner":"product-manager","kind":"quantitative","source":"auto-stat","metricKey":"objectiveCostUsd","target":3,"unit":"USD"}]}`
+`{"id":"PROD","parent":null,"title":"MAGI's roadmap reflects what its users need most, agreed with the sponsor","description":"The product manager keeps the roadmap (the missions' journeys, the ordered deliverables, every open issue placed) true to what users need, and agreed with the sponsor (skill product-roadmap).","owner":"product-manager","status":"active","budgetUsd":3,"kpis":[{"id":"K-prod-unplaced","label":"open issues not placed in the roadmap","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":0},{"id":"K-prod-agreed","label":"days since the sponsor last agreed the roadmap's order","owner":"product-manager","kind":"quantitative","source":"agent-reported","unit":"days"},{"id":"K-prod-cost","label":"spend","owner":"product-manager","kind":"quantitative","source":"auto-stat","metricKey":"objectiveCostUsd","target":3,"unit":"USD"}]}`
 
 **Tasks.** AddTask, one call each, with exactly these fields (assignee `product-manager`; if an
 id is taken, use the next free one and report the mapping).
@@ -591,7 +591,7 @@ PM-T1 · objective PROD · priority high · title "Take over the roadmap"
 - skills: `["product-roadmap","working-agreements"]`
 
 PM-T2 · objective PROD · priority high · title "First review with the sponsor"
-- instructions: "After PM-T1, mail the user: the priorities as they stand (which are the
+- instructions: "After PM-T1, mail the user: the next deliverables as they stand (which places are the
   sponsor's decisions and which are proposals), what you found stale or unclear, and the
   questions, each with your recommendation. Agree how often you review the roadmap together.
   Record the answers in the roadmap and your mental map, then schedule your own reviews and

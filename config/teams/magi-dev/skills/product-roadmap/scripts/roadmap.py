@@ -3,19 +3,22 @@
 
     roadmap.py check <roadmap.json> [--root <repository>] [--open-issues <file>]
     roadmap.py render <roadmap.json>
+    roadmap.py next <roadmap.json> [--count N]
 
 `check` validates the file:
-- keys and states;
-- parents, themes and dependencies that exist;
-- a priorities list naming live deliverables, each with its reason;
-- every issue placed exactly once (in a deliverable, or in the issue triage).
+- missions and their journeys (numbered steps, each works, pain or missing);
+- sprints, and deliverables in one order: the sprints' deliverables first, sprint by sprint;
+- each deliverable's tags, rationale, check, and the journey steps it fixes (or what else asks
+  for it); a bug fix states the harm so far; nothing is ordered before what it depends on;
+- every painful or missing journey step has a deliverable that fixes it;
+- every issue has one row, placed in a deliverable, left to the lead, or fixed and to close.
 
 With --root, every document a deliverable cites must exist in that repository. With
---open-issues (one issue number per line, e.g. from `gh issue list --state open --json number
--q '.[].number'`), every open issue must be placed, and a placed issue no longer open is
-reported. Exit 0 when the file is sound.
+--open-issues (one issue number per line), every open issue must have a row, and a row whose
+issue is no longer open is reported. Exit 0 when the file is sound.
 
-`render` prints MAGI_V3_ROADMAP.md, the view people read.
+`render` prints MAGI_V3_ROADMAP.md, the view people read. `next` prints the first deliverables
+not yet done, in order: what the development lead picks from.
 """
 import argparse
 import json
@@ -24,181 +27,258 @@ import re
 import sys
 
 STATUSES = ("planned", "in-progress", "done", "parked", "dropped")
-LIVE = ("planned", "in-progress")
-CONCERNS = ("spend", "architecture-security", "code-quality", "adoption")
-BY = ("sponsor", "proposed")
-DELIVERABLE_ID = re.compile(r"^(?P<theme>[A-Z]+)-\d+(?:\.\d+)*$")
-REQUIRED = ("id", "theme", "title", "status", "problem", "doneWhen", "concerns", "forWhom")
+OPEN = ("planned", "in-progress")
+NATURES = ("bug-fix", "journey-improvement", "improvement", "enabler", "tactical", "mission")
+CRITICALITIES = ("critical", "high", "medium", "low", "to assess")
+STATES = ("works", "pain", "missing")
+KINDS = ("flagship", "demo")
+LEAD_KINDS = ("bug", "security", "quality")
+SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+REQUIRED = ("id", "title", "nature", "criticality", "difficulty", "status", "built", "why")
+IN_A_SPRINT = ("whyHere", "check")
 ISSUES = "https://github.com/arnadu/magi_v3/issues"
 ICON = {"planned": "⬜", "in-progress": "🔄", "done": "✅", "parked": "⏸", "dropped": "✖"}
 
 
-def placements(doc):
-    """{issue number: [where]} over the deliverables and the issue triage."""
-    where = {}
-    for d in doc.get("deliverables", []):
-        for n in d.get("includes", {}).get("issues", []):
-            where.setdefault(n, []).append(d.get("id", "?"))
-    triage = doc.get("issueTriage", {})
-    for group, numbers in triage.get("leftToTheLead", {}).items():
-        if isinstance(numbers, list):
-            for n in numbers:
-                where.setdefault(n, []).append(f"leftToTheLead.{group}")
-    for n in triage.get("fixedToClose", {}).get("issues", []):
-        where.setdefault(n, []).append("fixedToClose")
-    return where
+def twice(values):
+    return sorted({v for v in values if values.count(v) > 1}, key=str)
+
+
+def mission_problems(doc):
+    out = []
+    ids = [m.get("id") for m in doc.get("missions", [])]
+    out += [f"mission {i}: the id is used twice" for i in twice(ids)]
+    for m in doc.get("missions", []):
+        mid = m.get("id", "?")
+        out += [f"mission {mid}: missing {f}" for f in ("title", "kind", "what", "journey") if not m.get(f)]
+        if m.get("kind") not in KINDS:
+            out.append(f"mission {mid}: kind {m.get('kind')!r} is not one of {', '.join(KINDS)}")
+        steps = [s.get("n") for s in m.get("journey", [])]
+        if steps != list(range(1, len(steps) + 1)):
+            out.append(f"mission {mid}: journey steps are numbered 1, 2, 3… in order")
+        for s in m.get("journey", []):
+            if s.get("state") not in STATES:
+                out.append(f"mission {mid} step {s.get('n')}: state {s.get('state')!r} is not one of {', '.join(STATES)}")
+            if not s.get("step"):
+                out.append(f"mission {mid} step {s.get('n')}: missing step")
+    return out
+
+
+def deliverable_problems(d, position, by_id, sprints, steps, root):
+    did = d.get("id", "?")
+    out = [f"{did}: missing {f}" for f in REQUIRED if not d.get(f)]
+    if not SLUG.match(str(did)):
+        out.append(f"{did}: an id is lowercase words joined by hyphens")
+    for field, allowed in (("status", STATUSES), ("nature", NATURES), ("criticality", CRITICALITIES)):
+        if d.get(field) and d[field] not in allowed:
+            out.append(f"{did}: {field} {d[field]!r} is not one of {', '.join(allowed)}")
+    if d.get("sprint") is not None:
+        if d["sprint"] not in sprints:
+            out.append(f"{did}: unknown sprint {d['sprint']}")
+        out += [f"{did}: a deliverable in a sprint needs {f}" for f in IN_A_SPRINT if not d.get(f)]
+    if d.get("status") == "parked" and not d.get("parkedReason"):
+        out.append(f"{did}: a parked deliverable needs parkedReason")
+    if d.get("nature") == "bug-fix" and not d.get("harmSoFar"):
+        out.append(f"{did}: a bug fix states harmSoFar")
+    if d.get("nature") == "tactical" and not d.get("temporaryUntil"):
+        out.append(f"{did}: a tactical deliverable states temporaryUntil")
+    if not d.get("fixes") and not d.get("otherwiseFor"):
+        out.append(f"{did}: names the journey steps it fixes, or otherwiseFor")
+    for f in d.get("fixes", []):
+        if (f.get("mission"), f.get("step")) not in steps:
+            out.append(f"{did}: fixes unknown step {f.get('mission')} {f.get('step')}")
+    for x in d.get("dependsOn", []):
+        if x not in by_id:
+            out.append(f"{did}: depends on unknown {x}")
+        elif position[x] > position[did] and by_id[x].get("status") != "done":
+            out.append(f"{did}: is ordered before {x}, which it depends on")
+    if root:
+        out += [f"{did}: cites {p}, which does not exist" for p in d.get("docs", [])
+                if not os.path.exists(os.path.join(root, p.split("#")[0]))]
+    return out
+
+
+def order_problems(doc):
+    """The sprints' deliverables come first, sprint by sprint; then those in no sprint."""
+    rank = {s.get("id"): n for n, s in enumerate(doc.get("sprints", []))}
+    seen = [rank.get(d.get("sprint"), len(rank)) for d in doc.get("deliverables", [])]
+    return [] if seen == sorted(seen) else [
+        "deliverables: list each sprint's deliverables together, in the sprints' order, then those in no sprint"]
+
+
+def issue_problems(doc, by_id, open_issues):
+    out = []
+    rows = doc.get("issues", [])
+    out += [f"#{n} has two rows" for n in twice([r.get("number") for r in rows])]
+    for r in rows:
+        where = r.get("placement")
+        if not r.get("title"):
+            out.append(f"#{r.get('number')}: missing title")
+        if where == "lead":
+            if r.get("kind") not in LEAD_KINDS:
+                out.append(f"#{r.get('number')}: left to the lead as one of {', '.join(LEAD_KINDS)}")
+        elif where != "close" and where not in by_id:
+            out.append(f"#{r.get('number')}: placement {where!r} is not a deliverable, 'lead' or 'close'")
+    if open_issues is not None:
+        placed = {r.get("number") for r in rows}
+        out += [f"#{n} is open but has no row" for n in sorted(open_issues - placed)]
+        out += [f"#{n} has a row but is no longer open: drop it" for n in sorted(placed - open_issues)]
+    return out
 
 
 def problems(doc, root=None, open_issues=None):
     """Every problem found, as text; an empty list means the file is sound."""
-    out = []
-    themes = {t.get("id") for t in doc.get("themes", [])}
+    out = mission_problems(doc)
     items = doc.get("deliverables", [])
     ids = [d.get("id") for d in items]
-    out += [f"{i}: the id is used twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
+    out += [f"{i}: the id is used twice" for i in twice(ids)]
     by_id = {d.get("id"): d for d in items}
+    position = {d.get("id"): n for n, d in enumerate(items)}
+    sprints = [s.get("id") for s in doc.get("sprints", [])]
+    out += [f"sprint {s}: the id is used twice" for s in twice(sprints)]
+    out += [f"sprint {s.get('id')}: missing aim or status" for s in doc.get("sprints", [])
+            if not s.get("aim") or not s.get("status")]
+    steps = {(m.get("id"), s.get("n")): s for m in doc.get("missions", []) for s in m.get("journey", [])}
     for d in items:
-        did = d.get("id", "?")
-        out += [f"{did}: missing {f}" for f in REQUIRED if not d.get(f)]
-        m = DELIVERABLE_ID.match(str(did))
-        if not m:
-            out.append(f"{did}: an id is THEME-N, or THEME-N.M for a part")
-        elif m["theme"] != d.get("theme"):
-            out.append(f"{did}: its id names theme {m['theme']}, its theme is {d.get('theme')}")
-        if d.get("theme") not in themes:
-            out.append(f"{did}: unknown theme {d.get('theme')}")
-        if d.get("status") not in STATUSES:
-            out.append(f"{did}: status {d.get('status')!r} is not one of {', '.join(STATUSES)}")
-        if d.get("status") == "parked" and not d.get("parkedReason"):
-            out.append(f"{did}: a parked deliverable needs parkedReason")
-        out += [f"{did}: concern {c!r} is not one of {', '.join(CONCERNS)}"
-                for c in d.get("concerns", []) if c not in CONCERNS]
-        out += [f"{did}: depends on unknown {x}" for x in d.get("dependsOn", []) if x not in by_id]
-        parent = d.get("parent")
-        if parent is not None:
-            if parent not in by_id:
-                out.append(f"{did}: unknown parent {parent}")
-            elif not str(did).startswith(f"{parent}."):
-                out.append(f"{did}: a part's id starts with its parent's ({parent}.)")
-        if root:
-            for doc_path in d.get("includes", {}).get("docs", []):
-                if not os.path.exists(os.path.join(root, doc_path.split("#")[0])):
-                    out.append(f"{did}: cites {doc_path}, which does not exist")
-    ranked = [p.get("deliverable") for p in doc.get("priorities", [])]
-    out += [f"priorities: {i} is ranked twice" for i in sorted({i for i in ranked if ranked.count(i) > 1})]
-    for p in doc.get("priorities", []):
-        target = by_id.get(p.get("deliverable"))
-        if target is None:
-            out.append(f"priorities: unknown deliverable {p.get('deliverable')}")
-        elif target.get("status") not in LIVE:
-            out.append(f"priorities: {target['id']} is {target.get('status')}, not planned or in progress")
-        if not p.get("reason") or p.get("by") not in BY or not p.get("date"):
-            out.append(f"priorities: {p.get('deliverable')} needs reason, by (sponsor or proposed) and date")
+        out += deliverable_problems(d, position, by_id, sprints, steps, root)
+    out += order_problems(doc)
+    fixed = {(f.get("mission"), f.get("step")) for d in items for f in d.get("fixes", [])}
+    out += [f"mission {m} step {n}: is {s['state']} and no deliverable fixes it"
+            for (m, n), s in steps.items() if s.get("state") != "works" and (m, n) not in fixed]
     out += [f"catalog gap {g.get('title')!r}: unknown deliverable {g.get('deliverable')}"
             for g in doc.get("catalogGaps", []) if g.get("deliverable") not in by_id]
-    qids = [q.get("id") for q in doc.get("questions", [])]
-    out += [f"question {q} is used twice" for q in sorted({q for q in qids if qids.count(q) > 1})]
-    for n, where in sorted(placements(doc).items()):
-        if len(where) > 1:
-            out.append(f"#{n} is placed {len(where)} times: {', '.join(where)}")
-    if open_issues is not None:
-        placed = set(placements(doc))
-        out += [f"#{n} is open but placed nowhere" for n in sorted(open_issues - placed)]
-        out += [f"#{n} is placed but no longer open: move it or drop it" for n in sorted(placed - open_issues)]
-    return out
+    out += [f"question {q} is used twice" for q in twice([q.get("id") for q in doc.get("questions", [])])]
+    return out + issue_problems(doc, by_id, open_issues)
 
 
-def links(numbers):
-    return ", ".join(f"[#{n}]({ISSUES}/{n})" for n in numbers)
+# ── the view ──────────────────────────────────────────────────────────────────
+
+def issue_links(rows):
+    return ", ".join(f"[#{r['number']}]({ISSUES}/{r['number']}) {r['title']}" for r in rows)
 
 
-def includes_line(inc):
-    parts = []
-    if inc.get("issues"):
-        parts.append(f"issues {links(inc['issues'])}")
-    if inc.get("docs"):
-        parts.append("docs " + ", ".join(f"[{p.split('/')[-1]}]({p})" for p in inc["docs"]))
-    for key, label in (("findings", "findings"), ("other", "also")):
-        if inc.get(key):
-            parts.append(f"{label}: {'; '.join(inc[key])}")
-    return " · ".join(parts)
+def numbers(doc):
+    """{deliverable id: its number in the order}, done ones left out."""
+    todo = [d["id"] for d in doc["deliverables"] if d["status"] != "done"]
+    return {i: n for n, i in enumerate(todo, 1)}
 
 
-def deliverable_lines(d, children):
-    sprint = f" · sprint {d['sprint']}" if d.get("sprint") else ""
-    out = [f"#### {d['id']} · {d['title']}", "",
-           f"- {ICON[d['status']]} **{d['status']}**{sprint} · for {', '.join(d['forWhom'])}"
-           f" · concerns: {', '.join(d['concerns'])}",
-           f"- **Problem today:** {d['problem']}",
-           f"- **Done when:** {d['doneWhen']}"]
-    inc = includes_line(d.get("includes", {}))
-    if inc:
-        out.append(f"- **Includes:** {inc}")
-    if d.get("dependsOn"):
-        out.append(f"- **Depends on:** {', '.join(d['dependsOn'])}")
-    for key, label in (("size", "Size"), ("parkedReason", "Why parked"), ("notes", "Notes")):
-        if d.get(key):
-            out.append(f"- **{label}:** {d[key]}")
-    if children:
-        out.append("- **Parts:**")
-        for c in children:
-            deps = f" (after {', '.join(c['dependsOn'])})" if c.get("dependsOn") else ""
-            out.append(f"  - {ICON[c['status']]} **{c['id']}** {c['title']}{deps}: {c['doneWhen']}")
+def fixes_text(d, missions):
+    return " · ".join(f"{missions[f['mission']]['title']} {f['step']}" for f in d.get("fixes", []))
+
+
+def journey_lines(m, doc, num):
+    out = [f"### {m['title']}", "",
+           f"*{m['what']}* {'Demo' if m['kind'] == 'demo' else 'Flagship'}, since {m.get('since', '?')}.", ""]
+    out += [f"- **{label}:** {m[key]}" for key, label in
+            (("user", "The user"), ("team", "The team"), ("typicalWeek", "A typical week"), ("note", "Note")) if m.get(key)]
+    out += ["", "| # | The journey | State | What it needs |", "|---|---|---|---|"]
+    for s in m["journey"]:
+        needs = [f"{d['title']} [{num[d['id']]}]" if d["id"] in num else f"{d['title']} (done)"
+                 for d in doc["deliverables"] if {"mission": m["id"], "step": s["n"]} in d.get("fixes", [])]
+        state = s["state"] + (f" since {s['since']}" if s.get("since") else "")
+        step = s["step"] + (" *(to confirm)*" if s.get("toConfirm") else "")
+        out.append(f"| {s['n']} | {step} | {state} | {'; '.join(needs)} |")
+    for s in m["journey"]:
+        detail = [(label, s[key]) for key, label in (("whatHappens", "What happens"), ("whatGoesWrong", "What goes wrong"),
+                                                      ("whatGoodLooksLike", "What good looks like")) if s.get(key)]
+        if detail:
+            out += ["", f"**Step {s['n']}.** " + " ".join(f"*{label}.* {text}" for label, text in detail)]
     return out + [""]
 
 
+def deliverable_lines(d, n, doc, missions):
+    tags = [d["nature"].replace("-", " "), d["criticality"], d["difficulty"]]
+    head = f"**{n}. {d['title']}**" if n else f"**{ICON[d['status']]} {d['title']}**"
+    out = [f"{head} · `{d['id']}` · {' · '.join(tags)}"
+           + ("" if d["status"] in ("planned", "done") else f" · {ICON[d['status']]} {d['status']}")]
+    rows = [("What is built", d["built"]), ("Why", d["why"]), ("Why here", d.get("whyHere")),
+            ("Temporary until", d.get("temporaryUntil")),
+            ("Invariants", ", ".join(f"`{i}`" for i in d.get("invariants", []))),
+            ("Harm so far", d.get("harmSoFar")), ("Refactoring expected", d.get("refactoring")),
+            ("Check", d.get("check")), ("Fixes", fixes_text(d, missions)), ("Otherwise for", d.get("otherwiseFor")),
+            ("Depends on", ", ".join(next(x["title"] for x in doc["deliverables"] if x["id"] == i)
+                                     for i in d.get("dependsOn", []))),
+            ("Issues", issue_links([r for r in doc["issues"] if r["placement"] == d["id"]])),
+            ("Findings", "; ".join(f"{f['id']} ({f['title']})" for f in d.get("findings", []))),
+            ("Docs", ", ".join(f"[{p.split('/')[-1]}]({p})" for p in d.get("docs", []))),
+            ("Notes", " ".join(x for x in (d.get("criticalityNote"), d.get("difficultyNote"), d.get("notes")) if x)),
+            ("Why parked", d.get("parkedReason"))]
+    return out + [f"- **{label}.** {text}" for label, text in rows if text] + [""]
+
+
 def render(doc):
-    items = doc["deliverables"]
-    by_id = {d["id"]: d for d in items}
+    missions = {m["id"]: m for m in doc["missions"]}
+    num = numbers(doc)
     out = ["# MAGI V3 Roadmap", "",
            "<!-- Generated from docs/roadmap.json by config/teams/magi-dev/skills/product-roadmap/"
            "scripts/roadmap.py; edit the JSON, not this file. -->", "",
            f"Updated {doc['updated']} by {doc['maintainer']}. Status: {doc['status']}.", "",
-           "## Vision", "", doc["vision"], "",
+           "## Vision", "", doc["vision"], "", "## Strategy", "", doc["strategy"], "",
+           "The sponsor's concerns, in order, weigh every choice: "
+           + "; ".join(f"({c['rank']}) {c['title'].lower()}" for c in doc["concerns"]) + ".", "",
            "## How to read this", "",
-           "Work is grouped in **themes**, and each theme holds **deliverables**: outcomes a user "
-           "would notice, with an id that never changes (`GOV-1`, and `GOV-1.2` for a part). "
-           "**Priorities** rank the deliverables to do next; the development lead decides whether "
-           "the first one goes ahead or waits behind a fix. Each issue is placed once: in a "
-           "deliverable or in the issue triage. Status: ⬜ planned · 🔄 in progress · ✅ done · "
-           "⏸ parked · ✖ dropped. What each past sprint built: "
-           "[docs/implementation-history.md](docs/implementation-history.md).", "",
-           "## Priorities", ""]
-    for n, p in enumerate(doc["priorities"], 1):
-        d = by_id[p["deliverable"]]
-        who = "the sponsor's decision" if p["by"] == "sponsor" else "proposed, not yet decided"
-        out.append(f"{n}. **{d['id']}** {d['title']} ({ICON[d['status']]} {d['status']}). "
-                   f"{p['reason']} *({who}, {p['date']})*")
-    if doc.get("questions"):
-        out += ["", "## Questions for the sponsor", ""]
-        out += [f"- **{q['id']}** ({q['raised']}): {q['question']}" for q in doc["questions"]]
-    out += ["", "## Themes and deliverables", ""]
-    for t in doc["themes"]:
-        out += [f"### {t['id']} · {t['title']}", "", t["intent"], ""]
-        for d in (d for d in items if d["theme"] == t["id"] and not d.get("parent")):
-            children = [c for c in items if c.get("parent") == d["id"]]
-            out += deliverable_lines(d, children)
-    out += ["## Backlog: catalog gaps", "",
+           "Each flagship mission has a **journey**: what its user does, step by step, and whether each "
+           "step works, works with pain, or is missing. The **roadmap** is one ordered list of "
+           "**deliverables**, cut into **sprints**; the order is the priority. Each deliverable says what "
+           "is built, why, why it sits where it does, how to check it, and the journey steps it fixes "
+           "(mission and step number). Its tags are its nature, its criticality and its difficulty "
+           "(S: a day or less; M: 2 to 5 days; L: 1 to 3 weeks). Every open issue is placed once: in a "
+           "deliverable, left to the development lead, or fixed and to close. What each past sprint "
+           "built: [docs/implementation-history.md](docs/implementation-history.md).", "",
+           "## Sprints", "", "| Sprint | Aim | Deliverables | Status |", "|---|---|---|---|"]
+    for s in doc["sprints"]:
+        mine = [num[d["id"]] for d in doc["deliverables"] if d.get("sprint") == s["id"] and d["id"] in num]
+        span = f"{mine[0]} to {mine[-1]}" if mine else "all done"
+        out.append(f"| **{s['id']}** | {s['aim']} | {span} | {s['status']} |")
+    out += ["", "## The journeys", ""]
+    for m in doc["missions"]:
+        out += journey_lines(m, doc, num)
+    out += ["## The roadmap", ""]
+    for s in doc["sprints"] + [{"id": None, "aim": "Not in a sprint yet (not prioritised)"}]:
+        title = f"Sprint {s['id']}: {s['aim']}" if s["id"] else s["aim"]
+        out += [f"### {title}", ""]
+        for d in (d for d in doc["deliverables"] if d.get("sprint") == s["id"]):
+            out += deliverable_lines(d, num.get(d["id"]), doc, missions)
+    out += ["## The issue inventory", "", "| # | Title | Labels | Goes to |", "|---|---|---|---|"]
+    titles = {d["id"]: d["title"] for d in doc["deliverables"]}
+    for r in sorted(doc["issues"], key=lambda r: r["number"]):
+        where = {"lead": f"the lead ({r.get('kind')})", "close": "fixed, to close"}.get(
+            r["placement"], f"{num.get(r['placement'], '✅')} {titles.get(r['placement'])}")
+        out.append(f"| [#{r['number']}]({ISSUES}/{r['number']}) | {r['title'].replace('|', '/')} | {', '.join(r.get('labels', []))} | {where} |")
+    notes = doc.get("issueNotes", {})
+    out += ["", f"**Left to the lead.** {notes.get('lead', '')}", "", f"**Fixed, to close.** {notes.get('close', '')}"]
+    out += ["", "## Backlog: catalog gaps", "",
             "Where the code does not yet do what the approved catalog says "
             "([operations.md](docs/product/operations.md)). The trace reports each one until it is "
             "fixed, unless the catalog marks it `planned`.", "",
             "| Gap | Catalog | Deliverable | What is missing |", "|---|---|---|---|"]
-    out += [f"| {g['title']} | `{g['catalog']}` | {g['deliverable']} | {g['missing']} |"
+    out += [f"| {g['title']} | `{g['catalog']}` | {titles[g['deliverable']]} | {g['missing']} |"
             for g in doc.get("catalogGaps", [])]
-    triage = doc.get("issueTriage", {})
-    out += ["", "## Open issues outside the deliverables", ""]
-    lead = triage.get("leftToTheLead", {})
-    if lead:
-        out += [lead.get("note", ""), ""]
-        out += [f"- **{k}:** {links(v)}" for k, v in lead.items() if isinstance(v, list)]
-    close = triage.get("fixedToClose", {})
-    if close.get("issues"):
-        out += ["", f"Fixed, issue still open: {links(close['issues'])}. {close.get('note', '')}"]
+    if doc.get("questions"):
+        out += ["", "## Questions for the sponsor", ""]
+        out += [f"- **{q['id']}** ({q['raised']}): {q['question']}" for q in doc["questions"]]
     out += ["", "## History", "", "| Sprint | What it built |", "|---|---|"]
     out += [f"| {h['sprint']} | {h['title']} |" for h in doc.get("history", [])]
     out += ["", "The original pre-implementation sprint plans, including rejected designs, are in "
             "[docs/discarded/sprint-plans.md](docs/discarded/sprint-plans.md)."]
     return "\n".join(out).rstrip("\n") + "\n"
+
+
+def next_lines(doc, count=8):
+    """The first deliverables not yet done, in order, each on one line."""
+    num = numbers(doc)
+    by_id = {d.get("id"): d for d in doc.get("deliverables", [])}
+    out = []
+    for d in doc.get("deliverables", []):
+        if d.get("status") not in OPEN or len(out) >= count:
+            continue
+        waits = [x for x in d.get("dependsOn", []) if by_id.get(x, {}).get("status") != "done"]
+        after = f" · after {', '.join(waits)}" if waits else ""
+        sprint = f"sprint {d['sprint']}" if d.get("sprint") else "no sprint"
+        out.append(f"{num[d['id']]}. {d['id']}: {d.get('title')} ({d.get('status')} · {sprint} · "
+                   f"{d.get('nature')} · {d.get('criticality')} · {d.get('difficulty')}{after})")
+    return out
 
 
 def main(argv):
@@ -208,13 +288,18 @@ def main(argv):
     c.add_argument("file")
     c.add_argument("--root")
     c.add_argument("--open-issues")
-    r = sub.add_parser("render")
-    r.add_argument("file")
+    sub.add_parser("render").add_argument("file")
+    n = sub.add_parser("next")
+    n.add_argument("file")
+    n.add_argument("--count", type=int, default=8)
     a = ap.parse_args(argv)
     with open(a.file, encoding="utf-8") as f:
         doc = json.load(f)
     if a.cmd == "render":
         sys.stdout.write(render(doc))
+        return 0
+    if a.cmd == "next":
+        print("\n".join(next_lines(doc, a.count)))
         return 0
     open_issues = None
     if a.open_issues:
@@ -224,8 +309,8 @@ def main(argv):
     for p in found:
         print(p)
     if not found:
-        print(f"sound: {len(doc['deliverables'])} deliverables, {len(doc['priorities'])} ranked, "
-              f"{len(placements(doc))} issues placed")
+        print(f"sound: {len(doc['missions'])} missions, {len(doc['deliverables'])} deliverables, "
+              f"{len(doc['issues'])} issues placed")
     return 1 if found else 0
 
 

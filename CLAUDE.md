@@ -8,7 +8,7 @@ MAGI V3 is an autonomous multi-agent system where teams of AI agents run long-ho
 
 **Key documents:**
 - [MAGI_V3_SPEC.md](MAGI_V3_SPEC.md) — full technical specification (agent loop, Mental Map, tool system, identity, mailbox, artifacts)
-- [MAGI_V3_ROADMAP.md](MAGI_V3_ROADMAP.md) — the roadmap: themes, deliverables, priorities, history (generated from [docs/roadmap.json](docs/roadmap.json); edit the JSON)
+- [MAGI_V3_ROADMAP.md](MAGI_V3_ROADMAP.md) — the roadmap: the flagship missions' journeys, the ordered deliverables by sprint, the issue inventory, history (generated from [docs/roadmap.json](docs/roadmap.json); edit the JSON)
 - [USER_GUIDE.md](USER_GUIDE.md) — developer quick-start (setup, build, run)
 - [docs/implementation-history.md](docs/implementation-history.md) — sprint-by-sprint build log and key file descriptions
 - [docs/env.md](docs/env.md) — every environment variable (generated, test-checked)

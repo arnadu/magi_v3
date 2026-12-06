@@ -1,6 +1,6 @@
 ---
 name: product-roadmap
-description: MAGI's roadmap as a keyed file (roadmap.json) — themes, deliverables with stable ids and parts (GOV-1, GOV-1.2), the ranked priorities, the catalog gaps, the open issues' triage, questions for the sponsor — how the product manager keeps it with the sponsor and the users, how it is checked and published, and how the development lead reads it.
+description: MAGI's roadmap as one file (roadmap.json) — the flagship missions' user journeys, one ordered list of deliverables cut into sprints (each with what is built, why, why there, a check, and the journey steps it fixes), and the inventory of open issues — how the product manager keeps it with the sponsor, how it is checked and published, and how the development lead reads it.
 ---
 
 # The product roadmap
@@ -11,60 +11,100 @@ MAGI's roadmap is one JSON file. Its published version is `docs/roadmap.json` in
 `$SHARED_DIR/product/roadmap.json`, and changes it with the sponsor. The developer and the
 sponsor transcribe it into the repository, which publishes it.
 
-## What is in it
+## How it is built
 
-- **`vision`**: what MAGI is for, in a paragraph.
-- **`themes`**: the large areas of work, each with an `id` (`SPEND`), a `title` and its `intent`.
-- **`deliverables`**: outcomes a user would notice.
+MAGI reaches a minimum viable product by running several flagship missions and improving the
+platform until each works well. So the roadmap starts from the missions:
+
+1. **A journey per flagship mission:** what its user does, step by step. Each step works, works
+   with pain, or is missing.
+2. **One ordered list of deliverables,** cut into sprints. The order is the priority. Each
+   deliverable names the journey steps it fixes, so a deliverable that helps several missions
+   shows.
+3. **An inventory of open issues,** each placed once.
+
+## What is in the file
+
+- **`vision`, `strategy`, `concerns`:** what MAGI is for, how it gets there, and the sponsor's
+  concerns in order.
+- **`missions`:** each with `id`, `title`, `kind` (`flagship` or `demo`), `what`, `user`, `team`,
+  `typicalWeek`, and its `journey`. A journey step has:
 
   | Field | What it holds |
   |---|---|
-  | `id` | `THEME-N`, or `THEME-N.M` for a part of `THEME-N`; never reused, never changed. It is the key everyone cites: priorities, the development lead's pick, a commit's `Closes-item:` |
-  | `theme`, `parent` | where it belongs; a part names its parent, and its id starts with the parent's |
-  | `title` | the outcome in a few words, as a user would say it |
-  | `status` | `planned`, `in-progress`, `done`, `parked` (with `parkedReason`), `dropped` |
-  | `sprint` | the sprint label, once it has one |
-  | `forWhom` | who notices the change: operator, sponsor, developer, agents, users |
-  | `concerns` | which of the sponsor's concerns it serves: `spend`, `architecture-security`, `code-quality`, `adoption` |
-  | `problem` | what goes wrong today, for whom, with the evidence |
-  | `doneWhen` | what is true when it is done, stated so it can be checked |
-  | `includes` | `issues` (numbers), `docs` (repository paths: plans, ADRs), `findings`, `other` |
-  | `dependsOn` | ids that must be done first |
-  | `size`, `notes` | an estimate and where it comes from; anything else a reader needs |
+  | `n`, `step` | its number (1, 2, 3…) and what the user does, in one line |
+  | `state` | `works`, `pain` or `missing` |
+  | `whatHappens`, `whatGoesWrong`, `whatGoodLooksLike` | a paragraph each; what goes wrong carries its evidence: dates, issues, figures |
+  | `toConfirm` | true while the sponsor has not confirmed the step |
 
-- **`priorities`**: the ranked deliverables to do next, each with its `reason`, `by` (`sponsor`
-  for a decision, `proposed` when not yet decided) and `date`. Only planned or in-progress
-  deliverables are ranked.
-- **`catalogGaps`**: where the code does not yet do what the product catalog says, each with the
+- **`sprints`:** in order, each with `id`, `aim`, `status` and when it was `decided`.
+- **`deliverables`:** in the order the work is done. The sprints' deliverables come first,
+  sprint by sprint; those in no sprint follow and are not prioritised yet.
+
+  | Field | What it holds |
+  |---|---|
+  | `id` | lowercase words joined by hyphens (`model-call-gate`); never reused, never changed. Everyone cites it: the development lead's pick, a commit's `Closes-item:` |
+  | `title` | the outcome in a few words |
+  | `sprint` | the sprint's id, or null |
+  | `nature` | `bug-fix`, `journey-improvement`, `improvement`, `enabler` (another deliverable needs it), `tactical` (temporary), `mission` (work on a mission, not the platform) |
+  | `criticality` | `critical`, `high`, `medium`, `low`, or `to assess`; judged by the sponsor's concerns and the harm seen so far |
+  | `difficulty` | S (a day or less), M (2 to 5 days), L (1 to 3 weeks), or `to assess` |
+  | `built` | what is built, concretely |
+  | `why` | why it is needed: what goes wrong today, for whom |
+  | `whyHere` | how its place in the order was decided, and by whom (required in a sprint) |
+  | `check` | how the sponsor verifies it (required in a sprint) |
+  | `fixes` | the journey steps it fixes: `{"mission": "...", "step": N}` |
+  | `otherwiseFor` | when it fixes no step: the concern, incident, finding or decision behind it |
+  | `invariants`, `harmSoFar`, `refactoring` | for a bug fix: the catalog invariants it breaks, the harm measured so far (how and when), and whether larger rework is expected. `harmSoFar` is required |
+  | `temporaryUntil` | for a tactical deliverable: when it is removed |
+  | `status` | `planned`, `in-progress`, `done`, `parked` (with `parkedReason`), `dropped` |
+  | `dependsOn` | ids that must be done first; none may come later in the list |
+  | `findings`, `docs`, `notes` | register or security findings with their titles; plans and ADRs; anything else |
+
+- **`issues`:** one row per open GitHub issue: `number`, `title`, `labels`, and `placement`: a
+  deliverable's id, `lead` (a defect, a vulnerability or code quality the development lead
+  weighs; with `kind`: `bug`, `security` or `quality`), or `close` (fixed, the issue still open).
+- **`catalogGaps`:** where the code does not yet do what the product catalog says, each with the
   deliverable that closes it.
-- **`issueTriage`**: open issues outside the deliverables. `leftToTheLead` holds the defects,
-  security and code quality the development lead weighs with the findings register;
-  `fixedToClose` holds issues fixed with the issue still open.
-- **`questions`**: open questions for the sponsor, with the date raised.
-- **`history`**: one line per past sprint; the detail is in `docs/implementation-history.md`.
+- **`questions`:** open questions for the sponsor, with the date raised.
+- **`history`:** one line per past sprint; the detail is in `docs/implementation-history.md`.
 
 ## Keeping it (the product manager)
 
 1. **Gather every source:**
    - the open GitHub issues;
    - the sponsor's decisions and requests;
-   - the reports of users and missions (the copilots, the QA journeys, the reviewers' findings
-     that reveal a missing capability);
+   - what missions and their users report (the copilots, the QA journeys, a reviewer's finding
+     that shows a missing capability);
    - the plans and ADRs in the repository.
-2. **Place what is new.**
-   - A new issue goes into the deliverable it belongs to, or a new deliverable, or the issue
-     triage. Every open issue is placed exactly once.
-   - A need with no issue becomes a deliverable, or a part of one.
-3. **Write deliverables for a reader who was not there.** Say the problem with its evidence, and
-   a `doneWhen` that can be checked. Split a deliverable into parts when it has stages that are
-   delivered separately.
-4. **Rank with the sponsor.** Mark each rank as the sponsor's decision or your proposal; never
-   present a proposal as decided. Put what you cannot settle under `questions`.
-5. **Keep statuses true.**
+2. **Keep the journeys current.**
+   - A step that starts to hurt becomes `pain`, with what goes wrong and the evidence.
+   - A need a mission shows becomes a new step, `missing`.
+   - Every painful or missing step needs a deliverable that fixes it.
+3. **Place what is new.**
+   - A new issue gets a row: in the deliverable it belongs to, in a new one, left to the lead,
+     or to close.
+   - A need with no issue becomes a deliverable.
+4. **Write each deliverable for a reader who was not there.**
+   - Say what is built, not a wish.
+   - Say why, with the evidence.
+   - Give a check the sponsor can perform.
+   - For a bug, measure the harm so far and say how you measured it; name the invariant it
+     breaks; say whether fixing it means reworking code that later deliverables build on.
+5. **Order with the sponsor.** A deliverable's place weighs:
+   - how many journey steps it fixes;
+   - the sponsor's concerns;
+   - the harm so far;
+   - what it unblocks, and what would have to be redone if it came later.
+
+   Write the reasoning in `whyHere`, and say whether it is the sponsor's decision (with the
+   date) or your proposal. Never present a proposal as decided. Put what you cannot settle
+   under `questions`.
+6. **Keep statuses true.**
    - A deliverable the developer finished becomes `done`; check it in the commits.
    - One no longer wanted becomes `dropped`, with the reason in `notes`.
-   - When something ships, add the line in `history`.
-6. **Check before publishing.** First list the open issues:
+   - When a sprint closes, add its line in `history`.
+7. **Check before publishing.** First list the open issues:
    - FetchUrl `https://api.github.com/repos/<owner>/<repo>/issues?state=open&per_page=100`, then
      `&page=2` and so on until a page is empty (the repository is in
      `$SHARED_DIR/team/repositories.json`);
@@ -76,17 +116,22 @@ sponsor transcribe it into the repository, which publishes it.
    python3 $SHARED_DIR/skills/_team/product-roadmap/scripts/roadmap.py check $SHARED_DIR/product/roadmap.json \
      --root /var/lib/magi/reference/magi-v3/current --open-issues $WORKDIR/product/open-issues.txt
    ```
-   It fails on a duplicate or unknown id, a part whose id does not start with its parent's, an
-   unknown theme or dependency, a parked deliverable without its reason, a priority that is not
-   planned or in progress or has no reason, a cited document that does not exist, an issue placed
-   twice, or an open issue placed nowhere.
-7. **Publish through the sponsor.** Tell the sponsor what changed since the published version.
+   It names every problem: a journey step that hurts with no deliverable, a deliverable with no
+   rationale or check, one ordered before what it depends on, a bug fix with no harm stated, a
+   cited document that does not exist, an open issue with no row.
+8. **Publish through the sponsor.** Tell the sponsor what changed since the published version.
    The developer copies the file into the repository and regenerates the view (`roadmap.py
    render`).
 
 ## Reading it (the development lead)
 
-The `priorities`, in order, are the product's candidates; the first not yet done is the product's
-next item. Read its `problem`, `doneWhen`, `dependsOn` and `size`, and open the issues and
-documents it links when the decision turns on them. Cite deliverables by `id`. Never reorder the
-priorities; if one is unclear, or a need you see is in no deliverable, ask the product manager.
+```bash
+python3 $SHARED_DIR/skills/_team/product-roadmap/scripts/roadmap.py next $SHARED_DIR/product/roadmap.json
+```
+
+lists the first deliverables not yet done, in order. The first one that waits for nothing is the
+roadmap's next item. Read its `built`, `why`, `whyHere`, `harmSoFar`, `difficulty`, `dependsOn`
+and the journey steps it fixes, and open the issues and documents it links when the decision
+turns on them. The issues with `placement: lead` are yours to weigh with the findings register.
+Cite deliverables by `id`. Never reorder the list; if a deliverable is unclear, or a need you see
+is in none, ask the product manager.

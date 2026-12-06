@@ -2302,6 +2302,55 @@ writes nothing public. The reviewers tell it when a finding is a missing capabil
 a defect. Objective PROD is measured by open issues not placed (target 0), the days since the
 sponsor last agreed the priorities, and spend.
 
+
+### The roadmap rebuilt around user journeys (2026-12-06)
+
+The sponsor reviewed the structure of 2026-12-05 and could not validate its priorities. The
+descriptions were too short, the keys (`GOV-1`, sprint labels) added a level of indirection,
+the open issues were not visible, and nothing showed how the work followed from a strategy. Rebuilt
+with the sponsor over five drafts (the last is `scratchpad/roadmap-v2-proposal.md`, not kept in
+the repository).
+
+The decisions:
+- **The strategy comes first.** MAGI reaches a minimum viable product by running several
+  flagship missions (Gold Digest, the meteorology textbook, the household economist, MAGI DEV,
+  AI News Digest, Tutor, and the Houseplant demo) and improving the platform until each works
+  well. The missions show the platform's range and explore requirements in different uses.
+- **Each flagship has a user journey.** Each step works, works with pain, or is missing, with
+  the evidence. The themes and the eight goals of earlier drafts are dropped: the journeys say
+  what the product is for, and the sponsor's four concerns weigh every choice.
+- **The roadmap is one ordered list of deliverables, cut into sprints.** The order is the
+  priority, so there is no separate ranked list and no short or long tag. A deliverable names
+  the journey steps it fixes, which shows the ones that help several missions. One that fixes no
+  step says what else asks for it.
+- **A deliverable is something built, with its reasoning.** It says what is built, why, why it
+  sits where it does, and how the sponsor checks it. Its tags are its nature (bug fix, journey
+  improvement, improvement, enabler, tactical, mission), its criticality and its difficulty.
+- **A bug fix states the harm so far,** how it was measured, the catalog invariant it breaks, and
+  whether a larger refactoring is expected. The sponsor's reasoning: a spend bug is critical in
+  principle, but may wait if it has caused little harm and needs no refactoring; if it shows a
+  design flaw, it is treated before anything is built on the flawed code.
+- **Every open issue has one row** in an inventory, with its title: placed in a deliverable, left
+  to the development lead, or fixed and to close.
+- **Ids are readable words** (`model-call-gate`), and the view shows titles beside every reference.
+- **The deliverables in no sprint are not prioritised yet;** the sponsor deferred that.
+
+What the first application of the structure found:
+- **No gate for model calls.** Issues #93 and #77 are two symptoms of one design weakness:
+  metering is a convention each caller follows, with optional meters and two ledgers. Measured on
+  2026-12-06, usage figures understate spend by 17.5% ($176 of $1,002), with no cap bypassed.
+  The deliverable `model-call-gate` opens sprint 28h; its design note is written when the work
+  starts.
+- **Supervision serves more than MAGI DEV.** The pedagogue, the creative director and the gold
+  analyst direct other agents too.
+- **The developer's address comes before the product manager,** because the two will refine a
+  chosen deliverable's requirements together.
+
+`roadmap.py check` enforces the structure, `render` writes the view, and `next` lists the first
+deliverables not yet done, which the lead's `backlog.py` also shows. The description of the
+structure is in the skill `product-roadmap`. The section above describes the first structure and
+is kept as history.
+
 ### One list of recommended actions (2026-12-04)
 
 The third gap of 2026-12-02: the register held 55 entries from three reviewers and nothing said

@@ -7,7 +7,7 @@ Prints, as Markdown:
 1. the current recommendation (the header of reports/next/next.md), or that there is none;
 2. the developer's commits on main over the last --days, newest first, with their trailers
    (`Fixes-finding:` names register entries, `Closes-item:` the item a commit finishes);
-3. the roadmap's priorities, in their order: the product manager's working copy
+3. the roadmap's next deliverables, in its order: the product manager's working copy
    (product/roadmap.json in the shared folder), else the published one in the reference copy
    (docs/roadmap.json); skill product-roadmap;
 4. every open entry of the findings register, by the groups of the daily brief's recommended
@@ -74,20 +74,26 @@ def commits(git_dir, days):
     return out
 
 
-def priorities(text):
-    """The roadmap's ranked deliverables, in order, each with its id, status and dependencies;
-    the lead reads the roadmap for the rest (skill product-roadmap)."""
+def priorities(text, count=8):
+    """The roadmap's first deliverables not yet done, in its order, each with its id, sprint,
+    tags and what it waits for; the lead reads the roadmap for the rest (skill product-roadmap)."""
     try:
         doc = json.loads(text or "")
     except ValueError:
         return []
-    by_id = {d.get("id"): d for d in doc.get("deliverables", [])}
+    items = doc.get("deliverables", [])
+    by_id = {d.get("id"): d for d in items}
     out = []
-    for n, p in enumerate(doc.get("priorities", []), 1):
-        d = by_id.get(p.get("deliverable"), {})
-        deps = f" · after {', '.join(d['dependsOn'])}" if d.get("dependsOn") else ""
-        out.append(f"{n}. {p.get('deliverable')} {d.get('title', '(unknown deliverable)')} "
-                   f"({d.get('status', '?')}{deps})")
+    for d in items:
+        if d.get("status") not in ("planned", "in-progress"):
+            continue
+        waits = [x for x in d.get("dependsOn", []) if by_id.get(x, {}).get("status") != "done"]
+        after = f" · after {', '.join(waits)}" if waits else ""
+        sprint = f"sprint {d['sprint']}" if d.get("sprint") else "no sprint"
+        out.append(f"{len(out) + 1}. {d.get('id')}: {d.get('title', '(no title)')} ({d.get('status')} · {sprint} · "
+                   f"{d.get('nature', '?')} · {d.get('criticality', '?')} · {d.get('difficulty', '?')}{after})")
+        if len(out) >= count:
+            break
     return out
 
 
@@ -109,9 +115,9 @@ def render(shared, git_dir, days, now_utc, published=None):
 
     working = os.path.join(shared, WORKING_ROADMAP)
     source = working if os.path.exists(working) else published
-    out += ["", f"## 3. The roadmap's priorities, in their order (not yours to change; from {source})"]
+    out += ["", f"## 3. The roadmap's next deliverables, in its order (not yours to change; from {source})"]
     out += priorities(read_text(source) if source else None) or [
-        "- None found (no roadmap, or no priorities in it): ask the product manager."]
+        "- None found (no roadmap, or no open deliverable in it): ask the product manager."]
 
     out += ["", "## 4. Open findings in the register"]
     groups = actions.group(daily_brief.read_register(shared), now_utc)
