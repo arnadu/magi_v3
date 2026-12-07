@@ -1,5 +1,5 @@
 {
-	"about": "Known answers for MAGI DEV's alert-triage kinds (security assurance plan, step 6d). Each case is a commit and one item; expected 'finding' or 'none'. Positives are the commit before a security fix; negatives the fix itself or today's code, verified by hand. F-082 is kept out: it is a known answer for the discovery kinds.",
+	"about": "Known answers for Software Factory's alert-triage kinds (security assurance plan, step 6d). Each case is a commit and one item; expected 'finding' or 'none'. Positives are the commit before a security fix; negatives the fix itself or today's code, verified by hand. F-082 is kept out: it is a known answer for the discovery kinds.",
 	"cases": [
 		{
 			"id": "ssrf-guard-before",

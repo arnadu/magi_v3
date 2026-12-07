@@ -1,6 +1,6 @@
 /**
  * The catalog as JSON (docs/product/catalog.json): what scripts that cannot import TypeScript
- * need of it — MAGI DEV's code-review producer, which tells an investigator what MAGI expects of
+ * need of it — Software Factory's code-review producer, which tells an investigator what MAGI expects of
  * the code it reads: the component a file belongs to, the operations that component is the home
  * of and their rules, the stores it writes and their entities' invariants. The Markdown documents
  * are for people; this one is for code, so it carries ids rather than prose layout.

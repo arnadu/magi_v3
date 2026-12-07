@@ -1,4 +1,4 @@
-"""MAGI DEV's alert-triage producer against its real kind descriptors: offline."""
+"""Software Factory's alert-triage producer against its real kind descriptors: offline."""
 import json
 import sys
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
-SKILL = REPO / "config" / "teams" / "magi-dev" / "skills" / "alert-triage"
+SKILL = REPO / "config" / "teams" / "software-factory" / "skills" / "alert-triage"
 sys.path.insert(0, str(SKILL / "scripts"))
 sys.path.insert(0, str(REPO / "packages" / "skills" / "review-pipeline" / "scripts"))
 import produce_items  # noqa: E402

@@ -233,9 +233,9 @@
    "kind": "flagship",
    "what": "A team of agents that runs the whole software development life cycle of MAGI on its own, from animating a community of users to production support. It explores and demonstrates what agents can do on a complex, real-world task. Very ambitious, perhaps beyond today's models; approached in increments, starting with agents that neither write to GitHub nor reach a running installation.",
    "user": "The sponsor: provides the factory's budget and oversees its direction of travel. The developer (today Claude Code, from outside the mission) works on what the factory picks.",
-   "team": "Modelled on how a human software team is organised (the diagrams and the station-by-station status are in docs/software-factory.md and docs/plans/magi-dev-requirements.md). Today: an application security architect, a code reviewer, a documenter and a QA lead; a product manager and a development lead are designed.",
+   "team": "Modelled on how a human software team is organised (the diagrams and the station-by-station status are in docs/software-factory.md and docs/plans/software-factory-requirements.md). Today: an application security architect, a code reviewer, a documenter and a QA lead; a product manager and a development lead are designed.",
    "typicalWeek": "The target operating model. Prerequisites: MAGI is installed for a user, who launches and manages missions there and reports issues through GitHub; the Software Factory runs as a separate installation, with privileged access to GitHub and to the user's installation, charged with production support and with the continuing development. Today the factory runs as a mission on the dev installation, reads the repository only, and its hourly jobs triage security alerts and review every change into one register, with a daily brief.",
-   "note": "What it taught so far: a lot of automation was needed, and more functionality is needed still. Deterministic scripts must check the facts and keep the models honest: despite (or because of) precise instructions to check things, the models accepted or missed deficiencies they should not have. Its template and mission are still named magi-dev (MAGI DEV); whether to rename them is open (Q-11).",
+   "note": "What it taught so far: a lot of automation was needed, and more functionality is needed still. Deterministic scripts must check the facts and keep the models honest: despite (or because of) precise instructions to check things, the models accepted or missed deficiencies they should not have. Renamed from MAGI DEV on 2026-12-07 (the sponsor's decision), so that a model does not confuse the factory with the MAGI it builds. The running mission keeps its id, magi-dev-1.",
    "journey": [
     {
      "n": 1,
@@ -539,7 +539,7 @@
    "whyHere": "The sponsor wants it before the lead is launched (2026-12-06). It comes first because it also serves the product manager: once a deliverable is chosen, the developer and the product manager refine its requirements together.",
    "check": "An agent mails `developer`; the mail shows at the start of the next session; the reply arrives from `developer`, not from the sponsor.",
    "docs": [
-    "docs/plans/magi-dev-requirements.md"
+    "docs/plans/software-factory-requirements.md"
    ],
    "dependsOn": []
   },
@@ -563,14 +563,14 @@
      "step": 4
     }
    ],
-   "difficultyNote": "The agent is designed (config/teams/magi-dev.yaml); this is its launch.",
+   "difficultyNote": "The agent is designed (config/teams/software-factory.yaml); this is its launch.",
    "whyHere": "The lead picks from the product manager's order, so the product manager comes first. It needs nothing new in the platform, and watching it work will show how the lead should reason.",
    "check": "The roadmap in the mission passes its check with every open issue placed; the sponsor receives its first review.",
    "dependsOn": [
     "developer-address"
    ],
    "docs": [
-    "docs/plans/magi-dev-requirements.md"
+    "docs/plans/software-factory-requirements.md"
    ]
   },
   {
@@ -642,7 +642,7 @@
     "supervisor-view"
    ],
    "docs": [
-    "docs/plans/magi-dev-requirements.md"
+    "docs/plans/software-factory-requirements.md"
    ]
   },
   {
@@ -1362,7 +1362,7 @@
    "whyHere": "The first step of the governance engine: it works over today's pending actions.",
    "check": "A request from a mission's agent appears in that mission's inbox.",
    "docs": [
-    "docs/plans/magi-dev-requirements.md#governance-engine-deliverable-e"
+    "docs/plans/software-factory-requirements.md#governance-engine-deliverable-e"
    ],
    "dependsOn": []
   },
@@ -1429,7 +1429,7 @@
     "decisions-inbox"
    ],
    "docs": [
-    "docs/plans/magi-dev-requirements.md#governance-engine-deliverable-e"
+    "docs/plans/software-factory-requirements.md#governance-engine-deliverable-e"
    ]
   },
   {
@@ -1518,7 +1518,7 @@
     "stage-gates"
    ],
    "docs": [
-    "docs/plans/magi-dev-requirements.md#external-api-access-deliverable-g"
+    "docs/plans/software-factory-requirements.md#external-api-access-deliverable-g"
    ],
    "notes": "Absorbs the earlier 'generic operator-managed secret registry'."
   },
@@ -1612,7 +1612,7 @@
    "whyHere": "The Software Factory's first view of production.",
    "check": "The Software Factory reports on a production mission without the admin key.",
    "docs": [
-    "docs/plans/magi-dev-requirements.md"
+    "docs/plans/software-factory-requirements.md"
    ],
    "dependsOn": []
   },
@@ -1662,7 +1662,7 @@
     "history-deleted"
    ],
    "docs": [
-    "docs/plans/magi-dev-requirements.md"
+    "docs/plans/software-factory-requirements.md"
    ]
   },
   {
@@ -2015,7 +2015,7 @@
    "fixes": [],
    "otherwiseFor": "Carried over from the first roadmap (DEV-3); the journey step it serves is to identify.",
    "docs": [
-    "docs/plans/magi-dev-requirements.md"
+    "docs/plans/software-factory-requirements.md"
    ],
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.",
@@ -2643,11 +2643,6 @@
    "id": "Q-10",
    "raised": "2026-12-06",
    "question": "Meteorology step 5: is Streamlit needed, beside notebooks and Gradio apps? It is not one of the kinds of app the platform serves."
-  },
-  {
-   "id": "Q-11",
-   "raised": "2026-12-06",
-   "question": "Rename MAGI DEV to Software Factory beyond the roadmap: its template, mission, agents' prompts and skills, and the documents (a larger change, and the running mission's id)?"
   }
  ],
  "history": [

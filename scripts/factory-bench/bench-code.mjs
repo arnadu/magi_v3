@@ -4,7 +4,7 @@
  * goes live"): the real chain — produce_pieces.py, review.py, the Investigate tool, a real model —
  * over bugs this repository fixed (cases-code.json), scored by code.
  *
- *   node scripts/magi-dev-bench/bench-code.mjs [--model z-ai/glm-5.2] [--max-usd 5] [--only <id>]
+ *   node scripts/factory-bench/bench-code.mjs [--model z-ai/glm-5.2] [--max-usd 5] [--only <id>]
  *                                              [--no-negatives] [--out <dir>]
  *                                              [--questions one|three]
  *
@@ -43,7 +43,7 @@ import {
 import { isFound, scoreDefects } from "./bench-score.mjs";
 import { CONCERNS, writeSplitKinds } from "./split-kinds.mjs";
 
-const SKILL = join(ROOT, "config", "teams", "magi-dev", "skills", "code-queue");
+const SKILL = join(ROOT, "config", "teams", "software-factory", "skills", "code-queue");
 const REVIEW = join(ROOT, "packages", "skills", "review-pipeline", "scripts");
 const UNITS = `node ${join(ROOT, "packages", "agent-runtime-worker", "scripts", "review-units.mjs")}`;
 

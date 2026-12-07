@@ -13,7 +13,7 @@ const ROOT = join(__dirname, "..", "..", "..");
 const TEAMS = join(ROOT, "config", "teams");
 const SCRIPT = join(
 	TEAMS,
-	"magi-dev",
+	"software-factory",
 	"skills",
 	"working-agreements",
 	"scripts",

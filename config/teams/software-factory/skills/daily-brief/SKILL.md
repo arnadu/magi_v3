@@ -1,6 +1,6 @@
 ---
 name: daily-brief
-description: The user's daily brief from MAGI DEV, built by a script from the mission's records (major issues found, issues verified resolved, the backlog by priority with ages) and sent at 18:00 New York time. For the mission copilot - schedule it once, read a failed run, never write the brief yourself.
+description: The user's daily brief from Software Factory, built by a script from the mission's records (major issues found, issues verified resolved, the backlog by priority with ages) and sent at 18:00 New York time. For the mission copilot - schedule it once, read a failed run, never write the brief yourself.
 ---
 
 # Daily brief

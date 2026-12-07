@@ -211,7 +211,7 @@ def render(doc):
     missions = {m["id"]: m for m in doc["missions"]}
     num = numbers(doc)
     out = ["# MAGI V3 Roadmap", "",
-           "<!-- Generated from docs/roadmap.json by config/teams/magi-dev/skills/product-roadmap/"
+           "<!-- Generated from docs/roadmap.json by config/teams/software-factory/skills/product-roadmap/"
            "scripts/roadmap.py; edit the JSON, not this file. -->", "",
            f"Updated {doc['updated']} by {doc['maintainer']}. Status: {doc['status']}.", "",
            "## Vision", "", doc["vision"], "", "## Strategy", "", doc["strategy"], "",

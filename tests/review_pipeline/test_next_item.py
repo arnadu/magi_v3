@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "config" / "teams" / "magi-dev" / "skills" / "next-item" / "scripts"))
+sys.path.insert(0, str(REPO / "config" / "teams" / "software-factory" / "skills" / "next-item" / "scripts"))
 import backlog  # noqa: E402
 
 NOW = dt.datetime(2026, 12, 5, 12, 0, tzinfo=dt.timezone.utc)

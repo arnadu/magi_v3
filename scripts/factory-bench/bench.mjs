@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * MAGI DEV's known-answer benchmark (security assurance plan, step 6d): the real review chain —
+ * Software Factory's known-answer benchmark (security assurance plan, step 6d): the real review chain —
  * produce_items.py, review.py, the Investigate tool, a real model — run over cases whose answer is
- * known (scripts/magi-dev-bench/cases.json), scored by code.
+ * known (scripts/factory-bench/cases.json), scored by code.
  *
- *   node scripts/magi-dev-bench/bench.mjs [--model z-ai/glm-5.2] [--max-usd 5] [--only <id>] [--out <dir>]
+ *   node scripts/factory-bench/bench.mjs [--model z-ai/glm-5.2] [--max-usd 5] [--only <id>] [--out <dir>]
  *
  * Per case: a reference copy at the case's commit, laid out as the git-mirror platform task lays
  * it out; the producer turns the case's alerts and guards into items; the pipeline runs them,
@@ -42,11 +42,11 @@ const SKILL = join(
 	ROOT,
 	"config",
 	"teams",
-	"magi-dev",
+	"software-factory",
 	"skills",
 	"alert-triage",
 );
-const HERE = join(ROOT, "scripts", "magi-dev-bench");
+const HERE = join(ROOT, "scripts", "factory-bench");
 
 async function main() {
 	loadKeys();

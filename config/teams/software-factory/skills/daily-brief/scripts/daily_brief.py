@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""daily_brief.py — MAGI DEV's daily brief to the user, built from the mission's records.
+"""daily_brief.py — Software Factory's daily brief to the user, built from the mission's records.
 
     daily_brief.py <shared-dir> <workdir> [--tz America/New_York] [--at 18:00] [--to user]
                    [--reference-status <status.json>] [--force] [--dry-run]
@@ -405,7 +405,7 @@ def build(inputs, prev, now_utc, tz):
     since_text = (f"since the last brief ({since.astimezone(tz):%a %d %b %H:%M})" if since
                   else "the last 24 hours (first brief)")
     n_major = sum(1 for ln in major if ln.startswith("- **"))
-    body = [f"**MAGI DEV — {local:%A %d %B %Y, %H:%M} {tz.key}** · {since_text}", "",
+    body = [f"**Software Factory — {local:%A %d %B %Y, %H:%M} {tz.key}** · {since_text}", "",
             "## Next for the developer", *actions.next_lines(inputs.get("next")), "",
             "## Recommended actions", *actions.section(register, now_utc), "",
             "## Major issues discovered", *major, "",
@@ -420,7 +420,7 @@ def build(inputs, prev, now_utc, tz):
             "*Built by code from the register, the reports, the triage status, the review cursors "
             "and the citation gate (skill daily-brief); no model wrote it, except the development "
             "lead's words copied under Next.*"]
-    subject = (f"MAGI DEV daily brief, {local:%d %b}: {n_major} major issue(s), "
+    subject = (f"Software Factory daily brief, {local:%d %b}: {n_major} major issue(s), "
                f"{len(resolved)} verified resolved")
     state = next_state(register, reports, local.date().isoformat(), now_utc)
     state["withdrawn"] = all_withdrawn(gate)

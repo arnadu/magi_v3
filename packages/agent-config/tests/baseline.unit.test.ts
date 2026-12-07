@@ -250,11 +250,11 @@ describe("baseline catalog", () => {
 
 describe("catalog ids used outside the catalog", () => {
 	const MAGI_DEV = [
-		"config/teams/magi-dev.yaml",
-		...files(join(ROOT, "config/teams/magi-dev")),
+		"config/teams/software-factory.yaml",
+		...files(join(ROOT, "config/teams/software-factory")),
 	];
 
-	it("names only journeys that exist in MAGI DEV's template", () => {
+	it("names only journeys that exist in Software Factory's template", () => {
 		const journeys = new Set(JOURNEYS.map((j) => j.id));
 		const unknown = MAGI_DEV.flatMap((f) =>
 			[...readFileSync(join(ROOT, f), "utf8").matchAll(/\b[JA]-\d{2}[a-z]?\b/g)]
@@ -268,7 +268,7 @@ describe("catalog ids used outside the catalog", () => {
 	it("covers only finding kinds the trace reports, about ids that exist", () => {
 		const coverage = JSON.parse(
 			readFileSync(
-				join(ROOT, "config/teams/magi-dev/team/coverage.json"),
+				join(ROOT, "config/teams/software-factory/team/coverage.json"),
 				"utf8",
 			),
 		) as { agents: Record<string, string[]> };

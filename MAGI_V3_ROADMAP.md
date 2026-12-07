@@ -1,6 +1,6 @@
 # MAGI V3 Roadmap
 
-<!-- Generated from docs/roadmap.json by config/teams/magi-dev/skills/product-roadmap/scripts/roadmap.py; edit the JSON, not this file. -->
+<!-- Generated from docs/roadmap.json by config/teams/software-factory/skills/product-roadmap/scripts/roadmap.py; edit the JSON, not this file. -->
 
 Updated 2026-12-06 by the product manager (for now the developer, Claude Code, acting for the sponsor). Status: draft: restructured on 2026-12-06 around user journeys, with the sponsor; the journeys' details and the order are still to review.
 
@@ -135,9 +135,9 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 *A team of agents that runs the whole software development life cycle of MAGI on its own, from animating a community of users to production support. It explores and demonstrates what agents can do on a complex, real-world task. Very ambitious, perhaps beyond today's models; approached in increments, starting with agents that neither write to GitHub nor reach a running installation.* Flagship, since 2026-11-10.
 
 - **The user:** The sponsor: provides the factory's budget and oversees its direction of travel. The developer (today Claude Code, from outside the mission) works on what the factory picks.
-- **The team:** Modelled on how a human software team is organised (the diagrams and the station-by-station status are in docs/software-factory.md and docs/plans/magi-dev-requirements.md). Today: an application security architect, a code reviewer, a documenter and a QA lead; a product manager and a development lead are designed.
+- **The team:** Modelled on how a human software team is organised (the diagrams and the station-by-station status are in docs/software-factory.md and docs/plans/software-factory-requirements.md). Today: an application security architect, a code reviewer, a documenter and a QA lead; a product manager and a development lead are designed.
 - **A typical week:** The target operating model. Prerequisites: MAGI is installed for a user, who launches and manages missions there and reports issues through GitHub; the Software Factory runs as a separate installation, with privileged access to GitHub and to the user's installation, charged with production support and with the continuing development. Today the factory runs as a mission on the dev installation, reads the repository only, and its hourly jobs triage security alerts and review every change into one register, with a daily brief.
-- **Note:** What it taught so far: a lot of automation was needed, and more functionality is needed still. Deterministic scripts must check the facts and keep the models honest: despite (or because of) precise instructions to check things, the models accepted or missed deficiencies they should not have. Its template and mission are still named magi-dev (MAGI DEV); whether to rename them is open (Q-11).
+- **Note:** What it taught so far: a lot of automation was needed, and more functionality is needed still. Deterministic scripts must check the facts and keep the models honest: despite (or because of) precise instructions to check things, the models accepted or missed deficiencies they should not have. Renamed from MAGI DEV on 2026-12-07 (the sponsor's decision), so that a model does not confuse the factory with the MAGI it builds. The running mission keeps its id, magi-dev-1.
 
 | # | The journey | State | What it needs |
 |---|---|---|---|
@@ -246,7 +246,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Temporary until.** The Software Factory has a coding agent: it takes the `developer` id, and the routes, script and hook are removed.
 - **Check.** An agent mails `developer`; the mail shows at the start of the next session; the reply arrives from `developer`, not from the sponsor.
 - **Fixes.** Software Factory 2
-- **Docs.** [magi-dev-requirements.md](docs/plans/magi-dev-requirements.md)
+- **Docs.** [software-factory-requirements.md](docs/plans/software-factory-requirements.md)
 
 **2. The product manager at work** · `product-manager` · journey improvement · medium · S
 - **What is built.** The agent is added to the Software Factory. It keeps this roadmap true: it places every new issue, checks each status against the commits, prepares the order for the sponsor's decision without ever presenting a proposal as decided, reviews the flagship missions' journeys with the sponsor, one mission at a time, and keeps them current from what users and missions report, and refines a chosen deliverable's requirements with the developer. It writes nothing to the repository or to GitHub; the sponsor and the developer publish its version.
@@ -255,8 +255,8 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Check.** The roadmap in the mission passes its check with every open issue placed; the sponsor receives its first review.
 - **Fixes.** Software Factory 2 · Software Factory 4
 - **Depends on.** The developer's mail address
-- **Docs.** [magi-dev-requirements.md](docs/plans/magi-dev-requirements.md)
-- **Notes.** The agent is designed (config/teams/magi-dev.yaml); this is its launch.
+- **Docs.** [software-factory-requirements.md](docs/plans/software-factory-requirements.md)
+- **Notes.** The agent is designed (config/teams/software-factory.yaml); this is its launch.
 
 **3. Supervisor's view of the team** · `supervisor-view` · enabler · high · M
 - **What is built.** Tools that let an agent read the objectives, measures, tasks, spend and mental maps of the agents that report to it, and only those. A platform skill, `supervision`, for both sides. The configuration refuses supervisor loops.
@@ -275,7 +275,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Check.** The pick file names one item with its reasons; the daily brief shows it; the sponsor receives the first touch-base.
 - **Fixes.** Software Factory 2 · Software Factory 1 · Software Factory 3
 - **Depends on.** The developer's mail address, The product manager at work, Supervisor's view of the team
-- **Docs.** [magi-dev-requirements.md](docs/plans/magi-dev-requirements.md)
+- **Docs.** [software-factory-requirements.md](docs/plans/software-factory-requirements.md)
 - **Notes.** Designed; this is its launch.
 
 **5. Traceability: the code checked against the product catalog** · `traceability-remainder` · enabler · to assess · to assess · 🔄 in-progress
@@ -565,7 +565,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Check.** A request from a mission's agent appears in that mission's inbox.
 - **Fixes.** Meteorology textbook 11 · Software Factory 9 · Software Factory 2 · Software Factory 3 · Software Factory 4
 - **Issues.** [#87](https://github.com/arnadu/magi_v3/issues/87) ProposeAction confirmations for mission-scoped actions should happen in the mission cockpit, not the control cockpit
-- **Docs.** [magi-dev-requirements.md#governance-engine-deliverable-e](docs/plans/magi-dev-requirements.md#governance-engine-deliverable-e)
+- **Docs.** [software-factory-requirements.md#governance-engine-deliverable-e](docs/plans/software-factory-requirements.md#governance-engine-deliverable-e)
 
 **36. Copilots ask before they pause, resume or cancel, and every change records who asked** · `copilots-ask-first` · bug fix · medium · M
 - **What is built.** A copilot's pause, resume or schedule cancellation becomes a request the operator confirms, and the caller's identity is recorded with every change.
@@ -586,7 +586,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Check.** On meteo, with a policy declared, a chapter cannot enter the `textbook` folder without the operator's recorded approval; the Software Factory's first tollgate uses the same policy engine.
 - **Fixes.** Software Factory 9 · Software Factory 2 · Software Factory 4
 - **Depends on.** The decisions inbox
-- **Docs.** [magi-dev-requirements.md#governance-engine-deliverable-e](docs/plans/magi-dev-requirements.md#governance-engine-deliverable-e)
+- **Docs.** [software-factory-requirements.md#governance-engine-deliverable-e](docs/plans/software-factory-requirements.md#governance-engine-deliverable-e)
 
 **38. Agents know their rules** · `agents-know-rules` · journey improvement · medium · S
 - **What is built.** A governance section in each agent's prompt and a managed region of its mental map say what it may do alone and what it must ask for.
@@ -613,7 +613,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Check.** Gold Digest's data refresh runs with the per-provider code gone; adding a keyed source is a connector file, not code.
 - **Fixes.** Household economist 5 · Household economist 7 · Software Factory 9 · Gold trader (Gold Digest) 6
 - **Depends on.** Mission policy and stage gates (the tollgates)
-- **Docs.** [magi-dev-requirements.md#external-api-access-deliverable-g](docs/plans/magi-dev-requirements.md#external-api-access-deliverable-g)
+- **Docs.** [software-factory-requirements.md#external-api-access-deliverable-g](docs/plans/software-factory-requirements.md#external-api-access-deliverable-g)
 - **Notes.** Absorbs the earlier 'generic operator-managed secret registry'.
 
 **41. Grants and an egress policy** · `grants-egress` · enabler · high · M to L
@@ -648,7 +648,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why here.** The Software Factory's first view of production.
 - **Check.** The Software Factory reports on a production mission without the admin key.
 - **Fixes.** Software Factory 9
-- **Docs.** [magi-dev-requirements.md](docs/plans/magi-dev-requirements.md)
+- **Docs.** [software-factory-requirements.md](docs/plans/software-factory-requirements.md)
 
 **45. GitHub read connector** · `github-read-connector` · enabler · medium · M
 - **What is built.** Issues and discussions read through the gateway.
@@ -665,7 +665,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Check.** The Software Factory runs there and dev is free of it.
 - **Fixes.** Software Factory 9
 - **Depends on.** A read-only operations API, GitHub read connector, Old conversation history is deleted
-- **Docs.** [magi-dev-requirements.md](docs/plans/magi-dev-requirements.md)
+- **Docs.** [software-factory-requirements.md](docs/plans/software-factory-requirements.md)
 
 ### Sprint 29: Missions with sensitive personal data
 
@@ -819,7 +819,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why here.** The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.
 - **Check.** To write when it is scheduled.
 - **Otherwise for.** Carried over from the first roadmap (DEV-3); the journey step it serves is to identify.
-- **Docs.** [magi-dev-requirements.md](docs/plans/magi-dev-requirements.md)
+- **Docs.** [software-factory-requirements.md](docs/plans/software-factory-requirements.md)
 
 **65. Idle missions sleep** · `idle-missions-sleep` · improvement · to assess · to assess
 - **What is built.** The platform stops an idle mission's machine and wakes it for its schedules and mail.
@@ -940,7 +940,6 @@ Where the code does not yet do what the approved catalog says ([operations.md](d
 - **Q-8** (2026-12-06): The journeys' details (typical weeks, what goes wrong, what good looks like) are drafts: to correct with the sponsor, mission by mission.
 - **Q-9** (2026-12-06): The deliverables in no sprint are not prioritised yet (the sponsor's decision of 2026-12-06 to defer): to place at a later review.
 - **Q-10** (2026-12-06): Meteorology step 5: is Streamlit needed, beside notebooks and Gradio apps? It is not one of the kinds of app the platform serves.
-- **Q-11** (2026-12-06): Rename MAGI DEV to Software Factory beyond the roadmap: its template, mission, agents' prompts and skills, and the documents (a larger change, and the running mission's id)?
 
 ## History
 

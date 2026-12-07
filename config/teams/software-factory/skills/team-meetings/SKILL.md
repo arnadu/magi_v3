@@ -6,7 +6,7 @@ description: How the development lead works with its team and its sponsor, by ma
 # Team meetings
 
 A development lead forms its picture of priorities by talking to its team, and keeps its sponsor
-agreeing with where the work is going. MAGI DEV does both by mail. The lead sets the rhythm
+agreeing with where the work is going. Software Factory does both by mail. The lead sets the rhythm
 (weekly is a reasonable start), and asks questions in between whenever they help a decision.
 
 ## The check-in: the development lead with each reviewer
@@ -68,7 +68,7 @@ At the rhythm agreed with the sponsor, after a check-in, write
 2. **Current issues and initiatives:** what matters from the team's check-ins, ordered by the
    sponsor's concerns; what you made wait, and why that is acceptable for now; what your
    supervision of the team found, and the changes you propose for it.
-3. **Spend:** MAGI DEV's spend since the last touch-base and this month, against its cap, and by agent; anything
+3. **Spend:** Software Factory's spend since the last touch-base and this month, against its cap, and by agent; anything
    that will change the run-rate. Ask the mission copilot for the figures and name where each
    came from. The developer's own cost is the sponsor's to add.
 4. **Direction until the next touch-base:** the item now, the two or three you expect next, and

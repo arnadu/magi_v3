@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "config" / "teams" / "magi-dev" / "skills" / "findings-register" / "scripts"))
+sys.path.insert(0, str(REPO / "config" / "teams" / "software-factory" / "skills" / "findings-register" / "scripts"))
 import fix_claims  # noqa: E402
 
 

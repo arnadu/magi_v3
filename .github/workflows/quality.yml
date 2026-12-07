@@ -252,7 +252,7 @@ jobs:
 
   trace-publish:
     # Pushes the trace's reports (security results already removed) to the `trace` branch,
-    # one commit per scanned commit of main; MAGI DEV's scan job fetches them from there.
+    # one commit per scanned commit of main; Software Factory's scan job fetches them from there.
     # The only job with write access to the repository: it runs none of the repository's code,
     # only git on the downloaded reports, and pushes only the `trace` branch.
     name: Publish the trace

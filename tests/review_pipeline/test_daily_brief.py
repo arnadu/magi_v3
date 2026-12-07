@@ -1,4 +1,4 @@
-"""MAGI DEV's daily brief and the triage status it reads: offline, against files in a temporary
+"""Software Factory's daily brief and the triage status it reads: offline, against files in a temporary
 folder."""
 import datetime as dt
 import json
@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
-TEAM = REPO / "config" / "teams" / "magi-dev" / "skills"
+TEAM = REPO / "config" / "teams" / "software-factory" / "skills"
 sys.path.insert(0, str(TEAM / "daily-brief" / "scripts"))
 sys.path.insert(0, str(TEAM / "alert-triage" / "scripts"))
 import daily_brief  # noqa: E402

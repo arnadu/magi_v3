@@ -74,7 +74,7 @@ const at = (file, line) => `${file}:${line}`;
 
 /**
  * Every kind of finding the trace reports. Reviewers' coverage files
- * (MAGI DEV's `team/coverage.json`) select findings by these names.
+ * (Software Factory's `team/coverage.json`) select findings by these names.
  */
 export const FINDING_KINDS = [
 	"op.no-entry-point",

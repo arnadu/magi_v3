@@ -136,7 +136,7 @@ it sends CodeQL's security results to code scanning (the repository's Security t
 only) and nowhere else, because a possible vulnerability is never described anywhere public: the
 run's `trace` artifact and summary carry only their counts. On a push to `main`, the
 `trace-publish` job, which runs none of the repository's code, pushes the other reports to the
-`trace` branch, one commit per scanned commit. MAGI DEV's scan job fetches them from there (skill
+`trace` branch, one commit per scanned commit. Software Factory's scan job fetches them from there (skill
 `trace-scan`): the analysis runs on GitHub's machines, not on a mission's shared CPUs, where
 CodeQL is throttled into the job's time limit.
 
@@ -156,7 +156,7 @@ approves it.
 | New database write from another component | Move it to the owner, or change the owner | trace (`store.foreign-writer`) |
 | New status value or transition | Add the state and the transition to the entity | trace (`status.*`) |
 | Function the catalog names renamed or moved | Update the invariant's `runtime` location | baseline test |
-| Journey or operation id renamed | Also in MAGI DEV's template (`config/teams/magi-dev/`) | baseline test (journeys, coverage) |
+| Journey or operation id renamed | Also in Software Factory's template (`config/teams/software-factory/`) | baseline test (journeys, coverage) |
 | Catalog gap closed | Update or remove its entry in `catalogGaps` in `docs/roadmap.json` (shown in the roadmap's "Backlog: catalog gaps") | `roadmap.py check` (each gap names a known deliverable) |
 | Planned operation built | Remove `planned` | nothing: by hand |
 | New invariant enforced | Name the test, scan or runtime check in `enforcedBy` | baseline test (that it exists) |

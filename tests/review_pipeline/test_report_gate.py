@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
-SCRIPT = REPO / "config" / "teams" / "magi-dev" / "skills" / "working-agreements" / "scripts" / "report-gate.py"
+SCRIPT = REPO / "config" / "teams" / "software-factory" / "skills" / "working-agreements" / "scripts" / "report-gate.py"
 spec = importlib.util.spec_from_file_location("report_gate", SCRIPT)
 gate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gate)

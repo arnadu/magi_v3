@@ -1,5 +1,5 @@
 {
-	"about": "Files that hold a security property on their own. A push changing one needs a commit in it with a 'Security review:' line (the pre-push hook checks); MAGI DEV re-reviews each on every change (review-pipeline, boundary risk class). Add a guard by adding an entry; each names the tests that attack it.",
+	"about": "Files that hold a security property on their own. A push changing one needs a commit in it with a 'Security review:' line (the pre-push hook checks); Software Factory re-reviews each on every change (review-pipeline, boundary risk class). Add a guard by adding an entry; each names the tests that attack it.",
 	"guards": [
 		{
 			"path": "packages/agent-runtime-worker/src/tools/browse-web-egress-proxy.ts",

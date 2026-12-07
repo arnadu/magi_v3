@@ -2,8 +2,8 @@
 
 Status: **proposed 2026-11-13, not scheduled.** Roadmap: "Near-term candidates". Related:
 the evaluation harness for agent behaviour ([#45](https://github.com/arnadu/magi_v3/issues/45)),
-seeded defects ([#72](https://github.com/arnadu/magi_v3/issues/72)) and the MAGI DEV agents'
-known-answer tests ([magi-dev-requirements.md](magi-dev-requirements.md)). One harness serves
+seeded defects ([#72](https://github.com/arnadu/magi_v3/issues/72)) and the Software Factory agents'
+known-answer tests ([software-factory-requirements.md](software-factory-requirements.md)). One harness serves
 all three.
 
 ## Why
@@ -142,7 +142,7 @@ eval/
 - **Mission-copilot scenarios** start a local daemon on a seeded mission (fixed team, fixed
   mental maps, seeded mailbox or anomalies).
 - **Model and repeats** are run parameters; the same scenario set doubles as a model
-  benchmark for the copilots, as the known-answer tests do for the MAGI DEV agents.
+  benchmark for the copilots, as the known-answer tests do for the Software Factory agents.
 
 ## Phasing
 
@@ -152,7 +152,7 @@ eval/
 | 2 | Runner, isolated database, operator stand-in, assertions, results file; S1 with a real model | 1.5 days |
 | 3 | S2–S9 | ~2 days |
 | 4 | Mission-copilot scenarios M1–M6 (local daemon on a seeded mission) | ~2 days |
-| 5 | Nightly CI job and the pre-promote run; the MAGI DEV known-answer tests moved onto the same runner | 1 day |
+| 5 | Nightly CI job and the pre-promote run; the Software Factory known-answer tests moved onto the same runner | 1 day |
 
 ## Blind-spot review: what to ask so this kind of gap is found earlier
 

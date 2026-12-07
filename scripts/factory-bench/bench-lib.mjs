@@ -1,5 +1,5 @@
 /**
- * What MAGI DEV's two benchmarks share (bench.mjs for alert triage, bench-code.mjs for code
+ * What Software Factory's two benchmarks share (bench.mjs for alert triage, bench-code.mjs for code
  * review): model keys from .env, a reference copy laid out as the git-mirror platform task lays
  * it out, the investigator's shell in a container with no network, and a stand-in Tool API that
  * runs the real Investigate tool and meters every call against a budget.

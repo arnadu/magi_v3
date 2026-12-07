@@ -30,7 +30,7 @@ def repo_slug():
 def check_runs(slug, sha):
     req = urllib.request.Request(
         f"https://api.github.com/repos/{slug}/commits/{sha}/check-runs?per_page=100",
-        headers={"Accept": "application/vnd.github+json", "User-Agent": "magi-dev-reviewer"},
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "software-factory-reviewer"},
     )
     try:
         with urllib.request.urlopen(req, timeout=20) as r:

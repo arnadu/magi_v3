@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// review-units.mjs — the reviewable units of TypeScript and JavaScript files, for MAGI DEV's code
+// review-units.mjs — the reviewable units of TypeScript and JavaScript files, for Software Factory's code
 // review: each top-level function, each function-valued top-level variable, each class member,
 // with its 1-based first and last line and its branch count. Nested functions belong to the unit
 // that contains them. Parses only (no type checking, no imports followed), so it needs nothing

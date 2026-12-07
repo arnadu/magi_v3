@@ -7,7 +7,7 @@ decision).
 This folder says what MAGI is meant to do: who uses it, what they work with, what they can ask
 for, and the journeys they take. It is the **intended** model. The code is the **as-built**
 model, read by scans. Reviews compare the two. The design behind this split is in
-[magi-dev-requirements.md](../plans/magi-dev-requirements.md), "The application model"; the
+[software-factory-requirements.md](../plans/software-factory-requirements.md), "The application model"; the
 approach (why, which practices, which tools, how agents and code comply) is
 [ADR-0036](../adr/0036-product-and-architecture-baselines.md).
 

@@ -1,6 +1,6 @@
 # The code reviewer on the review pipeline
 
-**Status:** proposed 2026-11-28, for the sponsor's approval. Part of closing sprint 30 (MAGI DEV
+**Status:** proposed 2026-11-28, for the sponsor's approval. Part of closing sprint 30 (Software Factory
 phase 0): the code reviewer returns, then sprint 30 closes and the reliability work of 28h starts.
 
 ## Why
@@ -282,7 +282,7 @@ does not look for findings of its own outside its queue.
 
 ### Measuring it before it goes live
 
-`scripts/magi-dev-bench/` runs the real chain over cases whose answer is known. New cases: a fix
+`scripts/factory-bench/` runs the real chain over cases whose answer is known. New cases: a fix
 commit whose defect an earlier commit introduced, run over the introducing commit's range. Each is
 confirmed when its case is written:
 

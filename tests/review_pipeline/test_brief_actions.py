@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "config" / "teams" / "magi-dev" / "skills" / "daily-brief" / "scripts"))
+sys.path.insert(0, str(REPO / "config" / "teams" / "software-factory" / "skills" / "daily-brief" / "scripts"))
 import actions  # noqa: E402
 
 NOW = dt.datetime(2026, 12, 4, 22, 0, tzinfo=dt.timezone.utc)

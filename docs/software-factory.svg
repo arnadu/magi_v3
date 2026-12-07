@@ -24,7 +24,7 @@
 
         <!-- zones -->
         <rect class="zone" x="20" y="208" width="1160" height="196" rx="10"/>
-        <text class="zl" x="34" y="226">THE CHANGE LINE · MAGI DEV'S OWN INSTALLATION (PREVIOUS STABLE RELEASE)</text>
+        <text class="zl" x="34" y="226">THE CHANGE LINE · Software Factory'S OWN INSTALLATION (PREVIOUS STABLE RELEASE)</text>
         <rect class="zone" x="20" y="570" width="1160" height="210" rx="10"/>
         <text class="zl" x="34" y="588">RUNNING MAGI · FLY.IO · WHERE YOUR MISSIONS LIVE</text>
 
@@ -81,7 +81,7 @@
         <rect class="box p" x="784" y="250" width="170" height="120" rx="8"/>
         <text class="id" x="798" y="272">H</text><text class="t" x="816" y="272">Review</text>
         <text class="s" x="798" y="296">Claude Code's reviews;</text>
-        <text class="s" x="798" y="312">MAGI DEV documenter;</text>
+        <text class="s" x="798" y="312">Software Factory documenter;</text>
         <text class="s" x="798" y="328">report gate on every report</text>
 
         <rect class="box p" x="980" y="250" width="180" height="120" rx="8"/>

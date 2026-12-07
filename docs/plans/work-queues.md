@@ -4,7 +4,7 @@
 
 ## The problem
 
-MAGI DEV's alert triage clears its backlog at an accidental pace: one run a day, as many
+Software Factory's alert triage clears its backlog at an accidental pace: one run a day, as many
 investigations as fit in 12 minutes, in whatever order the producer listed the alerts. A
 CRITICAL alert can wait behind fifty LOW ones; nobody sees how far behind the work is; and when
 the pace was wrong, the agents changed the job's arguments by guesswork. Spend is bounded only by
@@ -17,7 +17,7 @@ most important first, at a pace set by what they can afford, and knows how far b
 
 Three loops in MAGI already have the same shape:
 
-| Step | Alert triage (MAGI DEV) | News digests (data factory) | Report gate (MAGI DEV, `report-gate.py`) |
+| Step | Alert triage (Software Factory) | News digests (data factory) | Report gate (Software Factory, `report-gate.py`) |
 |---|---|---|---|
 | **Gather** (code, no tokens) | `produce_items.py`: open alerts, watched guards | adapters fetch articles | new or changed reports in `reports/<area>/` |
 | **Backlog** (stable ids, what changed) | `verdicts.json`: an item is due when new, when what it cites changed, or when its verdict is old | `is_new` against the previous digest; de-duplication by URL and title | `reports/gate/ledger.md`: a report is re-checked until accepted |

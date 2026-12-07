@@ -50,7 +50,7 @@ CATALOG_RE = re.compile(r"\b(TB-\d+|F-\d{3}|SC-\d{2}|sec\.[a-z][a-z-]+)\b")
 CATALOG_HOME = {
     "TB": "docs/security/threat-model.md",
     "F": "docs/security/findings.md",
-    "SC": "config/teams/magi-dev/skills/appsec-foundations/checklists/security-controls.md",
+    "SC": "config/teams/software-factory/skills/appsec-foundations/checklists/security-controls.md",
     "sec": "packages/agent-config/src/baseline/security-invariants.ts",
 }
 SYSPATH_RE = re.compile(r"^/(?:usr|etc|opt)/[\w./-]+$")

@@ -1789,7 +1789,7 @@ the changed files before every push. Each is in the register of
 - **`security.read-alerts`**: the repository's open code-scanning and Dependabot alerts, read
   through the control plane, private to the agents a platform admin names.
 - **Alert triage** (MAGI DEV team skill): an item per alert and per watched guard.
-- **The known-answer benchmark** (`scripts/magi-dev-bench/`, step 6d): six cases with known
+- **The known-answer benchmark** (`scripts/factory-bench/`, step 6d): six cases with known
   answers; it found four pipeline defects, each fixed with a test.
 
 **Appsec returns (2026-11-26).** Its role prompt keeps only its goals and responsibilities in the
@@ -1848,7 +1848,7 @@ publishes counts only to `shared/status/alert-triage.json` (`publish_status.py`)
 findings whose item id the register does not yet name, and the pipeline's backlog gives each
 band's oldest item (`oldestByBand`). The code-review and doc-consistency skills require a
 `**Findings:**` line in each report so code can read it. Design notes:
-`docs/plans/magi-dev-requirements.md`, "The sponsor's daily brief".
+`docs/plans/software-factory-requirements.md`, "The sponsor's daily brief".
 
 **The second opinion moved to the negatives, 2026-11-28 (ADR-0040, amended).** The review
 pipeline no longer confirms a positive answer twice or puts it to a refuter: a positive whose

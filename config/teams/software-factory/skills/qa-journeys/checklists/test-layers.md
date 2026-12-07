@@ -16,6 +16,6 @@ unverifiable — each with evidence (file names, counts, the CI job).
 | TL-09 | UI | The cockpit is tested in a browser for its main screens | ? | |
 | TL-10 | Deployment | Machine lifecycle (launch, suspend, resume, upgrade) is tested, or has a documented manual check run at each release | ? | |
 | TL-11 | Regression | Every bug fixed in the last 90 days has a test that fails without the fix | ? | |
-| TL-12 | Agents | The MAGI DEV agents and the copilots have known-answer tests with scores tracked over time | ? | |
+| TL-12 | Agents | The Software Factory agents and the copilots have known-answer tests with scores tracked over time | ? | |
 | TL-13 | Health | Flaky tests are tracked and fixed, not retried silently | ? | |
 | TL-14 | Coverage | Coverage floors exist per package and for the risk files, and only go up | ? | |

@@ -29,7 +29,7 @@ COPY packages/agent-runtime-worker/ ./packages/agent-runtime-worker/
 RUN npm run build -w packages/agent-config
 RUN npm run build -w packages/agent-runtime-worker
 
-# MAGI DEV's code review cuts TypeScript into functions with the TypeScript parser, which the
+# Software Factory's code review cuts TypeScript into functions with the TypeScript parser, which the
 # reference copy it reviews does not install: the extractor gets its own copy of the package,
 # taken before the prune below removes it.
 RUN mkdir -p /opt/magi/review-units/node_modules && \
@@ -47,11 +47,11 @@ FROM node:22-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8
 
 # npm 11 in place of the base image's npm 10.9.x, whose bundled packages carried every
 # remaining image-scan finding (2026-11-23: brace-expansion, picomatch, sigstore, pacote,
-# ip-address; npm 11.21.2 has none). Agents and MAGI DEV's advisory triage run npm.
+# ip-address; npm 11.21.2 has none). Agents and Software Factory's advisory triage run npm.
 RUN npm install -g npm@11.21.2 && npm cache clean --force
 
 # System dependencies.
-# curl, zstd and ca-certificates: MAGI DEV's trace job installs the pinned CodeQL bundle
+# curl, zstd and ca-certificates: Software Factory's trace job installs the pinned CodeQL bundle
 # (a .tar.zst, checksum verified) with the repository's scripts/trace/install-codeql.sh.
 # `apt-get upgrade` keeps the base image's own packages patched at every build (2026-11-23: apt
 # 2.6.1, CVE-2026-109518, fixed in 2.6.2).

@@ -69,7 +69,7 @@ Steps marked **(you)** are lifecycle or secret actions: yours. The others are Cl
    rather than writing to it.
 10. Check, together: sign in to the cockpit; open a mission's transcript and files; send a
     mission a message and see its agent wake (change streams); see the next hourly schedule
-    fire; the daily resource report and the MAGI DEV brief at their times.
+    fire; the daily resource report and the Software Factory brief at their times.
 
 **Rollback**, at any point before step 9: set the control plane's `MONGODB_URI` back to the
 M10, start it, and repeat step 8. Whatever was written to Flex in between would have to be copied

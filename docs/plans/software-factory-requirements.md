@@ -1,7 +1,11 @@
-# MAGI DEV — requirements
+# Software Factory — requirements
 
-Status: **draft, under discussion** (started 2026-11-07). Roadmap entry: the "Flagship track —
-MAGI DEV" section of [MAGI_V3_ROADMAP.md](../../MAGI_V3_ROADMAP.md).
+Status: **draft, under discussion** (started 2026-11-07). Roadmap: the Software Factory's journey
+in [MAGI_V3_ROADMAP.md](../../MAGI_V3_ROADMAP.md).
+
+Named MAGI DEV until 2026-12-07; renamed so that a model does not confuse the factory with the
+MAGI it builds. Older documents (ADRs, the implementation history, the findings) keep the old
+name. The running mission keeps its id, `magi-dev-1`.
 
 ## Goal
 
@@ -25,19 +29,19 @@ missions: tests first, CI as the gate, a reviewer that is not the author, approv
 | # | Assumption | Consequence |
 |---|---|---|
 | A1 | **Mono-tenant.** One installation serves one organization (an enterprise or a family). It runs several teams and users, with no information-security boundary between them. | No per-tenant credential isolation (Sprint 29's CR-04 half), no cross-user privacy, no billing. The shared copilot OS identity (TB-15) becomes an accepted property. A multi-tenant SaaS later would reopen these. |
-| A2 | MAGI DEV belongs to the same organization as the users' missions. | Support agents may read users' mission data. It still goes through an audited API, not raw database access: agents make mistakes, and mission content is untrusted text. |
-| A3 | **Separate installations**, from phase 1. MAGI DEV runs on its own installation (its own Fly apps and database), not the production one. Phase 0 runs as an ordinary mission on the existing installation (see [Starting small](#starting-small-phase-0)). | MAGI DEV never holds a production deploy credential or database URI. A failure in either installation does not take down the other, and MAGI DEV can watch production from outside. |
-| A4 | Code reaches production only through GitHub: MAGI DEV pushes, CI deploys. | Release control is mostly GitHub configuration: branch protection, required checks, a protected release environment. |
-| A5 | MAGI DEV has one or more development and test environments, some inside its own VM, none sharing its database. | Three tiers: in-VM sandbox, staging installation, production. |
-| A6 | At-rest encryption against the providers (Fly, Atlas) remains a separate goal (Sprint 29b). | Independent of MAGI DEV. |
+| A2 | Software Factory belongs to the same organization as the users' missions. | Support agents may read users' mission data. It still goes through an audited API, not raw database access: agents make mistakes, and mission content is untrusted text. |
+| A3 | **Separate installations**, from phase 1. Software Factory runs on its own installation (its own Fly apps and database), not the production one. Phase 0 runs as an ordinary mission on the existing installation (see [Starting small](#starting-small-phase-0)). | Software Factory never holds a production deploy credential or database URI. A failure in either installation does not take down the other, and Software Factory can watch production from outside. |
+| A4 | Code reaches production only through GitHub: Software Factory pushes, CI deploys. | Release control is mostly GitHub configuration: branch protection, required checks, a protected release environment. |
+| A5 | Software Factory has one or more development and test environments, some inside its own VM, none sharing its database. | Three tiers: in-VM sandbox, staging installation, production. |
+| A6 | At-rest encryption against the providers (Fly, Atlas) remains a separate goal (Sprint 29b). | Independent of Software Factory. |
 | A7 | **The user sets direction and decides; agents configure and operate.** | Every capability is set up and maintained by agents (a manager agent, the copilot) under the governance engine; the user's part is decisions, plus confirmations an external service insists on (such as creating a GitHub App). |
 
 ## Topology
 
 ```
- MAGI DEV installation (own Fly apps, own DB)              GitHub                    Production installation
+ Software Factory installation (own Fly apps, own DB)              GitHub                    Production installation
  ┌───────────────────────────────────┐   branches, PRs   ┌──────────────────┐ deploy ┌──────────────────────────┐
- │ MAGI DEV mission                  │ ────────────────▶ │ repo: protected  │──────▶ │ control plane + users'   │
+ │ Software Factory mission                  │ ────────────────▶ │ repo: protected  │──────▶ │ control plane + users'   │
  │  ├ in-VM sandbox (build, unit)    │                   │ main, required   │  (CI   │ missions                 │
  │  └ tools via proxies              │                   │ checks, release  │  holds │                          │
  │                                   │ ◀─── alerts ──────────────────────────────────│  Ops API: read tier +    │
@@ -57,18 +61,18 @@ configuration (team, skills, schedules) that can be iterated without platform ch
 
 | # | Deliverable | Content | Existing base |
 |---|---|---|---|
-| A | **Production Ops API** | A service identity for MAGI DEV, separate from `CONTROL_API_KEY`, with short-lived tokens. A read tier with no approval: mission status and health, anomalies, logs (through the control plane), stats and spend, resource samples, a mission's files and transcripts. An action tier, each action under the governance engine (E): suspend, resume, rollout, rollback, fork a volume, raise a cap. Every call recorded in production's audit log. Production's hard anomalies and daily report reach MAGI DEV through the read tier, polled by MAGI DEV's gateway; a push to an authenticated inbound endpoint is the alternative if polling proves too slow. The single production interface for human support staff too. New trust boundary. Design direction: [Production access](#production-access-deliverable-a). | Missions API and copilot actions; anomaly relay; daily report |
+| A | **Production Ops API** | A service identity for Software Factory, separate from `CONTROL_API_KEY`, with short-lived tokens. A read tier with no approval: mission status and health, anomalies, logs (through the control plane), stats and spend, resource samples, a mission's files and transcripts. An action tier, each action under the governance engine (E): suspend, resume, rollout, rollback, fork a volume, raise a cap. Every call recorded in production's audit log. Production's hard anomalies and daily report reach Software Factory through the read tier, polled by Software Factory's gateway; a push to an authenticated inbound endpoint is the alternative if polling proves too slow. The single production interface for human support staff too. New trust boundary. Design direction: [Production access](#production-access-deliverable-a). | Missions API and copilot actions; anomaly relay; daily report |
 | B | **GitHub release control** | A repository per mission. A GitHub App per role (author, reviewer, release) used only through G; agents never hold a token. A git proxy on loopback (a `PushBranch` tool first) that checks each pushed branch against the policy. GitHub rulesets: no direct push to `main`, a review from the reviewer App, the existing gates as required checks, merges through the merge queue, and a protected release environment whose required reviewer is the user at first. GitHub configuration declared, changed by agents through E, applied by the platform and drift-checked. Design: [Source control for project code](#source-control-for-project-code-deliverable-b). | GitHub proxy (issues only, one repo, `GITHUB_REPO`); CI gates |
 | C | **Staging installation** | A full MAGI stack (control plane, missions app, database) that CI deploys release candidates to. Runs the full integration suite, OS-isolation tests included, and an end-to-end smoke test: launch a test mission, check it runs, resume it, roll it out. | `promote.sh --suffix` named environments |
-| D | **In-VM sandbox** | Repository workspaces: a daemon-owned mirror, worktrees or shared-object clones per agent, shared package caches, disk quotas per agent. Build, lint, unit tests and lightweight integration tests against a local `mongod`, never MAGI DEV's own database. LLM calls from tests go through a Tool API proxy that speaks the provider API, metered against a test budget; no raw key in the sandbox. A cockpit dev server previewed through BrowseWeb, which needs a sanctioned exception to the loopback block. A bigger default machine shape. | Tool API metering for jobs (`createJobSpend`); machine shapes (28g) |
-| E | **Governance engine** | Gates (tollgates) with deterministic triggers at platform chokepoints, typed decision forms with platform-computed facts, deciders assigned by policy with separation of duties, binding single-use approvals, stage enforcement on work items, and a governance section in every agent's prompt and mental map. Not specific to MAGI DEV: any mission can declare gates (a household-finance mission approving payments). Design direction: [Governance engine](#governance-engine-deliverable-e). | Copilot confirmation cards (`ProposeAction`); objectives store write validation; daemon-managed mental-map regions (`#my-objectives`); the `beforeLlmCall` gate; spend ceilings an agent cannot raise |
+| D | **In-VM sandbox** | Repository workspaces: a daemon-owned mirror, worktrees or shared-object clones per agent, shared package caches, disk quotas per agent. Build, lint, unit tests and lightweight integration tests against a local `mongod`, never Software Factory's own database. LLM calls from tests go through a Tool API proxy that speaks the provider API, metered against a test budget; no raw key in the sandbox. A cockpit dev server previewed through BrowseWeb, which needs a sanctioned exception to the loopback block. A bigger default machine shape. | Tool API metering for jobs (`createJobSpend`); machine shapes (28g) |
+| E | **Governance engine** | Gates (tollgates) with deterministic triggers at platform chokepoints, typed decision forms with platform-computed facts, deciders assigned by policy with separation of duties, binding single-use approvals, stage enforcement on work items, and a governance section in every agent's prompt and mental map. Not specific to Software Factory: any mission can declare gates (a household-finance mission approving payments). Design direction: [Governance engine](#governance-engine-deliverable-e). | Copilot confirmation cards (`ProposeAction`); objectives store write validation; daemon-managed mental-map regions (`#my-objectives`); the `beforeLlmCall` gate; spend ceilings an agent cannot raise |
 | F | **Mission rollout and rollback** | A deploy only changes the image for new machines; running missions pick it up on suspend and resume. Production needs a rollout action: canary mission first, health check, then the rest, with automatic rollback. Triggered through A. | In-place resume (#103) |
-| G | **External API gateway** | The one way agents reach any external API: connector definitions, platform-held credentials, per-operation policy, approval-bound single-use capabilities, rate limits and budgets, audit, responses treated as untrusted, inbound events. MAGI DEV reaches A and GitHub (B) through it; so would any mission reaching a bank, a mailbox or a data provider. Design direction: [External API access](#external-api-access-deliverable-g). | Tool API proxies for FRED, FMP and NewsAPI (CR-04); GitHub proxy; `safe-http.ts`; LLM metering for jobs |
-| H | **Egress policy for agent subprocesses** | An allow-list per mission or role for outbound network access from agents' `Bash` and jobs (for example the package registry; GitHub only through the git proxy). Today they can reach anything. Narrows exfiltration after a prompt injection in every mission, not only MAGI DEV. | BrowseWeb's egress-filtering proxy |
+| G | **External API gateway** | The one way agents reach any external API: connector definitions, platform-held credentials, per-operation policy, approval-bound single-use capabilities, rate limits and budgets, audit, responses treated as untrusted, inbound events. Software Factory reaches A and GitHub (B) through it; so would any mission reaching a bank, a mailbox or a data provider. Design direction: [External API access](#external-api-access-deliverable-g). | Tool API proxies for FRED, FMP and NewsAPI (CR-04); GitHub proxy; `safe-http.ts`; LLM metering for jobs |
+| H | **Egress policy for agent subprocesses** | An allow-list per mission or role for outbound network access from agents' `Bash` and jobs (for example the package registry; GitHub only through the git proxy). Today they can reach anything. Narrows exfiltration after a prompt injection in every mission, not only Software Factory. | BrowseWeb's egress-filtering proxy |
 
-Rule for MAGI DEV's own installation: it runs the previous stable release and is upgraded only
+Rule for Software Factory's own installation: it runs the previous stable release and is upgraded only
 after production has run a release cleanly for some days. The user, helped by an external coding
-assistant, is the emergency fallback if MAGI DEV breaks itself.
+assistant, is the emergency fallback if Software Factory breaks itself.
 
 ## Production access (deliverable A)
 
@@ -91,7 +95,7 @@ Service-to-service calls use workload identity instead of stored secrets. For ex
 Actions proves its identity to a cloud provider with a short-lived OIDC token.
 
 **The same mechanism serves human support staff and agents.** The Ops API is the single production
-interface for both: people through the cockpit and CLI, MAGI DEV through G. The principles are
+interface for both: people through the cockpit and CLI, Software Factory through G. The principles are
 shared; the threats and the substitute for human judgement differ:
 
 | | Human support staff | Agent |
@@ -108,7 +112,7 @@ anything the agent reads, which is why actions are predefined, typed and confirm
 
 **Requirements:**
 - **Identities.** People use their sign-in token (Firebase ID tokens already last an hour and
-  refresh) plus a role. MAGI DEV uses a workload identity, ideally with no stored secret.
+  refresh) plus a role. Software Factory uses a workload identity, ideally with no stored secret.
   Fly can issue OIDC tokens to machines, which would let production verify the caller is MAGI
   DEV's machine; to be confirmed.
 - **Read tier.** A token of about an hour, renewed automatically.
@@ -142,15 +146,15 @@ against.
 
 Production access is one case of a general need: agents calling APIs outside the platform with
 a credential the agent must not hold, under rules the policy sets. The same need appears in
-MAGI DEV (the production Ops API, GitHub, social channels, a status page), in research missions
+Software Factory (the production Ops API, GitHub, social channels, a status page), in research missions
 (data providers, already proxied for FRED, FMP and NewsAPI after CR-04), and in personal
 missions (a bank, a mailbox, a calendar). G is the one mechanism for all of them. It also
 absorbs the post-MVP secret registry and the remaining CR-04 work, and replaces each proxy
 being hand-built.
 
 **Two sides.** A is a *server* MAGI builds in production. G is the *client* side in every
-installation, used for A and for any third-party API. MAGI DEV calling production goes through
-G on MAGI DEV's mission machine and arrives at A on the production installation.
+installation, used for A and for any third-party API. Software Factory calling production goes through
+G on Software Factory's mission machine and arrives at A on the production installation.
 
 **Two parts: the gateway on the mission machine, the broker on the control plane** (decided
 2026-11-09). Missions stay self-contained, as in MAGI's original design, and root credentials
@@ -241,7 +245,7 @@ approval or audit. G is the layer that wraps an MCP server so agents can use it 
 **Each provider has its own privilege model**, and a connector uses the narrowest, shortest-lived
 credential the provider supports. To be confirmed per provider; what each is understood to offer:
 
-| Provider | Scoped or short-lived credentials | Typical MAGI DEV uses |
+| Provider | Scoped or short-lived credentials | Typical Software Factory uses |
 |---|---|---|
 | GitHub | An App per role; installation tokens last an hour; fine-grained repository permissions | Branches, pull requests, reviews, releases, issues |
 | MongoDB Atlas | Service accounts with OAuth tokens; project roles (read-only through owner); temporary database users with an expiry date; access lists per key | Backups and restores, usage and alerts, temporary read access for diagnosis, staging databases |
@@ -568,7 +572,7 @@ chokepoints ask one decision service, and the policy lives in one place.
   maps. The objectives store's tasks are that store. The platform addition is small: a stage
   field and transition checks, so the store refuses a transition that passes a gate without a
   bound decision (it already validates ownership on writes). Which stages a mission uses and
-  what they mean (for MAGI DEV: proposed, approved for design, designed, approved for build, in
+  what they mean (for Software Factory: proposed, approved for design, designed, approved for build, in
   build, ready for review, merged, released, reviewed) is mission policy and skills.
 - **Guards at chokepoints.** Every gated tool asks the governance engine `authorize(agent,
   action, parameters)` before acting: merge, tag and release through the GitHub proxy; Ops API
@@ -768,7 +772,7 @@ are maintained differently.
 
 | Tier | What | Who changes it, and how | Why |
 |---|---|---|---|
-| **0. Platform** | `ApiCall`, the gateway, the git proxy, the broker and its adapters, the governance engine, the platform invariants | A code release only: pull request, review, CI, release approval. In phase 3 MAGI DEV's developers can write the change; changes to these files need the appsec agent's review and the user's approval | They are the controls; MAGI DEV runs the previous stable release, so a change applies only after production has run it cleanly |
+| **0. Platform** | `ApiCall`, the gateway, the git proxy, the broker and its adapters, the governance engine, the platform invariants | A code release only: pull request, review, CI, release approval. In phase 3 Software Factory's developers can write the change; changes to these files need the appsec agent's review and the user's approval | They are the controls; Software Factory runs the previous stable release, so a change applies only after production has run it cleanly |
 | **1. Root keys** | Fly organization token, GitHub App keys, Atlas service account, OpenRouter provisioning key, Ops API client credential | The user, with the copilot preparing it (Fly secrets, GitHub App confirmation pages). Later, rotation can be a governed operation the broker runs after the user's approval | No agent ever sees a root key, so none can set one |
 | **2. Loosening changes** | Connector endpoints and credential binding; granting an agent a new operation or a wider target; lowering an approval level; widening the egress policy; binding an agent to a role; the rules for policy changes | The copilot proposes; under the default policy the user decides in the decisions inbox | A copilot able to widen rights alone would be the weak link (platform invariant 3) |
 | **3. Everyday changes** | Adding a catalogue entry (grants nothing by itself); narrowing a grant; skills; schedules; prompts and mental-map templates; objectives and tasks | The copilot itself, recorded, with a notice to the user for some | None can widen anyone's access: enforcement is in the gateway and the policy, not in what an agent knows |
@@ -807,9 +811,9 @@ outside that mission's cockpit (#87). And it invites approving from a truncated 
 
 ```
 ┌ Decisions (3 awaiting you) ────────────┬────────────────────────────────────────────────────┐
-│ ▸ G3 Release v0.42 · magi-dev · 2h  ⚑  │ Release readiness: v0.42                     G3     │
+│ ▸ G3 Release v0.42 · software-factory · 2h  ⚑  │ Release readiness: v0.42                     G3     │
 │   Resume meteo · meteo · 5m            │ You are asked: approve release to production?      │
-│   Publish blog post · magi-dev · 1d    │                                                    │
+│   Publish blog post · software-factory · 1d    │                                                    │
 │                                        │ Recommendation: approve (committee 2–1)            │
 │ ─ Decided ─────────────────────────    │  ✓ release-manager  ✓ architect  ✗ security:       │
 │   G1 Ops API design · approved · 3d    │    "rollback untested on volume forks"             │
@@ -859,7 +863,7 @@ by the platform (a lower budget, a shorter expiry), never free text.
 **A first step ahead of the engine.** The inbox can be built now over the existing pending
 actions. That replaces the chat cards, closes #87, and gives the engine its UI ready-made.
 
-### MAGI DEV's initial gates
+### Software Factory's initial gates
 
 | Gate | Trigger (enforced at) | Decider at first |
 |---|---|---|
@@ -1040,11 +1044,11 @@ Letters refer to the deliverables above.
 - **Backup verification** on a schedule [new].
 - **Capacity planning** from resource trends; the daily report has the data [partial].
 - **Dependency failure plans:** LLM provider fallback, degraded mode [partial].
-- **Mutual watch.** MAGI DEV probes production from outside; an external uptime check watches MAGI DEV (G-5) [new].
+- **Mutual watch.** Software Factory probes production from outside; an external uptime check watches Software Factory (G-5) [new].
 
 ### 7. Application support
 
-- **Observability** through A: logs, LLM call traces [exists], metrics [partial], alert routing to MAGI DEV and the user [new].
+- **Observability** through A: logs, LLM call traces [exists], metrics [partial], alert routing to Software Factory and the user [new].
 - **Troubleshooting** through A's read tier [new]. Runbooks as skills: incident-triage, mission-recovery and disk-pressure exist [partial]. A production support engineer agent (see [below](#the-production-support-engineer-added-2026-11-13)) [new].
 - **Remediation** through A's action tier under E [partial; the actions exist as copilot actions].
 - **Resource management:** spend caps, daily report, machine upgrades [exists].
@@ -1084,13 +1088,13 @@ Mono-tenant (A1), so there is no billing.
   inside a sandbox.
 - **The work item model** reduces to the stage field and transition checks in the governance
   engine (above); the rest is policy and skills.
-- **Data migrations** are a feature of the product MAGI DEV develops (a versioned migration
-  runner with a backup first, shipped in releases), not a capability MAGI DEV needs in order to
+- **Data migrations** are a feature of the product Software Factory develops (a versioned migration
+  runner with a backup first, shipped in releases), not a capability Software Factory needs in order to
   operate. A migration ships through the release gates; a restore goes through the Atlas
   connector.
 - **Incident management** is process and skills on top of A, G, the governance engine's
   emergency path, and out-of-band alerting (G-5).
-- **Capacity.** A mission stays on one machine. MAGI DEV uses a bigger machine shape; worker
+- **Capacity.** A mission stays on one machine. Software Factory uses a bigger machine shape; worker
   machines or spreading a mission over several machines are considered only when cost or a real
   limit forces it.
 
@@ -1102,7 +1106,7 @@ Mono-tenant (A1), so there is no billing.
    policy.
 ## Starting small (phase 0)
 
-MAGI DEV starts with the smallest scope and the fewest agents that can achieve it, and grows from
+Software Factory starts with the smallest scope and the fewest agents that can achieve it, and grows from
 there. The first implementation is **just another mission on the existing installation**: the
 dev environment that runs the user's other missions. Nothing about the separate-installation
 design is needed while the mission is read-only.
@@ -1214,7 +1218,7 @@ about one to two days:
 | Step | Effort | Notes |
 |---|---|---|
 | Port `security-review`, `security-audit` and `threat-model` from `.claude/commands/` to MAGI skills | Half a day to a day | **Wave 1 done 2026-11-10** as team skills (not platform skills, which ship to every mission): `repo-workspace` (clone, cursor, commit triage scripts), the four foundations, `appsec-onboarding`, `change-review`, `advisory-triage` (with an `npm audit` baseline script), plus `code-review` and `doc-consistency` for the other two agents. The skills point to the repository's documents instead of restating them, so they don't go stale, and avoid naming any known-answer item |
-| Team template `config/teams/magi-dev.yaml`: the three agents, prompts, mental maps; team skills and scripts in `config/teams/magi-dev/skills/`; `team/repositories.json`; `team/bootstrap.md` | A few hours | **Done 2026-11-10.** A template cannot seed objectives or schedules directly (schedule files written at boot are daemon-owned and refused; the objectives files are the retired legacy path, #97), so `team/bootstrap.md` holds the objectives tree, tasks and schedules, and the mission copilot applies it with its own tools when the user asks after launch |
+| Team template `config/teams/software-factory.yaml`: the three agents, prompts, mental maps; team skills and scripts in `config/teams/software-factory/skills/`; `team/repositories.json`; `team/bootstrap.md` | A few hours | **Done 2026-11-10.** A template cannot seed objectives or schedules directly (schedule files written at boot are daemon-owned and refused; the objectives files are the retired legacy path, #97), so `team/bootstrap.md` holds the objectives tree, tasks and schedules, and the mission copilot applies it with its own tools when the user asks after launch |
 | Launch from the cockpit, with a spend cap above the $25 default | Minutes | |
 | A first supervised run: clone, first diff review, first weekly sweep | Half a day of watching | Where the unknowns show up |
 
@@ -1249,7 +1253,7 @@ new platform capability:
   1. **Copy and paste** the hand-off block from the Files panel.
   2. **Download** the report from the Files panel and point Claude Code at the file.
   3. **Claude Code fetches it**, through the control plane's mission-files route, when the user
-     asks ("read the latest MAGI DEV security report"). This needs a credential on the user's
+     asks ("read the latest Software Factory security report"). This needs a credential on the user's
      machine: today `CONTROL_API_KEY`, which the Ops API design reduces to break-glass, so this
      option is a convenience for phase 0, not the long-term path.
 - **Closing the loop.** The next scheduled review sees the fix in the new commits and marks the
@@ -1505,7 +1509,7 @@ the rest. Daemon-managed regions are re-rendered each turn.
 - **Empty:** lessons, filled from the user's feedback.
 
 **Growing out of phase 0.** If the mission proves useful, the next step is a brand-new
-installation for MAGI DEV, created the way the beta environment for another user was
+installation for Software Factory, created the way the beta environment for another user was
 (`promote.sh --suffix`), with the mission moved there. That is when the separate-installation
 design starts to apply, and phase 1 begins.
 
@@ -1587,7 +1591,7 @@ written for MAGI from the standards (in a firm, a specialist would maintain thes
 
 Every row gets a verdict (pass, fail, missing, n/a, unverifiable) and evidence; `checklist.py`
 refuses an incomplete list, and every `missing` or `fail` row is a finding. The lists live in
-the agents' skills (`config/teams/magi-dev/skills/*/checklists/`), so a lesson becomes a new
+the agents' skills (`config/teams/software-factory/skills/*/checklists/`), so a lesson becomes a new
 row.
 
 ### The production support engineer (added 2026-11-13)
@@ -1663,7 +1667,7 @@ unified the two resumes.
 
 **Phasing.** Phase 2 (application support) with A's read and action tiers. Before that, the
 qa-lead's journey reviews cover part of the ground from the code side, and Claude Code acts as
-production support (CLAUDE.md, "MAGI DEV").
+production support (CLAUDE.md, "Software Factory").
 
 ### The application model: intended, as built, and each reviewer's view (added 2026-11-14)
 
@@ -1838,7 +1842,7 @@ questions:
 The call graph is approximate (one false edge in the sample), so a query result tells an agent
 where to look, not what to conclude. The status-write query also found a transition no baseline
 listed: reading a mission overwrote its status from the machine's state (now covered by the
-`mission.reconcile` operation and the mission invariants in the baseline). For MAGI DEV this means a 4 GB machine (CodeQL can be capped near
+`mission.reconcile` operation and the mission invariants in the baseline). For Software Factory this means a 4 GB machine (CodeQL can be capped near
 1.5 GB, more slowly) and 1.4 GB of disk for the CLI. CodeQL's terms allow it on open-source
 code; MAGI is public under Apache 2.0, and that would need revisiting if it went private.
 
@@ -2051,7 +2055,7 @@ approval). Until it is decided, appsec and the code reviewer stay suspended.
 
 **Decided 2026-11-24.** The plan was approved and its steps 1–5 built (the scanners, the attack
 matrix, the image sandbox, property tests, the local scanning stack). The reviewers' redesign is
-its step 6, [part 5](security-assurance-plan.md#5-what-the-magi-dev-agents-do-design-agreed-2026-11-24):
+its step 6, [part 5](security-assurance-plan.md#5-what-the-software-factory-agents-do-design-agreed-2026-11-24):
 structured items from the automated suite, a clean-context worker per item, catalog-driven work
 with catalog proposals, and code that runs the pipeline and accepts the answers; one run per item
 by default, rotation by risk class, fingerprints to skip what has not changed.
@@ -2177,7 +2181,7 @@ sponsor's, 2026-12-05):
   and in its commits.
 
 What was built:
-- the agent in `config/teams/magi-dev.yaml`;
+- the agent in `config/teams/software-factory.yaml`;
 - the skills `next-item` (with `backlog.py`, which gathers the facts by code) and
   `team-meetings`;
 - the reviewers' reporting line;
@@ -2196,7 +2200,7 @@ for every figure cannot manage its team. Before launch, the platform needs two t
   and KPIs current, reports when done, blocked or over budget, and escalates instead of
   improvising.
 
-The MAGI DEV skill `team-meetings` then keeps only what is particular to this team.
+The Software Factory skill `team-meetings` then keeps only what is particular to this team.
 
 **The developer's own address (planned).** The lead and the developer need a two-way channel,
 without the developer posing as the sponsor:
@@ -2206,7 +2210,7 @@ without the developer posing as the sponsor:
   always carries its own id.
 - A script (`inbox`, `send`, `next`) and a session-start hook show the developer the pick and
   any unread mail at the start of each session.
-- The address takes its role's name, so a future coding agent of MAGI DEV can take the same
+- The address takes its role's name, so a future coding agent of Software Factory can take the same
   id, and the lead's protocol carries over unchanged.
 
 Next:
@@ -2296,7 +2300,7 @@ The product manager, like the lead:
 - sets its own pace and improves its own skills;
 - reports to the sponsor.
 
-Its users today are the sponsor's own missions, one outside tester on beta, and MAGI DEV itself;
+Its users today are the sponsor's own missions, one outside tester on beta, and Software Factory itself;
 GitHub issues are the only community channel. It reads issues through GitHub's public API and
 writes nothing public. The reviewers tell it when a finding is a missing capability rather than
 a defect. Objective PROD is measured by open issues not placed (target 0), the days since the
@@ -2313,7 +2317,7 @@ the repository).
 
 The decisions:
 - **The strategy comes first.** MAGI reaches a minimum viable product by running several
-  flagship missions (Gold Digest, the meteorology textbook, the household economist, MAGI DEV,
+  flagship missions (Gold Digest, the meteorology textbook, the household economist, Software Factory,
   AI News Digest, Tutor, and the Houseplant demo) and improving the platform until each works
   well. The missions show the platform's range and explore requirements in different uses.
 - **Each flagship has a user journey.** Each step works, works with pain, or is missing, with
@@ -2341,7 +2345,7 @@ What the first application of the structure found:
   2026-12-06, usage figures understate spend by 17.5% ($176 of $1,002), with no cap bypassed.
   The deliverable `model-call-gate` opens sprint 28h; its design note is written when the work
   starts.
-- **Supervision serves more than MAGI DEV.** The pedagogue, the creative director and the gold
+- **Supervision serves more than Software Factory.** The pedagogue, the creative director and the gold
   analyst direct other agents too.
 - **The developer's address comes before the product manager,** because the two will refine a
   chosen deliverable's requirements together.
@@ -2396,7 +2400,7 @@ claims are found by code, and the owner's verification is its own turn.
 
 ### One change review: intent, maintainability and security (2026-12-02)
 
-The sponsor's picture of MAGI DEV at this stage: a triage machine with two reviews combined into
+The sponsor's picture of Software Factory at this stage: a triage machine with two reviews combined into
 recommendations to the developer. Alert triage investigates what the scanners raise; change
 review reads every code and configuration change for whether it does what MAGI is meant to do,
 stays easy to change, and stays secure, informed by the alerts on that code. Two gaps against it:
@@ -2432,15 +2436,15 @@ repository. Cost: no model call, against two full investigations per alert befor
 | Phase | Scope | Needs |
 |---|---|---|
 | 0 | An application security architect, a code reviewer, a documenter and a QA lead, read-only, as a mission on the existing installation (the documenter's pull requests come with the git proxy, roadmap sprint 32) | Skills ported from the security commands; nothing new in the platform |
-| 1 | Community, planning, monitoring reports, on MAGI DEV's own installation | 28h items (#54, #95, G-5); G with its first connectors (GitHub issues and discussions, the mission's repository, read-only); A's read tier (alerts and the daily report included); today's confirmation cards for every external write |
+| 1 | Community, planning, monitoring reports, on Software Factory's own installation | 28h items (#54, #95, G-5); G with its first connectors (GitHub issues and discussions, the mission's repository, read-only); A's read tier (alerts and the daily report included); today's confirmation cards for every external write |
 | 2 | Application support | A's action tier, E with the decisions inbox, F, H; the auditor agent |
 | 3 | Development and testing | B, C, D; SDLC skills; the evaluation harness (#45) |
 
 ### Building the modules on running missions (agreed 2026-11-09)
 
-The two platform modules MAGI DEV needs are built against missions already running, which gives
+The two platform modules Software Factory needs are built against missions already running, which gives
 them real users and the user's feedback from the start. Everything built goes into the platform;
-everything specific to a mission stays data (its policy, connectors and skills), so MAGI DEV
+everything specific to a mission stays data (its policy, connectors and skills), so Software Factory
 inherits general modules.
 
 - **Governance engine (E) on meteo** (roadmap sprint 31). Meteo already has decision points: the
@@ -2456,7 +2460,7 @@ inherits general modules.
   one of them to the generic design (the gateway process under its own OS identity, `ApiCall`, a
   connector file, audit) and, once it works, removes its old proxy code; the other two follow.
   Then Cedar grants, the egress policy, and the broker once there is something to mint (data
-  APIs use static keys, so minting arrives with MAGI DEV's GitHub App tokens, or with per-job
+  APIs use static keys, so minting arrives with Software Factory's GitHub App tokens, or with per-job
   OpenRouter keys). Anything able to place real trades stays out of scope.
 - **Shared:** the Cedar integration is built once, by whichever sprint gets there first.
 
@@ -2473,13 +2477,13 @@ Rough sizes in focused working days, at the project's recent pace: estimates, no
 
 **Sequence agreed 2026-11-09** (roadmap sprints 30–33): phase 0 first, then 28h's
 reliability work while it runs; the governance engine on meteo, then the gateway on gold-digest
-(one after the other, the decisions inbox first, the gateway reusing the engine's Cedar); then phase 1 on MAGI DEV's own installation. The feature wishlist
+(one after the other, the decisions inbox first, the gateway reusing the engine's Cedar); then phase 1 on Software Factory's own installation. The feature wishlist
 (interactive apps, illustrations, annotation) comes after, unless the user re-prioritizes.
 
 ## Open questions
 
 - Which repository deploys production: `arnadu/magi_v3` itself, or a new repository while this one stays private? This decides when B must be complete.
-- How MAGI DEV is sequenced against the feature wishlist (interactive apps #42, illustrations, document annotation). Interactive apps would also serve D's preview server.
+- How Software Factory is sequenced against the feature wishlist (interactive apps #42, illustrations, document annotation). Interactive apps would also serve D's preview server.
 - The initial governance policy: which actions start autonomous, which start approve-first, and what track record loosens them (see the governance engine's open questions).
 
 ## Prior art (researched 2026-11-09)
@@ -2637,7 +2641,7 @@ Provider endpoints are as currently understood and are to be confirmed when buil
 ### 1. Connectors (data)
 
 ```yaml
-# connectors/fly.yaml — the Fly Machines API, for MAGI DEV's own staging installations
+# connectors/fly.yaml — the Fly Machines API, for Software Factory's own staging installations
 id: fly
 baseUrl: https://api.machines.dev/v1
 egress: [api.machines.dev]
@@ -2848,13 +2852,13 @@ const adapters = {
 
   // OpenRouter: a provisioning key creates a key with its own credit limit; deleted when its time is up.
   openrouter: { mint: async (provisioningKey, { purpose, limitUsd }, ttl) => {
-    const k = await post("https://openrouter.ai/api/v1/keys", { name: `magi-dev ${purpose}`, limit: limitUsd },
+    const k = await post("https://openrouter.ai/api/v1/keys", { name: `software-factory ${purpose}`, limit: limitUsd },
       { Authorization: `Bearer ${provisioningKey}` });
     scheduleDelete(k.hash, now() + ttl);
     return { token: k.key, expiresAt: now() + ttl };
   } },
 
-  // Production's Ops API: exchange MAGI DEV's client credential at production's token endpoint.
+  // Production's Ops API: exchange Software Factory's client credential at production's token endpoint.
   "magi-ops": { mint: async (client) => {
     const t = await post("https://magi-control.fly.dev/ops/v1/token",
       form({ grant_type: "client_credentials" }), basicAuth(client.id, client.secret));
@@ -2868,7 +2872,7 @@ const adapters = {
 ```markdown
 ---
 name: staging-machines
-description: Inspect and restart the machines of MAGI DEV's staging installations on Fly.io.
+description: Inspect and restart the machines of Software Factory's staging installations on Fly.io.
 ---
 # Staging machines
 

@@ -1,4 +1,4 @@
-# MAGI DEV phase 0 — setup for the mission copilot
+# Software Factory phase 0 — setup for the mission copilot
 
 The user asks you (the mission copilot) to apply this file once, right after launch. Do the
 three steps in order, then PostMessage the user a summary: the objective count, the task ids,
@@ -66,7 +66,7 @@ the user refers to tasks by these ids.
 | T-02 | SEC-2 | appsec | Baseline register: import the open findings of docs/security/findings.md and the open security-labelled issues, with your assessment of each |
 | T-03 | SEC-1 | appsec | First change review: the commits from your initial cursor to HEAD, then move the cursor |
 | T-04 | SEC-4 | appsec | Supply-chain baseline: advisory triage of production and development dependencies |
-| T-05 | SEC-5 | appsec | Design review of docs/plans/magi-dev-requirements.md: production access (A), gateway (G), governance engine (E), egress (H), source control (B); a verdict and security requirements per deliverable |
+| T-05 | SEC-5 | appsec | Design review of docs/plans/software-factory-requirements.md: production access (A), gateway (G), governance engine (E), egress (H), source control (B); a verdict and security requirements per deliverable |
 | T-06 | SEC-3 | appsec | First drift sweep: compare the security documents (threat model, trust boundaries, findings tracker) with the code |
 | T-07 | SEC-6 | appsec | Audit and detection requirements for A, E and G: what each must log, the audit record's fields, which events raise an alert |
 | T-08 | SEC-7 | appsec | Costed security backlog from the register and the roadmap's security items |
@@ -549,7 +549,7 @@ DL-T3 · objective LEAD-3 · priority medium · title "First review of your team
 difference before reporting.
 
 **Then PostMessage appsec, code-reviewer and documenter** (subject "You now report to the
-development lead"): "MAGI DEV has a development lead (dev-lead), and you now report to it rather
+development lead"): "Software Factory has a development lead (dev-lead), and you now report to it rather
 than to the user: findings, summaries, questions and failures go to dev-lead, which decides what
 the developer works on next and what reaches the user (skill working-agreements, rule 0). It will
 check in with you regularly and review your work against your objectives and cost (skill
@@ -605,7 +605,7 @@ PM-T2 · objective PROD · priority high · title "First review with the sponsor
 **Check what you wrote.** Compare the tasks with this text, word for word; fix any difference
 before reporting.
 
-**Then PostMessage appsec, code-reviewer and documenter** (subject "A product manager"): "MAGI DEV
+**Then PostMessage appsec, code-reviewer and documenter** (subject "A product manager"): "Software Factory
 has a product manager (product-manager), who keeps MAGI's roadmap with the user. When something
 you find is a missing capability rather than a defect (operators cannot do something they need,
 a feature is incomplete), tell product-manager in one line, with the register id or report."

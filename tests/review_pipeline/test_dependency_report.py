@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "config" / "teams" / "magi-dev" / "skills" / "alert-triage" / "scripts"))
+sys.path.insert(0, str(REPO / "config" / "teams" / "software-factory" / "skills" / "alert-triage" / "scripts"))
 import dependency_report as dr  # noqa: E402
 
 LOCK = {"packages": {

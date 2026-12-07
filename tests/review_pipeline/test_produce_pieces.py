@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "config" / "teams" / "magi-dev" / "skills" / "code-queue" / "scripts"))
+sys.path.insert(0, str(REPO / "config" / "teams" / "software-factory" / "skills" / "code-queue" / "scripts"))
 import pieces  # noqa: E402
 import produce_pieces  # noqa: E402
 
@@ -168,11 +168,11 @@ def test_since_must_name_a_commit(world, capsys):
     ("tests/review_pipeline/test_x.py", ("test", "")),
     ("packages/a/src/x.ts", ("ts", "")),
     ("scripts/x.mjs", ("ts", "")),
-    ("config/teams/magi-dev/skills/q/scripts/x.py", ("python", "")),
+    ("config/teams/software-factory/skills/q/scripts/x.py", ("python", "")),
     ("packages/control-plane/Dockerfile", ("shell", "")),
     ("scripts/x.sh", ("shell", "")),
     ("fly.control-dev.toml", ("config", "")),
-    ("config/teams/magi-dev.yaml", ("config", "")),
+    ("config/teams/software-factory.yaml", ("config", "")),
     ("Makefile", ("unclassified", "")),
 ])
 def test_classification(path, want):
@@ -199,7 +199,7 @@ def test_the_kind_loads_and_its_question_fills_from_every_produced_item(world):
     sys.path.insert(0, str(REPO / "packages" / "skills" / "review-pipeline" / "scripts"))
     import review  # noqa: E402
 
-    kinds = review.load_kinds(str(REPO / "config" / "teams" / "magi-dev" / "skills" / "code-queue"
+    kinds = review.load_kinds(str(REPO / "config" / "teams" / "software-factory" / "skills" / "code-queue"
                                   / "kinds"))
     kind = kinds["changed-piece"]
     assert Path(kind.skill).is_file() and Path(kind.recheck_skill).is_file()
@@ -213,7 +213,7 @@ def test_the_kind_loads_and_its_question_fills_from_every_produced_item(world):
 
 
 def test_the_notifier_names_the_job_and_its_skill():
-    sys.path.insert(0, str(REPO / "config" / "teams" / "magi-dev" / "skills" / "alert-triage" / "scripts"))
+    sys.path.insert(0, str(REPO / "config" / "teams" / "software-factory" / "skills" / "alert-triage" / "scripts"))
     import notify_triage  # noqa: E402
 
     subject, body, _ = notify_triage.decide("20261201T010000Z", {"findings": 2, "commit": "a" * 40},
@@ -267,7 +267,7 @@ def test_a_piece_is_briefed_with_what_the_catalog_expects_and_the_alerts_on_its_
 
 
 def test_the_component_rule_matches_the_catalogs_own():
-    sys.path.insert(0, str(REPO / "config" / "teams" / "magi-dev" / "skills" / "code-queue" / "scripts"))
+    sys.path.insert(0, str(REPO / "config" / "teams" / "software-factory" / "skills" / "code-queue" / "scripts"))
     import catalog  # noqa: E402
 
     cat, _ = catalog.load(str(REPO))

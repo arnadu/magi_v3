@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "config" / "teams" / "magi-dev" / "skills" / "product-roadmap" / "scripts"))
+sys.path.insert(0, str(REPO / "config" / "teams" / "software-factory" / "skills" / "product-roadmap" / "scripts"))
 import roadmap  # noqa: E402
 
 DOC = json.loads((REPO / "docs" / "roadmap.json").read_text())

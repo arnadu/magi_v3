@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	isFound,
 	scoreDefects,
-} from "../../../scripts/magi-dev-bench/bench-score.mjs";
+} from "../../../scripts/factory-bench/bench-score.mjs";
 
 // The pid-held-by-thread case, and claims the 2026-12-01 runs made on its piece.
 const FILE = "packages/agent-runtime-worker/src/daemon-boot/pid-lock.ts";

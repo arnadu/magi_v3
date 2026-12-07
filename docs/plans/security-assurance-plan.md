@@ -2,12 +2,12 @@
 
 **Status:** approved 2026-11-23; steps 1–5 done; step 6 designed 2026-11-24 (part 5): 6a–6e built, appsec live on alert triage since 2026-11-26 (6f); the code reviewer's return is next.
 **Replaces:** the "Security testing and detection" item in the roadmap's near-term list (its four
-parts are kept, made concrete here), and the appsec and code-review parts of MAGI DEV's phase 0
-as they run today (`magi-dev-requirements.md`).
+parts are kept, made concrete here), and the appsec and code-review parts of Software Factory's phase 0
+as they run today (`software-factory-requirements.md`).
 
 ## Why
 
-MAGI DEV's reviewers produced, on 2026-11-22 and 23, mostly unusable security output:
+Software Factory's reviewers produced, on 2026-11-22 and 23, mostly unusable security output:
 
 - appsec's evidence for "all controls hold" was largely invented (a sudoers rule, an install
   path, four test names that do not exist); its drift sweep cited boundaries TB-30..33, which do
@@ -40,7 +40,7 @@ Research summary, 2026-11-23 (sources at the end):
 7. **Measured by outcome:** Bugbot's resolution rate; Anthropic's human triage of every
    high-severity finding.
 
-MAGI DEV did the opposite on each point: self-certified evidence, ~115K-token contexts, one pass,
+Software Factory did the opposite on each point: self-certified evidence, ~115K-token contexts, one pass,
 self-validation, the model reading code end to end, certificates as the main deliverable, and
 KPIs the agents score themselves.
 
@@ -169,7 +169,7 @@ is a new authentication path: it gets its threat-model entry and a tripwire (ref
 `resolveInside`, job and schedule specs, `checkToolArguments`, request-file validation, and the
 markdown renderer (no script reaches the DOM, checked with jsdom).
 
-### 5. What the MAGI DEV agents do (design agreed 2026-11-24)
+### 5. What the Software Factory agents do (design agreed 2026-11-24)
 
 The agents are rebuilt around three capabilities, with a fourth element around them that is code.
 
@@ -241,7 +241,7 @@ model verdicts; it is built from small parts:
 - **The limit:** a dependency nobody read and the catalog does not name is missed. The rotation
   covers it, and the rate at which a rotation review overturns a stored verdict says whether the
   fingerprint is too narrow.
-- **Kept privately** in MAGI DEV's mission: a verdict on a security question is not published.
+- **Kept privately** in Software Factory's mission: a verdict on a security question is not published.
 
 **The threat model, connected (agreed 2026-11-24).** Today it is the richest security document and
 the least connected: 26 boundaries and their STRIDE rows by hand, each row's status (✅, ⚠️, ~) a
@@ -261,7 +261,7 @@ Then the threat model is both a source and a destination of the pipeline:
 - **Proposals back to it:** new rows, status changes, new attack classes and boundaries, verified by
   Claude Code and accepted by the sponsor, like catalog proposals. A cell that stops holding turns
   its row into a candidate ⚠️ with the failing test as evidence.
-- **Findings stay private until fixed:** anything above low severity stays in MAGI DEV's register
+- **Findings stay private until fixed:** anything above low severity stays in Software Factory's register
   and reaches `findings.md` when fixed or accepted as a known risk.
 - **Fingerprints include the boundary's STRIDE rows**, so a changed row re-opens its verdicts.
 - **Kept by people:** the narrative, the STRIDE analysis of a new design (`/threat-model` at design
@@ -303,7 +303,7 @@ Each step is a commit series with its tests and docs, like the interactive-apps 
 | 3 | **Attack matrix generator and in-process templates** (routes with two tenants, tools), the can-fail check with historical known answers (F-082 first), coverage counts. The four invariants with no test get theirs here. | 3 days |
 | 4 | **The mission image as a sandbox in CI:** the Docker job, the attack runner as agent users, templates for request folders, helpers and environment canaries. | 3–4 days |
 | 5 | **fast-check, and Nuclei** in environment B (with the test-only sign-in and the MongoDB container), and lightly against dev. | 2–3 days |
-| 6 | **MAGI DEV redesign** (part 5): 6a the worker: platform tasks (task kinds shipped in the image, run by the daemon as a `magi-platform` user through one root-owned wrapper, chosen and scheduled by the mission's config) with `git-mirror` as the first kind, keeping a read-only reference copy of the repository; and `Investigate`, a clean-context sub-agent tool acting as the calling agent with its shell, over that copy, callable by agents and by jobs through the Tool API; 6b the pipeline as a job script (sampling, refuter, acceptance) and the fingerprint store; 6c the inputs: code-scanning and Dependabot alerts read through a control-plane proxy (never the public repository or a CI artifact), and the threat model connected (boundaries on matrix rows, proof cited by each ✅ row, a ratchet on claimed rows); 6d the known-answer benchmark and the model comparison; 6e the roles and skills rewritten, schedules restored per role, the paused agents' false beliefs corrected; 6f the production measures. | 5–6 days |
+| 6 | **Software Factory redesign** (part 5): 6a the worker: platform tasks (task kinds shipped in the image, run by the daemon as a `magi-platform` user through one root-owned wrapper, chosen and scheduled by the mission's config) with `git-mirror` as the first kind, keeping a read-only reference copy of the repository; and `Investigate`, a clean-context sub-agent tool acting as the calling agent with its shell, over that copy, callable by agents and by jobs through the Tool API; 6b the pipeline as a job script (sampling, refuter, acceptance) and the fingerprint store; 6c the inputs: code-scanning and Dependabot alerts read through a control-plane proxy (never the public repository or a CI artifact), and the threat model connected (boundaries on matrix rows, proof cited by each ✅ row, a ratchet on claimed rows); 6d the known-answer benchmark and the model comparison; 6e the roles and skills rewritten, schedules restored per role, the paused agents' false beliefs corrected; 6f the production measures. | 5–6 days |
 | 7 | **Fly runbook** for the operator's probes (Nuclei network templates) and the deployed-configuration checks, and the detections list from the security-testing item, with G-5 alerting where needed. | 1–2 days |
 
 About 17–21 days in all. Steps 1–2 pay off whatever else is decided; 3–4 give the coverage
@@ -331,7 +331,7 @@ figure; 6 depends on 1 and 3.
   Behaviour seen in the agents, to fix in their prompts: the mission copilot and appsec stated
   causes they had no evidence for (a "30–60 s per investigation" that was invented; a provider
   402 read as "the pipeline's budget"), and appsec changed its job's arguments on that advice.
-- **Step 6d, the known-answer benchmark, 2026-11-25:** `scripts/magi-dev-bench/` runs the real
+- **Step 6d, the known-answer benchmark, 2026-11-25:** `scripts/factory-bench/` runs the real
   chain (`produce_items.py`, `review.py`, `Investigate`, a real model) over six cases whose
   answer is known: three fixed defects at the commit before their fix (the SSRF guard before
   06fc0ce, `fetch-url.ts` before it, the monitor download before 6261e2f) and three clean ones
@@ -352,8 +352,8 @@ figure; 6 depends on 1 and 3.
   `resolve()` + `startsWith` as containment and never ask where the path leads on disk. Next: a
   briefing that carries the boundary's attacker capabilities from the threat model (TB-7: agents
   write `shared/`), a Sonnet run after the fixes, then appsec's role.
-- **Step 6e, MAGI DEV's first kinds, 2026-11-25:** team skill `alert-triage`
-  (`config/teams/magi-dev/skills/alert-triage/`): three kinds for the review pipeline —
+- **Step 6e, Software Factory's first kinds, 2026-11-25:** team skill `alert-triage`
+  (`config/teams/software-factory/skills/alert-triage/`): three kinds for the review pipeline —
   code-scanning and Dependabot alerts (triage) and the watched guards (discovery) — each with
   its investigator skill and a shared refuter; `produce_items.py` turns the `security-alerts`
   output and the watched guards into items whose briefings come from the reference copy (the
@@ -391,7 +391,7 @@ figure; 6 depends on 1 and 3.
   budget defers the rest. 17 offline tests against a real git mirror, in CI; four rules mutated,
   each caught. On the way: the Tool API capped every job's tool call at 120 s, whatever the
   tool declared (Research from a job was cut at 2 of its 10 minutes); fixed (`cf6bc0e`). Next:
-  MAGI DEV's item producers and kind descriptors (6c/6e), the benchmark (6d).
+  Software Factory's item producers and kind descriptors (6c/6e), the benchmark (6d).
 - **Step 6c, the threat model connected, 2026-11-24:** every matrix row names the trust boundary
   it crosses (`boundariesOf` in the generator); the matrix document gains a per-boundary table
   (cells covered and open; the STRIDE rows proven, claimed, partial, open, accepted). A
@@ -408,7 +408,7 @@ figure; 6 depends on 1 and 3.
   mission, and the agent named in its admin-set `securityAlerts`); anyone else gets 404 and
   GitHub is never called. `SecurityAlerts` on the mission, built only for the named agents, and
   `security-alerts` on the Tool API only for their jobs. Threat model TB-19 gains its STRIDE rows,
-  all proven (4). The MAGI DEV template names appsec and mirrors the repository. Waiting on the
+  all proven (4). The Software Factory template names appsec and mirrors the repository. Waiting on the
   sponsor: the token itself (`flyctl secrets set GITHUB_ALERTS_TOKEN=… --app magi-control-dev`).
 - **Step 5, environment B and Nuclei, 2026-11-24:** `scripts/security/stack/` starts the
   control plane's own image on an internal Docker network (no route out) with a MongoDB container
@@ -532,7 +532,7 @@ figure; 6 depends on 1 and 3.
    passed the can-fail check; I review and commit it.
 3. CI time: environment A on every push; B and C nightly, and C on runtime or Dockerfile changes.
 4. A small model budget for the benchmark.
-5. MAGI DEV until step 6: the documenter only (appsec, code-reviewer and qa-lead set inactive).
+5. Software Factory until step 6: the documenter only (appsec, code-reviewer and qa-lead set inactive).
 6. The tool suite of part 1: trivy configuration instead of hadolint; zizmor and Dependabot alerts
    added; Nuclei the primary dynamic scanner, ZAP dropped for now.
 7. OpenAPI files generated from code (part 1b).
@@ -560,7 +560,7 @@ figure; 6 depends on 1 and 3.
     Only the platform admin changes a mission's platform tasks (owners may be allowed later).
     The first kind is `git-mirror`, which keeps the reference copy.
 18. Alerts stay on GitHub, which already hides them from the public (an anonymous request gets
-    401); no private repository. MAGI DEV reads them through the control plane with a separate,
+    401); no private repository. Software Factory reads them through the control plane with a separate,
     read-only fine-grained token (a GitHub App when source control, deliverable B, is built),
     for agents the platform admin names on an admin-owned mission (`security.read-alerts`).
 17. The risk classes' maximum ages: 14 days (boundary), 30 (platform), 60 (ordinary). Restoring
@@ -568,13 +568,13 @@ figure; 6 depends on 1 and 3.
 19. Code-scanning alert #2 (CodeQL SSRF in the BrowseWeb egress proxy) dismissed as a false
     positive (2026-11-25), and the code it names put under watch: watched guards
     (`scripts/security/watched-guards.json`: the egress proxy, `ssrf.ts`, `safe-http.ts`), a push
-    changing one needs a `Security review:` line, and MAGI DEV re-reviews each on every change.
+    changing one needs a `Security review:` line, and Software Factory re-reviews each on every change.
 
 ## Not in this plan
 
 Design and business-logic review (it stays with design reviews and the product owner); the
 model's own susceptibility to prompt injection (the design does not rely on it); wider Fly access
-for the copilots or MAGI DEV (postponed, roadmap); the outbound firewall and the per-uid loopback
+for the copilots or Software Factory (postponed, roadmap); the outbound firewall and the per-uid loopback
 rule (their own items, which this matrix will cover once built).
 
 ## Sources

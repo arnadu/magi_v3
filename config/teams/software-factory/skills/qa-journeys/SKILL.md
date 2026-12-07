@@ -59,7 +59,7 @@ Fill `test-layers.md` from the repository: the test folders (`packages/*/tests/`
 For the bug fixes of the last 30 days (`git log --since="30 days ago" --grep -i fix --oneline`,
 and closed issues labelled `bug`:
 `https://api.github.com/repos/<owner>/<repo>/issues?state=closed&labels=bug&since=<date>` with
-FetchUrl), record how each was found: a failing test, a reviewer's report (a MAGI DEV report
+FetchUrl), record how each was found: a failing test, a reviewer's report (a Software Factory report
 counts), an audit, or the operator in live use. Read the issue text and the commit message.
 **Every bug found in live use is a missing test**: propose its acceptance scenario.
 
