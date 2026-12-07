@@ -481,6 +481,12 @@
    "decided": "2026-12-07"
   },
   {
+   "id": "37",
+   "aim": "Users beyond the browser, and several users in one mission",
+   "status": "planned",
+   "decided": "2026-12-07"
+  },
+  {
    "id": "post-mvp",
    "aim": "After the minimum viable product",
    "status": "later",
@@ -663,6 +669,38 @@
    "dependsOn": [],
    "whyHere": "In progress since sprint 30t; it feeds the catalog step of the Software Factory's journey.",
    "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "private-folders-in-files",
+   "title": "Agents' private folders in the Files tab",
+   "sprint": "30",
+   "nature": "improvement",
+   "criticality": "low",
+   "difficulty": "S",
+   "status": "planned",
+   "built": "The Files tab shows each agent's private folder, read-only; the server already provides it.",
+   "why": "The Files tab shows only the shared folder.",
+   "fixes": [],
+   "otherwiseFor": "An operator request.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.",
+   "check": "The Files tab lists each agent's private folder, read-only, and opens a file in it."
+  },
+  {
+   "id": "schedule-form",
+   "title": "A form to create a schedule",
+   "sprint": "30",
+   "nature": "improvement",
+   "criticality": "low",
+   "difficulty": "S",
+   "status": "planned",
+   "built": "A form in the Schedule tab: recipients from the roster, subject, body, a one-off time or a cron.",
+   "why": "The operator can create a schedule only through a copilot.",
+   "fixes": [],
+   "otherwiseFor": "An operator request (product decision Q-03).",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.",
+   "check": "The Schedule tab creates a one-off and a recurring schedule, validated as a copilot's would be."
   },
   {
    "id": "model-call-gate",
@@ -1066,6 +1104,43 @@
    "whyHere": "The sponsor's decision of 2026-12-06: cheap, on the mission's configuration only, and it acts on a drift the sponsor sees now. Its lessons go into the agent-design skill before the platform's drift detection is designed.",
    "check": "For four weeks, every brief and every position on Gold Digest ends with the methodology's checklist, factor by factor, and the sponsor has not had to re-direct the team.",
    "dependsOn": []
+  },
+  {
+   "id": "config-changes-while-running",
+   "title": "Configuration changes while the mission runs",
+   "sprint": "28i",
+   "nature": "improvement",
+   "criticality": "high",
+   "difficulty": "M to L",
+   "status": "planned",
+   "built": "The daemon reads an agent's configuration (prompt, tools, skills, model, limits) when its turn starts, not once at boot; the configuration route accepts those changes while the mission runs, and an edit to an agent's mental map waits until its turn ends. Changes to the roster (adding or removing an agent) still need a suspend: they create OS users, folders and access rights.",
+   "why": "Every configuration change needs the mission suspended (PUT /api/missions/:id/config answers 409 otherwise): the daemon loads the configuration once at boot and hands that snapshot to 32 of its modules (models and prices, the spend cap, agents' OS users, the mailbox's roster, the job runner, the schedules, each turn). This is code debt: a decision made at boot from a copy, where the platform's rule is to read the stored truth at decision time. Changing how the Software Factory works means a suspend, a rewrite by script and a resume; a copilot that corrects an agent's drift waits for the same.",
+   "fixes": [
+    {
+     "mission": "software-factory",
+     "step": 3
+    }
+   ],
+   "dependsOn": [],
+   "refactoring": "Yes: the boot-time snapshot is replaced by reads at decision time, module by module; the roster stays a boot-time decision.",
+   "whyHere": "The sponsor's decision of 2026-12-07: the copilots must be able to correct an agent's instructions while the mission runs, which 28i's other deliverables depend on.",
+   "check": "Change an agent's prompt and a limit on a running mission: the agent's next turn uses them; a mental-map edit sent during a turn applies after it; adding an agent is refused until the mission is suspended."
+  },
+  {
+   "id": "edit-one-objective",
+   "title": "Edit one objective without rewriting the tree",
+   "sprint": "28i",
+   "nature": "improvement",
+   "criticality": "high",
+   "difficulty": "S to M",
+   "status": "planned",
+   "built": "An EditObjective tool changes one objective's fields, and EditObjectiveTree reports what changed besides what was asked.",
+   "why": "Changing one field means sending the whole objectives tree back, and a model retyping it drifts: it has corrupted the Software Factory's objectives twice.",
+   "fixes": [],
+   "otherwiseFor": "Instructions that hold rest on objectives with measures, which copilots must be able to edit safely.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: the copilots must edit objectives reliably for the agents' discipline (objectives with measures) to hold.",
+   "check": "A copilot changes one KPI's target with one call; nothing else in the tree changes, and the tool reports what changed."
   },
   {
    "id": "roles-that-hold",
@@ -1862,6 +1937,55 @@
    "check": "To write when the sprint is planned in detail."
   },
   {
+   "id": "operator-beyond-browser",
+   "title": "Connectors: users reach their missions through other channels than the browser",
+   "sprint": "37",
+   "nature": "journey-improvement",
+   "criticality": "medium",
+   "difficulty": "L or more",
+   "status": "planned",
+   "built": "To design: connectors between a mission and the channels its users already use, so that they can follow and steer it without opening the cockpit. Candidates: email in both directions (a mission writes to its user, and the user's reply reaches the mission's mailbox), chat applications, a phone. Each connector says who the user is on that channel, what a mission may send, what the user may ask through it, and how a message from it is authenticated. The email alerts of sprint 28h are the first, one-way step.",
+   "why": "Today the web cockpit is the only way to interact with a mission: a user who is not looking at it misses what the mission needs (Gold Digest lost 5 days at its spend cap in August 2026), and cannot answer it from where they are.",
+   "fixes": [],
+   "otherwiseFor": "The sponsor's request of 2026-12-06 and 2026-12-07; the journeys' steps are to write.",
+   "dependsOn": [
+    "email-alerts"
+   ],
+   "whyHere": "The sponsor's decision of 2026-12-07: a sprint of its own, with several users in one mission and the phone layout.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "multi-user-missions",
+   "title": "Several users in one mission",
+   "sprint": "37",
+   "nature": "journey-improvement",
+   "criticality": "medium",
+   "difficulty": "L",
+   "status": "planned",
+   "built": "To design: more than one person works with the same mission. Every message carries who sent it, so agents know which user they answer and the record says who asked for what; the cockpit and the connectors show each user's own messages and the mission's. To decide with the sponsor: whether all users are equal, or some have permissions others do not (changing the configuration, raising the spend cap, approving a decision, only reading).",
+   "why": "A mission has one owner today, and its messages say only 'user'. A team working together, or a sponsor and an operator sharing a mission, cannot be told apart, by the agents or in the record.",
+   "otherwiseFor": "The sponsor's request of 2026-12-07; the journeys' steps are to write.",
+   "whyHere": "The sponsor's decision of 2026-12-07: with the connectors, since both change who talks to a mission and through what.",
+   "check": "To write when the sprint is planned in detail.",
+   "notes": "Touches identity and authorisation (every route's owner check, the mailbox's sender, the copilots' identity, which is shared across users today), so it needs an ADR and a threat-model update. The governance engine's policies (sprint 31) are where per-user permissions would live."
+  },
+  {
+   "id": "phone-layout",
+   "title": "A phone layout for the cockpit",
+   "sprint": "37",
+   "nature": "improvement",
+   "criticality": "low",
+   "difficulty": "M",
+   "status": "planned",
+   "built": "The cockpit's columns adapt to a phone's width.",
+   "why": "The cockpit overflows at phone width.",
+   "fixes": [],
+   "otherwiseFor": "An operator request; may belong to 'The operator beyond the browser'.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: with the other ways users reach their missions.",
+   "check": "The cockpit's mission pages are usable at a phone's width, with no horizontal scrolling."
+  },
+  {
    "id": "missions-archived",
    "title": "Finished missions are archived, and suspended ones hold no machine",
    "sprint": "post-mvp",
@@ -1966,94 +2090,6 @@
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.",
    "check": "To write when it is scheduled."
-  },
-  {
-   "id": "operator-beyond-browser",
-   "title": "The operator beyond the browser",
-   "sprint": null,
-   "nature": "journey-improvement",
-   "criticality": "medium",
-   "difficulty": "L or more",
-   "status": "planned",
-   "built": "To design: which connectors let users work with the platform outside the web cockpit (email in both directions, chat applications, a phone). One sprint or several.",
-   "why": "The web cockpit is the only way to interact with a mission.",
-   "fixes": [],
-   "otherwiseFor": "Every journey; its steps are to write. The sponsor's request of 2026-12-06.",
-   "dependsOn": []
-  },
-  {
-   "id": "private-folders-in-files",
-   "title": "Agents' private folders in the Files tab",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "low",
-   "difficulty": "S",
-   "status": "planned",
-   "built": "The Files tab shows each agent's private folder, read-only; the server already provides it.",
-   "why": "The Files tab shows only the shared folder.",
-   "fixes": [],
-   "otherwiseFor": "An operator request.",
-   "dependsOn": []
-  },
-  {
-   "id": "schedule-form",
-   "title": "A form to create a schedule",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "low",
-   "difficulty": "S",
-   "status": "planned",
-   "built": "A form in the Schedule tab: recipients from the roster, subject, body, a one-off time or a cron.",
-   "why": "The operator can create a schedule only through a copilot.",
-   "fixes": [],
-   "otherwiseFor": "An operator request (product decision Q-03).",
-   "dependsOn": []
-  },
-  {
-   "id": "phone-layout",
-   "title": "A phone layout for the cockpit",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "low",
-   "difficulty": "M",
-   "status": "planned",
-   "built": "The cockpit's columns adapt to a phone's width.",
-   "why": "The cockpit overflows at phone width.",
-   "fixes": [],
-   "otherwiseFor": "An operator request; may belong to 'The operator beyond the browser'.",
-   "dependsOn": []
-  },
-  {
-   "id": "config-changes-while-running",
-   "title": "Configuration changes while the mission runs",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "Changes apply while the mission runs; only an agent whose mental map changes waits until it is paused.",
-   "why": "Every configuration change needs the mission suspended.",
-   "fixes": [
-    {
-     "mission": "software-factory",
-     "step": 3
-    }
-   ],
-   "dependsOn": []
-  },
-  {
-   "id": "edit-one-objective",
-   "title": "Edit one objective without rewriting the tree",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "An EditObjective tool changes one objective's fields, and EditObjectiveTree reports what changed besides what was asked.",
-   "why": "Changing one field means sending the whole objectives tree back, and a model retyping it drifts: it has corrupted the Software Factory's objectives twice.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (AGENT-1); the journey step it serves is to identify.",
-   "dependsOn": []
   }
  ],
  "issues": [
