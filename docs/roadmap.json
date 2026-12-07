@@ -73,7 +73,7 @@
      "state": "pain",
      "whatHappens": "The data factory (platform skill `data-factory`) fetches each series in a background job and keeps it in the mission's shared folder: prices (yfinance), macro data (FRED, IMF, World Bank) and news (GDELT, NewsAPI). The analyst added a commentary fetcher of its own for market commentary. Agents maintain the factory and add sources themselves. A source that needs a login is reached through the daemon, which holds the credential: the agents and their jobs never see it. The weekly institutional scan (banks' gold targets) is done by hand with web tools: up to 2026-12-06 the analyst ran 267 Research calls, 182 page fetches and 129 web searches.",
      "whatGoesWrong": "GDELT, one of the news sources, often times out, and its usefulness is in doubt (the sponsor, 2026-12-06). A source behind a login or a paywall needs platform code: the daemon's credential handling is built per provider (FRED, FMP and NewsAPI today, in `data-provider-proxy.ts`). And giving agents a protected resource is a governance question MAGI DEV raises too: who grants the access, under which policy, with what record.",
-     "whatGoodLooksLike": "Each source earns its place by what it contributes. Adding a source behind a login or a paywall is a configuration change, granted under a policy the operator approves, with the credential never exposed and every use recorded."
+     "whatGoodLooksLike": "Routine collection from known sources is automated, with scraping where a source has no API; the web is searched only to find new sources or to obtain or verify a specific fact. Adding a source behind a login or a paywall is a configuration change, granted under a policy the operator approves, with the credential never exposed and every use recorded."
     }
    ]
   },
@@ -249,8 +249,8 @@
      "step": "Every day the team gathers the AI news from many sources",
      "state": "pain",
      "whatHappens": "A data engineer runs the team's news pipeline on the data factory, with collection scripts it wrote itself: RSS feeds, the arXiv and Hacker News APIs, and the factory's news processing. The analysts, the fact-checker and the editor-in-chief are told to read the factory's catalog first, and to use Research or web search only for what the pipeline does not have.",
-     "whatGoesWrong": "The pipeline is the mission's own: the platform's data factory has no RSS, arXiv or Hacker News adapter, so the data engineer built and maintains them, and Gold Digest built its own commentary fetcher for the same kind of work. The agents still reach for the web: up to 2026-12-06, 340 Research runs and 160 web searches, most of them by the fact-checker (168 and 117) and the industry analyst (73 Research). Research browses inside its own loop, and several agents browsing at once ran the machine out of memory on 2026-11-12. The sponsor sees the gathering as a pattern shared with Gold Digest that the platform must solve (2026-12-06).",
-     "whatGoodLooksLike": "The platform's data factory gathers news from feeds and APIs as well as it gathers series, any mission declares its sources instead of writing collectors, and the web is used only for what the sources do not cover."
+     "whatGoesWrong": "The pipeline is the mission's own: the platform's data factory has no RSS, arXiv or Hacker News adapter, so the data engineer built and maintains them, and Gold Digest built its own commentary fetcher for the same kind of work. The agents still reach for the web: up to 2026-12-06, 340 Research runs and 160 web searches, most of them by the fact-checker (168 and 117) and the industry analyst (73 Research). Research browses inside its own loop, and several agents browsing at once ran the machine out of memory on 2026-11-12. The sponsor sees the gathering as a pattern shared with Gold Digest (2026-12-06). Each mission stays isolated; what the platform owes them is better tooling and instructions.",
+     "whatGoodLooksLike": "Routine collection from known sources is automated: scheduled scripts, with scraping where a source has no API. The web is searched only to find new sources or to obtain or verify a specific fact."
     },
     {
      "n": 4,
@@ -415,7 +415,7 @@
    "criticality": "medium",
    "difficulty": "S",
    "status": "planned",
-   "built": "The agent is added to MAGI DEV. It keeps this roadmap true: it places every new issue, checks each status against the commits, prepares the order for the sponsor's decision without ever presenting a proposal as decided, keeps the journeys current from what users and missions report, and refines a chosen deliverable's requirements with the developer. It writes nothing to the repository or to GitHub; the sponsor and the developer publish its version.",
+   "built": "The agent is added to MAGI DEV. It keeps this roadmap true: it places every new issue, checks each status against the commits, prepares the order for the sponsor's decision without ever presenting a proposal as decided, reviews the flagship missions' journeys with the sponsor, one mission at a time, and keeps them current from what users and missions report, and refines a chosen deliverable's requirements with the developer. It writes nothing to the repository or to GitHub; the sponsor and the developer publish its version.",
    "why": "The roadmap is kept by hand and drifts: image generation was still listed as next weeks after it shipped.",
    "fixes": [
     {
@@ -1352,15 +1352,15 @@
    ]
   },
   {
-   "id": "web-news-gathering",
-   "title": "News gathering in the platform's data factory, shared by every mission",
+   "id": "gathering-skill",
+   "title": "The data factory skill covers routine news and web collection",
    "sprint": null,
-   "nature": "enabler",
+   "nature": "improvement",
    "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
-   "built": "To design: news and commentary sources in the platform's data factory as first-class sources, like its series: feed (RSS), arXiv, Hacker News and commentary adapters maintained once in the platform, deduplication, and each source's reliability and cost measured. A mission declares its sources instead of writing collectors. It starts from what the two missions built (AI News Digest's RSS, arXiv and Hacker News scripts; Gold Digest's commentary fetcher) and from a review of which sources are worth keeping (GDELT times out often).",
-   "why": "Gold Digest and AI News Digest do very similar work: gathering a lot of news and commentary every day. Each built its own collectors on top of the data factory, and both still lean on web research for the rest, which costs and, with browsing, took AI News Digest's machine down.",
+   "built": "The platform skill `data-factory` grows into the toolkit each mission uses to automate its own collection, inside the mission: adapters for feeds (RSS), arXiv, Hacker News and similar APIs; a scraping helper for sources with no API; deduplication; and a record of each source's reliability and failures, so an unreliable source (GDELT times out often) is noticed and replaced. Each mission still runs its own factory, isolated from the others.",
+   "why": "Gold Digest and AI News Digest gather a lot of news and commentary every day, and each built its own collectors (AI News Digest's RSS, arXiv and Hacker News scripts; Gold Digest's commentary fetcher) because the skill has none. Both still lean on web research for routine reading, which costs more, is less reliable, and with browsing took AI News Digest's machine down.",
    "fixes": [
     {
      "mission": "ai-news-digest",
@@ -1371,7 +1371,32 @@
      "step": 6
     }
    ],
-   "notes": "A pattern shared by two flagships (the sponsor, 2026-12-06). Not yet checked: both missions' daily collection schedules show as cancelled in the database, and their machines are suspended, so whether the pipelines run today is to verify. Related: browser sessions limited, the machine fits the team, and the gateway for protected sources."
+   "notes": "The sponsor, 2026-12-06: no platform-wide gathering service; each mission runs isolated, and the platform improves the skill. Not yet checked: both missions' daily collection schedules show as cancelled in the database, and their machines are suspended, so whether the pipelines run today is to verify."
+  },
+  {
+   "id": "automation-first",
+   "title": "Agents automate routine collection, and the mission copilots hold them to it",
+   "sprint": null,
+   "nature": "journey-improvement",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "The principle, written where agents act on it: routine downloads from known sources are automated (scheduled scripts, scraping where there is no API); web search is for finding new sources or for obtaining or verifying a specific fact. It goes into the agent-design skill (how to write a mission's prompts, objectives, tasks, mental-map regions and mission skills so it holds), and into the mission copilot's instructions, which check each agent's use of web tools against it and correct the drift. Applied first to Gold Digest and AI News Digest.",
+   "why": "Agents reach for Research and web search for reading that a script could do every day: on Gold Digest the analyst ran 267 Research calls, 182 page fetches and 129 web searches; on AI News Digest the fact-checker ran 168 Research calls and 117 searches. Instructions alone have not held: the same drift as the gold team's methodology.",
+   "fixes": [
+    {
+     "mission": "ai-news-digest",
+     "step": 3
+    },
+    {
+     "mission": "gold-digest",
+     "step": 6
+    }
+   ],
+   "dependsOn": [
+    "gathering-skill"
+   ],
+   "notes": "Shares its cause with gold-methodology-held (instructions that do not hold over weeks) and drift-detected (nothing notices the drift)."
   },
   {
    "id": "household-team",

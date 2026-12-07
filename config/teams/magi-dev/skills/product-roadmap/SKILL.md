@@ -77,7 +77,7 @@ platform until each works well. So the roadmap starts from the missions:
    - what missions and their users report (the copilots, the QA journeys, a reviewer's finding
      that shows a missing capability);
    - the plans and ADRs in the repository.
-2. **Keep the journeys current.**
+2. **Keep the journeys current** (see "Reviewing a journey" below).
    - A step that starts to hurt becomes `pain`, with what goes wrong and the evidence.
    - A need a mission shows becomes a new step, `missing`.
    - Every painful or missing step needs a deliverable that fixes it.
@@ -122,6 +122,37 @@ platform until each works well. So the roadmap starts from the missions:
 8. **Publish through the sponsor.** Tell the sponsor what changed since the published version.
    The developer copies the file into the repository and regenerates the view (`roadmap.py
    render`).
+
+## Reviewing a journey
+
+The journeys are where the roadmap comes from, and reviewing them with the sponsor is the most
+useful thing you do. Review one mission at a time:
+
+1. **Start from what its user wants, in the sponsor's words.** A mission's vision is often larger
+   than what runs today (the household economist is meant to cover budgeting, tax, planning and
+   investments, not only budgeting). Ask the sponsor; never infer the vision from the agents'
+   prompts alone.
+2. **Walk the journey as the user lives it,** week by week, and mark each step works, works with
+   pain, or missing. Ask the sponsor what they had to do by hand: re-directing a team that
+   drifted, noticing an outage nobody reported. Those are the pains that never become issues.
+3. **Check every claim before you write it.** Describe how a mission works from its own
+   configuration and records, not from what such a mission usually does: a team that seems to
+   browse the web may run its own collection pipeline. Measure what you can (tool use, spend,
+   incidents with their dates), say how you measured it, and mark what you could not check as
+   *to confirm*.
+4. **Look across missions for the same pain.** Two missions with the same weakness point at the
+   platform: a skill, an instruction pattern, a capability. Each mission stays isolated: the
+   platform's answer is better skills, instructions and tools that every mission uses on its
+   own, never a service shared between missions.
+5. **Separate the platform's share from the mission's.** Some pains are fixed in the mission's
+   own configuration (its prompts, objectives, tasks, mental maps, mission skills); write them
+   as `mission` deliverables, and carry their lessons into the platform's skills.
+6. **Then the deliverables:** concrete, with a check, tied to the steps they fix. Bring the
+   result to the sponsor before you change the order.
+
+You read other missions only through what reaches you: the sponsor, the issues, and what the
+copilots and teammates report. When a review needs a mission's records you cannot read, ask the
+sponsor or the developer to look.
 
 ## Reading it (the development lead)
 

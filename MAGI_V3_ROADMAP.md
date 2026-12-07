@@ -43,9 +43,9 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 | 1 | You describe your finances and risk appetite; the analyst keeps your investor profile | works |  |
 | 2 | Each week: a market brief, a long-term valuation, and the trader's book with profit and loss | works |  |
 | 3 | You leave it alone for weeks | pain | Email alerts to the operator [11]; Machine memory is watched [14]; No schedule is lost silently [17] |
-| 4 | Week after week, the analyst and the trader follow the decision-making methodology you agreed with them | pain | The gold team's methodology is held in its instructions [21]; Drift from an agreed methodology is detected [47] |
+| 4 | Week after week, the analyst and the trader follow the decision-making methodology you agreed with them | pain | The gold team's methodology is held in its instructions [21]; Drift from an agreed methodology is detected [48] |
 | 5 | You check what it costs | pain | One gate for every model call [5]; Browsing goes through the gate [6]; Spend across missions on one page [10] |
-| 6 | The team keeps its data sources up to date, and adds new ones | pain | Data sources through the gateway [27]; News gathering in the platform's data factory, shared by every mission [45] |
+| 6 | The team keeps its data sources up to date, and adds new ones | pain | Data sources through the gateway [27]; The data factory skill covers routine news and web collection [45]; Agents automate routine collection, and the mission copilots hold them to it [46] |
 
 **Step 3.** *What goes wrong.* Nothing reaches you unless you open the mission's cockpit: 5 days were lost silently at the spend cap (22 to 26 August 2026, #41; the alert now reaches the cockpit, not you). The daemon restarts uncleanly around scheduled wake-ups (#31). The quant's commands are cancelled intermittently (#65). The machine ran out of memory.
 
@@ -53,7 +53,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 
 **Step 5.** *What goes wrong.* Browsing's own model calls are not counted, and reflection spend is missing from the usage figures: on 2026-12-06, $67 of this mission's $413 lifetime cost was outside the per-turn records.
 
-**Step 6.** *What happens.* The data factory (platform skill `data-factory`) fetches each series in a background job and keeps it in the mission's shared folder: prices (yfinance), macro data (FRED, IMF, World Bank) and news (GDELT, NewsAPI). The analyst added a commentary fetcher of its own for market commentary. Agents maintain the factory and add sources themselves. A source that needs a login is reached through the daemon, which holds the credential: the agents and their jobs never see it. The weekly institutional scan (banks' gold targets) is done by hand with web tools: up to 2026-12-06 the analyst ran 267 Research calls, 182 page fetches and 129 web searches. *What goes wrong.* GDELT, one of the news sources, often times out, and its usefulness is in doubt (the sponsor, 2026-12-06). A source behind a login or a paywall needs platform code: the daemon's credential handling is built per provider (FRED, FMP and NewsAPI today, in `data-provider-proxy.ts`). And giving agents a protected resource is a governance question MAGI DEV raises too: who grants the access, under which policy, with what record. *What good looks like.* Each source earns its place by what it contributes. Adding a source behind a login or a paywall is a configuration change, granted under a policy the operator approves, with the credential never exposed and every use recorded.
+**Step 6.** *What happens.* The data factory (platform skill `data-factory`) fetches each series in a background job and keeps it in the mission's shared folder: prices (yfinance), macro data (FRED, IMF, World Bank) and news (GDELT, NewsAPI). The analyst added a commentary fetcher of its own for market commentary. Agents maintain the factory and add sources themselves. A source that needs a login is reached through the daemon, which holds the credential: the agents and their jobs never see it. The weekly institutional scan (banks' gold targets) is done by hand with web tools: up to 2026-12-06 the analyst ran 267 Research calls, 182 page fetches and 129 web searches. *What goes wrong.* GDELT, one of the news sources, often times out, and its usefulness is in doubt (the sponsor, 2026-12-06). A source behind a login or a paywall needs platform code: the daemon's credential handling is built per provider (FRED, FMP and NewsAPI today, in `data-provider-proxy.ts`). And giving agents a protected resource is a governance question MAGI DEV raises too: who grants the access, under which policy, with what record. *What good looks like.* Routine collection from known sources is automated, with scraping where a source has no API; the web is searched only to find new sources or to obtain or verify a specific fact. Adding a source behind a login or a paywall is a configuration change, granted under a policy the operator approves, with the credential never exposed and every use recorded.
 
 ### Meteorology textbook
 
@@ -94,9 +94,9 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 |---|---|---|---|
 | 1 | Budgeting: you give your expenses; the steward shows where the money goes | works |  |
 | 2 | You try scenarios in an app the steward built | works since 2026-11 |  |
-| 3 | Tax: the team prepares and explains your tax position | missing | The household team grows [46] |
-| 4 | Long-term planning: retirement, large purchases, savings targets | missing | The household team grows [46] |
-| 5 | Investments: the team monitors how they perform | missing | Data sources through the gateway [27]; The household team grows [46] |
+| 3 | Tax: the team prepares and explains your tax position | missing | The household team grows [47] |
+| 4 | Long-term planning: retirement, large purchases, savings targets | missing | The household team grows [47] |
+| 5 | Investments: the team monitors how they perform | missing | Data sources through the gateway [27]; The household team grows [47] |
 | 6 | You share sensitive financial data, and it stays private | missing | Data encrypted at rest [41] |
 | 7 | The team reads your accounts directly *(to confirm)* | missing | Data sources through the gateway [27]; Grants and an egress policy [28]; The credential broker [30] |
 
@@ -135,7 +135,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 |---|---|---|---|
 | 1 | You ask the control copilot to build the team | pain | The machine fits the team [9] |
 | 2 | The analysts browse the web at the same time | pain | Machine memory is watched [14]; Browser sessions are limited [15] |
-| 3 | Every day the team gathers the AI news from many sources | pain | News gathering in the platform's data factory, shared by every mission [45] |
+| 3 | Every day the team gathers the AI news from many sources | pain | The data factory skill covers routine news and web collection [45]; Agents automate routine collection, and the mission copilots hold them to it [46] |
 | 4 | The digest cycle starts every day at 6:00 | pain | No schedule is lost silently [17] |
 | 5 | Each day you read a brief that puts the headlines in their long-term context *(to confirm)* | works |  |
 
@@ -143,7 +143,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 
 **Step 2.** *What goes wrong.* On 12 November 2026 about 64 browser processes ran the 1 GB machine out of memory (#104, #105).
 
-**Step 3.** *What happens.* A data engineer runs the team's news pipeline on the data factory, with collection scripts it wrote itself: RSS feeds, the arXiv and Hacker News APIs, and the factory's news processing. The analysts, the fact-checker and the editor-in-chief are told to read the factory's catalog first, and to use Research or web search only for what the pipeline does not have. *What goes wrong.* The pipeline is the mission's own: the platform's data factory has no RSS, arXiv or Hacker News adapter, so the data engineer built and maintains them, and Gold Digest built its own commentary fetcher for the same kind of work. The agents still reach for the web: up to 2026-12-06, 340 Research runs and 160 web searches, most of them by the fact-checker (168 and 117) and the industry analyst (73 Research). Research browses inside its own loop, and several agents browsing at once ran the machine out of memory on 2026-11-12. The sponsor sees the gathering as a pattern shared with Gold Digest that the platform must solve (2026-12-06). *What good looks like.* The platform's data factory gathers news from feeds and APIs as well as it gathers series, any mission declares its sources instead of writing collectors, and the web is used only for what the sources do not cover.
+**Step 3.** *What happens.* A data engineer runs the team's news pipeline on the data factory, with collection scripts it wrote itself: RSS feeds, the arXiv and Hacker News APIs, and the factory's news processing. The analysts, the fact-checker and the editor-in-chief are told to read the factory's catalog first, and to use Research or web search only for what the pipeline does not have. *What goes wrong.* The pipeline is the mission's own: the platform's data factory has no RSS, arXiv or Hacker News adapter, so the data engineer built and maintains them, and Gold Digest built its own commentary fetcher for the same kind of work. The agents still reach for the web: up to 2026-12-06, 340 Research runs and 160 web searches, most of them by the fact-checker (168 and 117) and the industry analyst (73 Research). Research browses inside its own loop, and several agents browsing at once ran the machine out of memory on 2026-11-12. The sponsor sees the gathering as a pattern shared with Gold Digest (2026-12-06). Each mission stays isolated; what the platform owes them is better tooling and instructions. *What good looks like.* Routine collection from known sources is automated: scheduled scripts, with scraping where a source has no API. The web is searched only to find new sources or to obtain or verify a specific fact.
 
 **Step 4.** *What goes wrong.* On 14 November 2026 the message was marked delivered and never arrived (#113).
 
@@ -199,7 +199,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Docs.** [magi-dev-requirements.md](docs/plans/magi-dev-requirements.md)
 
 **2. The product manager at work** · `product-manager` · journey improvement · medium · S
-- **What is built.** The agent is added to MAGI DEV. It keeps this roadmap true: it places every new issue, checks each status against the commits, prepares the order for the sponsor's decision without ever presenting a proposal as decided, keeps the journeys current from what users and missions report, and refines a chosen deliverable's requirements with the developer. It writes nothing to the repository or to GitHub; the sponsor and the developer publish its version.
+- **What is built.** The agent is added to MAGI DEV. It keeps this roadmap true: it places every new issue, checks each status against the commits, prepares the order for the sponsor's decision without ever presenting a proposal as decided, reviews the flagship missions' journeys with the sponsor, one mission at a time, and keeps them current from what users and missions report, and refines a chosen deliverable's requirements with the developer. It writes nothing to the repository or to GitHub; the sponsor and the developer publish its version.
 - **Why.** The roadmap is kept by hand and drifts: image generation was still listed as next weeks after it shipped.
 - **Why here.** The lead picks from the product manager's order, so the product manager comes first. It needs nothing new in the platform, and watching it work will show how the lead should reason.
 - **Check.** The roadmap in the mission passes its check with every open issue placed; the sponsor receives its first review.
@@ -579,121 +579,128 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Docs.** [scenario-test-harness.md](docs/plans/scenario-test-harness.md)
 - **Notes.** About 7 days in 5 steps (its plan).
 
-**45. News gathering in the platform's data factory, shared by every mission** · `web-news-gathering` · enabler · to assess · to assess
-- **What is built.** To design: news and commentary sources in the platform's data factory as first-class sources, like its series: feed (RSS), arXiv, Hacker News and commentary adapters maintained once in the platform, deduplication, and each source's reliability and cost measured. A mission declares its sources instead of writing collectors. It starts from what the two missions built (AI News Digest's RSS, arXiv and Hacker News scripts; Gold Digest's commentary fetcher) and from a review of which sources are worth keeping (GDELT times out often).
-- **Why.** Gold Digest and AI News Digest do very similar work: gathering a lot of news and commentary every day. Each built its own collectors on top of the data factory, and both still lean on web research for the rest, which costs and, with browsing, took AI News Digest's machine down.
+**45. The data factory skill covers routine news and web collection** · `gathering-skill` · improvement · to assess · to assess
+- **What is built.** The platform skill `data-factory` grows into the toolkit each mission uses to automate its own collection, inside the mission: adapters for feeds (RSS), arXiv, Hacker News and similar APIs; a scraping helper for sources with no API; deduplication; and a record of each source's reliability and failures, so an unreliable source (GDELT times out often) is noticed and replaced. Each mission still runs its own factory, isolated from the others.
+- **Why.** Gold Digest and AI News Digest gather a lot of news and commentary every day, and each built its own collectors (AI News Digest's RSS, arXiv and Hacker News scripts; Gold Digest's commentary fetcher) because the skill has none. Both still lean on web research for routine reading, which costs more, is less reliable, and with browsing took AI News Digest's machine down.
 - **Fixes.** AI News Digest 3 · Gold trader (Gold Digest) 6
-- **Notes.** A pattern shared by two flagships (the sponsor, 2026-12-06). Not yet checked: both missions' daily collection schedules show as cancelled in the database, and their machines are suspended, so whether the pipelines run today is to verify. Related: browser sessions limited, the machine fits the team, and the gateway for protected sources.
+- **Notes.** The sponsor, 2026-12-06: no platform-wide gathering service; each mission runs isolated, and the platform improves the skill. Not yet checked: both missions' daily collection schedules show as cancelled in the database, and their machines are suspended, so whether the pipelines run today is to verify.
 
-**46. The household team grows** · `household-team` · mission · medium · to scope
+**46. Agents automate routine collection, and the mission copilots hold them to it** · `automation-first` · journey improvement · to assess · to assess
+- **What is built.** The principle, written where agents act on it: routine downloads from known sources are automated (scheduled scripts, scraping where there is no API); web search is for finding new sources or for obtaining or verifying a specific fact. It goes into the agent-design skill (how to write a mission's prompts, objectives, tasks, mental-map regions and mission skills so it holds), and into the mission copilot's instructions, which check each agent's use of web tools against it and correct the drift. Applied first to Gold Digest and AI News Digest.
+- **Why.** Agents reach for Research and web search for reading that a script could do every day: on Gold Digest the analyst ran 267 Research calls, 182 page fetches and 129 web searches; on AI News Digest the fact-checker ran 168 Research calls and 117 searches. Instructions alone have not held: the same drift as the gold team's methodology.
+- **Fixes.** AI News Digest 3 · Gold trader (Gold Digest) 6
+- **Depends on.** The data factory skill covers routine news and web collection
+- **Notes.** Shares its cause with gold-methodology-held (instructions that do not hold over weeks) and drift-detected (nothing notices the drift).
+
+**47. The household team grows** · `household-team` · mission · medium · to scope
 - **What is built.** Agents and skills for tax, long-term planning and investment monitoring, beside the steward's budgeting.
 - **Why.** The household economist is one steward doing budgeting; the vision is a team advising on the whole household economy.
 - **Fixes.** Household economist 3 · Household economist 4 · Household economist 5
 - **Depends on.** Data encrypted at rest
 - **Notes.** Depends on the platform's security: the user must be able to share sensitive financial data.
 
-**47. Drift from an agreed methodology is detected** · `drift-detected` · journey improvement · high · M to L
+**48. Drift from an agreed methodology is detected** · `drift-detected` · journey improvement · high · M to L
 - **What is built.** A mission can declare, for an agent, the methodology its work must follow. The mission copilot (or the agent's supervisor, with the supervisor's view of the team) checks the agent's work products against it on a schedule, and tells the operator when factors stop being weighed, with the evidence.
 - **Why.** On Gold Digest the mission copilot did not notice that the analyst and the trader had drifted from their methodology; the sponsor did, several times. Nothing in the platform compares an agent's work with what it agreed to do.
 - **Fixes.** Gold trader (Gold Digest) 4
 - **Depends on.** Supervisor's view of the team
 - **Notes.** Close to the independent auditor agent (auditor-agent), which checks missions for behaviour inconsistent with their objectives; the two may become one.
 
-**48. Traceability: the code checked against the product catalog** · `traceability-remainder` · enabler · to assess · to assess · 🔄 in-progress
+**49. Traceability: the code checked against the product catalog** · `traceability-remainder` · enabler · to assess · to assess · 🔄 in-progress
 - **What is built.** T3: the trace's reports reach the reviewers and a run is measured against known answers. T4: ADR rules with what they govern and what enforces them, and dependency rules checked by dependency-cruiser.
 - **Why.** Reviewers judged code against commit messages, not against what MAGI is meant to do.
 - **Otherwise for.** Carried over from the first roadmap (DEV-1.2); the journey step it serves is to identify.
 - **Docs.** [0036-product-and-architecture-baselines.md](docs/adr/0036-product-and-architecture-baselines.md), [traceability.md](docs/practices/traceability.md)
 - **Notes.** Was sprint 30t. T1 (every entry point declares its operation) and T2 (npm run trace) done 2026-11-16.
 
-**49. MAGI DEV's later phases** · `magi-dev-later-phases` · enabler · to assess · to assess
+**50. MAGI DEV's later phases** · `magi-dev-later-phases` · enabler · to assess · to assess
 - **What is built.** The production Ops API's action tier (A), mission rollout and rollback (F), GitHub release control (B), a staging installation (C) and an in-VM sandbox (D).
 - **Why.** MAGI DEV cannot act on production, release, or test changes in isolation.
 - **Otherwise for.** Carried over from the first roadmap (DEV-3); the journey step it serves is to identify.
 - **Docs.** [magi-dev-requirements.md](docs/plans/magi-dev-requirements.md)
 
-**50. Idle missions sleep** · `idle-missions-sleep` · improvement · to assess · to assess
+**51. Idle missions sleep** · `idle-missions-sleep` · improvement · to assess · to assess
 - **What is built.** The platform stops an idle mission's machine and wakes it for its schedules and mail.
 - **Why.** Since ADR-0042 a suspend is the operator's hold and nothing wakes it, so a mission whose schedules must run stays running, and paid for, between them.
 - **Otherwise for.** Carried over from the first roadmap (SPEND-2); the journey step it serves is to identify.
 - **Docs.** [0042-suspend-holds.md](docs/adr/0042-suspend-holds.md)
 - **Notes.** Worth it once machine time between runs is a visible share of the bill.
 
-**51. Close the security gaps the catalog names** · `security-catalog-gaps` · bug fix · to assess · to assess
+**52. Close the security gaps the catalog names** · `security-catalog-gaps` · bug fix · to assess · to assess
 - **What is built.** Each security catalog gap below is closed or its invariant changed by decision.
 - **Why.** The code does not yet do what the catalog's security invariants say: the proxy forwards routes only copilots need, ownership has two homes, secrets are not redacted from records, anomaly text reaches the copilots unmarked, and the copilots' shells have no settled reach.
 - **Harm so far.** To assess per gap; see the catalog gaps.
 - **Otherwise for.** Carried over from the first roadmap (GOV-3); the journey step it serves is to identify.
 - **Notes.** The development lead may pick any of them as a fix.
 
-**52. Security testing and detection plan** · `security-testing-plan` · enabler · to assess · to assess
+**53. Security testing and detection plan** · `security-testing-plan` · enabler · to assess · to assess
 - **What is built.** A test plan from appsec (configuration checks in CI, repository tests that try to defeat each guard, scripted probes run by the operator) and detections per trust boundary. Agents never probe live systems.
 - **Why.** Guards are reviewed but not tested against attack, and few attacks would be detected.
 - **Otherwise for.** Carried over from the first roadmap (GOV-5); the journey step it serves is to identify.
 - **Docs.** [security-assurance-plan.md](docs/plans/security-assurance-plan.md)
 
-**53. Fly access for the copilots and MAGI DEV** · `fly-access-for-copilots` · enabler · to assess · to assess
+**54. Fly access for the copilots and MAGI DEV** · `fly-access-for-copilots` · enabler · to assess · to assess
 - **What is built.** Read-only access scoped below that token, once tokens can be limited and approvals governed.
 - **Why.** The copilots cannot see why a machine fails while Fly holds the evidence, but the only token reaches every tenant's machines and root shells.
 - **Otherwise for.** Carried over from the first roadmap (GOV-6); the journey step it serves is to identify.
 
-**54. An independent auditor agent** · `auditor-agent` · enabler · to assess · to assess · ⏸ parked
+**55. An independent auditor agent** · `auditor-agent` · enabler · to assess · to assess · ⏸ parked
 - **What is built.** An agent outside any mission team checks missions for behaviour inconsistent with their objectives and reports to the operator.
 - **Why.** Prompt injection and drift that structural controls do not stop go unnoticed (accepted A-006 to A-008).
 - **Otherwise for.** Carried over from the first roadmap (GOV-7); the journey step it serves is to identify.
 - **Why parked.** Post-MVP.
 
-**55. Configuration changes while the mission runs** · `config-changes-while-running` · improvement · to assess · to assess
+**56. Configuration changes while the mission runs** · `config-changes-while-running` · improvement · to assess · to assess
 - **What is built.** Changes apply while the mission runs; only an agent whose mental map changes waits until it is paused.
 - **Why.** Every configuration change needs the mission suspended.
 - **Otherwise for.** Carried over from the first roadmap (OPS-3); the journey step it serves is to identify.
 
-**56. Onboarding and a usage dashboard** · `onboarding-usage-dashboard` · journey improvement · to assess · to assess
+**57. Onboarding and a usage dashboard** · `onboarding-usage-dashboard` · journey improvement · to assess · to assess
 - **What is built.** To be defined.
 - **Why.** A new operator has no guided start, and no dashboard of their usage.
 - **Otherwise for.** Carried over from the first roadmap (OPS-4); the journey step it serves is to identify.
 - **Notes.** Scoped out of 28h on 2026-11-09.
 
-**57. Mission builder** · `mission-builder` · journey improvement · to assess · to assess · ⏸ parked
+**58. Mission builder** · `mission-builder` · journey improvement · to assess · to assess · ⏸ parked
 - **What is built.** A guided copilot flow with a form-based configuration, and a DestroyMission tool.
 - **Why.** Building a mission means writing its configuration with a copilot.
 - **Otherwise for.** Carried over from the first roadmap (OPS-5); the journey step it serves is to identify.
 - **Why parked.** Post-MVP.
 
-**58. Edit one objective without rewriting the tree** · `edit-one-objective` · improvement · to assess · to assess
+**59. Edit one objective without rewriting the tree** · `edit-one-objective` · improvement · to assess · to assess
 - **What is built.** An EditObjective tool changes one objective's fields, and EditObjectiveTree reports what changed besides what was asked.
 - **Why.** Changing one field means sending the whole objectives tree back, and a model retyping it drifts: it has corrupted MAGI DEV's objectives twice.
 - **Otherwise for.** Carried over from the first roadmap (AGENT-1); the journey step it serves is to identify.
 
-**59. Agents recall by meaning** · `recall-by-meaning` · improvement · to assess · to assess
+**60. Agents recall by meaning** · `recall-by-meaning` · improvement · to assess · to assess
 - **What is built.** To be defined by an investigation: embeddings and a vector index, what to embed, the cost per message, and whether recall improves on agents' own past queries. A RAG facility over a mission's collected data later, when a mission runs out of context on it.
 - **Why.** Agents search their past by keywords only.
 - **Otherwise for.** Carried over from the first roadmap (AGENT-3); the journey step it serves is to identify.
 
-**60. New models without hand-made entries (pi-ai 1.x)** · `new-models` · improvement · to assess · to assess
+**61. New models without hand-made entries (pi-ai 1.x)** · `new-models` · improvement · to assess · to assess
 - **What is built.** MAGI runs on pi-ai 1.x, or validates models against OpenRouter's live catalog.
 - **Why.** Every model released since July is refused unless added to the platform by hand.
 - **Otherwise for.** Carried over from the first roadmap (AGENT-4); the journey step it serves is to identify.
 
-**61. Interactive apps: what was left for later** · `apps-leftovers` · improvement · to assess · to assess
+**62. Interactive apps: what was left for later** · `apps-leftovers` · improvement · to assess · to assess
 - **What is built.** An outbound firewall for apps, a per-user loopback rule, and per-app memory limits.
 - **Why.** Apps have no outbound firewall (Gradio's share, tunnels), an agent's own server outside the app range is reachable by its teammates, and apps have no memory limits.
 - **Otherwise for.** Carried over from the first roadmap (AGENT-5); the journey step it serves is to identify.
 - **Docs.** [0037-interactive-apps.md](docs/adr/0037-interactive-apps.md)
 
-**62. Process documents past the automatic limit** · `process-more-documents` · improvement · to assess · to assess · ⏸ parked
+**63. Process documents past the automatic limit** · `process-more-documents` · improvement · to assess · to assess · ⏸ parked
 - **What is built.** A ProcessMore(artifactId) tool resumes past the limit.
 - **Why.** Document processing stops at fixed limits: PDF pages beyond the vision cap, nested ZIPs, chart-only sheets.
 - **Otherwise for.** Carried over from the first roadmap (AGENT-6); the journey step it serves is to identify.
 - **Why parked.** Post-MVP.
 
-**63. Multi-tenant billing** · `multi-tenant-billing` · enabler · to assess · to assess · ⏸ parked
+**64. Multi-tenant billing** · `multi-tenant-billing` · enabler · to assess · to assess · ⏸ parked
 - **What is built.** Per-user keys or usage-based billing, and tenant isolation beyond a shared key.
 - **Why.** All missions run on the platform's own keys, with no billing.
 - **Otherwise for.** Carried over from the first roadmap (TENANT-3); the journey step it serves is to identify.
 - **Why parked.** Post-MVP.
 
-**64. Keep a mission's history when it is destroyed** · `keep-history-on-destroy` · improvement · to assess · to assess · ⏸ parked
+**65. Keep a mission's history when it is destroyed** · `keep-history-on-destroy` · improvement · to assess · to assess · ⏸ parked
 - **What is built.** The history is pushed to a remote or extracted before the volume is deleted.
 - **Why.** Destroying a mission deletes its volume and its git history.
 - **Otherwise for.** Carried over from the first roadmap (TENANT-4); the journey step it serves is to identify.

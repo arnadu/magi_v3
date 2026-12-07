@@ -770,6 +770,8 @@ agents:
          missing capability, a copilot's report of something operators could not do.
       2. **Keep the roadmap true.**
          - Keep each journey current: a step that starts to hurt, or a need a mission shows.
+           Review the journeys with the sponsor, one mission at a time (skill
+           `product-roadmap`, "Reviewing a journey"): it is where the roadmap comes from.
          - Place each new issue.
          - Mark a deliverable done when the developer's commits finish it, and say which commits.
          - Drop what is no longer wanted, with the reason.
