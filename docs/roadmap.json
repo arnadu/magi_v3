@@ -72,7 +72,7 @@
      "step": "The team keeps its data sources up to date, and adds new ones",
      "state": "pain",
      "whatHappens": "The data factory (platform skill `data-factory`) fetches each series in a background job and keeps it in the mission's shared folder: prices (yfinance), macro data (FRED, IMF, World Bank) and news (GDELT, NewsAPI). The analyst added a commentary fetcher of its own for market commentary. Agents maintain the factory and add sources themselves. A source that needs a login is reached through the daemon, which holds the credential: the agents and their jobs never see it. The weekly institutional scan (banks' gold targets) is done by hand with web tools: up to 2026-12-06 the analyst ran 267 Research calls, 182 page fetches and 129 web searches.",
-     "whatGoesWrong": "GDELT, one of the news sources, often times out, and its usefulness is in doubt (the sponsor, 2026-12-06). A source behind a login or a paywall needs platform code: the daemon's credential handling is built per provider (FRED, FMP and NewsAPI today, in `data-provider-proxy.ts`). And giving agents a protected resource is a governance question MAGI DEV raises too: who grants the access, under which policy, with what record.",
+     "whatGoesWrong": "GDELT, one of the news sources, often times out, and its usefulness is in doubt (the sponsor, 2026-12-06). A source behind a login or a paywall needs platform code: the daemon's credential handling is built per provider (FRED, FMP and NewsAPI today, in `data-provider-proxy.ts`). And giving agents a protected resource is a governance question the Software Factory raises too: who grants the access, under which policy, with what record.",
      "whatGoodLooksLike": "Routine collection from known sources is automated, with scraping where a source has no API; the web is searched only to find new sources or to obtain or verify a specific fact. Adding a source behind a login or a paywall is a configuration change, granted under a policy the operator approves, with the credential never exposed and every use recorded."
     },
     {
@@ -93,7 +93,7 @@
    "user": "The sponsor, as a pupil and co-author. Meteorology was chosen because it brings many angles together over a very long history: statistics and data science, thermodynamics, radiation, fluid dynamics, turbulence; and models at every scale, from the radiative-convective equilibrium of a vertical column to the global circulation and the long-term climate.",
    "team": "The pedagogue leads the user: it knows the subject and is expert in explaining it. The research assistant searches the scientific literature for the pedagogue, so that the reading does not pile up in the pedagogue's context. The data scientist does all the coding: each lesson comes with scripts, Jupyter notebooks, or Streamlit or Gradio apps. The editor enforces the sponsor's editorial guidance for the textbook.",
    "typicalWeek": "The course was agreed first: modules in a logical order. Each module starts with a discussion of its outline into chapters; then the team and the user work chapter by chapter. Activity recorded from 2026-08-02 to 2026-11-22.",
-   "note": "The governance engine is built here first; the need for it comes from MAGI DEV. The mission is also the playground for notebooks and apps.",
+   "note": "The governance engine is built here first; the need for it comes from the Software Factory. The mission is also the playground for notebooks and apps.",
    "journey": [
     {
      "n": 1,
@@ -227,44 +227,70 @@
    ]
   },
   {
-   "id": "magi-dev",
-   "title": "MAGI DEV, the software factory",
+   "id": "software-factory",
+   "title": "Software Factory",
    "since": "2026-11-10",
    "kind": "flagship",
-   "what": "Agents run MAGI's own development, and later its operation.",
-   "user": "The sponsor of MAGI, and the developer (today Claude Code).",
-   "team": "An application security architect, a code reviewer, a documenter and a QA lead; a product manager and a development lead are designed and not yet launched.",
-   "typicalWeek": "Hourly jobs triage security alerts and review every change; findings go to one register; a daily brief summarises them.",
+   "what": "A team of agents that runs the whole software development life cycle of MAGI on its own, from animating a community of users to production support. It explores and demonstrates what agents can do on a complex, real-world task. Very ambitious, perhaps beyond today's models; approached in increments, starting with agents that neither write to GitHub nor reach a running installation.",
+   "user": "The sponsor: provides the factory's budget and oversees its direction of travel. The developer (today Claude Code, from outside the mission) works on what the factory picks.",
+   "team": "Modelled on how a human software team is organised (the diagrams and the station-by-station status are in docs/software-factory.md and docs/plans/magi-dev-requirements.md). Today: an application security architect, a code reviewer, a documenter and a QA lead; a product manager and a development lead are designed.",
+   "typicalWeek": "The target operating model. Prerequisites: MAGI is installed for a user, who launches and manages missions there and reports issues through GitHub; the Software Factory runs as a separate installation, with privileged access to GitHub and to the user's installation, charged with production support and with the continuing development. Today the factory runs as a mission on the dev installation, reads the repository only, and its hourly jobs triage security alerts and review every change into one register, with a daily brief.",
+   "note": "What it taught so far: a lot of automation was needed, and more functionality is needed still. Deterministic scripts must check the facts and keep the models honest: despite (or because of) precise instructions to check things, the models accepted or missed deficiencies they should not have. Its template and mission are still named magi-dev (MAGI DEV); whether to rename them is open (Q-11).",
    "journey": [
     {
      "n": 1,
-     "step": "Reviewers read every change and keep a register of findings",
-     "state": "works"
+     "step": "You receive regular reports on progress and issues",
+     "state": "pain",
+     "whatHappens": "A daily brief is written in the mission's shared folder; the reviewers' reports and the findings register sit beside it.",
+     "whatGoesWrong": "You read them in the mission, by hand, among many reports; nobody presents the progress, the issues and the spend to you at a rhythm you agreed.",
+     "whatGoodLooksLike": "The development lead touches base with you at an agreed rhythm: what was achieved, the issues, the spend, the direction; and anything urgent reaches you without your looking."
     },
     {
      "n": 2,
-     "step": "You learn what to do next without reading every report",
-     "state": "missing"
+     "step": "You validate decisions about priorities",
+     "state": "missing",
+     "whatGoesWrong": "Today you and the developer decide by hand from the reports and the roadmap; no agent prepares the decision.",
+     "whatGoodLooksLike": "The product manager brings the roadmap's order and the development lead the next pick, each with its reasons and the alternatives; you agree or redirect, and the decision is recorded."
     },
     {
      "n": 3,
+     "step": "You validate changes to the factory's own way of working",
+     "state": "pain",
+     "whatHappens": "The factory is a work in progress, like any human organisation that adapts through experience: its roles, prompts, skills and checks change often.",
+     "whatGoesWrong": "Every change is made by the developer in the template and copied into the running mission by hand: the mission is suspended, its configuration rewritten through a script, then resumed. No agent proposes a change to the way the factory works, and none is asked for your approval.",
+     "whatGoodLooksLike": "The development lead proposes changes to how its team works, from its review of the team's results and cost; you approve them; they apply without stopping the mission."
+    },
+    {
+     "n": 4,
+     "step": "You set the factory's budget and see what it spends against it",
+     "state": "pain",
+     "whatGoesWrong": "Measured 2026-12-06: of the factory's $100 lifetime cost, $23 is outside the per-turn records that usage figures are built from."
+    },
+    {
+     "n": 5,
+     "step": "Your team reviews every change and keeps one register of findings, its claims checked by code",
+     "state": "works",
+     "whatHappens": "Since the rebuild of 2026-11-24 to 12-04: appsec triages security alerts, the code reviewer reviews every change, scripts check every citation, and a fix is verified by the finding's owner."
+    },
+    {
+     "n": 6,
      "step": "Its hourly jobs run day and night",
      "state": "pain",
      "whatGoesWrong": "Scheduled job runs were lost with no anomaly (17 November 2026, #115). The status is corrected only when someone opens the mission (#112)."
     },
     {
-     "n": 4,
+     "n": 7,
      "step": "You see what each sub-agent did (Investigate, Research), down to the model call",
      "state": "missing",
      "whatGoesWrong": "Judging the review pipeline needs it (#118)."
     },
     {
-     "n": 5,
+     "n": 8,
      "step": "Agents write to GitHub and act on production only through formal tollgates you control",
      "state": "missing"
     },
     {
-     "n": 6,
+     "n": 9,
      "step": "The documenter opens its own documentation pull requests",
      "state": "missing"
     }
@@ -386,7 +412,7 @@
  "sprints": [
   {
    "id": "30",
-   "aim": "MAGI DEV directs the developer",
+   "aim": "The Software Factory directs the developer",
    "status": "running",
    "decided": "2026-11-09",
    "note": "Running since 2026-11-10."
@@ -399,7 +425,7 @@
   },
   {
    "id": "31",
-   "aim": "The governance engine, built on meteo, for MAGI DEV's tollgates",
+   "aim": "The governance engine, built on meteo, for the Software Factory's tollgates",
    "status": "planned",
    "decided": "2026-11-09"
   },
@@ -411,7 +437,7 @@
   },
   {
    "id": "33",
-   "aim": "MAGI DEV on its own installation",
+   "aim": "The Software Factory on its own installation",
    "status": "planned",
    "decided": "2026-11-09"
   }
@@ -429,17 +455,18 @@
    "why": "The reviews of 2026-11-22/23 rested on invented evidence.",
    "fixes": [
     {
-     "mission": "magi-dev",
-     "step": 1
+     "mission": "software-factory",
+     "step": 5
     }
    ],
-   "whyHere": "The first step of MAGI DEV.",
+   "whyHere": "The first step of the Software Factory.",
    "check": "Done: Rebuilt 2026-11-24 to 12-04: appsec on alert triage (11-26), the daily brief (11-27), the code reviewer on the change review (12-02), fix claims (12-04).",
    "docs": [
     "docs/adr/0038-tasks-as-work-orders.md",
     "docs/adr/0039-sub-agent-budgets-and-records.md",
     "docs/adr/0040-work-queues.md"
-   ]
+   ],
+   "dependsOn": []
   },
   {
    "id": "developer-address",
@@ -453,16 +480,17 @@
    "why": "Claude Code acts as the developer today, from outside the mission. It can read files there, but it can only write to agents by posing as the sponsor.",
    "fixes": [
     {
-     "mission": "magi-dev",
+     "mission": "software-factory",
      "step": 2
     }
    ],
-   "temporaryUntil": "MAGI DEV has a coding agent: it takes the `developer` id, and the routes, script and hook are removed.",
+   "temporaryUntil": "The Software Factory has a coding agent: it takes the `developer` id, and the routes, script and hook are removed.",
    "whyHere": "The sponsor wants it before the lead is launched (2026-12-06). It comes first because it also serves the product manager: once a deliverable is chosen, the developer and the product manager refine its requirements together.",
    "check": "An agent mails `developer`; the mail shows at the start of the next session; the reply arrives from `developer`, not from the sponsor.",
    "docs": [
     "docs/plans/magi-dev-requirements.md"
-   ]
+   ],
+   "dependsOn": []
   },
   {
    "id": "product-manager",
@@ -472,11 +500,11 @@
    "criticality": "medium",
    "difficulty": "S",
    "status": "planned",
-   "built": "The agent is added to MAGI DEV. It keeps this roadmap true: it places every new issue, checks each status against the commits, prepares the order for the sponsor's decision without ever presenting a proposal as decided, reviews the flagship missions' journeys with the sponsor, one mission at a time, and keeps them current from what users and missions report, and refines a chosen deliverable's requirements with the developer. It writes nothing to the repository or to GitHub; the sponsor and the developer publish its version.",
+   "built": "The agent is added to the Software Factory. It keeps this roadmap true: it places every new issue, checks each status against the commits, prepares the order for the sponsor's decision without ever presenting a proposal as decided, reviews the flagship missions' journeys with the sponsor, one mission at a time, and keeps them current from what users and missions report, and refines a chosen deliverable's requirements with the developer. It writes nothing to the repository or to GitHub; the sponsor and the developer publish its version.",
    "why": "The roadmap is kept by hand and drifts: image generation was still listed as next weeks after it shipped.",
    "fixes": [
     {
-     "mission": "magi-dev",
+     "mission": "software-factory",
      "step": 2
     }
    ],
@@ -510,8 +538,12 @@
      "step": 1
     },
     {
-     "mission": "magi-dev",
+     "mission": "software-factory",
      "step": 2
+    },
+    {
+     "mission": "software-factory",
+     "step": 3
     }
    ],
    "whyHere": "The sponsor decided on 2026-12-05 that the development lead is not launched without it. It then serves every team with a lead.",
@@ -519,7 +551,8 @@
     "agent.no-teammate-control"
    ],
    "notes": "The invariant says a supervisor works with its reports 'through the mailbox only'. Reading their records is new, so the catalog needs a change, proposed with the work.",
-   "check": "On meteo, the pedagogue reads the editor's tasks and spend; an agent with no reports is refused; a team where A supervises B and B supervises A does not load."
+   "check": "On meteo, the pedagogue reads the editor's tasks and spend; an agent with no reports is refused; a team where A supervises B and B supervises A does not load.",
+   "dependsOn": []
   },
   {
    "id": "development-lead",
@@ -529,16 +562,24 @@
    "criticality": "high",
    "difficulty": "S",
    "status": "planned",
-   "built": "The agent is added to MAGI DEV. It picks the one item the developer works on next, weighing the roadmap's next deliverable against the reviewers' findings by the sponsor's four concerns. It manages the reviewers: it meets them, reviews their results against their cost, and gives them work. It touches base with the sponsor on what was achieved, the issues, the spend and the direction.",
+   "built": "The agent is added to the Software Factory. It picks the one item the developer works on next, weighing the roadmap's next deliverable against the reviewers' findings by the sponsor's four concerns. It manages the reviewers: it meets them, reviews their results against their cost, and gives them work. It touches base with the sponsor on what was achieved, the issues, the spend and the direction.",
    "why": "Today the sponsor does this by hand, from many reports.",
    "fixes": [
     {
-     "mission": "magi-dev",
+     "mission": "software-factory",
      "step": 2
+    },
+    {
+     "mission": "software-factory",
+     "step": 1
+    },
+    {
+     "mission": "software-factory",
+     "step": 3
     }
    ],
    "difficultyNote": "Designed; this is its launch.",
-   "whyHere": "It is the last step of MAGI DEV's triage, and every later deliverable is picked through it.",
+   "whyHere": "It is the last step of the Software Factory's triage, and every later deliverable is picked through it.",
    "check": "The pick file names one item with its reasons; the daily brief shows it; the sponsor receives the first touch-base.",
    "dependsOn": [
     "developer-address",
@@ -563,6 +604,10 @@
     {
      "mission": "gold-digest",
      "step": 5
+    },
+    {
+     "mission": "software-factory",
+     "step": 4
     }
    ],
    "difficultyNote": "After a short design note (an ADR), written when the work starts.",
@@ -573,10 +618,11 @@
     "agent.within-budget",
     "mission.capped"
    ],
-   "harmSoFar": "No cap bypassed that we know of. Measured 2026-12-06: usage figures built from per-turn records understate spend by 17.5% ($176 of $1,002 recorded): Gold Digest $67 of $413, meteo $58 of $284, MAGI DEV $23 of $100.",
+   "harmSoFar": "No cap bypassed that we know of. Measured 2026-12-06: usage figures built from per-turn records understate spend by 17.5% ($176 of $1,002 recorded): Gold Digest $67 of $413, meteo $58 of $284, the Software Factory $23 of $100.",
    "refactoring": "Yes: this is the refactoring. It replaces the per-caller meters and the two ledgers.",
    "whyHere": "Cost control of a running mission is the sponsor's paramount risk, and later deliverables build on this code: sub-agents' transcripts read the same call records, and the gateway will issue per-job model keys. So it comes before them.",
-   "check": "For any mission, the one ledger's total equals the lifetime cost and every usage figure; a planted direct call fails the build."
+   "check": "For any mission, the one ledger's total equals the lifetime cost and every usage figure; a planted direct call fails the build.",
+   "dependsOn": []
   },
   {
    "id": "browsing-through-gate",
@@ -616,11 +662,11 @@
    "difficulty": "M",
    "status": "planned",
    "built": "The cockpit shows the transcript of every sub-agent run (Investigate, Research, the image sub-agent), whether started from a turn or from a job, and opens the model call behind each step: model, tokens, cost, request and response.",
-   "why": "The sponsor cannot judge MAGI DEV's review pipeline, or see what an Investigate run did and cost, without it.",
+   "why": "The sponsor cannot judge the Software Factory's review pipeline, or see what an Investigate run did and cost, without it.",
    "fixes": [
     {
-     "mission": "magi-dev",
-     "step": 4
+     "mission": "software-factory",
+     "step": 7
     }
    ],
    "difficultyNote": "Some refactoring possible.",
@@ -644,7 +690,8 @@
    "otherwiseFor": "The sponsor's concern about spend: the database bill, and a full database stops every mission.",
    "whyHere": "Part of containing running costs.",
    "notes": "Agents search old messages, so what may be deleted is a decision.",
-   "check": "The collection stops growing on a mission that compacts; the storage alert stays quiet."
+   "check": "The collection stops growing on a mission that compacts; the storage alert stays quiet.",
+   "dependsOn": []
   },
   {
    "id": "machine-fits-team",
@@ -663,7 +710,8 @@
     }
    ],
    "whyHere": "Cheap, and it prevents the incident of 2026-11-12 from recurring at creation.",
-   "check": "A draft with three browsing agents on 1 GB shows a warning before launch."
+   "check": "A draft with three browsing agents on 1 GB shows a warning before launch.",
+   "dependsOn": []
   },
   {
    "id": "spend-across-missions",
@@ -679,6 +727,10 @@
     {
      "mission": "gold-digest",
      "step": 5
+    },
+    {
+     "mission": "software-factory",
+     "step": 4
     }
    ],
    "whyHere": "After the gate, so that the page reads the one ledger.",
@@ -701,11 +753,16 @@
     {
      "mission": "gold-digest",
      "step": 3
+    },
+    {
+     "mission": "software-factory",
+     "step": 1
     }
    ],
    "difficultyNote": "A new outside service (email) and its secret.",
    "whyHere": "The cheapest way to stop a silent outage.",
-   "check": "Forcing a mission to its cap sends the email within minutes."
+   "check": "Forcing a mission to its cap sends the email within minutes.",
+   "dependsOn": []
   },
   {
    "id": "job-failures-reach-operator",
@@ -719,12 +776,13 @@
    "why": "A failed job leaves its status on the mission's volume: no mail, nothing in the cockpit.",
    "fixes": [
     {
-     "mission": "magi-dev",
-     "step": 3
+     "mission": "software-factory",
+     "step": 6
     }
    ],
-   "whyHere": "MAGI DEV's work runs in jobs.",
-   "check": "A job that exits non-zero produces the mail and a cockpit entry."
+   "whyHere": "The Software Factory's work runs in jobs.",
+   "check": "A job that exits non-zero produces the mail and a cockpit entry.",
+   "dependsOn": []
   },
   {
    "id": "database-trouble-visible",
@@ -741,7 +799,8 @@
    "harmSoFar": "None seen.",
    "refactoring": "None expected.",
    "whyHere": "Small, with the other reliability fixes.",
-   "check": "With the database cut off, the cockpit says so and the daemon restarts instead of hanging."
+   "check": "With the database cut off, the cockpit says so and the daemon restarts instead of hanging.",
+   "dependsOn": []
   },
   {
    "id": "machine-memory-watched",
@@ -764,7 +823,8 @@
     }
    ],
    "whyHere": "Two missions have run out of memory.",
-   "check": "A machine short of memory raises the alert before it thrashes."
+   "check": "A machine short of memory raises the alert before it thrashes.",
+   "dependsOn": []
   },
   {
    "id": "browser-sessions-limited",
@@ -786,7 +846,8 @@
    "refactoring": "None expected.",
    "whyHere": "It took a mission down.",
    "check": "Eight agents browsing at once never exceed the cap; no browser process survives its session.",
-   "criticalityNote": "It took a mission down once."
+   "criticalityNote": "It took a mission down once.",
+   "dependsOn": []
   },
   {
    "id": "mission-status-true",
@@ -804,17 +865,18 @@
      "step": 12
     },
     {
-     "mission": "magi-dev",
-     "step": 3
+     "mission": "software-factory",
+     "step": 6
     }
    ],
    "invariants": [
     "mission.status-follows-machine"
    ],
-   "harmSoFar": "MAGI DEV and meteo have both shown a status that did not match their machine.",
+   "harmSoFar": "The Software Factory and meteo have both shown a status that did not match their machine.",
    "refactoring": "None expected: the reconcile operation exists as a script.",
    "whyHere": "Every other alert depends on a true status.",
-   "check": "Stopping a machine by hand turns the mission to 'error' within minutes, with nobody opening it."
+   "check": "Stopping a machine by hand turns the mission to 'error' within minutes, with nobody opening it.",
+   "dependsOn": []
   },
   {
    "id": "no-schedule-lost",
@@ -832,8 +894,8 @@
      "step": 3
     },
     {
-     "mission": "magi-dev",
-     "step": 3
+     "mission": "software-factory",
+     "step": 6
     },
     {
      "mission": "ai-news-digest",
@@ -843,11 +905,12 @@
    "invariants": [
     "message.wakes"
    ],
-   "harmSoFar": "A daily digest not delivered on 2026-11-14; MAGI DEV's scan jobs skipped twice on 2026-11-17, with no anomaly.",
+   "harmSoFar": "A daily digest not delivered on 2026-11-14; the Software Factory's scan jobs skipped twice on 2026-11-17, with no anomaly.",
    "refactoring": "To assess: the delivery fixes of 1 to 4 December 2026 may have removed part of the cause; verify first.",
    "whyHere": "Unattended missions rest on their schedules.",
    "notes": "Also breaks the delivery operation's rule 'each occurrence delivered once'.",
-   "check": "Skipping a run by force produces an anomaly naming the schedule."
+   "check": "Skipping a run by force produces an anomaly naming the schedule.",
+   "dependsOn": []
   },
   {
    "id": "copilot-recovers-mission",
@@ -861,8 +924,8 @@
    "why": "A mission in error waits for the operator.",
    "fixes": [
     {
-     "mission": "magi-dev",
-     "step": 3
+     "mission": "software-factory",
+     "step": 6
     }
    ],
    "whyHere": "After the status is true, since it acts on the error status.",
@@ -889,7 +952,8 @@
    "harmSoFar": "No occurrence seen.",
    "refactoring": "None expected.",
    "whyHere": "Small, with the other reliability fixes.",
-   "check": "A crash in the middle of an upgrade leaves no upgraded machine running without an end."
+   "check": "A crash in the middle of an upgrade leaves no upgraded machine running without an end.",
+   "dependsOn": []
   },
   {
    "id": "held-schedules-reported",
@@ -905,7 +969,8 @@
    "otherwiseFor": "The sponsor's request of 2026-12-06.",
    "whyHere": "Nothing urgent: last in the sprint.",
    "notes": "Issue #110 is to be reworded to say this (a GitHub write the sponsor confirms).",
-   "check": "Resuming a mission with two held schedules produces one message naming both."
+   "check": "Resuming a mission with two held schedules produces one message naming both.",
+   "dependsOn": []
   },
   {
    "id": "gold-methodology-held",
@@ -925,7 +990,8 @@
    ],
    "notes": "Work on the mission's configuration, not the platform. Its lessons belong in the agent-design skill, so every mission gains from them.",
    "whyHere": "The sponsor's decision of 2026-12-06: cheap, on the mission's configuration only, and it acts on a drift the sponsor sees now. Its lessons go into the agent-design skill before the platform's drift detection is designed.",
-   "check": "For four weeks, every brief and every position on Gold Digest ends with the methodology's checklist, factor by factor, and the sponsor has not had to re-direct the team."
+   "check": "For four weeks, every brief and every position on Gold Digest ends with the methodology's checklist, factor by factor, and the sponsor has not had to re-direct the team.",
+   "dependsOn": []
   },
   {
    "id": "decisions-inbox",
@@ -943,15 +1009,24 @@
      "step": 11
     },
     {
-     "mission": "magi-dev",
-     "step": 5
+     "mission": "software-factory",
+     "step": 8
+    },
+    {
+     "mission": "software-factory",
+     "step": 2
+    },
+    {
+     "mission": "software-factory",
+     "step": 3
     }
    ],
    "whyHere": "The first step of the governance engine: it works over today's pending actions.",
    "check": "A request from a mission's agent appears in that mission's inbox.",
    "docs": [
     "docs/plans/magi-dev-requirements.md#governance-engine-deliverable-e"
-   ]
+   ],
+   "dependsOn": []
   },
   {
    "id": "copilots-ask-first",
@@ -995,15 +1070,15 @@
    "difficulty": "L",
    "status": "planned",
    "built": "A mission's policy file says which actions need whose approval and which stages work passes; the platform enforces it. A mission without a policy behaves as today.",
-   "why": "Nothing enforces that work passes a review or an approval before it moves on. MAGI DEV needs formal tollgates before its agents may write to GitHub or act on production.",
+   "why": "Nothing enforces that work passes a review or an approval before it moves on. The Software Factory needs formal tollgates before its agents may write to GitHub or act on production.",
    "fixes": [
     {
-     "mission": "magi-dev",
-     "step": 5
+     "mission": "software-factory",
+     "step": 8
     }
    ],
-   "whyHere": "MAGI DEV is the reason: its agents may write to GitHub or touch production only through tollgates the sponsor controls. The gates are built and tried on meteo first, where stages already exist by convention and the agents govern themselves well (the sponsor, 2026-12-06), before MAGI DEV relies on them.",
-   "check": "On meteo, with a policy declared, a chapter cannot enter the `textbook` folder without the operator's recorded approval; MAGI DEV's first tollgate uses the same policy engine.",
+   "whyHere": "The Software Factory is the reason: its agents may write to GitHub or touch production only through tollgates the sponsor controls. The gates are built and tried on meteo first, where stages already exist by convention and the agents govern themselves well (the sponsor, 2026-12-06), before the Software Factory relies on them.",
+   "check": "On meteo, with a policy declared, a chapter cannot enter the `textbook` folder without the operator's recorded approval; the Software Factory's first tollgate uses the same policy engine.",
    "dependsOn": [
     "decisions-inbox"
    ],
@@ -1023,8 +1098,8 @@
    "why": "Agents do not know which of their actions need approval.",
    "fixes": [
     {
-     "mission": "magi-dev",
-     "step": 5
+     "mission": "software-factory",
+     "step": 8
     }
    ],
    "whyHere": "Follows the policy.",
@@ -1042,15 +1117,15 @@
    "difficulty": "M",
    "status": "planned",
    "built": "When several agents decide together: independent votes, dissent kept, and one brief for the operator.",
-   "why": "A tollgate in MAGI DEV may need several agents to decide together (for instance, the security architect and the code reviewer on a change before it reaches production), and a group decision among agents has no procedure.",
+   "why": "A tollgate in the Software Factory may need several agents to decide together (for instance, the security architect and the code reviewer on a change before it reaches production), and a group decision among agents has no procedure.",
    "fixes": [
     {
-     "mission": "magi-dev",
-     "step": 5
+     "mission": "software-factory",
+     "step": 8
     }
    ],
-   "whyHere": "Last in the governance engine: it builds on the stage gates. MAGI DEV is its reason; it may be tried on meteo, where the pedagogue and the editor already decide together.",
-   "check": "Two MAGI DEV agents vote on a tollgate independently; dissent is kept; the operator gets one brief with both views.",
+   "whyHere": "Last in the governance engine: it builds on the stage gates. The Software Factory is its reason; it may be tried on meteo, where the pedagogue and the editor already decide together.",
+   "check": "Two the Software Factory agents vote on a tollgate independently; dissent is kept; the operator gets one brief with both views.",
    "dependsOn": [
     "stage-gates"
    ]
@@ -1064,7 +1139,7 @@
    "difficulty": "L",
    "status": "planned",
    "built": "A gateway process under its own identity, a generic `ApiCall` tool, and one connector file per source. FRED first, then FMP and NewsAPI; the old proxies are removed.",
-   "why": "Agents add open data sources to the data factory themselves, but a source behind a login or a paywall needs platform code: the daemon's credential handling is built per provider (FRED, FMP, NewsAPI). Giving agents protected resources is also a governance question, the same one MAGI DEV raises before its agents may write to GitHub or touch production; so the gateway comes after the governance engine and uses its policies. Agents' programs also have no egress policy.",
+   "why": "Agents add open data sources to the data factory themselves, but a source behind a login or a paywall needs platform code: the daemon's credential handling is built per provider (FRED, FMP, NewsAPI). Giving agents protected resources is also a governance question, the same one the Software Factory raises before its agents may write to GitHub or touch production; so the gateway comes after the governance engine and uses its policies. Agents' programs also have no egress policy.",
    "fixes": [
     {
      "mission": "household-economist",
@@ -1075,8 +1150,8 @@
      "step": 7
     },
     {
-     "mission": "magi-dev",
-     "step": 5
+     "mission": "software-factory",
+     "step": 8
     },
     {
      "mission": "gold-digest",
@@ -1105,8 +1180,8 @@
    "why": "Any agent program can reach any address on the internet.",
    "fixes": [
     {
-     "mission": "magi-dev",
-     "step": 5
+     "mission": "software-factory",
+     "step": 8
     },
     {
      "mission": "household-economist",
@@ -1131,8 +1206,8 @@
    "why": "The documenter's fixes are diffs in reports, applied by hand.",
    "fixes": [
     {
-     "mission": "magi-dev",
-     "step": 6
+     "mission": "software-factory",
+     "step": 9
     }
    ],
    "whyHere": "The gateway's first write to GitHub, behind the tollgates.",
@@ -1150,7 +1225,7 @@
    "criticality": "medium",
    "difficulty": "L",
    "status": "planned",
-   "built": "Short-lived credentials made per use, once something needs them (MAGI DEV's GitHub App tokens, per-job model keys).",
+   "built": "Short-lived credentials made per use, once something needs them (the Software Factory's GitHub App tokens, per-job model keys).",
    "why": "Long-lived keys are the only credentials.",
    "fixes": [
     {
@@ -1172,19 +1247,20 @@
    "criticality": "medium",
    "difficulty": "M",
    "status": "planned",
-   "built": "Status, health, anomalies and logs of production, for MAGI DEV's own service identity, separate from the admin key.",
-   "why": "MAGI DEV sees production only through the admin key.",
+   "built": "Status, health, anomalies and logs of production, for the Software Factory's own service identity, separate from the admin key.",
+   "why": "The Software Factory sees production only through the admin key.",
    "fixes": [
     {
-     "mission": "magi-dev",
-     "step": 5
+     "mission": "software-factory",
+     "step": 8
     }
    ],
-   "whyHere": "MAGI DEV's first view of production.",
-   "check": "MAGI DEV reports on a production mission without the admin key.",
+   "whyHere": "The Software Factory's first view of production.",
+   "check": "The Software Factory reports on a production mission without the admin key.",
    "docs": [
     "docs/plans/magi-dev-requirements.md"
-   ]
+   ],
+   "dependsOn": []
   },
   {
    "id": "github-read-connector",
@@ -1198,8 +1274,8 @@
    "why": "Agents read issues through the public page.",
    "fixes": [
     {
-     "mission": "magi-dev",
-     "step": 5
+     "mission": "software-factory",
+     "step": 8
     }
    ],
    "whyHere": "Reuses the gateway.",
@@ -1209,23 +1285,23 @@
    ]
   },
   {
-   "id": "magi-dev-installation",
-   "title": "MAGI DEV's own installation",
+   "id": "factory-installation",
+   "title": "The Software Factory's own installation",
    "sprint": "33",
    "nature": "journey-improvement",
    "criticality": "medium",
    "difficulty": "S",
    "status": "planned",
-   "built": "A separate deployment for MAGI DEV, created like the beta environment, with community, planning and monitoring reports.",
-   "why": "MAGI DEV runs on the dev installation it reviews.",
+   "built": "A separate deployment for the Software Factory, created like the beta environment, with community, planning and monitoring reports.",
+   "why": "The Software Factory runs on the dev installation it reviews.",
    "fixes": [
     {
-     "mission": "magi-dev",
-     "step": 5
+     "mission": "software-factory",
+     "step": 8
     }
    ],
    "whyHere": "Needs the two before it.",
-   "check": "MAGI DEV runs there and dev is free of it.",
+   "check": "The Software Factory runs there and dev is free of it.",
    "dependsOn": [
     "ops-api-read",
     "github-read-connector",
@@ -1246,7 +1322,8 @@
    "built": "To design: which connectors let users work with the platform outside the web cockpit (email in both directions, chat applications, a phone). One sprint or several.",
    "why": "The web cockpit is the only way to interact with a mission.",
    "fixes": [],
-   "otherwiseFor": "Every journey; its steps are to write. The sponsor's request of 2026-12-06."
+   "otherwiseFor": "Every journey; its steps are to write. The sponsor's request of 2026-12-06.",
+   "dependsOn": []
   },
   {
    "id": "private-folders-in-files",
@@ -1259,7 +1336,8 @@
    "built": "The Files tab shows each agent's private folder, read-only; the server already provides it.",
    "why": "The Files tab shows only the shared folder.",
    "fixes": [],
-   "otherwiseFor": "An operator request."
+   "otherwiseFor": "An operator request.",
+   "dependsOn": []
   },
   {
    "id": "schedule-form",
@@ -1272,7 +1350,8 @@
    "built": "A form in the Schedule tab: recipients from the roster, subject, body, a one-off time or a cron.",
    "why": "The operator can create a schedule only through a copilot.",
    "fixes": [],
-   "otherwiseFor": "An operator request (product decision Q-03)."
+   "otherwiseFor": "An operator request (product decision Q-03).",
+   "dependsOn": []
   },
   {
    "id": "copilot-reads-draft",
@@ -1289,7 +1368,8 @@
      "mission": "tutor",
      "step": 1
     }
-   ]
+   ],
+   "dependsOn": []
   },
   {
    "id": "phone-layout",
@@ -1302,7 +1382,8 @@
    "built": "The cockpit's columns adapt to a phone's width.",
    "why": "The cockpit overflows at phone width.",
    "fixes": [],
-   "otherwiseFor": "An operator request; may belong to 'The operator beyond the browser'."
+   "otherwiseFor": "An operator request; may belong to 'The operator beyond the browser'.",
+   "dependsOn": []
   },
   {
    "id": "editable-templates",
@@ -1324,7 +1405,8 @@
     "docs/plans/catalog-review.md",
     "docs/product/journeys.md"
    ],
-   "notes": "Journeys J-02 (launch from a template) and J-21 (design a template with the control copilot) in the product catalog."
+   "notes": "Journeys J-02 (launch from a template) and J-21 (design a template with the control copilot) in the product catalog.",
+   "dependsOn": []
   },
   {
    "id": "copilot-edits-mental-maps",
@@ -1337,7 +1419,8 @@
    "built": "The mission copilot can edit a teammate's mental map, protected regions included.",
    "why": "Correcting an agent's mental map needs the operator.",
    "fixes": [],
-   "otherwiseFor": "An operator request."
+   "otherwiseFor": "An operator request.",
+   "dependsOn": []
   },
   {
    "id": "data-encrypted-at-rest",
@@ -1359,7 +1442,8 @@
    "docs": [
     "docs/adr/0026-sensitive-data-encryption-direction.md"
    ],
-   "notes": "Re-scoped 2026-11-09: under the single-tenant assumption the per-tenant credential half is no longer needed, and credential storage moves to the gateway's broker (GOV-2.3)."
+   "notes": "Re-scoped 2026-11-09: under the single-tenant assumption the per-tenant credential half is no longer needed, and credential storage moves to the gateway's broker (GOV-2.3).",
+   "dependsOn": []
   },
   {
    "id": "restore-rehearsed",
@@ -1373,7 +1457,8 @@
    "why": "The cluster has backups, but no restore runbook, and no recovery time measured.",
    "fixes": [],
    "otherwiseFor": "Needed before paying tenants.",
-   "parkedReason": "Until a tenant is in view."
+   "parkedReason": "Until a tenant is in view.",
+   "dependsOn": []
   },
   {
    "id": "missions-archived",
@@ -1387,7 +1472,8 @@
    "why": "Each suspended mission parks a stopped machine that counts against the machine limit, and nothing archives finished missions.",
    "fixes": [],
    "otherwiseFor": "The sponsor's concern about spend.",
-   "parkedReason": "Deferred 2026-10-16."
+   "parkedReason": "Deferred 2026-10-16.",
+   "dependsOn": []
   },
   {
    "id": "operator-stories-as-tests",
@@ -1397,14 +1483,15 @@
    "criticality": "medium",
    "difficulty": "L",
    "status": "planned",
-   "built": "A test runner that plays an operator's story against the real copilots. The test stands in for the operator: it sends the request, confirms each card, and answers questions with scripted replies. At the end it checks the resulting state, never the wording, and measures friction (cards, operator messages, time). A scripted-model version runs on every push, the real-model version nightly. The same runner later measures research quality and scores MAGI DEV's reviewers against known answers.",
+   "built": "A test runner that plays an operator's story against the real copilots. The test stands in for the operator: it sends the request, confirms each card, and answers questions with scripted replies. At the end it checks the resulting state, never the wording, and measures friction (cards, operator messages, time). A scripted-model version runs on every push, the real-model version nightly. The same runner later measures research quality and scores the Software Factory's reviewers against known answers.",
    "why": "In November 2026 setting up a mission through the control copilot took about ten confirmations over five hours and left the mission with the wrong name. Every part worked alone; the failures were between the parts, where no test looks.",
    "fixes": [],
    "otherwiseFor": "The sponsor's concern about code quality.",
    "difficultyNote": "About 7 days in 5 steps (its plan).",
    "docs": [
     "docs/plans/scenario-test-harness.md"
-   ]
+   ],
+   "dependsOn": []
   },
   {
    "id": "gathering-skill",
@@ -1426,7 +1513,8 @@
      "step": 6
     }
    ],
-   "notes": "The sponsor, 2026-12-06: no platform-wide gathering service; each mission runs isolated, and the platform improves the skill. Not yet checked: both missions' daily collection schedules show as cancelled in the database, and their machines are suspended, so whether the pipelines run today is to verify."
+   "notes": "The sponsor, 2026-12-06: no platform-wide gathering service; each mission runs isolated, and the platform improves the skill. Not yet checked: both missions' daily collection schedules show as cancelled in the database, and their machines are suspended, so whether the pipelines run today is to verify.",
+   "dependsOn": []
   },
   {
    "id": "automation-first",
@@ -1481,7 +1569,8 @@
      "step": 4
     }
    ],
-   "notes": "The general form of gold-methodology-held (sprint 28h, which comes first and teaches it) and of automation-first; drift-detected is the platform's check on it."
+   "notes": "The general form of gold-methodology-held (sprint 28h, which comes first and teaches it) and of automation-first; drift-detected is the platform's check on it.",
+   "dependsOn": []
   },
   {
    "id": "meteo-roles-held",
@@ -1502,7 +1591,8 @@
      "mission": "meteo-textbook",
      "step": 8
     }
-   ]
+   ],
+   "dependsOn": []
   },
   {
    "id": "readable-figures",
@@ -1519,7 +1609,8 @@
      "mission": "meteo-textbook",
      "step": 6
     }
-   ]
+   ],
+   "dependsOn": []
   },
   {
    "id": "scientific-illustrations",
@@ -1536,7 +1627,8 @@
      "mission": "meteo-textbook",
      "step": 7
     }
-   ]
+   ],
+   "dependsOn": []
   },
   {
    "id": "files-kept-organised",
@@ -1562,7 +1654,8 @@
      "step": 6
     }
    ],
-   "notes": "Fits the pattern of roles-that-hold: an instruction backed by a measure (the disorder check) and by the mission copilot. The check must stay inside each mission (missions run isolated). Its operation is new for the catalog, proposed with the work."
+   "notes": "Fits the pattern of roles-that-hold: an instruction backed by a measure (the disorder check) and by the mission copilot. The check must stay inside each mission (missions run isolated). Its operation is new for the catalog, proposed with the work.",
+   "dependsOn": []
   },
   {
    "id": "household-team",
@@ -1630,23 +1723,25 @@
     "docs/adr/0036-product-and-architecture-baselines.md",
     "docs/practices/traceability.md"
    ],
-   "notes": "Was sprint 30t. T1 (every entry point declares its operation) and T2 (npm run trace) done 2026-11-16."
+   "notes": "Was sprint 30t. T1 (every entry point declares its operation) and T2 (npm run trace) done 2026-11-16.",
+   "dependsOn": []
   },
   {
-   "id": "magi-dev-later-phases",
-   "title": "MAGI DEV's later phases",
+   "id": "factory-later-phases",
+   "title": "The Software Factory's later phases",
    "sprint": null,
    "nature": "enabler",
    "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
    "built": "The production Ops API's action tier (A), mission rollout and rollback (F), GitHub release control (B), a staging installation (C) and an in-VM sandbox (D).",
-   "why": "MAGI DEV cannot act on production, release, or test changes in isolation.",
+   "why": "The Software Factory cannot act on production, release, or test changes in isolation.",
    "fixes": [],
    "otherwiseFor": "Carried over from the first roadmap (DEV-3); the journey step it serves is to identify.",
    "docs": [
     "docs/plans/magi-dev-requirements.md"
-   ]
+   ],
+   "dependsOn": []
   },
   {
    "id": "idle-missions-sleep",
@@ -1663,7 +1758,8 @@
    "docs": [
     "docs/adr/0042-suspend-holds.md"
    ],
-   "notes": "Worth it once machine time between runs is a visible share of the bill."
+   "notes": "Worth it once machine time between runs is a visible share of the bill.",
+   "dependsOn": []
   },
   {
    "id": "security-catalog-gaps",
@@ -1678,7 +1774,8 @@
    "fixes": [],
    "otherwiseFor": "Carried over from the first roadmap (GOV-3); the journey step it serves is to identify.",
    "notes": "The development lead may pick any of them as a fix.",
-   "harmSoFar": "To assess per gap; see the catalog gaps."
+   "harmSoFar": "To assess per gap; see the catalog gaps.",
+   "dependsOn": []
   },
   {
    "id": "security-testing-plan",
@@ -1694,11 +1791,12 @@
    "otherwiseFor": "Carried over from the first roadmap (GOV-5); the journey step it serves is to identify.",
    "docs": [
     "docs/plans/security-assurance-plan.md"
-   ]
+   ],
+   "dependsOn": []
   },
   {
    "id": "fly-access-for-copilots",
-   "title": "Fly access for the copilots and MAGI DEV",
+   "title": "Fly access for the copilots and the Software Factory",
    "sprint": null,
    "nature": "enabler",
    "criticality": "to assess",
@@ -1707,7 +1805,8 @@
    "built": "Read-only access scoped below that token, once tokens can be limited and approvals governed.",
    "why": "The copilots cannot see why a machine fails while Fly holds the evidence, but the only token reaches every tenant's machines and root shells.",
    "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (GOV-6); the journey step it serves is to identify."
+   "otherwiseFor": "Carried over from the first roadmap (GOV-6); the journey step it serves is to identify.",
+   "dependsOn": []
   },
   {
    "id": "auditor-agent",
@@ -1721,7 +1820,8 @@
    "why": "Prompt injection and drift that structural controls do not stop go unnoticed (accepted A-006 to A-008).",
    "fixes": [],
    "otherwiseFor": "Carried over from the first roadmap (GOV-7); the journey step it serves is to identify.",
-   "parkedReason": "Post-MVP."
+   "parkedReason": "Post-MVP.",
+   "dependsOn": []
   },
   {
    "id": "config-changes-while-running",
@@ -1733,8 +1833,13 @@
    "status": "planned",
    "built": "Changes apply while the mission runs; only an agent whose mental map changes waits until it is paused.",
    "why": "Every configuration change needs the mission suspended.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (OPS-3); the journey step it serves is to identify."
+   "fixes": [
+    {
+     "mission": "software-factory",
+     "step": 3
+    }
+   ],
+   "dependsOn": []
   },
   {
    "id": "onboarding-usage-dashboard",
@@ -1748,7 +1853,8 @@
    "why": "A new operator has no guided start, and no dashboard of their usage.",
    "fixes": [],
    "otherwiseFor": "Carried over from the first roadmap (OPS-4); the journey step it serves is to identify.",
-   "notes": "Scoped out of 28h on 2026-11-09."
+   "notes": "Scoped out of 28h on 2026-11-09.",
+   "dependsOn": []
   },
   {
    "id": "mission-builder",
@@ -1762,7 +1868,8 @@
    "why": "Building a mission means writing its configuration with a copilot.",
    "fixes": [],
    "otherwiseFor": "Carried over from the first roadmap (OPS-5); the journey step it serves is to identify.",
-   "parkedReason": "Post-MVP."
+   "parkedReason": "Post-MVP.",
+   "dependsOn": []
   },
   {
    "id": "edit-one-objective",
@@ -1773,9 +1880,10 @@
    "difficulty": "to assess",
    "status": "planned",
    "built": "An EditObjective tool changes one objective's fields, and EditObjectiveTree reports what changed besides what was asked.",
-   "why": "Changing one field means sending the whole objectives tree back, and a model retyping it drifts: it has corrupted MAGI DEV's objectives twice.",
+   "why": "Changing one field means sending the whole objectives tree back, and a model retyping it drifts: it has corrupted the Software Factory's objectives twice.",
    "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (AGENT-1); the journey step it serves is to identify."
+   "otherwiseFor": "Carried over from the first roadmap (AGENT-1); the journey step it serves is to identify.",
+   "dependsOn": []
   },
   {
    "id": "recall-by-meaning",
@@ -1788,7 +1896,8 @@
    "built": "To be defined by an investigation: embeddings and a vector index, what to embed, the cost per message, and whether recall improves on agents' own past queries. A RAG facility over a mission's collected data later, when a mission runs out of context on it.",
    "why": "Agents search their past by keywords only.",
    "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (AGENT-3); the journey step it serves is to identify."
+   "otherwiseFor": "Carried over from the first roadmap (AGENT-3); the journey step it serves is to identify.",
+   "dependsOn": []
   },
   {
    "id": "new-models",
@@ -1801,7 +1910,8 @@
    "built": "MAGI runs on pi-ai 1.x, or validates models against OpenRouter's live catalog.",
    "why": "Every model released since July is refused unless added to the platform by hand.",
    "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (AGENT-4); the journey step it serves is to identify."
+   "otherwiseFor": "Carried over from the first roadmap (AGENT-4); the journey step it serves is to identify.",
+   "dependsOn": []
   },
   {
    "id": "apps-leftovers",
@@ -1817,7 +1927,8 @@
    "otherwiseFor": "Carried over from the first roadmap (AGENT-5); the journey step it serves is to identify.",
    "docs": [
     "docs/adr/0037-interactive-apps.md"
-   ]
+   ],
+   "dependsOn": []
   },
   {
    "id": "process-more-documents",
@@ -1831,7 +1942,8 @@
    "why": "Document processing stops at fixed limits: PDF pages beyond the vision cap, nested ZIPs, chart-only sheets.",
    "fixes": [],
    "otherwiseFor": "Carried over from the first roadmap (AGENT-6); the journey step it serves is to identify.",
-   "parkedReason": "Post-MVP."
+   "parkedReason": "Post-MVP.",
+   "dependsOn": []
   },
   {
    "id": "multi-tenant-billing",
@@ -1845,7 +1957,8 @@
    "why": "All missions run on the platform's own keys, with no billing.",
    "fixes": [],
    "otherwiseFor": "Carried over from the first roadmap (TENANT-3); the journey step it serves is to identify.",
-   "parkedReason": "Post-MVP."
+   "parkedReason": "Post-MVP.",
+   "dependsOn": []
   },
   {
    "id": "keep-history-on-destroy",
@@ -1859,7 +1972,8 @@
    "why": "Destroying a mission deletes its volume and its git history.",
    "fixes": [],
    "otherwiseFor": "Carried over from the first roadmap (TENANT-4); the journey step it serves is to identify.",
-   "parkedReason": "Post-MVP, if audit requirements arise."
+   "parkedReason": "Post-MVP, if audit requirements arise.",
+   "dependsOn": []
   }
  ],
  "issues": [
@@ -2413,6 +2527,11 @@
    "id": "Q-10",
    "raised": "2026-12-06",
    "question": "Meteorology step 5: is Streamlit needed, beside notebooks and Gradio apps? It is not one of the kinds of app the platform serves."
+  },
+  {
+   "id": "Q-11",
+   "raised": "2026-12-06",
+   "question": "Rename MAGI DEV to Software Factory beyond the roadmap: its template, mission, agents' prompts and skills, and the documents (a larger change, and the running mission's id)?"
   }
  ],
  "history": [
