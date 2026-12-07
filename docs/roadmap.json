@@ -427,7 +427,7 @@
   },
   {
    "id": "28h",
-   "aim": "Operational hardening: spend first, then reliability, and the gold team's methodology",
+   "aim": "Operational hardening (spend first, then reliability), and agents that keep to their role, their method and their files",
    "status": "next",
    "decided": "2026-11-09"
   },
@@ -1006,6 +1006,109 @@
    "dependsOn": []
   },
   {
+   "id": "roles-that-hold",
+   "title": "Instructions that hold: agents keep to their role and method over weeks",
+   "sprint": "28h",
+   "nature": "improvement",
+   "criticality": "high",
+   "difficulty": "M",
+   "status": "planned",
+   "built": "A pattern, written into the agent-design skill and the mission copilot's instructions, for making an agent's role and method hold over weeks: the role's few essential behaviours restated as objectives with a measure, as the done-when of recurring tasks, and in a protected region of the mental map; a self-check at the end of each work product; and the mission copilot checking the measures and correcting the drift. Drawn from the Gold Digest and meteorology cases, and applied to them.",
+   "why": "On three missions agents drift from instructions they have: the gold analyst and trader from their methodology; the meteorology pedagogue, told to lead, reacts; the editor, told to put narrative first, fact-checks; agents gather by hand what scripts should collect. The prompts say the right thing and it does not hold.",
+   "fixes": [
+    {
+     "mission": "meteo-textbook",
+     "step": 3
+    },
+    {
+     "mission": "meteo-textbook",
+     "step": 8
+    },
+    {
+     "mission": "gold-digest",
+     "step": 4
+    }
+   ],
+   "notes": "The general form of gold-methodology-held (sprint 28h, which comes first and teaches it) and of automation-first; drift-detected is the platform's check on it.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-06. It follows the gold team's methodology, which it generalises.",
+   "check": "The pattern is in the agent-design skill and the mission copilot's instructions; on Gold Digest and meteo, the measures show the role's essential behaviours held for four weeks."
+  },
+  {
+   "id": "automation-first",
+   "title": "The copilots steer missions toward automation, at creation and through their lifetime",
+   "sprint": "28h",
+   "nature": "journey-improvement",
+   "criticality": "high",
+   "difficulty": "M",
+   "status": "planned",
+   "built": "The principle, written where agents and copilots act on it: routine work from known sources is automated (scheduled scripts, scraping where there is no API); web search is for finding new sources or for obtaining or verifying a specific fact. The control copilot designs a new mission around it (a collection pipeline from day one, and the agent who owns it); the mission copilot checks each agent's use of web tools against it through the mission's life and corrects the drift; the agent-design skill says how to write it into prompts, objectives, tasks, mental-map regions and mission skills. Applied first to Gold Digest and AI News Digest.",
+   "why": "AI News Digest's agents first searched and browsed for news instead of building the pipeline they have now; the sponsor had to steer them. On Gold Digest the analyst ran 267 Research calls, 182 page fetches and 129 web searches; on AI News Digest the fact-checker 168 Research calls and 117 searches. Neither copilot steered the team toward automation.",
+   "fixes": [
+    {
+     "mission": "ai-news-digest",
+     "step": 1
+    },
+    {
+     "mission": "ai-news-digest",
+     "step": 3
+    },
+    {
+     "mission": "gold-digest",
+     "step": 6
+    }
+   ],
+   "dependsOn": [],
+   "notes": "Shares its cause with gold-methodology-held (instructions that do not hold over weeks) and drift-detected (nothing notices the drift). The data factory skill's new adapters (gathering-skill) complement it; it starts with the factory as it is.",
+   "whyHere": "The sponsor's decision of 2026-12-06: with the gold team's methodology and instructions that hold, the agents' discipline is fixed together.",
+   "check": "On Gold Digest and AI News Digest, for two weeks, routine reading comes from the factory and web tools are used for new sources and specific facts; the mission copilot reports any drift."
+  },
+  {
+   "id": "files-kept-organised",
+   "title": "Agents keep their files organised, and the mission copilot holds them to it",
+   "sprint": "28h",
+   "nature": "improvement",
+   "criticality": "high",
+   "difficulty": "M",
+   "status": "planned",
+   "built": "Three parts. (1) A platform skill on keeping a workspace in order, with its essentials in every agent's system prompt: one purpose per folder; an index file per folder of work products (what each file is, its status); one current file per document, with its history in git (the shared folder is committed at every turn) rather than in draft copies; drafts and scratch work in the agent's own workdir, finished work in the shared folder; a mental-map region listing what the agent has produced. (2) Automation that detects disorder: a check, run on a schedule, that reports a folder where files accumulate, names that look like versions of one document (draft, v2, final), files no index mentions, or files untouched for long; reported to the mission copilot. (3) The mission copilot's instructions: act on those reports, ask the owner to tidy up, and check after.",
+   "why": "On meteo, drafts piled up in one folder until the sponsor could not tell what was what, and the agents likely lose track of what they produced; the sponsor sees the same on Gold Digest and AI News Digest, among others. No platform skill or prompt says how to organise files.",
+   "fixes": [
+    {
+     "mission": "meteo-textbook",
+     "step": 10
+    },
+    {
+     "mission": "gold-digest",
+     "step": 7
+    },
+    {
+     "mission": "ai-news-digest",
+     "step": 6
+    }
+   ],
+   "notes": "Fits the pattern of roles-that-hold: an instruction backed by a measure (the disorder check) and by the mission copilot. The check must stay inside each mission (missions run isolated). Its operation is new for the catalog, proposed with the work.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-06: disorder is seen on three flagships.",
+   "check": "On meteo, Gold Digest and AI News Digest, every folder of work products has its index; the disorder check reports nothing for two weeks, or its reports were acted on."
+  },
+  {
+   "id": "copilot-edits-mental-maps",
+   "title": "The mission copilot edits other agents' mental maps",
+   "sprint": "28h",
+   "nature": "improvement",
+   "criticality": "low",
+   "difficulty": "S",
+   "status": "planned",
+   "built": "The mission copilot can edit a teammate's mental map, protected regions included.",
+   "why": "Correcting an agent's mental map needs the operator.",
+   "fixes": [],
+   "otherwiseFor": "An operator request.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-06: the mission copilot needs it to correct an agent's drift, with the other deliverables on agents' discipline in this sprint.",
+   "check": "The mission copilot changes a field in a teammate's protected mental-map region; the change is recorded with who made it."
+  },
+  {
    "id": "decisions-inbox",
    "title": "The decisions inbox",
    "sprint": "31",
@@ -1386,24 +1489,6 @@
    "dependsOn": []
   },
   {
-   "id": "copilot-reads-draft",
-   "title": "The copilot reads a draft's configuration",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "low",
-   "difficulty": "S",
-   "status": "planned",
-   "built": "A tool for the control copilot to read a draft mission's configuration.",
-   "why": "The copilot can write a draft's configuration and cannot read it back.",
-   "fixes": [
-    {
-     "mission": "tutor",
-     "step": 1
-    }
-   ],
-   "dependsOn": []
-  },
-  {
    "id": "phone-layout",
    "title": "A phone layout for the cockpit",
    "sprint": null,
@@ -1419,17 +1504,21 @@
   },
   {
    "id": "editable-templates",
-   "title": "Editable templates",
+   "title": "Editable templates, designed with the control copilot",
    "sprint": null,
    "nature": "journey-improvement",
    "criticality": "high",
    "difficulty": "L",
    "status": "planned",
-   "built": "Decision 6 of the catalog review (docs/plans/catalog-review.md, 2026-11-19): a template store; the operator or the control copilot creates a template blank, by cloning one, or from a running mission, and edits all of it (parameters, roster, objectives, each agent's prompt, tasks, mental map, tools and skills, copying skills from any template or mission); a launch asks only for a unique name and copies the template. Drafts disappear. The preset templates stay in the repository and are loaded into the store at installation. An ADR first, revising ADR-0021.",
-   "why": "Designing a new mission is a key step of the user journey, and the MVP must support it (the sponsor, 2026-12-06). Building AI News Digest from scratch was difficult: templates are read-only files in the repository, changed only by a deploy, and preparation happens on a draft mission that cannot become a template, be cloned, or take skills from other missions.",
+   "built": "Decision 6 of the catalog review (docs/plans/catalog-review.md, 2026-11-19): a template store; the operator or the control copilot creates a template blank, by cloning one, or from a running mission, and edits all of it (parameters, roster, objectives, each agent's prompt, tasks, mental map, tools and skills, copying skills from any template or mission); a launch asks only for a unique name and copies the template. Drafts disappear. The preset templates stay in the repository and are loaded into the store at installation. An ADR first, revising ADR-0021. The control copilot reads and edits all of a template, including what the operator changed by hand, so it can review a template before launch (it can write a draft's configuration today and cannot read it back).",
+   "why": "Designing a new mission is a key step of the user journey, and the MVP must support it (the sponsor, 2026-12-06). Building AI News Digest from scratch was difficult: templates are read-only files in the repository, changed only by a deploy, and preparation happens on a draft mission that cannot become a template, be cloned, or take skills from other missions. On Tutor, the operator edited the draft by hand and asked the copilot to review it before launch; the copilot had no way to read it (#47).",
    "fixes": [
     {
      "mission": "ai-news-digest",
+     "step": 1
+    },
+    {
+     "mission": "tutor",
      "step": 1
     }
    ],
@@ -1438,43 +1527,29 @@
     "docs/product/journeys.md"
    ],
    "notes": "Journeys J-02 (launch from a template) and J-21 (design a template with the control copilot) in the product catalog.",
-   "dependsOn": []
-  },
-  {
-   "id": "copilot-edits-mental-maps",
-   "title": "The mission copilot edits other agents' mental maps",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "low",
-   "difficulty": "S",
-   "status": "planned",
-   "built": "The mission copilot can edit a teammate's mental map, protected regions included.",
-   "why": "Correcting an agent's mental map needs the operator.",
-   "fixes": [],
-   "otherwiseFor": "An operator request.",
-   "dependsOn": []
+   "dependsOn": [],
+   "whyHere": "The sponsor, 2026-12-06: a priority for the MVP, to address the pain of creating a new mission. Merged with 'The copilot reads a draft's configuration'."
   },
   {
    "id": "data-encrypted-at-rest",
-   "title": "Data encrypted at rest",
+   "title": "Sensitive personal data protected: encrypted at rest, kept from the model providers",
    "sprint": null,
    "nature": "enabler",
    "criticality": "high",
    "difficulty": "L",
-   "status": "parked",
+   "status": "planned",
    "built": "Application-level encryption of mission data, and LLM routing that limits provider retention.",
-   "why": "Fly and MongoDB can read mission data at rest.",
+   "why": "A mission that handles sensitive personal data cannot run while the hosting and the database can read it and model providers may keep it. The household economist is the first such mission; the deliverable is a prerequisite for any mission with sensitive data. Fly and MongoDB can read mission data at rest.",
    "fixes": [
     {
      "mission": "household-economist",
      "step": 6
     }
    ],
-   "parkedReason": "The old sprint 29: needs a research pass first (ADR-0026). To revisit for the household journey.",
    "docs": [
     "docs/adr/0026-sensitive-data-encryption-direction.md"
    ],
-   "notes": "Re-scoped 2026-11-09: under the single-tenant assumption the per-tenant credential half is no longer needed, and credential storage moves to the gateway's broker (GOV-2.3).",
+   "notes": "Re-scoped 2026-11-09: under the single-tenant assumption the per-tenant credential half is no longer needed, and credential storage moves to the gateway's broker (GOV-2.3). The sponsor, 2026-12-06: broader than the household mission, a prerequisite for every mission with sensitive personal data. Needs a research pass first (ADR-0026).",
    "dependsOn": []
   },
   {
@@ -1549,62 +1624,6 @@
    "dependsOn": []
   },
   {
-   "id": "automation-first",
-   "title": "The copilots steer missions toward automation, at creation and through their lifetime",
-   "sprint": null,
-   "nature": "journey-improvement",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "The principle, written where agents and copilots act on it: routine work from known sources is automated (scheduled scripts, scraping where there is no API); web search is for finding new sources or for obtaining or verifying a specific fact. The control copilot designs a new mission around it (a collection pipeline from day one, and the agent who owns it); the mission copilot checks each agent's use of web tools against it through the mission's life and corrects the drift; the agent-design skill says how to write it into prompts, objectives, tasks, mental-map regions and mission skills. Applied first to Gold Digest and AI News Digest.",
-   "why": "AI News Digest's agents first searched and browsed for news instead of building the pipeline they have now; the sponsor had to steer them. On Gold Digest the analyst ran 267 Research calls, 182 page fetches and 129 web searches; on AI News Digest the fact-checker 168 Research calls and 117 searches. Neither copilot steered the team toward automation.",
-   "fixes": [
-    {
-     "mission": "ai-news-digest",
-     "step": 1
-    },
-    {
-     "mission": "ai-news-digest",
-     "step": 3
-    },
-    {
-     "mission": "gold-digest",
-     "step": 6
-    }
-   ],
-   "dependsOn": [
-    "gathering-skill"
-   ],
-   "notes": "Shares its cause with gold-methodology-held (instructions that do not hold over weeks) and drift-detected (nothing notices the drift)."
-  },
-  {
-   "id": "roles-that-hold",
-   "title": "Instructions that hold: agents keep to their role and method over weeks",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "A pattern, written into the agent-design skill and the mission copilot's instructions, for making an agent's role and method hold over weeks: the role's few essential behaviours restated as objectives with a measure, as the done-when of recurring tasks, and in a protected region of the mental map; a self-check at the end of each work product; and the mission copilot checking the measures and correcting the drift. Drawn from the Gold Digest and meteorology cases, and applied to them.",
-   "why": "On three missions agents drift from instructions they have: the gold analyst and trader from their methodology; the meteorology pedagogue, told to lead, reacts; the editor, told to put narrative first, fact-checks; agents gather by hand what scripts should collect. The prompts say the right thing and it does not hold.",
-   "fixes": [
-    {
-     "mission": "meteo-textbook",
-     "step": 3
-    },
-    {
-     "mission": "meteo-textbook",
-     "step": 8
-    },
-    {
-     "mission": "gold-digest",
-     "step": 4
-    }
-   ],
-   "notes": "The general form of gold-methodology-held (sprint 28h, which comes first and teaches it) and of automation-first; drift-detected is the platform's check on it.",
-   "dependsOn": []
-  },
-  {
    "id": "meteo-roles-held",
    "title": "The meteorology pedagogue leads and the editor engages",
    "sprint": null,
@@ -1660,33 +1679,6 @@
      "step": 7
     }
    ],
-   "dependsOn": []
-  },
-  {
-   "id": "files-kept-organised",
-   "title": "Agents keep their files organised, and the mission copilot holds them to it",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "to assess",
-   "difficulty": "M",
-   "status": "planned",
-   "built": "Three parts. (1) A platform skill on keeping a workspace in order, with its essentials in every agent's system prompt: one purpose per folder; an index file per folder of work products (what each file is, its status); one current file per document, with its history in git (the shared folder is committed at every turn) rather than in draft copies; drafts and scratch work in the agent's own workdir, finished work in the shared folder; a mental-map region listing what the agent has produced. (2) Automation that detects disorder: a check, run on a schedule, that reports a folder where files accumulate, names that look like versions of one document (draft, v2, final), files no index mentions, or files untouched for long; reported to the mission copilot. (3) The mission copilot's instructions: act on those reports, ask the owner to tidy up, and check after.",
-   "why": "On meteo, drafts piled up in one folder until the sponsor could not tell what was what, and the agents likely lose track of what they produced; the sponsor sees the same on Gold Digest and AI News Digest, among others. No platform skill or prompt says how to organise files.",
-   "fixes": [
-    {
-     "mission": "meteo-textbook",
-     "step": 10
-    },
-    {
-     "mission": "gold-digest",
-     "step": 7
-    },
-    {
-     "mission": "ai-news-digest",
-     "step": 6
-    }
-   ],
-   "notes": "Fits the pattern of roles-that-hold: an instruction backed by a measure (the disorder check) and by the mission copilot. The check must stay inside each mission (missions run isolated). Its operation is new for the catalog, proposed with the work.",
    "dependsOn": []
   },
   {
@@ -2068,7 +2060,7 @@
     "enhancement",
     "ux"
    ],
-   "placement": "copilot-reads-draft"
+   "placement": "editable-templates"
   },
   {
    "number": 54,
