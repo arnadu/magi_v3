@@ -35,7 +35,7 @@
    "what": "An analyst, a quant and a trader manage a paper-trading allocation of the user's savings into gold.",
    "user": "An individual investor who wants to understand the forces behind the gold market and to manage a long-term allocation to it. It is paper trading: no recommendation needs approval.",
    "team": "The analyst keeps the investor profile and writes the market brief; the quant builds long-term valuation models; the trader manages the paper book and has no web access.",
-   "typicalWeek": "The analyst publishes a weekly brief from economic data (FRED), market data (FMP) and news (NewsAPI). The quant gives a long-term valuation reading. The trader adjusts the book within its allowed band and reports profit and loss.",
+   "typicalWeek": "The data factory refreshes the team's sources every day in a background job. The analyst publishes a weekly brief from economic data (FRED), market data and news. The quant gives a long-term valuation reading. The trader adjusts the book within its allowed band and reports profit and loss.",
    "journey": [
     {
      "n": 1,
@@ -69,9 +69,11 @@
     },
     {
      "n": 6,
-     "step": "The team uses paid data sources (FRED, FMP, NewsAPI)",
-     "state": "pain",
-     "whatGoesWrong": "Each source is a hand-built proxy in the platform, so a new source means platform code."
+     "step": "The team keeps its data sources up to date, and adds new ones",
+     "state": "works",
+     "whatHappens": "The data factory (platform skill `data-factory`) fetches each source in a daily background job and keeps the series and news in the mission's shared folder, where every agent reads them. Its sources are open data: price series (yfinance), macro data (FRED, IMF, World Bank) and news (GDELT, NewsAPI). Agents maintain it and add new sources themselves. A source that needs a login is reached through the daemon, which holds the credential: the agents and their jobs never see it.",
+     "whatGoesWrong": "Only for a new source that needs a login: the daemon's handling is built per provider (FRED, FMP and NewsAPI today, in `data-provider-proxy.ts`), so adding one is platform code, not an agent's work.",
+     "whatGoodLooksLike": "Adding a source that needs a login is a configuration change an agent or the operator can make, with the credential still never exposed."
     }
    ]
   },
@@ -326,7 +328,7 @@
   },
   {
    "id": "28h",
-   "aim": "Operational hardening: spend first, then reliability",
+   "aim": "Operational hardening: spend first, then reliability, and the gold team's methodology",
    "status": "next",
    "decided": "2026-11-09"
   },
@@ -841,6 +843,26 @@
    "check": "Resuming a mission with two held schedules produces one message naming both."
   },
   {
+   "id": "gold-methodology-held",
+   "title": "The gold team's methodology is held in its instructions",
+   "sprint": "28h",
+   "nature": "mission",
+   "criticality": "high",
+   "difficulty": "S to M",
+   "status": "planned",
+   "built": "For the analyst and the trader: the methodology becomes a checklist they apply to every brief and every position, kept in a protected region of their mental maps, restated in their objectives with a measure (the share of briefs that weigh every factor), and given as the done-when of their weekly tasks. Each brief and each position ends with the checklist, factor by factor.",
+   "why": "Both agents drifted from their agreed methodology several times, weighing only part of the factors or of the market information, and the sponsor had to re-direct them by hand. The sponsor attributes it to the prompts, objectives, tasks and mental maps.",
+   "fixes": [
+    {
+     "mission": "gold-digest",
+     "step": 4
+    }
+   ],
+   "notes": "Work on the mission's configuration, not the platform. Its lessons belong in the agent-design skill, so every mission gains from them.",
+   "whyHere": "The sponsor's decision of 2026-12-06: cheap, on the mission's configuration only, and it acts on a drift the sponsor sees now. Its lessons go into the agent-design skill before the platform's drift detection is designed.",
+   "check": "For four weeks, every brief and every position on Gold Digest ends with the methodology's checklist, factor by factor, and the sponsor has not had to re-direct the team."
+  },
+  {
    "id": "decisions-inbox",
    "title": "The decisions inbox",
    "sprint": "31",
@@ -985,12 +1007,8 @@
    "difficulty": "L",
    "status": "planned",
    "built": "A gateway process under its own identity, a generic `ApiCall` tool, and one connector file per source. FRED first, then FMP and NewsAPI; the old proxies are removed.",
-   "why": "Each external data source needs a hand-built proxy in the platform, and agents' programs have no egress policy.",
+   "why": "Agents add open data sources to the data factory themselves, but a source that needs a login needs platform code: the daemon's credential handling is built per provider (FRED, FMP, NewsAPI). Agents' programs also have no egress policy.",
    "fixes": [
-    {
-     "mission": "gold-digest",
-     "step": 6
-    },
     {
      "mission": "household-economist",
      "step": 5
@@ -1004,8 +1022,8 @@
      "step": 5
     }
    ],
-   "whyHere": "Built on Gold Digest, which already calls three protected sources.",
-   "check": "Gold Digest's brief is produced with the old proxy code gone; adding a source is a file, not code.",
+   "whyHere": "Built on Gold Digest, whose data factory already uses the three keyed providers.",
+   "check": "Gold Digest's data refresh runs with the per-provider code gone; adding a keyed source is a connector file, not code.",
    "dependsOn": [
     "stage-gates"
    ],
@@ -1349,24 +1367,6 @@
     "data-encrypted-at-rest"
    ],
    "notes": "Depends on the platform's security: the user must be able to share sensitive financial data."
-  },
-  {
-   "id": "gold-methodology-held",
-   "title": "The gold team's methodology is held in its instructions",
-   "sprint": null,
-   "nature": "mission",
-   "criticality": "high",
-   "difficulty": "S to M",
-   "status": "planned",
-   "built": "For the analyst and the trader: the methodology becomes a checklist they apply to every brief and every position, kept in a protected region of their mental maps, restated in their objectives with a measure (the share of briefs that weigh every factor), and given as the done-when of their weekly tasks. Each brief and each position ends with the checklist, factor by factor.",
-   "why": "Both agents drifted from their agreed methodology several times, weighing only part of the factors or of the market information, and the sponsor had to re-direct them by hand. The sponsor attributes it to the prompts, objectives, tasks and mental maps.",
-   "fixes": [
-    {
-     "mission": "gold-digest",
-     "step": 4
-    }
-   ],
-   "notes": "Work on the mission's configuration, not the platform. Its lessons belong in the agent-design skill, so every mission gains from them."
   },
   {
    "id": "drift-detected",

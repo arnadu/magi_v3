@@ -23,10 +23,10 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 | Sprint | Aim | Deliverables | Status |
 |---|---|---|---|
 | **30** | MAGI DEV directs the developer | 1 to 4 | running |
-| **28h** | Operational hardening: spend first, then reliability | 5 to 20 | next |
-| **31** | The governance engine, built on meteo, for MAGI DEV's tollgates | 21 to 25 | planned |
-| **32** | The API gateway, built on Gold Digest | 26 to 29 | planned |
-| **33** | MAGI DEV on its own installation | 30 to 32 | planned |
+| **28h** | Operational hardening: spend first, then reliability, and the gold team's methodology | 5 to 21 | next |
+| **31** | The governance engine, built on meteo, for MAGI DEV's tollgates | 22 to 26 | planned |
+| **32** | The API gateway, built on Gold Digest | 27 to 30 | planned |
+| **33** | MAGI DEV on its own installation | 31 to 33 | planned |
 
 ## The journeys
 
@@ -36,16 +36,16 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 
 - **The user:** An individual investor who wants to understand the forces behind the gold market and to manage a long-term allocation to it. It is paper trading: no recommendation needs approval.
 - **The team:** The analyst keeps the investor profile and writes the market brief; the quant builds long-term valuation models; the trader manages the paper book and has no web access.
-- **A typical week:** The analyst publishes a weekly brief from economic data (FRED), market data (FMP) and news (NewsAPI). The quant gives a long-term valuation reading. The trader adjusts the book within its allowed band and reports profit and loss.
+- **A typical week:** The data factory refreshes the team's sources every day in a background job. The analyst publishes a weekly brief from economic data (FRED), market data and news. The quant gives a long-term valuation reading. The trader adjusts the book within its allowed band and reports profit and loss.
 
 | # | The journey | State | What it needs |
 |---|---|---|---|
 | 1 | You describe your finances and risk appetite; the analyst keeps your investor profile | works |  |
 | 2 | Each week: a market brief, a long-term valuation, and the trader's book with profit and loss | works |  |
 | 3 | You leave it alone for weeks | pain | Email alerts to the operator [11]; Machine memory is watched [14]; No schedule is lost silently [17] |
-| 4 | Week after week, the analyst and the trader follow the decision-making methodology you agreed with them | pain | The gold team's methodology is held in its instructions [45]; Drift from an agreed methodology is detected [46] |
+| 4 | Week after week, the analyst and the trader follow the decision-making methodology you agreed with them | pain | The gold team's methodology is held in its instructions [21]; Drift from an agreed methodology is detected [46] |
 | 5 | You check what it costs | pain | One gate for every model call [5]; Browsing goes through the gate [6]; Spend across missions on one page [10] |
-| 6 | The team uses paid data sources (FRED, FMP, NewsAPI) | pain | Data sources through the gateway [26] |
+| 6 | The team keeps its data sources up to date, and adds new ones | works |  |
 
 **Step 3.** *What goes wrong.* Nothing reaches you unless you open the mission's cockpit: 5 days were lost silently at the spend cap (22 to 26 August 2026, #41; the alert now reaches the cockpit, not you). The daemon restarts uncleanly around scheduled wake-ups (#31). The quant's commands are cancelled intermittently (#65). The machine ran out of memory.
 
@@ -53,7 +53,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 
 **Step 5.** *What goes wrong.* Browsing's own model calls are not counted, and reflection spend is missing from the usage figures: on 2026-12-06, $67 of this mission's $413 lifetime cost was outside the per-turn records.
 
-**Step 6.** *What goes wrong.* Each source is a hand-built proxy in the platform, so a new source means platform code.
+**Step 6.** *What happens.* The data factory (platform skill `data-factory`) fetches each source in a daily background job and keeps the series and news in the mission's shared folder, where every agent reads them. Its sources are open data: price series (yfinance), macro data (FRED, IMF, World Bank) and news (GDELT, NewsAPI). Agents maintain it and add new sources themselves. A source that needs a login is reached through the daemon, which holds the credential: the agents and their jobs never see it. *What goes wrong.* Only for a new source that needs a login: the daemon's handling is built per provider (FRED, FMP and NewsAPI today, in `data-provider-proxy.ts`), so adding one is platform code, not an agent's work. *What good looks like.* Adding a source that needs a login is a configuration change an agent or the operator can make, with the credential still never exposed.
 
 ### Meteorology textbook
 
@@ -69,8 +69,8 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 | 1 | You ask questions; the pedagogue writes lessons; the editor reviews each before you see it | works |  |
 | 2 | Lessons come with computations, figures and notebooks you run | works since 2026-11 |  |
 | 3 | The pedagogue directs the other three | pain | Supervisor's view of the team [3] |
-| 4 | A chapter is published once the editor reviewed it and you approved it | pain | Mission policy and stage gates (the tollgates) [23]; Agents know their rules [24]; Committee decisions [25] |
-| 5 | Requests for your decision reach you | pain | The decisions inbox [21] |
+| 4 | A chapter is published once the editor reviewed it and you approved it | pain | Mission policy and stage gates (the tollgates) [24]; Agents know their rules [25]; Committee decisions [26] |
+| 5 | Requests for your decision reach you | pain | The decisions inbox [22] |
 | 6 | You resume the mission after weeks suspended | pain | Mission status is always true [16] |
 
 **Step 3.** *What goes wrong.* It cannot see their tasks, progress or spend.
@@ -94,11 +94,11 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 |---|---|---|---|
 | 1 | Budgeting: you give your expenses; the steward shows where the money goes | works |  |
 | 2 | You try scenarios in an app the steward built | works since 2026-11 |  |
-| 3 | Tax: the team prepares and explains your tax position | missing | The household team grows [44] |
-| 4 | Long-term planning: retirement, large purchases, savings targets | missing | The household team grows [44] |
-| 5 | Investments: the team monitors how they perform | missing | Data sources through the gateway [26]; The household team grows [44] |
-| 6 | You share sensitive financial data, and it stays private | missing | Data encrypted at rest [40] |
-| 7 | The team reads your accounts directly *(to confirm)* | missing | Data sources through the gateway [26]; Grants and an egress policy [27]; The credential broker [29] |
+| 3 | Tax: the team prepares and explains your tax position | missing | The household team grows [45] |
+| 4 | Long-term planning: retirement, large purchases, savings targets | missing | The household team grows [45] |
+| 5 | Investments: the team monitors how they perform | missing | Data sources through the gateway [27]; The household team grows [45] |
+| 6 | You share sensitive financial data, and it stays private | missing | Data encrypted at rest [41] |
+| 7 | The team reads your accounts directly *(to confirm)* | missing | Data sources through the gateway [27]; Grants and an egress policy [28]; The credential broker [30] |
 
 **Step 6.** *What goes wrong.* The hosting and the database can read mission data, and model providers may keep it.
 
@@ -116,8 +116,8 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 | 2 | You learn what to do next without reading every report | missing | The developer's mail address [1]; The product manager at work [2]; Supervisor's view of the team [3]; The development lead at work [4] |
 | 3 | Its hourly jobs run day and night | pain | Job failures reach you [12]; Mission status is always true [16]; No schedule is lost silently [17]; The control copilot recovers a mission [18] |
 | 4 | You see what each sub-agent did (Investigate, Research), down to the model call | missing | Sub-agents' transcripts in the cockpit [7] |
-| 5 | Agents write to GitHub and act on production only through formal tollgates you control | missing | The decisions inbox [21]; Mission policy and stage gates (the tollgates) [23]; Agents know their rules [24]; Data sources through the gateway [26]; Grants and an egress policy [27]; A read-only operations API [30]; GitHub read connector [31]; MAGI DEV's own installation [32] |
-| 6 | The documenter opens its own documentation pull requests | missing | The documenter's pull requests [28] |
+| 5 | Agents write to GitHub and act on production only through formal tollgates you control | missing | The decisions inbox [22]; Mission policy and stage gates (the tollgates) [24]; Agents know their rules [25]; Data sources through the gateway [27]; Grants and an egress policy [28]; A read-only operations API [31]; GitHub read connector [32]; MAGI DEV's own installation [33] |
+| 6 | The documenter opens its own documentation pull requests | missing | The documenter's pull requests [29] |
 
 **Step 3.** *What goes wrong.* Scheduled job runs were lost with no anomaly (17 November 2026, #115). The status is corrected only when someone opens the mission (#112).
 
@@ -154,7 +154,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 
 | # | The journey | State | What it needs |
 |---|---|---|---|
-| 1 | You edit the tutor's draft yourself, then ask the copilot to review it before launch | pain | The copilot reads a draft's configuration [36] |
+| 1 | You edit the tutor's draft yourself, then ask the copilot to review it before launch | pain | The copilot reads a draft's configuration [37] |
 | 2 | The tutor helps you learn the course materials *(to confirm)* | works |  |
 | 3 | The tutor helps you prepare for exams *(to confirm)* | works |  |
 | 4 | The tutor assists with your projects without doing them for you *(to confirm)* | works |  |
@@ -225,7 +225,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Docs.** [magi-dev-requirements.md](docs/plans/magi-dev-requirements.md)
 - **Notes.** Designed; this is its launch.
 
-### Sprint 28h: Operational hardening: spend first, then reliability
+### Sprint 28h: Operational hardening: spend first, then reliability, and the gold team's methodology
 
 **5. One gate for every model call** · `model-call-gate` · bug fix · critical · M to L
 - **What is built.** One module is the only code allowed to call a model. Every call names who pays (mission, agent, and the turn or job). The module checks the limit before the call, and records the call and its cost after it, in one ledger that every figure reads. A test fails if any other code calls a model.
@@ -384,9 +384,17 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Issues.** [#110](https://github.com/arnadu/magi_v3/issues/110) Tell the operator when a schedule wakes a suspended mission
 - **Notes.** Issue #110 is to be reworded to say this (a GitHub write the sponsor confirms).
 
+**21. The gold team's methodology is held in its instructions** · `gold-methodology-held` · mission · high · S to M
+- **What is built.** For the analyst and the trader: the methodology becomes a checklist they apply to every brief and every position, kept in a protected region of their mental maps, restated in their objectives with a measure (the share of briefs that weigh every factor), and given as the done-when of their weekly tasks. Each brief and each position ends with the checklist, factor by factor.
+- **Why.** Both agents drifted from their agreed methodology several times, weighing only part of the factors or of the market information, and the sponsor had to re-direct them by hand. The sponsor attributes it to the prompts, objectives, tasks and mental maps.
+- **Why here.** The sponsor's decision of 2026-12-06: cheap, on the mission's configuration only, and it acts on a drift the sponsor sees now. Its lessons go into the agent-design skill before the platform's drift detection is designed.
+- **Check.** For four weeks, every brief and every position on Gold Digest ends with the methodology's checklist, factor by factor, and the sponsor has not had to re-direct the team.
+- **Fixes.** Gold trader (Gold Digest) 4
+- **Notes.** Work on the mission's configuration, not the platform. Its lessons belong in the agent-design skill, so every mission gains from them.
+
 ### Sprint 31: The governance engine, built on meteo, for MAGI DEV's tollgates
 
-**21. The decisions inbox** · `decisions-inbox` · journey improvement · high · M
+**22. The decisions inbox** · `decisions-inbox` · journey improvement · high · M
 - **What is built.** One list in the mission's cockpit of everything awaiting the operator, replacing the cards in chat.
 - **Why.** Requests arrive as cards inside chats, in the control cockpit even when they concern a single mission.
 - **Why here.** The first step of the governance engine: it works over today's pending actions.
@@ -395,7 +403,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Issues.** [#87](https://github.com/arnadu/magi_v3/issues/87) ProposeAction confirmations for mission-scoped actions should happen in the mission cockpit, not the control cockpit
 - **Docs.** [magi-dev-requirements.md#governance-engine-deliverable-e](docs/plans/magi-dev-requirements.md#governance-engine-deliverable-e)
 
-**22. Copilots ask before they pause, resume or cancel, and every change records who asked** · `copilots-ask-first` · bug fix · medium · M
+**23. Copilots ask before they pause, resume or cancel, and every change records who asked** · `copilots-ask-first` · bug fix · medium · M
 - **What is built.** A copilot's pause, resume or schedule cancellation becomes a request the operator confirms, and the caller's identity is recorded with every change.
 - **Why.** The mission copilot can pause agents or change the spend cap on its own, and every pause and resume is recorded as 'operator' whoever asked.
 - **Why here.** It uses the inbox.
@@ -407,7 +415,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Depends on.** The decisions inbox
 - **Findings.** F-026 (confirmation gates for pause, resume and schedule cancellation); CR-014 (every pause and resume is recorded as 'operator')
 
-**23. Mission policy and stage gates (the tollgates)** · `stage-gates` · enabler · high · L
+**24. Mission policy and stage gates (the tollgates)** · `stage-gates` · enabler · high · L
 - **What is built.** A mission's policy file says which actions need whose approval and which stages work passes; the platform enforces it. A mission without a policy behaves as today.
 - **Why.** Nothing enforces that work passes a review or an approval before it moves on. MAGI DEV needs formal tollgates before its agents may write to GitHub or act on production.
 - **Why here.** Built on meteo first, where the stages already exist by convention.
@@ -416,7 +424,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Depends on.** The decisions inbox
 - **Docs.** [magi-dev-requirements.md#governance-engine-deliverable-e](docs/plans/magi-dev-requirements.md#governance-engine-deliverable-e)
 
-**24. Agents know their rules** · `agents-know-rules` · journey improvement · medium · S
+**25. Agents know their rules** · `agents-know-rules` · journey improvement · medium · S
 - **What is built.** A governance section in each agent's prompt and a managed region of its mental map say what it may do alone and what it must ask for.
 - **Why.** Agents do not know which of their actions need approval.
 - **Why here.** Follows the policy.
@@ -424,7 +432,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Fixes.** MAGI DEV, the software factory 5 · Meteorology textbook 4
 - **Depends on.** Mission policy and stage gates (the tollgates)
 
-**25. Committee decisions** · `committee-decisions` · journey improvement · low · M
+**26. Committee decisions** · `committee-decisions` · journey improvement · low · M
 - **What is built.** When several agents decide together: independent votes, dissent kept, and one brief for the operator.
 - **Why.** A group decision among agents has no procedure.
 - **Why here.** Last in the engine: only meteo needs it today.
@@ -434,17 +442,17 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 
 ### Sprint 32: The API gateway, built on Gold Digest
 
-**26. Data sources through the gateway** · `gateway-data-sources` · enabler · high · L
+**27. Data sources through the gateway** · `gateway-data-sources` · enabler · high · L
 - **What is built.** A gateway process under its own identity, a generic `ApiCall` tool, and one connector file per source. FRED first, then FMP and NewsAPI; the old proxies are removed.
-- **Why.** Each external data source needs a hand-built proxy in the platform, and agents' programs have no egress policy.
-- **Why here.** Built on Gold Digest, which already calls three protected sources.
-- **Check.** Gold Digest's brief is produced with the old proxy code gone; adding a source is a file, not code.
-- **Fixes.** Gold trader (Gold Digest) 6 · Household economist 5 · Household economist 7 · MAGI DEV, the software factory 5
+- **Why.** Agents add open data sources to the data factory themselves, but a source that needs a login needs platform code: the daemon's credential handling is built per provider (FRED, FMP, NewsAPI). Agents' programs also have no egress policy.
+- **Why here.** Built on Gold Digest, whose data factory already uses the three keyed providers.
+- **Check.** Gold Digest's data refresh runs with the per-provider code gone; adding a keyed source is a connector file, not code.
+- **Fixes.** Household economist 5 · Household economist 7 · MAGI DEV, the software factory 5
 - **Depends on.** Mission policy and stage gates (the tollgates)
 - **Docs.** [magi-dev-requirements.md#external-api-access-deliverable-g](docs/plans/magi-dev-requirements.md#external-api-access-deliverable-g)
 - **Notes.** Absorbs the earlier 'generic operator-managed secret registry'.
 
-**27. Grants and an egress policy** · `grants-egress` · enabler · high · M to L
+**28. Grants and an egress policy** · `grants-egress` · enabler · high · M to L
 - **What is built.** Which agent may call which source, and which addresses agents' programs may reach, by policy (one engine with the stage gates).
 - **Why.** Any agent program can reach any address on the internet.
 - **Why here.** Follows the first source.
@@ -452,7 +460,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Fixes.** MAGI DEV, the software factory 5 · Household economist 7
 - **Depends on.** Data sources through the gateway
 
-**28. The documenter's pull requests** · `documenter-pull-requests` · journey improvement · medium · M
+**29. The documenter's pull requests** · `documenter-pull-requests` · journey improvement · medium · M
 - **What is built.** The documenter opens documentation pull requests through its own GitHub App, limited to documentation paths, never merging.
 - **Why.** The documenter's fixes are diffs in reports, applied by hand.
 - **Why here.** The gateway's first write to GitHub, behind the tollgates.
@@ -460,7 +468,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Fixes.** MAGI DEV, the software factory 6
 - **Depends on.** Data sources through the gateway, Mission policy and stage gates (the tollgates)
 
-**29. The credential broker** · `credential-broker` · enabler · medium · L
+**30. The credential broker** · `credential-broker` · enabler · medium · L
 - **What is built.** Short-lived credentials made per use, once something needs them (MAGI DEV's GitHub App tokens, per-job model keys).
 - **Why.** Long-lived keys are the only credentials.
 - **Why here.** Last: it arrives when there is something to mint.
@@ -470,7 +478,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 
 ### Sprint 33: MAGI DEV on its own installation
 
-**30. A read-only operations API** · `ops-api-read` · enabler · medium · M
+**31. A read-only operations API** · `ops-api-read` · enabler · medium · M
 - **What is built.** Status, health, anomalies and logs of production, for MAGI DEV's own service identity, separate from the admin key.
 - **Why.** MAGI DEV sees production only through the admin key.
 - **Why here.** MAGI DEV's first view of production.
@@ -478,7 +486,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Fixes.** MAGI DEV, the software factory 5
 - **Docs.** [magi-dev-requirements.md](docs/plans/magi-dev-requirements.md)
 
-**31. GitHub read connector** · `github-read-connector` · enabler · medium · M
+**32. GitHub read connector** · `github-read-connector` · enabler · medium · M
 - **What is built.** Issues and discussions read through the gateway.
 - **Why.** Agents read issues through the public page.
 - **Why here.** Reuses the gateway.
@@ -486,7 +494,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Fixes.** MAGI DEV, the software factory 5
 - **Depends on.** Data sources through the gateway
 
-**32. MAGI DEV's own installation** · `magi-dev-installation` · journey improvement · medium · S
+**33. MAGI DEV's own installation** · `magi-dev-installation` · journey improvement · medium · S
 - **What is built.** A separate deployment for MAGI DEV, created like the beta environment, with community, planning and monitoring reports.
 - **Why.** MAGI DEV runs on the dev installation it reviews.
 - **Why here.** Needs the two before it.
@@ -497,48 +505,48 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 
 ### Not in a sprint yet (not prioritised)
 
-**33. The operator beyond the browser** · `operator-beyond-browser` · journey improvement · medium · L or more
+**34. The operator beyond the browser** · `operator-beyond-browser` · journey improvement · medium · L or more
 - **What is built.** To design: which connectors let users work with the platform outside the web cockpit (email in both directions, chat applications, a phone). One sprint or several.
 - **Why.** The web cockpit is the only way to interact with a mission.
 - **Otherwise for.** Every journey; its steps are to write. The sponsor's request of 2026-12-06.
 
-**34. Agents' private folders in the Files tab** · `private-folders-in-files` · improvement · low · S
+**35. Agents' private folders in the Files tab** · `private-folders-in-files` · improvement · low · S
 - **What is built.** The Files tab shows each agent's private folder, read-only; the server already provides it.
 - **Why.** The Files tab shows only the shared folder.
 - **Otherwise for.** An operator request.
 - **Issues.** [#116](https://github.com/arnadu/magi_v3/issues/116) Mission cockpit Files tab cannot show agents' private folders
 
-**35. A form to create a schedule** · `schedule-form` · improvement · low · S
+**36. A form to create a schedule** · `schedule-form` · improvement · low · S
 - **What is built.** A form in the Schedule tab: recipients from the roster, subject, body, a one-off time or a cron.
 - **Why.** The operator can create a schedule only through a copilot.
 - **Otherwise for.** An operator request (product decision Q-03).
 - **Issues.** [#108](https://github.com/arnadu/magi_v3/issues/108) Cockpit: the operator cannot create a schedule by hand
 
-**36. The copilot reads a draft's configuration** · `copilot-reads-draft` · improvement · low · S
+**37. The copilot reads a draft's configuration** · `copilot-reads-draft` · improvement · low · S
 - **What is built.** A tool for the control copilot to read a draft mission's configuration.
 - **Why.** The copilot can write a draft's configuration and cannot read it back.
 - **Fixes.** Tutor 1
 - **Issues.** [#47](https://github.com/arnadu/magi_v3/issues/47) Copilot cannot read draft mission config — no tool to inspect draft state before launch
 
-**37. A phone layout for the cockpit** · `phone-layout` · improvement · low · M
+**38. A phone layout for the cockpit** · `phone-layout` · improvement · low · M
 - **What is built.** The cockpit's columns adapt to a phone's width.
 - **Why.** The cockpit overflows at phone width.
 - **Otherwise for.** An operator request; may belong to 'The operator beyond the browser'.
 - **Issues.** [#57](https://github.com/arnadu/magi_v3/issues/57) Cockpit has no responsive/mobile layout — sidebar+main columns overflow at phone width
 
-**38. Editable templates** · `editable-templates` · journey improvement · medium · L
+**39. Editable templates** · `editable-templates` · journey improvement · medium · L
 - **What is built.** Operators create and edit templates (blank, cloned, or from a running mission), and launching one asks only for a name.
 - **Why.** Templates are read-only files: an operator cannot start a mission from a running one, or share a team's setup.
 - **Otherwise for.** The sponsor's decision of 2026-11-19 (catalog review, decision 6); an ADR first.
 - **Docs.** [catalog-review.md](docs/plans/catalog-review.md)
 
-**39. The mission copilot edits other agents' mental maps** · `copilot-edits-mental-maps` · improvement · low · S
+**40. The mission copilot edits other agents' mental maps** · `copilot-edits-mental-maps` · improvement · low · S
 - **What is built.** The mission copilot can edit a teammate's mental map, protected regions included.
 - **Why.** Correcting an agent's mental map needs the operator.
 - **Otherwise for.** An operator request.
 - **Issues.** [#114](https://github.com/arnadu/magi_v3/issues/114) Mission copilot should be able to edit other agents' mental maps (including protected regions)
 
-**40. Data encrypted at rest** · `data-encrypted-at-rest` · enabler · high · L · ⏸ parked
+**41. Data encrypted at rest** · `data-encrypted-at-rest` · enabler · high · L · ⏸ parked
 - **What is built.** Application-level encryption of mission data, and LLM routing that limits provider retention.
 - **Why.** Fly and MongoDB can read mission data at rest.
 - **Fixes.** Household economist 6
@@ -546,21 +554,21 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Notes.** Re-scoped 2026-11-09: under the single-tenant assumption the per-tenant credential half is no longer needed, and credential storage moves to the gateway's broker (GOV-2.3).
 - **Why parked.** The old sprint 29: needs a research pass first (ADR-0026). To revisit for the household journey.
 
-**41. A rehearsed database restore** · `restore-rehearsed` · improvement · medium · S · ⏸ parked
+**42. A rehearsed database restore** · `restore-rehearsed` · improvement · medium · S · ⏸ parked
 - **What is built.** A written runbook with recovery targets, rehearsed once.
 - **Why.** The cluster has backups, but no restore runbook, and no recovery time measured.
 - **Otherwise for.** Needed before paying tenants.
 - **Issues.** [#70](https://github.com/arnadu/magi_v3/issues/70) Write and rehearse the MongoDB restore runbook (RTO/RPO) before onboarding paying tenants
 - **Why parked.** Until a tenant is in view.
 
-**42. Finished missions are archived, and suspended ones hold no machine** · `missions-archived` · improvement · low · M · ⏸ parked
+**43. Finished missions are archived, and suspended ones hold no machine** · `missions-archived` · improvement · low · M · ⏸ parked
 - **What is built.** Finished missions can be archived, and suspended ones do not hold machines.
 - **Why.** Each suspended mission parks a stopped machine that counts against the machine limit, and nothing archives finished missions.
 - **Otherwise for.** The sponsor's concern about spend.
 - **Issues.** [#71](https://github.com/arnadu/magi_v3/issues/71) Mission archive path: DELETE /missions/:id stays disabled, nothing reclaims finished missions, [#76](https://github.com/arnadu/magi_v3/issues/76) Suspended missions each park a stopped Fly machine, which counts against the org machine limit
 - **Why parked.** Deferred 2026-10-16.
 
-**43. Operator stories replayed as tests** · `operator-stories-as-tests` · enabler · medium · L
+**44. Operator stories replayed as tests** · `operator-stories-as-tests` · enabler · medium · L
 - **What is built.** A test runner that plays an operator's story against the real copilots. The test stands in for the operator: it sends the request, confirms each card, and answers questions with scripted replies. At the end it checks the resulting state, never the wording, and measures friction (cards, operator messages, time). A scripted-model version runs on every push, the real-model version nightly. The same runner later measures research quality and scores MAGI DEV's reviewers against known answers.
 - **Why.** In November 2026 setting up a mission through the control copilot took about ten confirmations over five hours and left the mission with the wrong name. Every part worked alone; the failures were between the parts, where no test looks.
 - **Otherwise for.** The sponsor's concern about code quality.
@@ -568,18 +576,12 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Docs.** [scenario-test-harness.md](docs/plans/scenario-test-harness.md)
 - **Notes.** About 7 days in 5 steps (its plan).
 
-**44. The household team grows** · `household-team` · mission · medium · to scope
+**45. The household team grows** · `household-team` · mission · medium · to scope
 - **What is built.** Agents and skills for tax, long-term planning and investment monitoring, beside the steward's budgeting.
 - **Why.** The household economist is one steward doing budgeting; the vision is a team advising on the whole household economy.
 - **Fixes.** Household economist 3 · Household economist 4 · Household economist 5
 - **Depends on.** Data encrypted at rest
 - **Notes.** Depends on the platform's security: the user must be able to share sensitive financial data.
-
-**45. The gold team's methodology is held in its instructions** · `gold-methodology-held` · mission · high · S to M
-- **What is built.** For the analyst and the trader: the methodology becomes a checklist they apply to every brief and every position, kept in a protected region of their mental maps, restated in their objectives with a measure (the share of briefs that weigh every factor), and given as the done-when of their weekly tasks. Each brief and each position ends with the checklist, factor by factor.
-- **Why.** Both agents drifted from their agreed methodology several times, weighing only part of the factors or of the market information, and the sponsor had to re-direct them by hand. The sponsor attributes it to the prompts, objectives, tasks and mental maps.
-- **Fixes.** Gold trader (Gold Digest) 4
-- **Notes.** Work on the mission's configuration, not the platform. Its lessons belong in the agent-design skill, so every mission gains from them.
 
 **46. Drift from an agreed methodology is detected** · `drift-detected` · journey improvement · high · M to L
 - **What is built.** A mission can declare, for an agent, the methodology its work must follow. The mission copilot (or the agent's supervisor, with the supervisor's view of the team) checks the agent's work products against it on a schedule, and tells the operator when factors stop being weighed, with the evidence.
@@ -696,25 +698,25 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 | [#4](https://github.com/arnadu/magi_v3/issues/4) | MongoDB Change Stream reconnect is silent — no operator indicator | enhancement, deferred | 13 Database trouble is visible, and the daemon restarts |
 | [#31](https://github.com/arnadu/magi_v3/issues/31) | Recurring daemon unclean-restart crashes correlate with scheduled message triggers — possible OOM from concurrent agent wakeups | bug, mission-copilot, investigation-needed | the lead (bug) |
 | [#44](https://github.com/arnadu/magi_v3/issues/44) | Define risk-weighted test coverage thresholds and gate CI | enhancement, deferred | the lead (quality) |
-| [#45](https://github.com/arnadu/magi_v3/issues/45) | Build a real evaluation harness (eval/) for research-quality/citation/agent-collaboration outcomes | enhancement, deferred | 43 Operator stories replayed as tests |
-| [#47](https://github.com/arnadu/magi_v3/issues/47) | Copilot cannot read draft mission config — no tool to inspect draft state before launch | enhancement, ux | 36 The copilot reads a draft's configuration |
+| [#45](https://github.com/arnadu/magi_v3/issues/45) | Build a real evaluation harness (eval/) for research-quality/citation/agent-collaboration outcomes | enhancement, deferred | 44 Operator stories replayed as tests |
+| [#47](https://github.com/arnadu/magi_v3/issues/47) | Copilot cannot read draft mission config — no tool to inspect draft state before launch | enhancement, ux | 37 The copilot reads a draft's configuration |
 | [#54](https://github.com/arnadu/magi_v3/issues/54) | conversationMessages grows without bound and is now the main driver of Atlas storage | enhancement, deferred | 8 Old conversation history is deleted |
-| [#57](https://github.com/arnadu/magi_v3/issues/57) | Cockpit has no responsive/mobile layout — sidebar+main columns overflow at phone width | ux | 37 A phone layout for the cockpit |
+| [#57](https://github.com/arnadu/magi_v3/issues/57) | Cockpit has no responsive/mobile layout — sidebar+main columns overflow at phone width | ux | 38 A phone layout for the cockpit |
 | [#62](https://github.com/arnadu/magi_v3/issues/62) | Live incident: meteo-textbook mission down after resume — mission.volumeId had drifted to a nonexistent volume | bug | the lead (bug) |
 | [#65](https://github.com/arnadu/magi_v3/issues/65) | Quant agent tool executor intermittently fails with "Command was canceled" — specific to one agent's OS user | bug, mission-copilot, investigation-needed | the lead (bug) |
 | [#66](https://github.com/arnadu/magi_v3/issues/66) | Reflection summaries re-enter the agent context as user-role messages | deferred, security | the lead (security) |
 | [#67](https://github.com/arnadu/magi_v3/issues/67) | Per-mission monitor token has no expiry; rotation of MONITOR_SIGNING_KEY is the only revocation path | deferred, security | the lead (security) |
 | [#68](https://github.com/arnadu/magi_v3/issues/68) | Major dependency upgrades deferred from the audit sprint: Express 5, firebase | enhancement, deferred | the lead (quality) |
 | [#69](https://github.com/arnadu/magi_v3/issues/69) | data-factory Python: dedupe the three adapters, pin requirements, add pip-audit to CI | enhancement, deferred | the lead (quality) |
-| [#70](https://github.com/arnadu/magi_v3/issues/70) | Write and rehearse the MongoDB restore runbook (RTO/RPO) before onboarding paying tenants | enhancement, deferred | 41 A rehearsed database restore |
-| [#71](https://github.com/arnadu/magi_v3/issues/71) | Mission archive path: DELETE /missions/:id stays disabled, nothing reclaims finished missions | enhancement, deferred | 42 Finished missions are archived, and suspended ones hold no machine |
+| [#70](https://github.com/arnadu/magi_v3/issues/70) | Write and rehearse the MongoDB restore runbook (RTO/RPO) before onboarding paying tenants | enhancement, deferred | 42 A rehearsed database restore |
+| [#71](https://github.com/arnadu/magi_v3/issues/71) | Mission archive path: DELETE /missions/:id stays disabled, nothing reclaims finished missions | enhancement, deferred | 43 Finished missions are archived, and suspended ones hold no machine |
 | [#72](https://github.com/arnadu/magi_v3/issues/72) | Seed golden defects to measure the whole-repo /sprint-audit's recall | enhancement, deferred | the lead (quality) |
 | [#74](https://github.com/arnadu/magi_v3/issues/74) | Shared domain package instead of importing control-plane types from the agent-runtime-worker barrel | enhancement, deferred | the lead (quality) |
 | [#75](https://github.com/arnadu/magi_v3/issues/75) | Tighten mission.id in the shared Zod schema once stored ids are verified to conform | deferred, security | the lead (security) |
-| [#76](https://github.com/arnadu/magi_v3/issues/76) | Suspended missions each park a stopped Fly machine, which counts against the org machine limit | enhancement, deferred | 42 Finished missions are archived, and suspended ones hold no machine |
+| [#76](https://github.com/arnadu/magi_v3/issues/76) | Suspended missions each park a stopped Fly machine, which counts against the org machine limit | enhancement, deferred | 43 Finished missions are archived, and suspended ones hold no machine |
 | [#77](https://github.com/arnadu/magi_v3/issues/77) | BrowseWeb (Stagehand) LLM calls are not metered — no usage surface found in Stagehand v3 agent() | deferred | 6 Browsing goes through the gate |
 | [#78](https://github.com/arnadu/magi_v3/issues/78) | Supply-chain remainder (CR-06): npm prune --omit=dev in images, CI image scan, scope the CI Fly token below org level | deferred, security | the lead (security) |
-| [#87](https://github.com/arnadu/magi_v3/issues/87) | ProposeAction confirmations for mission-scoped actions should happen in the mission cockpit, not the control cockpit | enhancement, ux | 21 The decisions inbox |
+| [#87](https://github.com/arnadu/magi_v3/issues/87) | ProposeAction confirmations for mission-scoped actions should happen in the mission cockpit, not the control cockpit | enhancement, ux | 22 The decisions inbox |
 | [#88](https://github.com/arnadu/magi_v3/issues/88) | [RES-2] Daemon can hang instead of exiting when MongoDB is unreachable during a dispatch pass | bug, deferred | 13 Database trouble is visible, and the daemon restarts |
 | [#89](https://github.com/arnadu/magi_v3/issues/89) | [RES-4] reconcileSegments is never called: runtime segments are not corrected against live Fly state | bug, deferred | 19 Upgrade records survive a crash |
 | [#90](https://github.com/arnadu/magi_v3/issues/90) | [RES-5] Crash between resize recording and the final upgrade write leaves an upgraded machine running with no expiry | bug, deferred | 19 Upgrade records survive a crash |
@@ -728,15 +730,15 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 | [#104](https://github.com/arnadu/magi_v3/issues/104) | Monitor the mission machine's memory and pressure, not only the daemon's RSS | bug | 14 Machine memory is watched |
 | [#105](https://github.com/arnadu/magi_v3/issues/105) | Limit concurrent browser sessions per mission machine and always close them | bug | 15 Browser sessions are limited |
 | [#106](https://github.com/arnadu/magi_v3/issues/106) | Size the mission machine to the team: guidance and a draft-time check | enhancement | 9 The machine fits the team |
-| [#108](https://github.com/arnadu/magi_v3/issues/108) | Cockpit: the operator cannot create a schedule by hand | enhancement, ux | 35 A form to create a schedule |
+| [#108](https://github.com/arnadu/magi_v3/issues/108) | Cockpit: the operator cannot create a schedule by hand | enhancement, ux | 36 A form to create a schedule |
 | [#109](https://github.com/arnadu/magi_v3/issues/109) | A paused agent is resumed by any restart of its mission | bug | fixed, to close |
 | [#110](https://github.com/arnadu/magi_v3/issues/110) | Tell the operator when a schedule wakes a suspended mission | enhancement | 20 Held schedules reported at the resume |
 | [#111](https://github.com/arnadu/magi_v3/issues/111) | Control copilot: recover a mission in error on its own, within a recovery budget | enhancement | 18 The control copilot recovers a mission |
 | [#112](https://github.com/arnadu/magi_v3/issues/112) | Mission status is only reconciled with the machine when someone opens the mission, and an unplanned stop shows as suspended | bug | 16 Mission status is always true |
 | [#113](https://github.com/arnadu/magi_v3/issues/113) | Scheduled message delivery gap: control plane marks "delivered" but message never reaches agent mailbox | bug, mission-copilot | 17 No schedule is lost silently |
-| [#114](https://github.com/arnadu/magi_v3/issues/114) | Mission copilot should be able to edit other agents' mental maps (including protected regions) | enhancement | 39 The mission copilot edits other agents' mental maps |
+| [#114](https://github.com/arnadu/magi_v3/issues/114) | Mission copilot should be able to edit other agents' mental maps (including protected regions) | enhancement | 40 The mission copilot edits other agents' mental maps |
 | [#115](https://github.com/arnadu/magi_v3/issues/115) | Scheduled job runs lost silently; delivery tick late for all missions | bug | 17 No schedule is lost silently |
-| [#116](https://github.com/arnadu/magi_v3/issues/116) | Mission cockpit Files tab cannot show agents' private folders | enhancement, ux | 34 Agents' private folders in the Files tab |
+| [#116](https://github.com/arnadu/magi_v3/issues/116) | Mission cockpit Files tab cannot show agents' private folders | enhancement, ux | 35 Agents' private folders in the Files tab |
 | [#117](https://github.com/arnadu/magi_v3/issues/117) | load_reference() in review.py crashes on overlayfs when status.json is briefly absent during magi-task git-mirror update | bug, mission-copilot | fixed, to close |
 | [#118](https://github.com/arnadu/magi_v3/issues/118) | Cockpit: every sub-agent's transcript, down to each LLM call | enhancement, ux | 7 Sub-agents' transcripts in the cockpit |
 | [#119](https://github.com/arnadu/magi_v3/issues/119) | Cockpit: status pill doesn't update on resume (no optimistic update) | bug, ux | fixed, to close |
