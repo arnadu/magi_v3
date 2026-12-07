@@ -135,7 +135,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 | # | The journey | State | What it needs |
 |---|---|---|---|
 | 1 | You receive regular reports on progress and issues | pain | The development lead at work [4]; Email alerts to the operator [11] |
-| 2 | You validate decisions about priorities | missing | The developer's mail address [1]; The product manager at work [2]; Supervisor's view of the team [3]; The development lead at work [4]; The decisions inbox [22] |
+| 2 | You validate decisions about priorities | missing | The developer's mail address [1]; The product manager at work [2]; Supervisor's view of the team [3]; The development lead at work [4]; The decisions inbox [22]; Mission policy and stage gates (the tollgates) [24]; Agents know their rules [25]; Committee decisions [26] |
 | 3 | You validate changes to the factory's own way of working | pain | Supervisor's view of the team [3]; The development lead at work [4]; The decisions inbox [22]; Configuration changes while the mission runs [61] |
 | 4 | You set the factory's budget and see what it spends against it | pain | One gate for every model call [5]; Spend across missions on one page [10] |
 | 5 | Your team reviews every change and keeps one register of findings, its claims checked by code | works | Reviewers that check what they claim (done) |
@@ -146,7 +146,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 
 **Step 1.** *What happens.* A daily brief is written in the mission's shared folder; the reviewers' reports and the findings register sit beside it. *What goes wrong.* You read them in the mission, by hand, among many reports; nobody presents the progress, the issues and the spend to you at a rhythm you agreed. *What good looks like.* The development lead touches base with you at an agreed rhythm: what was achieved, the issues, the spend, the direction; and anything urgent reaches you without your looking.
 
-**Step 2.** *What goes wrong.* Today you and the developer decide by hand from the reports and the roadmap; no agent prepares the decision. *What good looks like.* The product manager brings the roadmap's order and the development lead the next pick, each with its reasons and the alternatives; you agree or redirect, and the decision is recorded.
+**Step 2.** *What goes wrong.* Today you and the developer decide by hand from the reports and the roadmap; no agent prepares the decision, and nothing routes a decision between the agents or decides which ones need you. *What good looks like.* A decision about priorities passes through gates inside the team first: the product manager's order, the development lead's pick, the reviewers consulted on what concerns them, a committee where several agents must agree. Only the decisions the policy reserves to you reach you, each with its reasons and the alternatives; you agree or redirect, and every decision is recorded.
 
 **Step 3.** *What happens.* The factory is a work in progress, like any human organisation that adapts through experience: its roles, prompts, skills and checks change often. *What goes wrong.* Every change is made by the developer in the template and copied into the running mission by hand: the mission is suspended, its configuration rewritten through a script, then resumed. No agent proposes a change to the way the factory works, and none is asked for your approval. *What good looks like.* The development lead proposes changes to how its team works, from its review of the team's results and cost; you approve them; they apply without stopping the mission.
 
@@ -459,11 +459,11 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Findings.** F-026 (confirmation gates for pause, resume and schedule cancellation); CR-014 (every pause and resume is recorded as 'operator')
 
 **24. Mission policy and stage gates (the tollgates)** · `stage-gates` · enabler · high · L
-- **What is built.** A mission's policy file says which actions need whose approval and which stages work passes; the platform enforces it. A mission without a policy behaves as today.
+- **What is built.** A mission's policy file says which actions need whose approval and which stages work passes; the platform enforces it, routing each decision through the gates inside the team and on to the operator only where the policy says so. A mission without a policy behaves as today.
 - **Why.** Nothing enforces that work passes a review or an approval before it moves on. The Software Factory needs formal tollgates before its agents may write to GitHub or act on production.
 - **Why here.** The Software Factory is the reason: its agents may write to GitHub or touch production only through tollgates the sponsor controls. The gates are built and tried on meteo first, where stages already exist by convention and the agents govern themselves well (the sponsor, 2026-12-06), before the Software Factory relies on them.
 - **Check.** On meteo, with a policy declared, a chapter cannot enter the `textbook` folder without the operator's recorded approval; the Software Factory's first tollgate uses the same policy engine.
-- **Fixes.** Software Factory 8
+- **Fixes.** Software Factory 8 · Software Factory 2
 - **Depends on.** The decisions inbox
 - **Docs.** [magi-dev-requirements.md#governance-engine-deliverable-e](docs/plans/magi-dev-requirements.md#governance-engine-deliverable-e)
 
@@ -472,7 +472,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** Agents do not know which of their actions need approval.
 - **Why here.** Follows the policy.
 - **Check.** An agent asks for approval instead of trying and failing.
-- **Fixes.** Software Factory 8
+- **Fixes.** Software Factory 8 · Software Factory 2
 - **Depends on.** Mission policy and stage gates (the tollgates)
 
 **26. Committee decisions** · `committee-decisions` · journey improvement · low · M
@@ -480,7 +480,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** A tollgate in the Software Factory may need several agents to decide together (for instance, the security architect and the code reviewer on a change before it reaches production), and a group decision among agents has no procedure.
 - **Why here.** Last in the governance engine: it builds on the stage gates. The Software Factory is its reason; it may be tried on meteo, where the pedagogue and the editor already decide together.
 - **Check.** Two the Software Factory agents vote on a tollgate independently; dissent is kept; the operator gets one brief with both views.
-- **Fixes.** Software Factory 8
+- **Fixes.** Software Factory 8 · Software Factory 2
 - **Depends on.** Mission policy and stage gates (the tollgates)
 
 ### Sprint 32: The API gateway, built on Gold Digest

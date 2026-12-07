@@ -249,8 +249,8 @@
      "n": 2,
      "step": "You validate decisions about priorities",
      "state": "missing",
-     "whatGoesWrong": "Today you and the developer decide by hand from the reports and the roadmap; no agent prepares the decision.",
-     "whatGoodLooksLike": "The product manager brings the roadmap's order and the development lead the next pick, each with its reasons and the alternatives; you agree or redirect, and the decision is recorded."
+     "whatGoesWrong": "Today you and the developer decide by hand from the reports and the roadmap; no agent prepares the decision, and nothing routes a decision between the agents or decides which ones need you.",
+     "whatGoodLooksLike": "A decision about priorities passes through gates inside the team first: the product manager's order, the development lead's pick, the reviewers consulted on what concerns them, a committee where several agents must agree. Only the decisions the policy reserves to you reach you, each with its reasons and the alternatives; you agree or redirect, and every decision is recorded."
     },
     {
      "n": 3,
@@ -1069,12 +1069,16 @@
    "criticality": "high",
    "difficulty": "L",
    "status": "planned",
-   "built": "A mission's policy file says which actions need whose approval and which stages work passes; the platform enforces it. A mission without a policy behaves as today.",
+   "built": "A mission's policy file says which actions need whose approval and which stages work passes; the platform enforces it, routing each decision through the gates inside the team and on to the operator only where the policy says so. A mission without a policy behaves as today.",
    "why": "Nothing enforces that work passes a review or an approval before it moves on. The Software Factory needs formal tollgates before its agents may write to GitHub or act on production.",
    "fixes": [
     {
      "mission": "software-factory",
      "step": 8
+    },
+    {
+     "mission": "software-factory",
+     "step": 2
     }
    ],
    "whyHere": "The Software Factory is the reason: its agents may write to GitHub or touch production only through tollgates the sponsor controls. The gates are built and tried on meteo first, where stages already exist by convention and the agents govern themselves well (the sponsor, 2026-12-06), before the Software Factory relies on them.",
@@ -1100,6 +1104,10 @@
     {
      "mission": "software-factory",
      "step": 8
+    },
+    {
+     "mission": "software-factory",
+     "step": 2
     }
    ],
    "whyHere": "Follows the policy.",
@@ -1122,6 +1130,10 @@
     {
      "mission": "software-factory",
      "step": 8
+    },
+    {
+     "mission": "software-factory",
+     "step": 2
     }
    ],
    "whyHere": "Last in the governance engine: it builds on the stage gates. The Software Factory is its reason; it may be tried on meteo, where the pedagogue and the editor already decide together.",
