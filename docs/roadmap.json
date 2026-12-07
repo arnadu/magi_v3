@@ -282,9 +282,11 @@
    "journey": [
     {
      "n": 1,
-     "step": "You ask the control copilot to build the team",
+     "step": "You design the team with the control copilot from scratch, then launch it",
      "state": "pain",
-     "whatGoesWrong": "It chose the smallest machine for a browsing-heavy team (#106)."
+     "whatHappens": "No template fitted, so the team (eight agents, their roles, objectives and sources) was designed in conversation with the control copilot on a draft mission.",
+     "whatGoesWrong": "It was difficult: there is no support for making a new template (the sponsor, 2026-12-06). Templates are read-only files in the repository; preparing a mission happens on a draft, which cannot be saved as a template, cloned, or fed skills from other missions. The copilot chose the smallest machine for a browsing-heavy team (#106). And it did not steer the design toward automated collection: the agents started by searching and browsing for news instead of building a collection pipeline. Probably the same setup as the one recorded in docs/plans/scenario-test-harness.md (about ten confirmations over five hours, the wrong name; November 2026): to confirm.",
+     "whatGoodLooksLike": "You describe the mission; the control copilot drafts a template with you, starting from the closest existing template or mission, copying skills from others, sizing the machine, and designing the routine collection as automation from day one; you launch it with a name."
     },
     {
      "n": 2,
@@ -295,10 +297,9 @@
     {
      "n": 3,
      "step": "Every day the team gathers the AI news from many sources",
-     "state": "pain",
+     "state": "works",
      "whatHappens": "A data engineer runs the team's news pipeline on the data factory, with collection scripts it wrote itself: RSS feeds, the arXiv and Hacker News APIs, and the factory's news processing. The analysts, the fact-checker and the editor-in-chief are told to read the factory's catalog first, and to use Research or web search only for what the pipeline does not have.",
-     "whatGoesWrong": "The pipeline is the mission's own: the platform's data factory has no RSS, arXiv or Hacker News adapter, so the data engineer built and maintains them, and Gold Digest built its own commentary fetcher for the same kind of work. The agents still reach for the web: up to 2026-12-06, 340 Research runs and 160 web searches, most of them by the fact-checker (168 and 117) and the industry analyst (73 Research). Research browses inside its own loop, and several agents browsing at once ran the machine out of memory on 2026-11-12. The sponsor sees the gathering as a pattern shared with Gold Digest (2026-12-06). Each mission stays isolated; what the platform owes them is better tooling and instructions.",
-     "whatGoodLooksLike": "Routine collection from known sources is automated: scheduled scripts, with scraping where a source has no API. The web is searched only to find new sources or to obtain or verify a specific fact."
+     "whatGoesWrong": "Resolved, but late: at first the agents searched and browsed for news instead of building the pipeline, and it took the sponsor to steer them (the sponsor, 2026-12-06). The collectors are the mission's own: the platform's data factory has no RSS, arXiv or Hacker News adapter."
     },
     {
      "n": 4,
@@ -308,9 +309,10 @@
     },
     {
      "n": 5,
-     "step": "Each day you read a brief that puts the headlines in their long-term context",
+     "step": "Each morning you read the digest: the day's AI news, each item set in its long-term context",
      "state": "works",
-     "toConfirm": true
+     "toConfirm": true,
+     "whatHappens": "This is the mission's purpose. Whether the digest achieves it, and how well, is for the sponsor to say."
     },
     {
      "n": 6,
@@ -1307,16 +1309,22 @@
    "title": "Editable templates",
    "sprint": null,
    "nature": "journey-improvement",
-   "criticality": "medium",
+   "criticality": "high",
    "difficulty": "L",
    "status": "planned",
-   "built": "Operators create and edit templates (blank, cloned, or from a running mission), and launching one asks only for a name.",
-   "why": "Templates are read-only files: an operator cannot start a mission from a running one, or share a team's setup.",
-   "fixes": [],
-   "otherwiseFor": "The sponsor's decision of 2026-11-19 (catalog review, decision 6); an ADR first.",
+   "built": "Decision 6 of the catalog review (docs/plans/catalog-review.md, 2026-11-19): a template store; the operator or the control copilot creates a template blank, by cloning one, or from a running mission, and edits all of it (parameters, roster, objectives, each agent's prompt, tasks, mental map, tools and skills, copying skills from any template or mission); a launch asks only for a unique name and copies the template. Drafts disappear. The preset templates stay in the repository and are loaded into the store at installation. An ADR first, revising ADR-0021.",
+   "why": "Designing a new mission is a key step of the user journey, and the MVP must support it (the sponsor, 2026-12-06). Building AI News Digest from scratch was difficult: templates are read-only files in the repository, changed only by a deploy, and preparation happens on a draft mission that cannot become a template, be cloned, or take skills from other missions.",
+   "fixes": [
+    {
+     "mission": "ai-news-digest",
+     "step": 1
+    }
+   ],
    "docs": [
-    "docs/plans/catalog-review.md"
-   ]
+    "docs/plans/catalog-review.md",
+    "docs/product/journeys.md"
+   ],
+   "notes": "Journeys J-02 (launch from a template) and J-21 (design a template with the control copilot) in the product catalog."
   },
   {
    "id": "copilot-edits-mental-maps",
@@ -1422,15 +1430,19 @@
   },
   {
    "id": "automation-first",
-   "title": "Agents automate routine collection, and the mission copilots hold them to it",
+   "title": "The copilots steer missions toward automation, at creation and through their lifetime",
    "sprint": null,
    "nature": "journey-improvement",
    "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
-   "built": "The principle, written where agents act on it: routine downloads from known sources are automated (scheduled scripts, scraping where there is no API); web search is for finding new sources or for obtaining or verifying a specific fact. It goes into the agent-design skill (how to write a mission's prompts, objectives, tasks, mental-map regions and mission skills so it holds), and into the mission copilot's instructions, which check each agent's use of web tools against it and correct the drift. Applied first to Gold Digest and AI News Digest.",
-   "why": "Agents reach for Research and web search for reading that a script could do every day: on Gold Digest the analyst ran 267 Research calls, 182 page fetches and 129 web searches; on AI News Digest the fact-checker ran 168 Research calls and 117 searches. Instructions alone have not held: the same drift as the gold team's methodology.",
+   "built": "The principle, written where agents and copilots act on it: routine work from known sources is automated (scheduled scripts, scraping where there is no API); web search is for finding new sources or for obtaining or verifying a specific fact. The control copilot designs a new mission around it (a collection pipeline from day one, and the agent who owns it); the mission copilot checks each agent's use of web tools against it through the mission's life and corrects the drift; the agent-design skill says how to write it into prompts, objectives, tasks, mental-map regions and mission skills. Applied first to Gold Digest and AI News Digest.",
+   "why": "AI News Digest's agents first searched and browsed for news instead of building the pipeline they have now; the sponsor had to steer them. On Gold Digest the analyst ran 267 Research calls, 182 page fetches and 129 web searches; on AI News Digest the fact-checker 168 Research calls and 117 searches. Neither copilot steered the team toward automation.",
    "fixes": [
+    {
+     "mission": "ai-news-digest",
+     "step": 1
+    },
     {
      "mission": "ai-news-digest",
      "step": 3

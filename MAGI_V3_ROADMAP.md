@@ -45,7 +45,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 | 3 | You leave it alone for weeks | pain | Email alerts to the operator [11]; Machine memory is watched [14]; No schedule is lost silently [17] |
 | 4 | Week after week, the analyst and the trader follow the decision-making methodology you agreed with them | pain | The gold team's methodology is held in its instructions [21]; Instructions that hold: agents keep to their role and method over weeks [47]; Drift from an agreed methodology is detected [53] |
 | 5 | You check what it costs | pain | One gate for every model call [5]; Browsing goes through the gate [6]; Spend across missions on one page [10] |
-| 6 | The team keeps its data sources up to date, and adds new ones | pain | Data sources through the gateway [27]; The data factory skill covers routine news and web collection [45]; Agents automate routine collection, and the mission copilots hold them to it [46] |
+| 6 | The team keeps its data sources up to date, and adds new ones | pain | Data sources through the gateway [27]; The data factory skill covers routine news and web collection [45]; The copilots steer missions toward automation, at creation and through their lifetime [46] |
 | 7 | You find the team's briefs, analyses and data in the shared folder | pain | Agents keep their files organised, and the mission copilot holds them to it [51] |
 
 **Step 3.** *What goes wrong.* Nothing reaches you unless you open the mission's cockpit: 5 days were lost silently at the spend cap (22 to 26 August 2026, #41; the alert now reaches the cockpit, not you). The daemon restarts uncleanly around scheduled wake-ups (#31). The quant's commands are cancelled intermittently (#65). The machine ran out of memory.
@@ -154,20 +154,22 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 
 | # | The journey | State | What it needs |
 |---|---|---|---|
-| 1 | You ask the control copilot to build the team | pain | The machine fits the team [9] |
+| 1 | You design the team with the control copilot from scratch, then launch it | pain | The machine fits the team [9]; Editable templates [39]; The copilots steer missions toward automation, at creation and through their lifetime [46] |
 | 2 | The analysts browse the web at the same time | pain | Machine memory is watched [14]; Browser sessions are limited [15] |
-| 3 | Every day the team gathers the AI news from many sources | pain | The data factory skill covers routine news and web collection [45]; Agents automate routine collection, and the mission copilots hold them to it [46] |
+| 3 | Every day the team gathers the AI news from many sources | works | The data factory skill covers routine news and web collection [45]; The copilots steer missions toward automation, at creation and through their lifetime [46] |
 | 4 | The digest cycle starts every day at 6:00 | pain | No schedule is lost silently [17] |
-| 5 | Each day you read a brief that puts the headlines in their long-term context *(to confirm)* | works |  |
+| 5 | Each morning you read the digest: the day's AI news, each item set in its long-term context *(to confirm)* | works |  |
 | 6 | You find each day's digest and the team's working files in the shared folder | pain | Agents keep their files organised, and the mission copilot holds them to it [51] |
 
-**Step 1.** *What goes wrong.* It chose the smallest machine for a browsing-heavy team (#106).
+**Step 1.** *What happens.* No template fitted, so the team (eight agents, their roles, objectives and sources) was designed in conversation with the control copilot on a draft mission. *What goes wrong.* It was difficult: there is no support for making a new template (the sponsor, 2026-12-06). Templates are read-only files in the repository; preparing a mission happens on a draft, which cannot be saved as a template, cloned, or fed skills from other missions. The copilot chose the smallest machine for a browsing-heavy team (#106). And it did not steer the design toward automated collection: the agents started by searching and browsing for news instead of building a collection pipeline. Probably the same setup as the one recorded in docs/plans/scenario-test-harness.md (about ten confirmations over five hours, the wrong name; November 2026): to confirm. *What good looks like.* You describe the mission; the control copilot drafts a template with you, starting from the closest existing template or mission, copying skills from others, sizing the machine, and designing the routine collection as automation from day one; you launch it with a name.
 
 **Step 2.** *What goes wrong.* On 12 November 2026 about 64 browser processes ran the 1 GB machine out of memory (#104, #105).
 
-**Step 3.** *What happens.* A data engineer runs the team's news pipeline on the data factory, with collection scripts it wrote itself: RSS feeds, the arXiv and Hacker News APIs, and the factory's news processing. The analysts, the fact-checker and the editor-in-chief are told to read the factory's catalog first, and to use Research or web search only for what the pipeline does not have. *What goes wrong.* The pipeline is the mission's own: the platform's data factory has no RSS, arXiv or Hacker News adapter, so the data engineer built and maintains them, and Gold Digest built its own commentary fetcher for the same kind of work. The agents still reach for the web: up to 2026-12-06, 340 Research runs and 160 web searches, most of them by the fact-checker (168 and 117) and the industry analyst (73 Research). Research browses inside its own loop, and several agents browsing at once ran the machine out of memory on 2026-11-12. The sponsor sees the gathering as a pattern shared with Gold Digest (2026-12-06). Each mission stays isolated; what the platform owes them is better tooling and instructions. *What good looks like.* Routine collection from known sources is automated: scheduled scripts, with scraping where a source has no API. The web is searched only to find new sources or to obtain or verify a specific fact.
+**Step 3.** *What happens.* A data engineer runs the team's news pipeline on the data factory, with collection scripts it wrote itself: RSS feeds, the arXiv and Hacker News APIs, and the factory's news processing. The analysts, the fact-checker and the editor-in-chief are told to read the factory's catalog first, and to use Research or web search only for what the pipeline does not have. *What goes wrong.* Resolved, but late: at first the agents searched and browsed for news instead of building the pipeline, and it took the sponsor to steer them (the sponsor, 2026-12-06). The collectors are the mission's own: the platform's data factory has no RSS, arXiv or Hacker News adapter.
 
 **Step 4.** *What goes wrong.* On 14 November 2026 the message was marked delivered and never arrived (#113).
+
+**Step 5.** *What happens.* This is the mission's purpose. Whether the digest achieves it, and how well, is for the sponsor to say.
 
 **Step 6.** *What goes wrong.* Files are not kept in order: work products, drafts and versions accumulate in the same folders, so you cannot tell what is current, and the agents lose track of what they have already produced (the sponsor, 2026-12-06). (How many files: to measure when the mission is resumed.) *What good looks like.* Each folder has one purpose and an index of what it holds; one current file per document, its history in git; you and the agents find any work product's current state in a minute.
 
@@ -561,11 +563,12 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Otherwise for.** An operator request; may belong to 'The operator beyond the browser'.
 - **Issues.** [#57](https://github.com/arnadu/magi_v3/issues/57) Cockpit has no responsive/mobile layout — sidebar+main columns overflow at phone width
 
-**39. Editable templates** · `editable-templates` · journey improvement · medium · L
-- **What is built.** Operators create and edit templates (blank, cloned, or from a running mission), and launching one asks only for a name.
-- **Why.** Templates are read-only files: an operator cannot start a mission from a running one, or share a team's setup.
-- **Otherwise for.** The sponsor's decision of 2026-11-19 (catalog review, decision 6); an ADR first.
-- **Docs.** [catalog-review.md](docs/plans/catalog-review.md)
+**39. Editable templates** · `editable-templates` · journey improvement · high · L
+- **What is built.** Decision 6 of the catalog review (docs/plans/catalog-review.md, 2026-11-19): a template store; the operator or the control copilot creates a template blank, by cloning one, or from a running mission, and edits all of it (parameters, roster, objectives, each agent's prompt, tasks, mental map, tools and skills, copying skills from any template or mission); a launch asks only for a unique name and copies the template. Drafts disappear. The preset templates stay in the repository and are loaded into the store at installation. An ADR first, revising ADR-0021.
+- **Why.** Designing a new mission is a key step of the user journey, and the MVP must support it (the sponsor, 2026-12-06). Building AI News Digest from scratch was difficult: templates are read-only files in the repository, changed only by a deploy, and preparation happens on a draft mission that cannot become a template, be cloned, or take skills from other missions.
+- **Fixes.** AI News Digest 1
+- **Docs.** [catalog-review.md](docs/plans/catalog-review.md), [journeys.md](docs/product/journeys.md)
+- **Notes.** Journeys J-02 (launch from a template) and J-21 (design a template with the control copilot) in the product catalog.
 
 **40. The mission copilot edits other agents' mental maps** · `copilot-edits-mental-maps` · improvement · low · S
 - **What is built.** The mission copilot can edit a teammate's mental map, protected regions included.
@@ -609,10 +612,10 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Fixes.** AI News Digest 3 · Gold trader (Gold Digest) 6
 - **Notes.** The sponsor, 2026-12-06: no platform-wide gathering service; each mission runs isolated, and the platform improves the skill. Not yet checked: both missions' daily collection schedules show as cancelled in the database, and their machines are suspended, so whether the pipelines run today is to verify.
 
-**46. Agents automate routine collection, and the mission copilots hold them to it** · `automation-first` · journey improvement · to assess · to assess
-- **What is built.** The principle, written where agents act on it: routine downloads from known sources are automated (scheduled scripts, scraping where there is no API); web search is for finding new sources or for obtaining or verifying a specific fact. It goes into the agent-design skill (how to write a mission's prompts, objectives, tasks, mental-map regions and mission skills so it holds), and into the mission copilot's instructions, which check each agent's use of web tools against it and correct the drift. Applied first to Gold Digest and AI News Digest.
-- **Why.** Agents reach for Research and web search for reading that a script could do every day: on Gold Digest the analyst ran 267 Research calls, 182 page fetches and 129 web searches; on AI News Digest the fact-checker ran 168 Research calls and 117 searches. Instructions alone have not held: the same drift as the gold team's methodology.
-- **Fixes.** AI News Digest 3 · Gold trader (Gold Digest) 6
+**46. The copilots steer missions toward automation, at creation and through their lifetime** · `automation-first` · journey improvement · to assess · to assess
+- **What is built.** The principle, written where agents and copilots act on it: routine work from known sources is automated (scheduled scripts, scraping where there is no API); web search is for finding new sources or for obtaining or verifying a specific fact. The control copilot designs a new mission around it (a collection pipeline from day one, and the agent who owns it); the mission copilot checks each agent's use of web tools against it through the mission's life and corrects the drift; the agent-design skill says how to write it into prompts, objectives, tasks, mental-map regions and mission skills. Applied first to Gold Digest and AI News Digest.
+- **Why.** AI News Digest's agents first searched and browsed for news instead of building the pipeline they have now; the sponsor had to steer them. On Gold Digest the analyst ran 267 Research calls, 182 page fetches and 129 web searches; on AI News Digest the fact-checker 168 Research calls and 117 searches. Neither copilot steered the team toward automation.
+- **Fixes.** AI News Digest 1 · AI News Digest 3 · Gold trader (Gold Digest) 6
 - **Depends on.** The data factory skill covers routine news and web collection
 - **Notes.** Shares its cause with gold-methodology-held (instructions that do not hold over weeks) and drift-detected (nothing notices the drift).
 
