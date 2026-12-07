@@ -51,16 +51,24 @@
      "n": 3,
      "step": "You leave it alone for weeks",
      "state": "pain",
-     "whatGoesWrong": "5 days were lost silently at the spend cap (22 to 26 August 2026, #41, since fixed inside the cockpit). The daemon restarts uncleanly around scheduled wake-ups (#31). The quant's commands are cancelled intermittently (#65). The machine ran out of memory."
+     "whatGoesWrong": "Nothing reaches you unless you open the mission's cockpit: 5 days were lost silently at the spend cap (22 to 26 August 2026, #41; the alert now reaches the cockpit, not you). The daemon restarts uncleanly around scheduled wake-ups (#31). The quant's commands are cancelled intermittently (#65). The machine ran out of memory."
     },
     {
      "n": 4,
+     "step": "Week after week, the analyst and the trader follow the decision-making methodology you agreed with them",
+     "state": "pain",
+     "whatHappens": "The analyst and the trader each have a documented methodology: which factors and market information they weigh before a recommendation or a position.",
+     "whatGoesWrong": "On several occasions both drifted away from it, focusing on a subset of the factors or of the market information. The mission copilot did not detect the drift; the sponsor noticed it and re-directed the team by hand each time. The sponsor attributes it to instructions too weak to hold over weeks: the system prompts, the objectives and tasks, and the mental maps do not keep the methodology in front of the agents. (Dates of the occurrences: to add.)",
+     "whatGoodLooksLike": "Each brief and each position shows that every factor of the methodology was weighed, or says why one was not. When an agent drifts, the platform notices it and tells the agent's supervisor or the operator, before the operator has to."
+    },
+    {
+     "n": 5,
      "step": "You check what it costs",
      "state": "pain",
      "whatGoesWrong": "Browsing's own model calls are not counted, and reflection spend is missing from the usage figures: on 2026-12-06, $67 of this mission's $413 lifetime cost was outside the per-turn records."
     },
     {
-     "n": 5,
+     "n": 6,
      "step": "The team uses paid data sources (FRED, FMP, NewsAPI)",
      "state": "pain",
      "whatGoesWrong": "Each source is a hand-built proxy in the platform, so a new source means platform code."
@@ -487,7 +495,7 @@
    "fixes": [
     {
      "mission": "gold-digest",
-     "step": 4
+     "step": 5
     }
    ],
    "difficultyNote": "After a short design note (an ADR), written when the work starts.",
@@ -516,7 +524,7 @@
    "fixes": [
     {
      "mission": "gold-digest",
-     "step": 4
+     "step": 5
     }
    ],
    "criticalityNote": "High in principle, low by the harm seen.",
@@ -603,7 +611,7 @@
    "fixes": [
     {
      "mission": "gold-digest",
-     "step": 4
+     "step": 5
     }
    ],
    "whyHere": "After the gate, so that the page reads the one ledger.",
@@ -981,7 +989,7 @@
    "fixes": [
     {
      "mission": "gold-digest",
-     "step": 5
+     "step": 6
     },
     {
      "mission": "household-economist",
@@ -1341,6 +1349,45 @@
     "data-encrypted-at-rest"
    ],
    "notes": "Depends on the platform's security: the user must be able to share sensitive financial data."
+  },
+  {
+   "id": "gold-methodology-held",
+   "title": "The gold team's methodology is held in its instructions",
+   "sprint": null,
+   "nature": "mission",
+   "criticality": "high",
+   "difficulty": "S to M",
+   "status": "planned",
+   "built": "For the analyst and the trader: the methodology becomes a checklist they apply to every brief and every position, kept in a protected region of their mental maps, restated in their objectives with a measure (the share of briefs that weigh every factor), and given as the done-when of their weekly tasks. Each brief and each position ends with the checklist, factor by factor.",
+   "why": "Both agents drifted from their agreed methodology several times, weighing only part of the factors or of the market information, and the sponsor had to re-direct them by hand. The sponsor attributes it to the prompts, objectives, tasks and mental maps.",
+   "fixes": [
+    {
+     "mission": "gold-digest",
+     "step": 4
+    }
+   ],
+   "notes": "Work on the mission's configuration, not the platform. Its lessons belong in the agent-design skill, so every mission gains from them."
+  },
+  {
+   "id": "drift-detected",
+   "title": "Drift from an agreed methodology is detected",
+   "sprint": null,
+   "nature": "journey-improvement",
+   "criticality": "high",
+   "difficulty": "M to L",
+   "status": "planned",
+   "built": "A mission can declare, for an agent, the methodology its work must follow. The mission copilot (or the agent's supervisor, with the supervisor's view of the team) checks the agent's work products against it on a schedule, and tells the operator when factors stop being weighed, with the evidence.",
+   "why": "On Gold Digest the mission copilot did not notice that the analyst and the trader had drifted from their methodology; the sponsor did, several times. Nothing in the platform compares an agent's work with what it agreed to do.",
+   "fixes": [
+    {
+     "mission": "gold-digest",
+     "step": 4
+    }
+   ],
+   "dependsOn": [
+    "supervisor-view"
+   ],
+   "notes": "Close to the independent auditor agent (auditor-agent), which checks missions for behaviour inconsistent with their objectives; the two may become one."
   },
   {
    "id": "traceability-remainder",

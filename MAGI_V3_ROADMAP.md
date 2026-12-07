@@ -43,14 +43,17 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 | 1 | You describe your finances and risk appetite; the analyst keeps your investor profile | works |  |
 | 2 | Each week: a market brief, a long-term valuation, and the trader's book with profit and loss | works |  |
 | 3 | You leave it alone for weeks | pain | Email alerts to the operator [11]; Machine memory is watched [14]; No schedule is lost silently [17] |
-| 4 | You check what it costs | pain | One gate for every model call [5]; Browsing goes through the gate [6]; Spend across missions on one page [10] |
-| 5 | The team uses paid data sources (FRED, FMP, NewsAPI) | pain | Data sources through the gateway [26] |
+| 4 | Week after week, the analyst and the trader follow the decision-making methodology you agreed with them | pain | The gold team's methodology is held in its instructions [45]; Drift from an agreed methodology is detected [46] |
+| 5 | You check what it costs | pain | One gate for every model call [5]; Browsing goes through the gate [6]; Spend across missions on one page [10] |
+| 6 | The team uses paid data sources (FRED, FMP, NewsAPI) | pain | Data sources through the gateway [26] |
 
-**Step 3.** *What goes wrong.* 5 days were lost silently at the spend cap (22 to 26 August 2026, #41, since fixed inside the cockpit). The daemon restarts uncleanly around scheduled wake-ups (#31). The quant's commands are cancelled intermittently (#65). The machine ran out of memory.
+**Step 3.** *What goes wrong.* Nothing reaches you unless you open the mission's cockpit: 5 days were lost silently at the spend cap (22 to 26 August 2026, #41; the alert now reaches the cockpit, not you). The daemon restarts uncleanly around scheduled wake-ups (#31). The quant's commands are cancelled intermittently (#65). The machine ran out of memory.
 
-**Step 4.** *What goes wrong.* Browsing's own model calls are not counted, and reflection spend is missing from the usage figures: on 2026-12-06, $67 of this mission's $413 lifetime cost was outside the per-turn records.
+**Step 4.** *What happens.* The analyst and the trader each have a documented methodology: which factors and market information they weigh before a recommendation or a position. *What goes wrong.* On several occasions both drifted away from it, focusing on a subset of the factors or of the market information. The mission copilot did not detect the drift; the sponsor noticed it and re-directed the team by hand each time. The sponsor attributes it to instructions too weak to hold over weeks: the system prompts, the objectives and tasks, and the mental maps do not keep the methodology in front of the agents. (Dates of the occurrences: to add.) *What good looks like.* Each brief and each position shows that every factor of the methodology was weighed, or says why one was not. When an agent drifts, the platform notices it and tells the agent's supervisor or the operator, before the operator has to.
 
-**Step 5.** *What goes wrong.* Each source is a hand-built proxy in the platform, so a new source means platform code.
+**Step 5.** *What goes wrong.* Browsing's own model calls are not counted, and reflection spend is missing from the usage figures: on 2026-12-06, $67 of this mission's $413 lifetime cost was outside the per-turn records.
+
+**Step 6.** *What goes wrong.* Each source is a hand-built proxy in the platform, so a new source means platform code.
 
 ### Meteorology textbook
 
@@ -232,7 +235,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Harm so far.** No cap bypassed that we know of. Measured 2026-12-06: usage figures built from per-turn records understate spend by 17.5% ($176 of $1,002 recorded): Gold Digest $67 of $413, meteo $58 of $284, MAGI DEV $23 of $100.
 - **Refactoring expected.** Yes: this is the refactoring. It replaces the per-caller meters and the two ledgers.
 - **Check.** For any mission, the one ledger's total equals the lifetime cost and every usage figure; a planted direct call fails the build.
-- **Fixes.** Gold trader (Gold Digest) 4
+- **Fixes.** Gold trader (Gold Digest) 5
 - **Issues.** [#93](https://github.com/arnadu/magi_v3/issues/93) [SCH-3] Reflection LLM spend is missing from usage figures built from agentTurnStats
 - **Notes.** After a short design note (an ADR), written when the work starts.
 
@@ -244,7 +247,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Harm so far.** Measured 2026-12-06: 39 direct BrowseWeb calls since July (Gold Digest 28, meteo 6, AI News Digest 5), plus an unknown number inside 708 Research runs, on the cheap vision model: probably a few dollars. No further analysis planned.
 - **Refactoring expected.** None beyond the gate.
 - **Check.** One BrowseWeb call adds its cost to the ledger and counts against the agent's cap.
-- **Fixes.** Gold trader (Gold Digest) 4
+- **Fixes.** Gold trader (Gold Digest) 5
 - **Depends on.** One gate for every model call
 - **Issues.** [#77](https://github.com/arnadu/magi_v3/issues/77) BrowseWeb (Stagehand) LLM calls are not metered — no usage surface found in Stagehand v3 agent()
 - **Notes.** High in principle, low by the harm seen.
@@ -281,7 +284,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** The operator cannot see spend across missions, and the copilots cannot explore it.
 - **Why here.** After the gate, so that the page reads the one ledger.
 - **Check.** To write once scoped.
-- **Fixes.** Gold trader (Gold Digest) 4
+- **Fixes.** Gold trader (Gold Digest) 5
 - **Depends on.** One gate for every model call
 
 **11. Email alerts to the operator** · `email-alerts` · journey improvement · high · M
@@ -436,7 +439,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** Each external data source needs a hand-built proxy in the platform, and agents' programs have no egress policy.
 - **Why here.** Built on Gold Digest, which already calls three protected sources.
 - **Check.** Gold Digest's brief is produced with the old proxy code gone; adding a source is a file, not code.
-- **Fixes.** Gold trader (Gold Digest) 5 · Household economist 5 · Household economist 7 · MAGI DEV, the software factory 5
+- **Fixes.** Gold trader (Gold Digest) 6 · Household economist 5 · Household economist 7 · MAGI DEV, the software factory 5
 - **Depends on.** Mission policy and stage gates (the tollgates)
 - **Docs.** [magi-dev-requirements.md#external-api-access-deliverable-g](docs/plans/magi-dev-requirements.md#external-api-access-deliverable-g)
 - **Notes.** Absorbs the earlier 'generic operator-managed secret registry'.
@@ -572,101 +575,114 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Depends on.** Data encrypted at rest
 - **Notes.** Depends on the platform's security: the user must be able to share sensitive financial data.
 
-**45. Traceability: the code checked against the product catalog** · `traceability-remainder` · enabler · to assess · to assess · 🔄 in-progress
+**45. The gold team's methodology is held in its instructions** · `gold-methodology-held` · mission · high · S to M
+- **What is built.** For the analyst and the trader: the methodology becomes a checklist they apply to every brief and every position, kept in a protected region of their mental maps, restated in their objectives with a measure (the share of briefs that weigh every factor), and given as the done-when of their weekly tasks. Each brief and each position ends with the checklist, factor by factor.
+- **Why.** Both agents drifted from their agreed methodology several times, weighing only part of the factors or of the market information, and the sponsor had to re-direct them by hand. The sponsor attributes it to the prompts, objectives, tasks and mental maps.
+- **Fixes.** Gold trader (Gold Digest) 4
+- **Notes.** Work on the mission's configuration, not the platform. Its lessons belong in the agent-design skill, so every mission gains from them.
+
+**46. Drift from an agreed methodology is detected** · `drift-detected` · journey improvement · high · M to L
+- **What is built.** A mission can declare, for an agent, the methodology its work must follow. The mission copilot (or the agent's supervisor, with the supervisor's view of the team) checks the agent's work products against it on a schedule, and tells the operator when factors stop being weighed, with the evidence.
+- **Why.** On Gold Digest the mission copilot did not notice that the analyst and the trader had drifted from their methodology; the sponsor did, several times. Nothing in the platform compares an agent's work with what it agreed to do.
+- **Fixes.** Gold trader (Gold Digest) 4
+- **Depends on.** Supervisor's view of the team
+- **Notes.** Close to the independent auditor agent (auditor-agent), which checks missions for behaviour inconsistent with their objectives; the two may become one.
+
+**47. Traceability: the code checked against the product catalog** · `traceability-remainder` · enabler · to assess · to assess · 🔄 in-progress
 - **What is built.** T3: the trace's reports reach the reviewers and a run is measured against known answers. T4: ADR rules with what they govern and what enforces them, and dependency rules checked by dependency-cruiser.
 - **Why.** Reviewers judged code against commit messages, not against what MAGI is meant to do.
 - **Otherwise for.** Carried over from the first roadmap (DEV-1.2); the journey step it serves is to identify.
 - **Docs.** [0036-product-and-architecture-baselines.md](docs/adr/0036-product-and-architecture-baselines.md), [traceability.md](docs/practices/traceability.md)
 - **Notes.** Was sprint 30t. T1 (every entry point declares its operation) and T2 (npm run trace) done 2026-11-16.
 
-**46. MAGI DEV's later phases** · `magi-dev-later-phases` · enabler · to assess · to assess
+**48. MAGI DEV's later phases** · `magi-dev-later-phases` · enabler · to assess · to assess
 - **What is built.** The production Ops API's action tier (A), mission rollout and rollback (F), GitHub release control (B), a staging installation (C) and an in-VM sandbox (D).
 - **Why.** MAGI DEV cannot act on production, release, or test changes in isolation.
 - **Otherwise for.** Carried over from the first roadmap (DEV-3); the journey step it serves is to identify.
 - **Docs.** [magi-dev-requirements.md](docs/plans/magi-dev-requirements.md)
 
-**47. Idle missions sleep** · `idle-missions-sleep` · improvement · to assess · to assess
+**49. Idle missions sleep** · `idle-missions-sleep` · improvement · to assess · to assess
 - **What is built.** The platform stops an idle mission's machine and wakes it for its schedules and mail.
 - **Why.** Since ADR-0042 a suspend is the operator's hold and nothing wakes it, so a mission whose schedules must run stays running, and paid for, between them.
 - **Otherwise for.** Carried over from the first roadmap (SPEND-2); the journey step it serves is to identify.
 - **Docs.** [0042-suspend-holds.md](docs/adr/0042-suspend-holds.md)
 - **Notes.** Worth it once machine time between runs is a visible share of the bill.
 
-**48. Close the security gaps the catalog names** · `security-catalog-gaps` · bug fix · to assess · to assess
+**50. Close the security gaps the catalog names** · `security-catalog-gaps` · bug fix · to assess · to assess
 - **What is built.** Each security catalog gap below is closed or its invariant changed by decision.
 - **Why.** The code does not yet do what the catalog's security invariants say: the proxy forwards routes only copilots need, ownership has two homes, secrets are not redacted from records, anomaly text reaches the copilots unmarked, and the copilots' shells have no settled reach.
 - **Harm so far.** To assess per gap; see the catalog gaps.
 - **Otherwise for.** Carried over from the first roadmap (GOV-3); the journey step it serves is to identify.
 - **Notes.** The development lead may pick any of them as a fix.
 
-**49. Security testing and detection plan** · `security-testing-plan` · enabler · to assess · to assess
+**51. Security testing and detection plan** · `security-testing-plan` · enabler · to assess · to assess
 - **What is built.** A test plan from appsec (configuration checks in CI, repository tests that try to defeat each guard, scripted probes run by the operator) and detections per trust boundary. Agents never probe live systems.
 - **Why.** Guards are reviewed but not tested against attack, and few attacks would be detected.
 - **Otherwise for.** Carried over from the first roadmap (GOV-5); the journey step it serves is to identify.
 - **Docs.** [security-assurance-plan.md](docs/plans/security-assurance-plan.md)
 
-**50. Fly access for the copilots and MAGI DEV** · `fly-access-for-copilots` · enabler · to assess · to assess
+**52. Fly access for the copilots and MAGI DEV** · `fly-access-for-copilots` · enabler · to assess · to assess
 - **What is built.** Read-only access scoped below that token, once tokens can be limited and approvals governed.
 - **Why.** The copilots cannot see why a machine fails while Fly holds the evidence, but the only token reaches every tenant's machines and root shells.
 - **Otherwise for.** Carried over from the first roadmap (GOV-6); the journey step it serves is to identify.
 
-**51. An independent auditor agent** · `auditor-agent` · enabler · to assess · to assess · ⏸ parked
+**53. An independent auditor agent** · `auditor-agent` · enabler · to assess · to assess · ⏸ parked
 - **What is built.** An agent outside any mission team checks missions for behaviour inconsistent with their objectives and reports to the operator.
 - **Why.** Prompt injection and drift that structural controls do not stop go unnoticed (accepted A-006 to A-008).
 - **Otherwise for.** Carried over from the first roadmap (GOV-7); the journey step it serves is to identify.
 - **Why parked.** Post-MVP.
 
-**52. Configuration changes while the mission runs** · `config-changes-while-running` · improvement · to assess · to assess
+**54. Configuration changes while the mission runs** · `config-changes-while-running` · improvement · to assess · to assess
 - **What is built.** Changes apply while the mission runs; only an agent whose mental map changes waits until it is paused.
 - **Why.** Every configuration change needs the mission suspended.
 - **Otherwise for.** Carried over from the first roadmap (OPS-3); the journey step it serves is to identify.
 
-**53. Onboarding and a usage dashboard** · `onboarding-usage-dashboard` · journey improvement · to assess · to assess
+**55. Onboarding and a usage dashboard** · `onboarding-usage-dashboard` · journey improvement · to assess · to assess
 - **What is built.** To be defined.
 - **Why.** A new operator has no guided start, and no dashboard of their usage.
 - **Otherwise for.** Carried over from the first roadmap (OPS-4); the journey step it serves is to identify.
 - **Notes.** Scoped out of 28h on 2026-11-09.
 
-**54. Mission builder** · `mission-builder` · journey improvement · to assess · to assess · ⏸ parked
+**56. Mission builder** · `mission-builder` · journey improvement · to assess · to assess · ⏸ parked
 - **What is built.** A guided copilot flow with a form-based configuration, and a DestroyMission tool.
 - **Why.** Building a mission means writing its configuration with a copilot.
 - **Otherwise for.** Carried over from the first roadmap (OPS-5); the journey step it serves is to identify.
 - **Why parked.** Post-MVP.
 
-**55. Edit one objective without rewriting the tree** · `edit-one-objective` · improvement · to assess · to assess
+**57. Edit one objective without rewriting the tree** · `edit-one-objective` · improvement · to assess · to assess
 - **What is built.** An EditObjective tool changes one objective's fields, and EditObjectiveTree reports what changed besides what was asked.
 - **Why.** Changing one field means sending the whole objectives tree back, and a model retyping it drifts: it has corrupted MAGI DEV's objectives twice.
 - **Otherwise for.** Carried over from the first roadmap (AGENT-1); the journey step it serves is to identify.
 
-**56. Agents recall by meaning** · `recall-by-meaning` · improvement · to assess · to assess
+**58. Agents recall by meaning** · `recall-by-meaning` · improvement · to assess · to assess
 - **What is built.** To be defined by an investigation: embeddings and a vector index, what to embed, the cost per message, and whether recall improves on agents' own past queries. A RAG facility over a mission's collected data later, when a mission runs out of context on it.
 - **Why.** Agents search their past by keywords only.
 - **Otherwise for.** Carried over from the first roadmap (AGENT-3); the journey step it serves is to identify.
 
-**57. New models without hand-made entries (pi-ai 1.x)** · `new-models` · improvement · to assess · to assess
+**59. New models without hand-made entries (pi-ai 1.x)** · `new-models` · improvement · to assess · to assess
 - **What is built.** MAGI runs on pi-ai 1.x, or validates models against OpenRouter's live catalog.
 - **Why.** Every model released since July is refused unless added to the platform by hand.
 - **Otherwise for.** Carried over from the first roadmap (AGENT-4); the journey step it serves is to identify.
 
-**58. Interactive apps: what was left for later** · `apps-leftovers` · improvement · to assess · to assess
+**60. Interactive apps: what was left for later** · `apps-leftovers` · improvement · to assess · to assess
 - **What is built.** An outbound firewall for apps, a per-user loopback rule, and per-app memory limits.
 - **Why.** Apps have no outbound firewall (Gradio's share, tunnels), an agent's own server outside the app range is reachable by its teammates, and apps have no memory limits.
 - **Otherwise for.** Carried over from the first roadmap (AGENT-5); the journey step it serves is to identify.
 - **Docs.** [0037-interactive-apps.md](docs/adr/0037-interactive-apps.md)
 
-**59. Process documents past the automatic limit** · `process-more-documents` · improvement · to assess · to assess · ⏸ parked
+**61. Process documents past the automatic limit** · `process-more-documents` · improvement · to assess · to assess · ⏸ parked
 - **What is built.** A ProcessMore(artifactId) tool resumes past the limit.
 - **Why.** Document processing stops at fixed limits: PDF pages beyond the vision cap, nested ZIPs, chart-only sheets.
 - **Otherwise for.** Carried over from the first roadmap (AGENT-6); the journey step it serves is to identify.
 - **Why parked.** Post-MVP.
 
-**60. Multi-tenant billing** · `multi-tenant-billing` · enabler · to assess · to assess · ⏸ parked
+**62. Multi-tenant billing** · `multi-tenant-billing` · enabler · to assess · to assess · ⏸ parked
 - **What is built.** Per-user keys or usage-based billing, and tenant isolation beyond a shared key.
 - **Why.** All missions run on the platform's own keys, with no billing.
 - **Otherwise for.** Carried over from the first roadmap (TENANT-3); the journey step it serves is to identify.
 - **Why parked.** Post-MVP.
 
-**61. Keep a mission's history when it is destroyed** · `keep-history-on-destroy` · improvement · to assess · to assess · ⏸ parked
+**63. Keep a mission's history when it is destroyed** · `keep-history-on-destroy` · improvement · to assess · to assess · ⏸ parked
 - **What is built.** The history is pushed to a remote or extracted before the volume is deleted.
 - **Why.** Destroying a mission deletes its volume and its git history.
 - **Otherwise for.** Carried over from the first roadmap (TENANT-4); the journey step it serves is to identify.
