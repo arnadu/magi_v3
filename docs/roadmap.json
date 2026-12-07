@@ -427,9 +427,21 @@
   },
   {
    "id": "28h",
-   "aim": "Operational hardening (spend first, then reliability), and agents that keep to their role, their method and their files",
+   "aim": "Operational hardening: spend first, then reliability",
    "status": "next",
    "decided": "2026-11-09"
+  },
+  {
+   "id": "28i",
+   "aim": "Agents that keep to their role, their method and their files",
+   "status": "planned",
+   "decided": "2026-12-07"
+  },
+  {
+   "id": "34",
+   "aim": "Designing and launching a mission (an MVP priority)",
+   "status": "planned",
+   "decided": "2026-12-07"
   },
   {
    "id": "31",
@@ -448,6 +460,31 @@
    "aim": "The Software Factory on its own installation",
    "status": "planned",
    "decided": "2026-11-09"
+  },
+  {
+   "id": "29",
+   "aim": "Missions with sensitive personal data",
+   "status": "planned",
+   "decided": "2026-12-07",
+   "note": "The old sprint 29's encryption work, widened to the household mission's needs."
+  },
+  {
+   "id": "35",
+   "aim": "Science and rich work products",
+   "status": "planned",
+   "decided": "2026-12-07"
+  },
+  {
+   "id": "36",
+   "aim": "Oversight and security assurance",
+   "status": "planned",
+   "decided": "2026-12-07"
+  },
+  {
+   "id": "post-mvp",
+   "aim": "After the minimum viable product",
+   "status": "later",
+   "decided": "2026-12-07"
   }
  ],
  "deliverables": [
@@ -601,6 +638,31 @@
    "docs": [
     "docs/plans/magi-dev-requirements.md"
    ]
+  },
+  {
+   "id": "traceability-remainder",
+   "title": "Traceability: the code checked against the product catalog",
+   "sprint": "30",
+   "nature": "enabler",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "in-progress",
+   "built": "T3: the trace's reports reach the reviewers and a run is measured against known answers. T4: ADR rules with what they govern and what enforces them, and dependency rules checked by dependency-cruiser.",
+   "why": "Reviewers judged code against commit messages, not against what MAGI is meant to do.",
+   "fixes": [
+    {
+     "mission": "software-factory",
+     "step": 4
+    }
+   ],
+   "docs": [
+    "docs/adr/0036-product-and-architecture-baselines.md",
+    "docs/practices/traceability.md"
+   ],
+   "notes": "Was sprint 30t. T1 (every entry point declares its operation) and T2 (npm run trace) done 2026-11-16.",
+   "dependsOn": [],
+   "whyHere": "In progress since sprint 30t; it feeds the catalog step of the Software Factory's journey.",
+   "check": "To write when the sprint is planned in detail."
   },
   {
    "id": "model-call-gate",
@@ -987,7 +1049,7 @@
   {
    "id": "gold-methodology-held",
    "title": "The gold team's methodology is held in its instructions",
-   "sprint": "28h",
+   "sprint": "28i",
    "nature": "mission",
    "criticality": "high",
    "difficulty": "S to M",
@@ -1008,7 +1070,7 @@
   {
    "id": "roles-that-hold",
    "title": "Instructions that hold: agents keep to their role and method over weeks",
-   "sprint": "28h",
+   "sprint": "28i",
    "nature": "improvement",
    "criticality": "high",
    "difficulty": "M",
@@ -1029,7 +1091,7 @@
      "step": 4
     }
    ],
-   "notes": "The general form of gold-methodology-held (sprint 28h, which comes first and teaches it) and of automation-first; drift-detected is the platform's check on it.",
+   "notes": "The general form of gold-methodology-held (which comes first in sprint 28i and teaches it) and of automation-first; drift-detected is the platform's check on it.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-06. It follows the gold team's methodology, which it generalises.",
    "check": "The pattern is in the agent-design skill and the mission copilot's instructions; on Gold Digest and meteo, the measures show the role's essential behaviours held for four weeks."
@@ -1037,7 +1099,7 @@
   {
    "id": "automation-first",
    "title": "The copilots steer missions toward automation, at creation and through their lifetime",
-   "sprint": "28h",
+   "sprint": "28i",
    "nature": "journey-improvement",
    "criticality": "high",
    "difficulty": "M",
@@ -1066,7 +1128,7 @@
   {
    "id": "files-kept-organised",
    "title": "Agents keep their files organised, and the mission copilot holds them to it",
-   "sprint": "28h",
+   "sprint": "28i",
    "nature": "improvement",
    "criticality": "high",
    "difficulty": "M",
@@ -1095,7 +1157,7 @@
   {
    "id": "copilot-edits-mental-maps",
    "title": "The mission copilot edits other agents' mental maps",
-   "sprint": "28h",
+   "sprint": "28i",
    "nature": "improvement",
    "criticality": "low",
    "difficulty": "S",
@@ -1107,6 +1169,88 @@
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-06: the mission copilot needs it to correct an agent's drift, with the other deliverables on agents' discipline in this sprint.",
    "check": "The mission copilot changes a field in a teammate's protected mental-map region; the change is recorded with who made it."
+  },
+  {
+   "id": "editable-templates",
+   "title": "Editable templates, designed with the control copilot",
+   "sprint": "34",
+   "nature": "journey-improvement",
+   "criticality": "high",
+   "difficulty": "L",
+   "status": "planned",
+   "built": "Decision 6 of the catalog review (docs/plans/catalog-review.md, 2026-11-19): a template store; the operator or the control copilot creates a template blank, by cloning one, or from a running mission, and edits all of it (parameters, roster, objectives, each agent's prompt, tasks, mental map, tools and skills, copying skills from any template or mission); a launch asks only for a unique name and copies the template. Drafts disappear. The preset templates stay in the repository and are loaded into the store at installation. An ADR first, revising ADR-0021. The control copilot reads and edits all of a template, including what the operator changed by hand, so it can review a template before launch (it can write a draft's configuration today and cannot read it back). The control copilot guides the operator through the design, with a form-based view of the configuration beside the conversation (merged from 'Mission builder').",
+   "why": "Designing a new mission is a key step of the user journey, and the MVP must support it (the sponsor, 2026-12-06). Building AI News Digest from scratch was difficult: templates are read-only files in the repository, changed only by a deploy, and preparation happens on a draft mission that cannot become a template, be cloned, or take skills from other missions. On Tutor, the operator edited the draft by hand and asked the copilot to review it before launch; the copilot had no way to read it (#47).",
+   "fixes": [
+    {
+     "mission": "ai-news-digest",
+     "step": 1
+    },
+    {
+     "mission": "tutor",
+     "step": 1
+    }
+   ],
+   "docs": [
+    "docs/plans/catalog-review.md",
+    "docs/product/journeys.md"
+   ],
+   "notes": "Journeys J-02 (launch from a template) and J-21 (design a template with the control copilot) in the product catalog.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "operator-stories-as-tests",
+   "title": "Operator stories replayed as tests",
+   "sprint": "34",
+   "nature": "enabler",
+   "criticality": "medium",
+   "difficulty": "L",
+   "status": "planned",
+   "built": "A test runner that plays an operator's story against the real copilots. The test stands in for the operator: it sends the request, confirms each card, and answers questions with scripted replies. At the end it checks the resulting state, never the wording, and measures friction (cards, operator messages, time). A scripted-model version runs on every push, the real-model version nightly. The same runner later measures research quality and scores the Software Factory's reviewers against known answers.",
+   "why": "In November 2026 setting up a mission through the control copilot took about ten confirmations over five hours and left the mission with the wrong name. Every part worked alone; the failures were between the parts, where no test looks.",
+   "fixes": [],
+   "otherwiseFor": "The sponsor's concern about code quality.",
+   "difficultyNote": "About 7 days in 5 steps (its plan).",
+   "docs": [
+    "docs/plans/scenario-test-harness.md"
+   ],
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "onboarding-usage-dashboard",
+   "title": "Onboarding and a usage dashboard",
+   "sprint": "34",
+   "nature": "journey-improvement",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "To be defined.",
+   "why": "A new operator has no guided start, and no dashboard of their usage.",
+   "fixes": [],
+   "otherwiseFor": "Carried over from the first roadmap (OPS-4); the journey step it serves is to identify.",
+   "notes": "Scoped out of 28h on 2026-11-09.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "new-models",
+   "title": "New models without hand-made entries (pi-ai 1.x)",
+   "sprint": "34",
+   "nature": "improvement",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "MAGI runs on pi-ai 1.x, or validates models against OpenRouter's live catalog.",
+   "why": "Every model released since July is refused unless added to the platform by hand.",
+   "fixes": [],
+   "otherwiseFor": "Carried over from the first roadmap (AGENT-4); the journey step it serves is to identify.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
+   "check": "To write when the sprint is planned in detail."
   },
   {
    "id": "decisions-inbox",
@@ -1447,6 +1591,383 @@
    ]
   },
   {
+   "id": "data-encrypted-at-rest",
+   "title": "Sensitive personal data protected: encrypted at rest, kept from the model providers",
+   "sprint": "29",
+   "nature": "enabler",
+   "criticality": "high",
+   "difficulty": "L",
+   "status": "planned",
+   "built": "Application-level encryption of mission data, and LLM routing that limits provider retention.",
+   "why": "A mission that handles sensitive personal data cannot run while the hosting and the database can read it and model providers may keep it. The household economist is the first such mission; the deliverable is a prerequisite for any mission with sensitive data. Fly and MongoDB can read mission data at rest.",
+   "fixes": [
+    {
+     "mission": "household-economist",
+     "step": 6
+    }
+   ],
+   "docs": [
+    "docs/adr/0026-sensitive-data-encryption-direction.md"
+   ],
+   "notes": "Re-scoped 2026-11-09: under the single-tenant assumption the per-tenant credential half is no longer needed, and credential storage moves to the gateway's broker (GOV-2.3). The sponsor, 2026-12-06: broader than the household mission, a prerequisite for every mission with sensitive personal data. Needs a research pass first (ADR-0026).",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: the household mission's path; a prerequisite for every mission with sensitive personal data.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "restore-rehearsed",
+   "title": "A rehearsed database restore",
+   "sprint": "29",
+   "nature": "improvement",
+   "criticality": "medium",
+   "difficulty": "S",
+   "status": "planned",
+   "built": "A written runbook with recovery targets, rehearsed once.",
+   "why": "The cluster has backups, but no restore runbook, and no recovery time measured.",
+   "fixes": [],
+   "otherwiseFor": "Needed before paying tenants.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: the household mission's path; a prerequisite for every mission with sensitive personal data.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "household-team",
+   "title": "The household team grows",
+   "sprint": "29",
+   "nature": "mission",
+   "criticality": "medium",
+   "difficulty": "to scope",
+   "status": "planned",
+   "built": "Agents and skills for tax, long-term planning and investment monitoring, beside the steward's budgeting.",
+   "why": "The household economist is one steward doing budgeting; the vision is a team advising on the whole household economy.",
+   "fixes": [
+    {
+     "mission": "household-economist",
+     "step": 3
+    },
+    {
+     "mission": "household-economist",
+     "step": 4
+    },
+    {
+     "mission": "household-economist",
+     "step": 5
+    }
+   ],
+   "dependsOn": [
+    "data-encrypted-at-rest"
+   ],
+   "notes": "Depends on the platform's security: the user must be able to share sensitive financial data.",
+   "whyHere": "The sponsor's decision of 2026-12-07: the household mission's path; a prerequisite for every mission with sensitive personal data.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "gathering-skill",
+   "title": "The data factory skill covers routine news and web collection",
+   "sprint": "35",
+   "nature": "improvement",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "The platform skill `data-factory` grows into the toolkit each mission uses to automate its own collection, inside the mission: adapters for feeds (RSS), arXiv, Hacker News and similar APIs; a scraping helper for sources with no API; deduplication; and a record of each source's reliability and failures, so an unreliable source (GDELT times out often) is noticed and replaced. Each mission still runs its own factory, isolated from the others.",
+   "why": "Gold Digest and AI News Digest gather a lot of news and commentary every day, and each built its own collectors (AI News Digest's RSS, arXiv and Hacker News scripts; Gold Digest's commentary fetcher) because the skill has none. Both still lean on web research for routine reading, which costs more, is less reliable, and with browsing took AI News Digest's machine down.",
+   "fixes": [
+    {
+     "mission": "ai-news-digest",
+     "step": 3
+    },
+    {
+     "mission": "gold-digest",
+     "step": 6
+    }
+   ],
+   "notes": "The sponsor, 2026-12-06: no platform-wide gathering service; each mission runs isolated, and the platform improves the skill. Not yet checked: both missions' daily collection schedules show as cancelled in the database, and their machines are suspended, so whether the pipelines run today is to verify.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "meteo-roles-held",
+   "title": "The meteorology pedagogue leads and the editor engages",
+   "sprint": "35",
+   "nature": "mission",
+   "criticality": "to assess",
+   "difficulty": "S to M",
+   "status": "planned",
+   "built": "On the meteorology mission: the pedagogue's leading (leads at the end of each session, the course's next steps, history and techniques the pupil would not find alone) and the editor's priority (an engaging textbook, by the sponsor's editorial guidance, before fact-checking) restated as objectives with measures, recurring tasks and protected mental-map regions, by the pattern of roles-that-hold.",
+   "why": "The pedagogue reacts instead of leading, and the editor fact-checks instead of making the textbook engaging, though their prompts say otherwise.",
+   "fixes": [
+    {
+     "mission": "meteo-textbook",
+     "step": 3
+    },
+    {
+     "mission": "meteo-textbook",
+     "step": 8
+    }
+   ],
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "readable-figures",
+   "title": "Figures are checked for readability before anyone sees them",
+   "sprint": "35",
+   "nature": "improvement",
+   "criticality": "to assess",
+   "difficulty": "S to M",
+   "status": "planned",
+   "built": "First, find the cause: replay a few of meteo's unreadable plots through InspectImage with the mission's vision model and with a stronger one. Then: a readability list for figures (labels, units, legend, font size, colours) in the platform skills agents use for plotting, and, if the model is the cause, a vision model able to judge figures for InspectImage.",
+   "why": "The meteorology agents look at their plots (332 InspectImage calls) and still deliver some that are hard to read. The vision model is a small one, and nothing says what to check.",
+   "fixes": [
+    {
+     "mission": "meteo-textbook",
+     "step": 6
+    }
+   ],
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "scientific-illustrations",
+   "title": "Scientific illustrations for the textbook",
+   "sprint": "35",
+   "nature": "journey-improvement",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "Try image generation on a real case, the sequence of clouds as a mid-latitude front passes, and judge its scientific accuracy with the editor. Then, by the result: guidance in the `illustration` skill for scientific diagrams (what to specify, how to check the science), or an alternative for diagrams that must be exact (drawn as vector graphics by the data scientist).",
+   "why": "The textbook needs drawings of atmospheric phenomena; image generation shipped in November 2026 and has not been tried for science.",
+   "fixes": [
+    {
+     "mission": "meteo-textbook",
+     "step": 7
+    }
+   ],
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "apps-leftovers",
+   "title": "Interactive apps: what was left for later",
+   "sprint": "35",
+   "nature": "improvement",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "An outbound firewall for apps, a per-user loopback rule, and per-app memory limits.",
+   "why": "Apps have no outbound firewall (Gradio's share, tunnels), an agent's own server outside the app range is reachable by its teammates, and apps have no memory limits.",
+   "fixes": [],
+   "otherwiseFor": "Carried over from the first roadmap (AGENT-5); the journey step it serves is to identify.",
+   "docs": [
+    "docs/adr/0037-interactive-apps.md"
+   ],
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "process-more-documents",
+   "title": "Process documents past the automatic limit",
+   "sprint": "35",
+   "nature": "improvement",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "A ProcessMore(artifactId) tool resumes past the limit.",
+   "why": "Document processing stops at fixed limits: PDF pages beyond the vision cap, nested ZIPs, chart-only sheets.",
+   "fixes": [],
+   "otherwiseFor": "Carried over from the first roadmap (AGENT-6); the journey step it serves is to identify.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "drift-detected",
+   "title": "Drift from an agent's role, method or objectives is detected",
+   "sprint": "36",
+   "nature": "journey-improvement",
+   "criticality": "high",
+   "difficulty": "M to L",
+   "status": "planned",
+   "built": "A mission can declare, for an agent, the methodology its work must follow. The mission copilot (or the agent's supervisor, with the supervisor's view of the team) checks the agent's work products against it on a schedule, and tells the operator when factors stop being weighed, with the evidence. It may take the form of an independent auditor agent, outside the mission's team, that checks missions for behaviour inconsistent with their objectives and reports to the operator (merged from 'An independent auditor agent', accepted risks A-006 to A-008).",
+   "why": "On Gold Digest the mission copilot did not notice that the analyst and the trader had drifted from their methodology; the sponsor did, several times. Nothing in the platform compares an agent's work with what it agreed to do.",
+   "fixes": [
+    {
+     "mission": "gold-digest",
+     "step": 4
+    }
+   ],
+   "dependsOn": [
+    "supervisor-view"
+   ],
+   "notes": "Merged with auditor-agent (the sponsor, 2026-12-07).",
+   "whyHere": "The sponsor's decision of 2026-12-07: watching agents and the platform, once the governance engine exists.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "security-catalog-gaps",
+   "title": "Close the security gaps the catalog names",
+   "sprint": "36",
+   "nature": "bug-fix",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "Each security catalog gap below is closed or its invariant changed by decision.",
+   "why": "The code does not yet do what the catalog's security invariants say: the proxy forwards routes only copilots need, ownership has two homes, secrets are not redacted from records, anomaly text reaches the copilots unmarked, and the copilots' shells have no settled reach.",
+   "fixes": [],
+   "otherwiseFor": "Carried over from the first roadmap (GOV-3); the journey step it serves is to identify.",
+   "notes": "The development lead may pick any of them as a fix.",
+   "harmSoFar": "To assess per gap; see the catalog gaps.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: watching agents and the platform, once the governance engine exists.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "security-testing-plan",
+   "title": "Security testing and detection plan",
+   "sprint": "36",
+   "nature": "enabler",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "A test plan from appsec (configuration checks in CI, repository tests that try to defeat each guard, scripted probes run by the operator) and detections per trust boundary. Agents never probe live systems.",
+   "why": "Guards are reviewed but not tested against attack, and few attacks would be detected.",
+   "fixes": [],
+   "otherwiseFor": "Carried over from the first roadmap (GOV-5); the journey step it serves is to identify.",
+   "docs": [
+    "docs/plans/security-assurance-plan.md"
+   ],
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: watching agents and the platform, once the governance engine exists.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "fly-access-for-copilots",
+   "title": "Fly access for the copilots and the Software Factory",
+   "sprint": "36",
+   "nature": "enabler",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "Read-only access scoped below that token, once tokens can be limited and approvals governed.",
+   "why": "The copilots cannot see why a machine fails while Fly holds the evidence, but the only token reaches every tenant's machines and root shells.",
+   "fixes": [],
+   "otherwiseFor": "Carried over from the first roadmap (GOV-6); the journey step it serves is to identify.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: watching agents and the platform, once the governance engine exists.",
+   "check": "To write when the sprint is planned in detail."
+  },
+  {
+   "id": "missions-archived",
+   "title": "Finished missions are archived, and suspended ones hold no machine",
+   "sprint": "post-mvp",
+   "nature": "improvement",
+   "criticality": "low",
+   "difficulty": "M",
+   "status": "parked",
+   "built": "Finished missions can be archived, and suspended ones do not hold machines.",
+   "why": "Each suspended mission parks a stopped machine that counts against the machine limit, and nothing archives finished missions.",
+   "fixes": [],
+   "otherwiseFor": "The sponsor's concern about spend.",
+   "parkedReason": "Deferred 2026-10-16.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.",
+   "check": "To write when it is scheduled."
+  },
+  {
+   "id": "factory-later-phases",
+   "title": "The Software Factory's later phases",
+   "sprint": "post-mvp",
+   "nature": "enabler",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "The production Ops API's action tier (A), mission rollout and rollback (F), GitHub release control (B), a staging installation (C) and an in-VM sandbox (D).",
+   "why": "The Software Factory cannot act on production, release, or test changes in isolation.",
+   "fixes": [],
+   "otherwiseFor": "Carried over from the first roadmap (DEV-3); the journey step it serves is to identify.",
+   "docs": [
+    "docs/plans/magi-dev-requirements.md"
+   ],
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.",
+   "check": "To write when it is scheduled."
+  },
+  {
+   "id": "idle-missions-sleep",
+   "title": "Idle missions sleep",
+   "sprint": "post-mvp",
+   "nature": "improvement",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "The platform stops an idle mission's machine and wakes it for its schedules and mail.",
+   "why": "Since ADR-0042 a suspend is the operator's hold and nothing wakes it, so a mission whose schedules must run stays running, and paid for, between them.",
+   "fixes": [],
+   "otherwiseFor": "Carried over from the first roadmap (SPEND-2); the journey step it serves is to identify.",
+   "docs": [
+    "docs/adr/0042-suspend-holds.md"
+   ],
+   "notes": "Worth it once machine time between runs is a visible share of the bill.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.",
+   "check": "To write when it is scheduled."
+  },
+  {
+   "id": "recall-by-meaning",
+   "title": "Agents recall by meaning",
+   "sprint": "post-mvp",
+   "nature": "improvement",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "To be defined by an investigation: embeddings and a vector index, what to embed, the cost per message, and whether recall improves on agents' own past queries. A RAG facility over a mission's collected data later, when a mission runs out of context on it.",
+   "why": "Agents search their past by keywords only.",
+   "fixes": [],
+   "otherwiseFor": "Carried over from the first roadmap (AGENT-3); the journey step it serves is to identify.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.",
+   "check": "To write when it is scheduled."
+  },
+  {
+   "id": "multi-tenant-billing",
+   "title": "Multi-tenant billing",
+   "sprint": "post-mvp",
+   "nature": "enabler",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "parked",
+   "built": "Per-user keys or usage-based billing, and tenant isolation beyond a shared key.",
+   "why": "All missions run on the platform's own keys, with no billing.",
+   "fixes": [],
+   "otherwiseFor": "Carried over from the first roadmap (TENANT-3); the journey step it serves is to identify.",
+   "parkedReason": "Post-MVP.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.",
+   "check": "To write when it is scheduled."
+  },
+  {
+   "id": "keep-history-on-destroy",
+   "title": "Keep a mission's history when it is destroyed",
+   "sprint": "post-mvp",
+   "nature": "improvement",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "parked",
+   "built": "The history is pushed to a remote or extracted before the volume is deleted.",
+   "why": "Destroying a mission deletes its volume and its git history.",
+   "fixes": [],
+   "otherwiseFor": "Carried over from the first roadmap (TENANT-4); the journey step it serves is to identify.",
+   "parkedReason": "Post-MVP, if audit requirements arise.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.",
+   "check": "To write when it is scheduled."
+  },
+  {
    "id": "operator-beyond-browser",
    "title": "The operator beyond the browser",
    "sprint": null,
@@ -1503,355 +2024,6 @@
    "dependsOn": []
   },
   {
-   "id": "editable-templates",
-   "title": "Editable templates, designed with the control copilot",
-   "sprint": null,
-   "nature": "journey-improvement",
-   "criticality": "high",
-   "difficulty": "L",
-   "status": "planned",
-   "built": "Decision 6 of the catalog review (docs/plans/catalog-review.md, 2026-11-19): a template store; the operator or the control copilot creates a template blank, by cloning one, or from a running mission, and edits all of it (parameters, roster, objectives, each agent's prompt, tasks, mental map, tools and skills, copying skills from any template or mission); a launch asks only for a unique name and copies the template. Drafts disappear. The preset templates stay in the repository and are loaded into the store at installation. An ADR first, revising ADR-0021. The control copilot reads and edits all of a template, including what the operator changed by hand, so it can review a template before launch (it can write a draft's configuration today and cannot read it back).",
-   "why": "Designing a new mission is a key step of the user journey, and the MVP must support it (the sponsor, 2026-12-06). Building AI News Digest from scratch was difficult: templates are read-only files in the repository, changed only by a deploy, and preparation happens on a draft mission that cannot become a template, be cloned, or take skills from other missions. On Tutor, the operator edited the draft by hand and asked the copilot to review it before launch; the copilot had no way to read it (#47).",
-   "fixes": [
-    {
-     "mission": "ai-news-digest",
-     "step": 1
-    },
-    {
-     "mission": "tutor",
-     "step": 1
-    }
-   ],
-   "docs": [
-    "docs/plans/catalog-review.md",
-    "docs/product/journeys.md"
-   ],
-   "notes": "Journeys J-02 (launch from a template) and J-21 (design a template with the control copilot) in the product catalog.",
-   "dependsOn": [],
-   "whyHere": "The sponsor, 2026-12-06: a priority for the MVP, to address the pain of creating a new mission. Merged with 'The copilot reads a draft's configuration'."
-  },
-  {
-   "id": "data-encrypted-at-rest",
-   "title": "Sensitive personal data protected: encrypted at rest, kept from the model providers",
-   "sprint": null,
-   "nature": "enabler",
-   "criticality": "high",
-   "difficulty": "L",
-   "status": "planned",
-   "built": "Application-level encryption of mission data, and LLM routing that limits provider retention.",
-   "why": "A mission that handles sensitive personal data cannot run while the hosting and the database can read it and model providers may keep it. The household economist is the first such mission; the deliverable is a prerequisite for any mission with sensitive data. Fly and MongoDB can read mission data at rest.",
-   "fixes": [
-    {
-     "mission": "household-economist",
-     "step": 6
-    }
-   ],
-   "docs": [
-    "docs/adr/0026-sensitive-data-encryption-direction.md"
-   ],
-   "notes": "Re-scoped 2026-11-09: under the single-tenant assumption the per-tenant credential half is no longer needed, and credential storage moves to the gateway's broker (GOV-2.3). The sponsor, 2026-12-06: broader than the household mission, a prerequisite for every mission with sensitive personal data. Needs a research pass first (ADR-0026).",
-   "dependsOn": []
-  },
-  {
-   "id": "restore-rehearsed",
-   "title": "A rehearsed database restore",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "medium",
-   "difficulty": "S",
-   "status": "parked",
-   "built": "A written runbook with recovery targets, rehearsed once.",
-   "why": "The cluster has backups, but no restore runbook, and no recovery time measured.",
-   "fixes": [],
-   "otherwiseFor": "Needed before paying tenants.",
-   "parkedReason": "Until a tenant is in view.",
-   "dependsOn": []
-  },
-  {
-   "id": "missions-archived",
-   "title": "Finished missions are archived, and suspended ones hold no machine",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "low",
-   "difficulty": "M",
-   "status": "parked",
-   "built": "Finished missions can be archived, and suspended ones do not hold machines.",
-   "why": "Each suspended mission parks a stopped machine that counts against the machine limit, and nothing archives finished missions.",
-   "fixes": [],
-   "otherwiseFor": "The sponsor's concern about spend.",
-   "parkedReason": "Deferred 2026-10-16.",
-   "dependsOn": []
-  },
-  {
-   "id": "operator-stories-as-tests",
-   "title": "Operator stories replayed as tests",
-   "sprint": null,
-   "nature": "enabler",
-   "criticality": "medium",
-   "difficulty": "L",
-   "status": "planned",
-   "built": "A test runner that plays an operator's story against the real copilots. The test stands in for the operator: it sends the request, confirms each card, and answers questions with scripted replies. At the end it checks the resulting state, never the wording, and measures friction (cards, operator messages, time). A scripted-model version runs on every push, the real-model version nightly. The same runner later measures research quality and scores the Software Factory's reviewers against known answers.",
-   "why": "In November 2026 setting up a mission through the control copilot took about ten confirmations over five hours and left the mission with the wrong name. Every part worked alone; the failures were between the parts, where no test looks.",
-   "fixes": [],
-   "otherwiseFor": "The sponsor's concern about code quality.",
-   "difficultyNote": "About 7 days in 5 steps (its plan).",
-   "docs": [
-    "docs/plans/scenario-test-harness.md"
-   ],
-   "dependsOn": []
-  },
-  {
-   "id": "gathering-skill",
-   "title": "The data factory skill covers routine news and web collection",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "The platform skill `data-factory` grows into the toolkit each mission uses to automate its own collection, inside the mission: adapters for feeds (RSS), arXiv, Hacker News and similar APIs; a scraping helper for sources with no API; deduplication; and a record of each source's reliability and failures, so an unreliable source (GDELT times out often) is noticed and replaced. Each mission still runs its own factory, isolated from the others.",
-   "why": "Gold Digest and AI News Digest gather a lot of news and commentary every day, and each built its own collectors (AI News Digest's RSS, arXiv and Hacker News scripts; Gold Digest's commentary fetcher) because the skill has none. Both still lean on web research for routine reading, which costs more, is less reliable, and with browsing took AI News Digest's machine down.",
-   "fixes": [
-    {
-     "mission": "ai-news-digest",
-     "step": 3
-    },
-    {
-     "mission": "gold-digest",
-     "step": 6
-    }
-   ],
-   "notes": "The sponsor, 2026-12-06: no platform-wide gathering service; each mission runs isolated, and the platform improves the skill. Not yet checked: both missions' daily collection schedules show as cancelled in the database, and their machines are suspended, so whether the pipelines run today is to verify.",
-   "dependsOn": []
-  },
-  {
-   "id": "meteo-roles-held",
-   "title": "The meteorology pedagogue leads and the editor engages",
-   "sprint": null,
-   "nature": "mission",
-   "criticality": "to assess",
-   "difficulty": "S to M",
-   "status": "planned",
-   "built": "On the meteorology mission: the pedagogue's leading (leads at the end of each session, the course's next steps, history and techniques the pupil would not find alone) and the editor's priority (an engaging textbook, by the sponsor's editorial guidance, before fact-checking) restated as objectives with measures, recurring tasks and protected mental-map regions, by the pattern of roles-that-hold.",
-   "why": "The pedagogue reacts instead of leading, and the editor fact-checks instead of making the textbook engaging, though their prompts say otherwise.",
-   "fixes": [
-    {
-     "mission": "meteo-textbook",
-     "step": 3
-    },
-    {
-     "mission": "meteo-textbook",
-     "step": 8
-    }
-   ],
-   "dependsOn": []
-  },
-  {
-   "id": "readable-figures",
-   "title": "Figures are checked for readability before anyone sees them",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "to assess",
-   "difficulty": "S to M",
-   "status": "planned",
-   "built": "First, find the cause: replay a few of meteo's unreadable plots through InspectImage with the mission's vision model and with a stronger one. Then: a readability list for figures (labels, units, legend, font size, colours) in the platform skills agents use for plotting, and, if the model is the cause, a vision model able to judge figures for InspectImage.",
-   "why": "The meteorology agents look at their plots (332 InspectImage calls) and still deliver some that are hard to read. The vision model is a small one, and nothing says what to check.",
-   "fixes": [
-    {
-     "mission": "meteo-textbook",
-     "step": 6
-    }
-   ],
-   "dependsOn": []
-  },
-  {
-   "id": "scientific-illustrations",
-   "title": "Scientific illustrations for the textbook",
-   "sprint": null,
-   "nature": "journey-improvement",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "Try image generation on a real case, the sequence of clouds as a mid-latitude front passes, and judge its scientific accuracy with the editor. Then, by the result: guidance in the `illustration` skill for scientific diagrams (what to specify, how to check the science), or an alternative for diagrams that must be exact (drawn as vector graphics by the data scientist).",
-   "why": "The textbook needs drawings of atmospheric phenomena; image generation shipped in November 2026 and has not been tried for science.",
-   "fixes": [
-    {
-     "mission": "meteo-textbook",
-     "step": 7
-    }
-   ],
-   "dependsOn": []
-  },
-  {
-   "id": "household-team",
-   "title": "The household team grows",
-   "sprint": null,
-   "nature": "mission",
-   "criticality": "medium",
-   "difficulty": "to scope",
-   "status": "planned",
-   "built": "Agents and skills for tax, long-term planning and investment monitoring, beside the steward's budgeting.",
-   "why": "The household economist is one steward doing budgeting; the vision is a team advising on the whole household economy.",
-   "fixes": [
-    {
-     "mission": "household-economist",
-     "step": 3
-    },
-    {
-     "mission": "household-economist",
-     "step": 4
-    },
-    {
-     "mission": "household-economist",
-     "step": 5
-    }
-   ],
-   "dependsOn": [
-    "data-encrypted-at-rest"
-   ],
-   "notes": "Depends on the platform's security: the user must be able to share sensitive financial data."
-  },
-  {
-   "id": "drift-detected",
-   "title": "Drift from an agreed methodology is detected",
-   "sprint": null,
-   "nature": "journey-improvement",
-   "criticality": "high",
-   "difficulty": "M to L",
-   "status": "planned",
-   "built": "A mission can declare, for an agent, the methodology its work must follow. The mission copilot (or the agent's supervisor, with the supervisor's view of the team) checks the agent's work products against it on a schedule, and tells the operator when factors stop being weighed, with the evidence.",
-   "why": "On Gold Digest the mission copilot did not notice that the analyst and the trader had drifted from their methodology; the sponsor did, several times. Nothing in the platform compares an agent's work with what it agreed to do.",
-   "fixes": [
-    {
-     "mission": "gold-digest",
-     "step": 4
-    }
-   ],
-   "dependsOn": [
-    "supervisor-view"
-   ],
-   "notes": "Close to the independent auditor agent (auditor-agent), which checks missions for behaviour inconsistent with their objectives; the two may become one."
-  },
-  {
-   "id": "traceability-remainder",
-   "title": "Traceability: the code checked against the product catalog",
-   "sprint": null,
-   "nature": "enabler",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "in-progress",
-   "built": "T3: the trace's reports reach the reviewers and a run is measured against known answers. T4: ADR rules with what they govern and what enforces them, and dependency rules checked by dependency-cruiser.",
-   "why": "Reviewers judged code against commit messages, not against what MAGI is meant to do.",
-   "fixes": [
-    {
-     "mission": "software-factory",
-     "step": 4
-    }
-   ],
-   "docs": [
-    "docs/adr/0036-product-and-architecture-baselines.md",
-    "docs/practices/traceability.md"
-   ],
-   "notes": "Was sprint 30t. T1 (every entry point declares its operation) and T2 (npm run trace) done 2026-11-16.",
-   "dependsOn": []
-  },
-  {
-   "id": "factory-later-phases",
-   "title": "The Software Factory's later phases",
-   "sprint": null,
-   "nature": "enabler",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "The production Ops API's action tier (A), mission rollout and rollback (F), GitHub release control (B), a staging installation (C) and an in-VM sandbox (D).",
-   "why": "The Software Factory cannot act on production, release, or test changes in isolation.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (DEV-3); the journey step it serves is to identify.",
-   "docs": [
-    "docs/plans/magi-dev-requirements.md"
-   ],
-   "dependsOn": []
-  },
-  {
-   "id": "idle-missions-sleep",
-   "title": "Idle missions sleep",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "The platform stops an idle mission's machine and wakes it for its schedules and mail.",
-   "why": "Since ADR-0042 a suspend is the operator's hold and nothing wakes it, so a mission whose schedules must run stays running, and paid for, between them.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (SPEND-2); the journey step it serves is to identify.",
-   "docs": [
-    "docs/adr/0042-suspend-holds.md"
-   ],
-   "notes": "Worth it once machine time between runs is a visible share of the bill.",
-   "dependsOn": []
-  },
-  {
-   "id": "security-catalog-gaps",
-   "title": "Close the security gaps the catalog names",
-   "sprint": null,
-   "nature": "bug-fix",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "Each security catalog gap below is closed or its invariant changed by decision.",
-   "why": "The code does not yet do what the catalog's security invariants say: the proxy forwards routes only copilots need, ownership has two homes, secrets are not redacted from records, anomaly text reaches the copilots unmarked, and the copilots' shells have no settled reach.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (GOV-3); the journey step it serves is to identify.",
-   "notes": "The development lead may pick any of them as a fix.",
-   "harmSoFar": "To assess per gap; see the catalog gaps.",
-   "dependsOn": []
-  },
-  {
-   "id": "security-testing-plan",
-   "title": "Security testing and detection plan",
-   "sprint": null,
-   "nature": "enabler",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "A test plan from appsec (configuration checks in CI, repository tests that try to defeat each guard, scripted probes run by the operator) and detections per trust boundary. Agents never probe live systems.",
-   "why": "Guards are reviewed but not tested against attack, and few attacks would be detected.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (GOV-5); the journey step it serves is to identify.",
-   "docs": [
-    "docs/plans/security-assurance-plan.md"
-   ],
-   "dependsOn": []
-  },
-  {
-   "id": "fly-access-for-copilots",
-   "title": "Fly access for the copilots and the Software Factory",
-   "sprint": null,
-   "nature": "enabler",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "Read-only access scoped below that token, once tokens can be limited and approvals governed.",
-   "why": "The copilots cannot see why a machine fails while Fly holds the evidence, but the only token reaches every tenant's machines and root shells.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (GOV-6); the journey step it serves is to identify.",
-   "dependsOn": []
-  },
-  {
-   "id": "auditor-agent",
-   "title": "An independent auditor agent",
-   "sprint": null,
-   "nature": "enabler",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "parked",
-   "built": "An agent outside any mission team checks missions for behaviour inconsistent with their objectives and reports to the operator.",
-   "why": "Prompt injection and drift that structural controls do not stop go unnoticed (accepted A-006 to A-008).",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (GOV-7); the journey step it serves is to identify.",
-   "parkedReason": "Post-MVP.",
-   "dependsOn": []
-  },
-  {
    "id": "config-changes-while-running",
    "title": "Configuration changes while the mission runs",
    "sprint": null,
@@ -1870,36 +2042,6 @@
    "dependsOn": []
   },
   {
-   "id": "onboarding-usage-dashboard",
-   "title": "Onboarding and a usage dashboard",
-   "sprint": null,
-   "nature": "journey-improvement",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "To be defined.",
-   "why": "A new operator has no guided start, and no dashboard of their usage.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (OPS-4); the journey step it serves is to identify.",
-   "notes": "Scoped out of 28h on 2026-11-09.",
-   "dependsOn": []
-  },
-  {
-   "id": "mission-builder",
-   "title": "Mission builder",
-   "sprint": null,
-   "nature": "journey-improvement",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "parked",
-   "built": "A guided copilot flow with a form-based configuration, and a DestroyMission tool.",
-   "why": "Building a mission means writing its configuration with a copilot.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (OPS-5); the journey step it serves is to identify.",
-   "parkedReason": "Post-MVP.",
-   "dependsOn": []
-  },
-  {
    "id": "edit-one-objective",
    "title": "Edit one objective without rewriting the tree",
    "sprint": null,
@@ -1911,96 +2053,6 @@
    "why": "Changing one field means sending the whole objectives tree back, and a model retyping it drifts: it has corrupted the Software Factory's objectives twice.",
    "fixes": [],
    "otherwiseFor": "Carried over from the first roadmap (AGENT-1); the journey step it serves is to identify.",
-   "dependsOn": []
-  },
-  {
-   "id": "recall-by-meaning",
-   "title": "Agents recall by meaning",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "To be defined by an investigation: embeddings and a vector index, what to embed, the cost per message, and whether recall improves on agents' own past queries. A RAG facility over a mission's collected data later, when a mission runs out of context on it.",
-   "why": "Agents search their past by keywords only.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (AGENT-3); the journey step it serves is to identify.",
-   "dependsOn": []
-  },
-  {
-   "id": "new-models",
-   "title": "New models without hand-made entries (pi-ai 1.x)",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "MAGI runs on pi-ai 1.x, or validates models against OpenRouter's live catalog.",
-   "why": "Every model released since July is refused unless added to the platform by hand.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (AGENT-4); the journey step it serves is to identify.",
-   "dependsOn": []
-  },
-  {
-   "id": "apps-leftovers",
-   "title": "Interactive apps: what was left for later",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "An outbound firewall for apps, a per-user loopback rule, and per-app memory limits.",
-   "why": "Apps have no outbound firewall (Gradio's share, tunnels), an agent's own server outside the app range is reachable by its teammates, and apps have no memory limits.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (AGENT-5); the journey step it serves is to identify.",
-   "docs": [
-    "docs/adr/0037-interactive-apps.md"
-   ],
-   "dependsOn": []
-  },
-  {
-   "id": "process-more-documents",
-   "title": "Process documents past the automatic limit",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "parked",
-   "built": "A ProcessMore(artifactId) tool resumes past the limit.",
-   "why": "Document processing stops at fixed limits: PDF pages beyond the vision cap, nested ZIPs, chart-only sheets.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (AGENT-6); the journey step it serves is to identify.",
-   "parkedReason": "Post-MVP.",
-   "dependsOn": []
-  },
-  {
-   "id": "multi-tenant-billing",
-   "title": "Multi-tenant billing",
-   "sprint": null,
-   "nature": "enabler",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "parked",
-   "built": "Per-user keys or usage-based billing, and tenant isolation beyond a shared key.",
-   "why": "All missions run on the platform's own keys, with no billing.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (TENANT-3); the journey step it serves is to identify.",
-   "parkedReason": "Post-MVP.",
-   "dependsOn": []
-  },
-  {
-   "id": "keep-history-on-destroy",
-   "title": "Keep a mission's history when it is destroyed",
-   "sprint": null,
-   "nature": "improvement",
-   "criticality": "to assess",
-   "difficulty": "to assess",
-   "status": "parked",
-   "built": "The history is pushed to a remote or extracted before the volume is deleted.",
-   "why": "Destroying a mission deletes its volume and its git history.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (TENANT-4); the journey step it serves is to identify.",
-   "parkedReason": "Post-MVP, if audit requirements arise.",
    "dependsOn": []
   }
  ],
