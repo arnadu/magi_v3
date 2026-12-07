@@ -278,7 +278,7 @@
      "n": 6,
      "step": "Your team reviews every change before it reaches your missions, and keeps one register of findings, its claims checked by code",
      "state": "pain",
-     "whatGoesWrong": "Changes are reviewed after they are pushed: a push to main deploys dev, where your real missions run, and the factory reviews it afterwards. The code reviewer is switched off since it invented evidence, and has not yet passed its benchmark on the new question. Appsec's alert triage, the documenter and the citation checks work.",
+     "whatGoesWrong": "Changes are reviewed after they are pushed: a push to main deploys dev, where your real missions run, and the factory reviews it afterwards. The code reviewer is switched off since it invented evidence, although its benchmark of 2026-12-07 found 4 of 7 known bugs with no invented citation. Appsec's alert triage, the documenter and the citation checks work.",
      "whatGoodLooksLike": "The developer pushes to a review branch; the factory reviews the change there; code refuses the merge to main without a clean verdict or your recorded override. Later the same verdict is a required check on a pull request (sprint 32)."
     },
     {
@@ -528,7 +528,7 @@
    "criticality": "high",
    "difficulty": "M",
    "status": "planned",
-   "built": "The developer pushes each change to a short-lived review branch; CI runs on it; the reference copy also mirrors review branches; the code queue reviews the branch's changed pieces when the branch appears, the code reviewer verifies the leads and routes security findings to appsec; the verdict is a file in the mission. The developer's pre-push hook refuses a push to main whose commits have no clean verdict, unless the push names the sponsor's override. A fast path for a live incident: the sponsor allows the merge and the review follows.",
+   "built": "The developer pushes each change to a short-lived review branch; CI runs on it; the reference copy also mirrors review branches; the code queue reviews the branch's changed pieces when the branch appears, the code reviewer verifies the leads and routes security findings to appsec; the verdict is a file in the mission. The developer's pre-push hook refuses a push to main whose commits have no clean verdict, unless the push names the sponsor's override. The verdict blocks on correctness, intent and security defects; other defects become register items. A fast path for a live incident: the sponsor allows the merge and the review follows.",
    "why": "A push to main deploys dev, where the sponsor's own missions run, and every review today happens after that. Separation of duties before a change ships is the core control of change management.",
    "whyHere": "The sponsor moved it to the front on 2026-12-07: reviewing after the push is the largest gap against good practice, and every later deliverable is built through it.",
    "check": "A commit pushed to a review branch gets a verdict file in the mission; a push to main of an unreviewed commit is refused by the hook; a push with an override line passes and is recorded.",
@@ -538,7 +538,7 @@
      "step": 6
     }
    ],
-   "notes": "Until the code reviewer passes its benchmark, its verdict informs the developer, who verifies each finding, and does not block. The local hook is replaced by a GitHub ruleset and a required check in sprint 32 (credential-broker, documenter-pull-requests). Benchmark run with a $10 budget approved 2026-12-07.",
+   "notes": "The code reviewer's verdict blocks from the start (sponsor, 2026-12-07): its benchmark run of 2026-12-07 (glm-5.2, $1.93) found 4 of 7 known bugs with no citation code could not find, and the defects it reported on the fixed versions were real, so a block is unlikely to be noise; recall is a separate concern. Blocking defects: correctness, intent, security. Tests, operability and maintainability become register items. The developer may dispute a blocking finding with evidence; the code reviewer verifies the dispute; a disagreement goes to the sponsor. An investigation that does not finish is re-run once, then reported in the verdict for the sponsor to decide. Findings withdrawn after a dispute are counted; above about one in five blocks, the rule is revisited. The local hook is replaced by a GitHub ruleset and a required check in sprint 32 (credential-broker, documenter-pull-requests).",
    "dependsOn": []
   },
   {
