@@ -262,35 +262,43 @@
     },
     {
      "n": 4,
+     "step": "You validate changes to the catalog, the statement of what MAGI is meant to do",
+     "state": "pain",
+     "whatHappens": "Why the catalog exists: the factory's reviewers must compare what MAGI is meant to do with what the code does, and their first runs could not. Intent was scattered across the specification, decisions, plans, issues and conversations, so an agent inferred it from the code and wrong code looked like the requirement; the agents recalled facts instead of looking them up, could not tell what they had not covered, and kept no memory that stayed true (ADR-0036). Prompting harder did not help. How it works: the catalog is an explicit, versioned statement of intent, approved by you on 2026-11-19. It names the actors, the entities with their states, transitions and invariants (what must always be true, such as `mission.capped`), the operations each actor may ask for with their rules and the one component that implements each, the journeys, and the components with the data stores each owns (docs/product/, generated from packages/agent-config/src/baseline/). The code cites its ids: every entry point declares the operation it serves, and a test that enforces an invariant names it. Deterministic scans (`npm run trace`) join code and catalog by these ids and report where they disagree; the reviewers judge each disagreement, either a finding against the code or a question about the intent. Your part: the catalog is written from intent, never quietly edited to match the code. Anyone may propose a change (a reviewer through a finding, the developer in a commit); you approve every one, and a choice between alternatives is recorded in an ADR.",
+     "whatGoesWrong": "Approvals happen in conversation with the developer, who proposes changes in commits (for example 2026-11-24, approved in conversation). The reviewers' questions about intent sit in the findings register among the defects. Nothing gathers the pending catalog changes and puts them to you, and no agent owns the catalog's side of the product.",
+     "whatGoodLooksLike": "The product manager keeps the catalog's open questions with the roadmap and brings each proposed change to you with its reason and what it changes in the code; you approve or refuse through the decisions inbox; the approval is recorded, and the scans check the code against the new version."
+    },
+    {
+     "n": 5,
      "step": "You set the factory's budget and see what it spends against it",
      "state": "pain",
      "whatGoesWrong": "Measured 2026-12-06: of the factory's $100 lifetime cost, $23 is outside the per-turn records that usage figures are built from."
     },
     {
-     "n": 5,
+     "n": 6,
      "step": "Your team reviews every change and keeps one register of findings, its claims checked by code",
      "state": "works",
      "whatHappens": "Since the rebuild of 2026-11-24 to 12-04: appsec triages security alerts, the code reviewer reviews every change, scripts check every citation, and a fix is verified by the finding's owner."
     },
     {
-     "n": 6,
+     "n": 7,
      "step": "Its hourly jobs run day and night",
      "state": "pain",
      "whatGoesWrong": "Scheduled job runs were lost with no anomaly (17 November 2026, #115). The status is corrected only when someone opens the mission (#112)."
     },
     {
-     "n": 7,
+     "n": 8,
      "step": "You see what each sub-agent did (Investigate, Research), down to the model call",
      "state": "missing",
      "whatGoesWrong": "Judging the review pipeline needs it (#118)."
     },
     {
-     "n": 8,
+     "n": 9,
      "step": "Agents write to GitHub and act on production only through formal tollgates you control",
      "state": "missing"
     },
     {
-     "n": 9,
+     "n": 10,
      "step": "The documenter opens its own documentation pull requests",
      "state": "missing"
     }
@@ -456,7 +464,7 @@
    "fixes": [
     {
      "mission": "software-factory",
-     "step": 5
+     "step": 6
     }
    ],
    "whyHere": "The first step of the Software Factory.",
@@ -506,6 +514,10 @@
     {
      "mission": "software-factory",
      "step": 2
+    },
+    {
+     "mission": "software-factory",
+     "step": 4
     }
    ],
    "difficultyNote": "The agent is designed (config/teams/magi-dev.yaml); this is its launch.",
@@ -607,7 +619,7 @@
     },
     {
      "mission": "software-factory",
-     "step": 4
+     "step": 5
     }
    ],
    "difficultyNote": "After a short design note (an ADR), written when the work starts.",
@@ -666,7 +678,7 @@
    "fixes": [
     {
      "mission": "software-factory",
-     "step": 7
+     "step": 8
     }
    ],
    "difficultyNote": "Some refactoring possible.",
@@ -730,7 +742,7 @@
     },
     {
      "mission": "software-factory",
-     "step": 4
+     "step": 5
     }
    ],
    "whyHere": "After the gate, so that the page reads the one ledger.",
@@ -777,7 +789,7 @@
    "fixes": [
     {
      "mission": "software-factory",
-     "step": 6
+     "step": 7
     }
    ],
    "whyHere": "The Software Factory's work runs in jobs.",
@@ -866,7 +878,7 @@
     },
     {
      "mission": "software-factory",
-     "step": 6
+     "step": 7
     }
    ],
    "invariants": [
@@ -895,7 +907,7 @@
     },
     {
      "mission": "software-factory",
-     "step": 6
+     "step": 7
     },
     {
      "mission": "ai-news-digest",
@@ -925,7 +937,7 @@
    "fixes": [
     {
      "mission": "software-factory",
-     "step": 6
+     "step": 7
     }
    ],
    "whyHere": "After the status is true, since it acts on the error status.",
@@ -1010,7 +1022,7 @@
     },
     {
      "mission": "software-factory",
-     "step": 8
+     "step": 9
     },
     {
      "mission": "software-factory",
@@ -1019,6 +1031,10 @@
     {
      "mission": "software-factory",
      "step": 3
+    },
+    {
+     "mission": "software-factory",
+     "step": 4
     }
    ],
    "whyHere": "The first step of the governance engine: it works over today's pending actions.",
@@ -1074,11 +1090,15 @@
    "fixes": [
     {
      "mission": "software-factory",
-     "step": 8
+     "step": 9
     },
     {
      "mission": "software-factory",
      "step": 2
+    },
+    {
+     "mission": "software-factory",
+     "step": 4
     }
    ],
    "whyHere": "The Software Factory is the reason: its agents may write to GitHub or touch production only through tollgates the sponsor controls. The gates are built and tried on meteo first, where stages already exist by convention and the agents govern themselves well (the sponsor, 2026-12-06), before the Software Factory relies on them.",
@@ -1103,7 +1123,7 @@
    "fixes": [
     {
      "mission": "software-factory",
-     "step": 8
+     "step": 9
     },
     {
      "mission": "software-factory",
@@ -1129,7 +1149,7 @@
    "fixes": [
     {
      "mission": "software-factory",
-     "step": 8
+     "step": 9
     },
     {
      "mission": "software-factory",
@@ -1163,7 +1183,7 @@
     },
     {
      "mission": "software-factory",
-     "step": 8
+     "step": 9
     },
     {
      "mission": "gold-digest",
@@ -1193,7 +1213,7 @@
    "fixes": [
     {
      "mission": "software-factory",
-     "step": 8
+     "step": 9
     },
     {
      "mission": "household-economist",
@@ -1219,7 +1239,7 @@
    "fixes": [
     {
      "mission": "software-factory",
-     "step": 9
+     "step": 10
     }
    ],
    "whyHere": "The gateway's first write to GitHub, behind the tollgates.",
@@ -1264,7 +1284,7 @@
    "fixes": [
     {
      "mission": "software-factory",
-     "step": 8
+     "step": 9
     }
    ],
    "whyHere": "The Software Factory's first view of production.",
@@ -1287,7 +1307,7 @@
    "fixes": [
     {
      "mission": "software-factory",
-     "step": 8
+     "step": 9
     }
    ],
    "whyHere": "Reuses the gateway.",
@@ -1309,7 +1329,7 @@
    "fixes": [
     {
      "mission": "software-factory",
-     "step": 8
+     "step": 9
     }
    ],
    "whyHere": "Needs the two before it.",
@@ -1729,8 +1749,12 @@
    "status": "in-progress",
    "built": "T3: the trace's reports reach the reviewers and a run is measured against known answers. T4: ADR rules with what they govern and what enforces them, and dependency rules checked by dependency-cruiser.",
    "why": "Reviewers judged code against commit messages, not against what MAGI is meant to do.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (DEV-1.2); the journey step it serves is to identify.",
+   "fixes": [
+    {
+     "mission": "software-factory",
+     "step": 4
+    }
+   ],
    "docs": [
     "docs/adr/0036-product-and-architecture-baselines.md",
     "docs/practices/traceability.md"

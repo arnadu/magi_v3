@@ -137,12 +137,13 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 | 1 | You receive regular reports on progress and issues | pain | The development lead at work [4]; Email alerts to the operator [11] |
 | 2 | You validate decisions about priorities | missing | The developer's mail address [1]; The product manager at work [2]; Supervisor's view of the team [3]; The development lead at work [4]; The decisions inbox [22]; Mission policy and stage gates (the tollgates) [24]; Agents know their rules [25]; Committee decisions [26] |
 | 3 | You validate changes to the factory's own way of working | pain | Supervisor's view of the team [3]; The development lead at work [4]; The decisions inbox [22]; Configuration changes while the mission runs [61] |
-| 4 | You set the factory's budget and see what it spends against it | pain | One gate for every model call [5]; Spend across missions on one page [10] |
-| 5 | Your team reviews every change and keeps one register of findings, its claims checked by code | works | Reviewers that check what they claim (done) |
-| 6 | Its hourly jobs run day and night | pain | Job failures reach you [12]; Mission status is always true [16]; No schedule is lost silently [17]; The control copilot recovers a mission [18] |
-| 7 | You see what each sub-agent did (Investigate, Research), down to the model call | missing | Sub-agents' transcripts in the cockpit [7] |
-| 8 | Agents write to GitHub and act on production only through formal tollgates you control | missing | The decisions inbox [22]; Mission policy and stage gates (the tollgates) [24]; Agents know their rules [25]; Committee decisions [26]; Data sources through the gateway [27]; Grants and an egress policy [28]; A read-only operations API [31]; GitHub read connector [32]; The Software Factory's own installation [33] |
-| 9 | The documenter opens its own documentation pull requests | missing | The documenter's pull requests [29] |
+| 4 | You validate changes to the catalog, the statement of what MAGI is meant to do | pain | The product manager at work [2]; The decisions inbox [22]; Mission policy and stage gates (the tollgates) [24]; Traceability: the code checked against the product catalog [54] |
+| 5 | You set the factory's budget and see what it spends against it | pain | One gate for every model call [5]; Spend across missions on one page [10] |
+| 6 | Your team reviews every change and keeps one register of findings, its claims checked by code | works | Reviewers that check what they claim (done) |
+| 7 | Its hourly jobs run day and night | pain | Job failures reach you [12]; Mission status is always true [16]; No schedule is lost silently [17]; The control copilot recovers a mission [18] |
+| 8 | You see what each sub-agent did (Investigate, Research), down to the model call | missing | Sub-agents' transcripts in the cockpit [7] |
+| 9 | Agents write to GitHub and act on production only through formal tollgates you control | missing | The decisions inbox [22]; Mission policy and stage gates (the tollgates) [24]; Agents know their rules [25]; Committee decisions [26]; Data sources through the gateway [27]; Grants and an egress policy [28]; A read-only operations API [31]; GitHub read connector [32]; The Software Factory's own installation [33] |
+| 10 | The documenter opens its own documentation pull requests | missing | The documenter's pull requests [29] |
 
 **Step 1.** *What happens.* A daily brief is written in the mission's shared folder; the reviewers' reports and the findings register sit beside it. *What goes wrong.* You read them in the mission, by hand, among many reports; nobody presents the progress, the issues and the spend to you at a rhythm you agreed. *What good looks like.* The development lead touches base with you at an agreed rhythm: what was achieved, the issues, the spend, the direction; and anything urgent reaches you without your looking.
 
@@ -150,13 +151,15 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 
 **Step 3.** *What happens.* The factory is a work in progress, like any human organisation that adapts through experience: its roles, prompts, skills and checks change often. *What goes wrong.* Every change is made by the developer in the template and copied into the running mission by hand: the mission is suspended, its configuration rewritten through a script, then resumed. No agent proposes a change to the way the factory works, and none is asked for your approval. *What good looks like.* The development lead proposes changes to how its team works, from its review of the team's results and cost; you approve them; they apply without stopping the mission.
 
-**Step 4.** *What goes wrong.* Measured 2026-12-06: of the factory's $100 lifetime cost, $23 is outside the per-turn records that usage figures are built from.
+**Step 4.** *What happens.* Why the catalog exists: the factory's reviewers must compare what MAGI is meant to do with what the code does, and their first runs could not. Intent was scattered across the specification, decisions, plans, issues and conversations, so an agent inferred it from the code and wrong code looked like the requirement; the agents recalled facts instead of looking them up, could not tell what they had not covered, and kept no memory that stayed true (ADR-0036). Prompting harder did not help. How it works: the catalog is an explicit, versioned statement of intent, approved by you on 2026-11-19. It names the actors, the entities with their states, transitions and invariants (what must always be true, such as `mission.capped`), the operations each actor may ask for with their rules and the one component that implements each, the journeys, and the components with the data stores each owns (docs/product/, generated from packages/agent-config/src/baseline/). The code cites its ids: every entry point declares the operation it serves, and a test that enforces an invariant names it. Deterministic scans (`npm run trace`) join code and catalog by these ids and report where they disagree; the reviewers judge each disagreement, either a finding against the code or a question about the intent. Your part: the catalog is written from intent, never quietly edited to match the code. Anyone may propose a change (a reviewer through a finding, the developer in a commit); you approve every one, and a choice between alternatives is recorded in an ADR. *What goes wrong.* Approvals happen in conversation with the developer, who proposes changes in commits (for example 2026-11-24, approved in conversation). The reviewers' questions about intent sit in the findings register among the defects. Nothing gathers the pending catalog changes and puts them to you, and no agent owns the catalog's side of the product. *What good looks like.* The product manager keeps the catalog's open questions with the roadmap and brings each proposed change to you with its reason and what it changes in the code; you approve or refuse through the decisions inbox; the approval is recorded, and the scans check the code against the new version.
 
-**Step 5.** *What happens.* Since the rebuild of 2026-11-24 to 12-04: appsec triages security alerts, the code reviewer reviews every change, scripts check every citation, and a fix is verified by the finding's owner.
+**Step 5.** *What goes wrong.* Measured 2026-12-06: of the factory's $100 lifetime cost, $23 is outside the per-turn records that usage figures are built from.
 
-**Step 6.** *What goes wrong.* Scheduled job runs were lost with no anomaly (17 November 2026, #115). The status is corrected only when someone opens the mission (#112).
+**Step 6.** *What happens.* Since the rebuild of 2026-11-24 to 12-04: appsec triages security alerts, the code reviewer reviews every change, scripts check every citation, and a fix is verified by the finding's owner.
 
-**Step 7.** *What goes wrong.* Judging the review pipeline needs it (#118).
+**Step 7.** *What goes wrong.* Scheduled job runs were lost with no anomaly (17 November 2026, #115). The status is corrected only when someone opens the mission (#112).
+
+**Step 8.** *What goes wrong.* Judging the review pipeline needs it (#118).
 
 ### AI News Digest
 
@@ -226,7 +229,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** The reviews of 2026-11-22/23 rested on invented evidence.
 - **Why here.** The first step of the Software Factory.
 - **Check.** Done: Rebuilt 2026-11-24 to 12-04: appsec on alert triage (11-26), the daily brief (11-27), the code reviewer on the change review (12-02), fix claims (12-04).
-- **Fixes.** Software Factory 5
+- **Fixes.** Software Factory 6
 - **Docs.** [0038-tasks-as-work-orders.md](docs/adr/0038-tasks-as-work-orders.md), [0039-sub-agent-budgets-and-records.md](docs/adr/0039-sub-agent-budgets-and-records.md), [0040-work-queues.md](docs/adr/0040-work-queues.md)
 
 **1. The developer's mail address** · `developer-address` · tactical · medium · S to M
@@ -243,7 +246,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** The roadmap is kept by hand and drifts: image generation was still listed as next weeks after it shipped.
 - **Why here.** The lead picks from the product manager's order, so the product manager comes first. It needs nothing new in the platform, and watching it work will show how the lead should reason.
 - **Check.** The roadmap in the mission passes its check with every open issue placed; the sponsor receives its first review.
-- **Fixes.** Software Factory 2
+- **Fixes.** Software Factory 2 · Software Factory 4
 - **Depends on.** The developer's mail address
 - **Docs.** [magi-dev-requirements.md](docs/plans/magi-dev-requirements.md)
 - **Notes.** The agent is designed (config/teams/magi-dev.yaml); this is its launch.
@@ -278,7 +281,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Harm so far.** No cap bypassed that we know of. Measured 2026-12-06: usage figures built from per-turn records understate spend by 17.5% ($176 of $1,002 recorded): Gold Digest $67 of $413, meteo $58 of $284, the Software Factory $23 of $100.
 - **Refactoring expected.** Yes: this is the refactoring. It replaces the per-caller meters and the two ledgers.
 - **Check.** For any mission, the one ledger's total equals the lifetime cost and every usage figure; a planted direct call fails the build.
-- **Fixes.** Gold trader (Gold Digest) 5 · Software Factory 4
+- **Fixes.** Gold trader (Gold Digest) 5 · Software Factory 5
 - **Issues.** [#93](https://github.com/arnadu/magi_v3/issues/93) [SCH-3] Reflection LLM spend is missing from usage figures built from agentTurnStats
 - **Notes.** After a short design note (an ADR), written when the work starts.
 
@@ -300,7 +303,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** The sponsor cannot judge the Software Factory's review pipeline, or see what an Investigate run did and cost, without it.
 - **Why here.** The sponsor asked for it in this sprint (2026-12-06). It follows the gate because it reads the same call records.
 - **Check.** From a turn that ran Investigate, the cockpit opens the sub-agent's transcript and one of its model calls.
-- **Fixes.** Software Factory 7
+- **Fixes.** Software Factory 8
 - **Depends on.** One gate for every model call
 - **Issues.** [#118](https://github.com/arnadu/magi_v3/issues/118) Cockpit: every sub-agent's transcript, down to each LLM call
 - **Notes.** Some refactoring possible.
@@ -327,7 +330,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** The operator cannot see spend across missions, and the copilots cannot explore it.
 - **Why here.** After the gate, so that the page reads the one ledger.
 - **Check.** To write once scoped.
-- **Fixes.** Gold trader (Gold Digest) 5 · Software Factory 4
+- **Fixes.** Gold trader (Gold Digest) 5 · Software Factory 5
 - **Depends on.** One gate for every model call
 
 **11. Email alerts to the operator** · `email-alerts` · journey improvement · high · M
@@ -343,7 +346,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** A failed job leaves its status on the mission's volume: no mail, nothing in the cockpit.
 - **Why here.** The Software Factory's work runs in jobs.
 - **Check.** A job that exits non-zero produces the mail and a cockpit entry.
-- **Fixes.** Software Factory 6
+- **Fixes.** Software Factory 7
 - **Issues.** [#3](https://github.com/arnadu/magi_v3/issues/3) Background job failures not surfaced to operator UI
 
 **13. Database trouble is visible, and the daemon restarts** · `database-trouble-visible` · bug fix · medium · S to M
@@ -383,7 +386,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Harm so far.** The Software Factory and meteo have both shown a status that did not match their machine.
 - **Refactoring expected.** None expected: the reconcile operation exists as a script.
 - **Check.** Stopping a machine by hand turns the mission to 'error' within minutes, with nobody opening it.
-- **Fixes.** Meteorology textbook 12 · Software Factory 6
+- **Fixes.** Meteorology textbook 12 · Software Factory 7
 - **Issues.** [#112](https://github.com/arnadu/magi_v3/issues/112) Mission status is only reconciled with the machine when someone opens the mission, and an unplanned stop shows as suspended
 
 **17. No schedule is lost silently** · `no-schedule-lost` · bug fix · high · M to L
@@ -394,7 +397,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Harm so far.** A daily digest not delivered on 2026-11-14; the Software Factory's scan jobs skipped twice on 2026-11-17, with no anomaly.
 - **Refactoring expected.** To assess: the delivery fixes of 1 to 4 December 2026 may have removed part of the cause; verify first.
 - **Check.** Skipping a run by force produces an anomaly naming the schedule.
-- **Fixes.** Gold trader (Gold Digest) 3 · Software Factory 6 · AI News Digest 4
+- **Fixes.** Gold trader (Gold Digest) 3 · Software Factory 7 · AI News Digest 4
 - **Issues.** [#113](https://github.com/arnadu/magi_v3/issues/113) Scheduled message delivery gap: control plane marks "delivered" but message never reaches agent mailbox, [#115](https://github.com/arnadu/magi_v3/issues/115) Scheduled job runs lost silently; delivery tick late for all missions
 - **Notes.** Also breaks the delivery operation's rule 'each occurrence delivered once'.
 
@@ -403,7 +406,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** A mission in error waits for the operator.
 - **Why here.** After the status is true, since it acts on the error status.
 - **Check.** A mission in error comes back without the operator, or the operator gets the copilot's diagnosis.
-- **Fixes.** Software Factory 6
+- **Fixes.** Software Factory 7
 - **Depends on.** Mission status is always true
 - **Issues.** [#111](https://github.com/arnadu/magi_v3/issues/111) Control copilot: recover a mission in error on its own, within a recovery budget
 
@@ -442,7 +445,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** Requests arrive as cards inside chats, in the control cockpit even when they concern a single mission.
 - **Why here.** The first step of the governance engine: it works over today's pending actions.
 - **Check.** A request from a mission's agent appears in that mission's inbox.
-- **Fixes.** Meteorology textbook 11 · Software Factory 8 · Software Factory 2 · Software Factory 3
+- **Fixes.** Meteorology textbook 11 · Software Factory 9 · Software Factory 2 · Software Factory 3 · Software Factory 4
 - **Issues.** [#87](https://github.com/arnadu/magi_v3/issues/87) ProposeAction confirmations for mission-scoped actions should happen in the mission cockpit, not the control cockpit
 - **Docs.** [magi-dev-requirements.md#governance-engine-deliverable-e](docs/plans/magi-dev-requirements.md#governance-engine-deliverable-e)
 
@@ -463,7 +466,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** Nothing enforces that work passes a review or an approval before it moves on. The Software Factory needs formal tollgates before its agents may write to GitHub or act on production.
 - **Why here.** The Software Factory is the reason: its agents may write to GitHub or touch production only through tollgates the sponsor controls. The gates are built and tried on meteo first, where stages already exist by convention and the agents govern themselves well (the sponsor, 2026-12-06), before the Software Factory relies on them.
 - **Check.** On meteo, with a policy declared, a chapter cannot enter the `textbook` folder without the operator's recorded approval; the Software Factory's first tollgate uses the same policy engine.
-- **Fixes.** Software Factory 8 · Software Factory 2
+- **Fixes.** Software Factory 9 · Software Factory 2 · Software Factory 4
 - **Depends on.** The decisions inbox
 - **Docs.** [magi-dev-requirements.md#governance-engine-deliverable-e](docs/plans/magi-dev-requirements.md#governance-engine-deliverable-e)
 
@@ -472,7 +475,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** Agents do not know which of their actions need approval.
 - **Why here.** Follows the policy.
 - **Check.** An agent asks for approval instead of trying and failing.
-- **Fixes.** Software Factory 8 · Software Factory 2
+- **Fixes.** Software Factory 9 · Software Factory 2
 - **Depends on.** Mission policy and stage gates (the tollgates)
 
 **26. Committee decisions** · `committee-decisions` · journey improvement · low · M
@@ -480,7 +483,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** A tollgate in the Software Factory may need several agents to decide together (for instance, the security architect and the code reviewer on a change before it reaches production), and a group decision among agents has no procedure.
 - **Why here.** Last in the governance engine: it builds on the stage gates. The Software Factory is its reason; it may be tried on meteo, where the pedagogue and the editor already decide together.
 - **Check.** Two the Software Factory agents vote on a tollgate independently; dissent is kept; the operator gets one brief with both views.
-- **Fixes.** Software Factory 8 · Software Factory 2
+- **Fixes.** Software Factory 9 · Software Factory 2
 - **Depends on.** Mission policy and stage gates (the tollgates)
 
 ### Sprint 32: The API gateway, built on Gold Digest
@@ -490,7 +493,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** Agents add open data sources to the data factory themselves, but a source behind a login or a paywall needs platform code: the daemon's credential handling is built per provider (FRED, FMP, NewsAPI). Giving agents protected resources is also a governance question, the same one the Software Factory raises before its agents may write to GitHub or touch production; so the gateway comes after the governance engine and uses its policies. Agents' programs also have no egress policy.
 - **Why here.** Built on Gold Digest, whose data factory already uses the three keyed providers.
 - **Check.** Gold Digest's data refresh runs with the per-provider code gone; adding a keyed source is a connector file, not code.
-- **Fixes.** Household economist 5 · Household economist 7 · Software Factory 8 · Gold trader (Gold Digest) 6
+- **Fixes.** Household economist 5 · Household economist 7 · Software Factory 9 · Gold trader (Gold Digest) 6
 - **Depends on.** Mission policy and stage gates (the tollgates)
 - **Docs.** [magi-dev-requirements.md#external-api-access-deliverable-g](docs/plans/magi-dev-requirements.md#external-api-access-deliverable-g)
 - **Notes.** Absorbs the earlier 'generic operator-managed secret registry'.
@@ -500,7 +503,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** Any agent program can reach any address on the internet.
 - **Why here.** Follows the first source.
 - **Check.** An agent without the grant is refused; a program calling an unlisted address is blocked.
-- **Fixes.** Software Factory 8 · Household economist 7
+- **Fixes.** Software Factory 9 · Household economist 7
 - **Depends on.** Data sources through the gateway
 
 **29. The documenter's pull requests** · `documenter-pull-requests` · journey improvement · medium · M
@@ -508,7 +511,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** The documenter's fixes are diffs in reports, applied by hand.
 - **Why here.** The gateway's first write to GitHub, behind the tollgates.
 - **Check.** A documentation pull request appears, opened by the documenter.
-- **Fixes.** Software Factory 9
+- **Fixes.** Software Factory 10
 - **Depends on.** Data sources through the gateway, Mission policy and stage gates (the tollgates)
 
 **30. The credential broker** · `credential-broker` · enabler · medium · L
@@ -526,7 +529,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** The Software Factory sees production only through the admin key.
 - **Why here.** The Software Factory's first view of production.
 - **Check.** The Software Factory reports on a production mission without the admin key.
-- **Fixes.** Software Factory 8
+- **Fixes.** Software Factory 9
 - **Docs.** [magi-dev-requirements.md](docs/plans/magi-dev-requirements.md)
 
 **32. GitHub read connector** · `github-read-connector` · enabler · medium · M
@@ -534,7 +537,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** Agents read issues through the public page.
 - **Why here.** Reuses the gateway.
 - **Check.** The product manager lists issues without the public page.
-- **Fixes.** Software Factory 8
+- **Fixes.** Software Factory 9
 - **Depends on.** Data sources through the gateway
 
 **33. The Software Factory's own installation** · `factory-installation` · journey improvement · medium · S
@@ -542,7 +545,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 - **Why.** The Software Factory runs on the dev installation it reviews.
 - **Why here.** Needs the two before it.
 - **Check.** The Software Factory runs there and dev is free of it.
-- **Fixes.** Software Factory 8
+- **Fixes.** Software Factory 9
 - **Depends on.** A read-only operations API, GitHub read connector, Old conversation history is deleted
 - **Docs.** [magi-dev-requirements.md](docs/plans/magi-dev-requirements.md)
 
@@ -677,7 +680,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 **54. Traceability: the code checked against the product catalog** · `traceability-remainder` · enabler · to assess · to assess · 🔄 in-progress
 - **What is built.** T3: the trace's reports reach the reviewers and a run is measured against known answers. T4: ADR rules with what they govern and what enforces them, and dependency rules checked by dependency-cruiser.
 - **Why.** Reviewers judged code against commit messages, not against what MAGI is meant to do.
-- **Otherwise for.** Carried over from the first roadmap (DEV-1.2); the journey step it serves is to identify.
+- **Fixes.** Software Factory 4
 - **Docs.** [0036-product-and-architecture-baselines.md](docs/adr/0036-product-and-architecture-baselines.md), [traceability.md](docs/practices/traceability.md)
 - **Notes.** Was sprint 30t. T1 (every entry point declares its operation) and T2 (npm run trace) done 2026-11-16.
 
