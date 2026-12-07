@@ -82,31 +82,72 @@
    "title": "Meteorology textbook",
    "since": "2026-07-30",
    "kind": "flagship",
-   "what": "The user learns meteorology; a pedagogue, a research assistant, an editor and a data scientist write a textbook with them.",
-   "user": "A learner who co-authors the textbook: they ask questions, and the lessons are written around what they explore.",
-   "team": "The pedagogue owns the textbook and coordinates; the research assistant finds sources; the editor reviews every lesson before the user sees it; the data scientist builds computations, notebooks and apps.",
-   "typicalWeek": "The user asks questions; the pedagogue drafts a lesson with sources and computations; the editor returns a review note; the pedagogue revises and presents it.",
-   "note": "The governance engine is built here first; the need for it comes from MAGI DEV.",
+   "what": "A team educates the user through a whole course in meteorology and, with them, writes a textbook. It explores whether agents can work in science: explain complex physical theories skilfully, tie many pieces of theory together, research the literature, present the history of ideas, build models, and check the facts.",
+   "user": "The sponsor, as a pupil and co-author. Meteorology was chosen because it brings many angles together over a very long history: statistics and data science, thermodynamics, radiation, fluid dynamics, turbulence; and models at every scale, from the radiative-convective equilibrium of a vertical column to the global circulation and the long-term climate.",
+   "team": "The pedagogue leads the user: it knows the subject and is expert in explaining it. The research assistant searches the scientific literature for the pedagogue, so that the reading does not pile up in the pedagogue's context. The data scientist does all the coding: each lesson comes with scripts, Jupyter notebooks, or Streamlit or Gradio apps. The editor enforces the sponsor's editorial guidance for the textbook.",
+   "typicalWeek": "The course was agreed first: modules in a logical order. Each module starts with a discussion of its outline into chapters; then the team and the user work chapter by chapter. Activity recorded from 2026-08-02 to 2026-11-22.",
+   "note": "The governance engine is built here first; the need for it comes from MAGI DEV. The mission is also the playground for notebooks and apps.",
    "journey": [
     {
      "n": 1,
-     "step": "You ask questions; the pedagogue writes lessons; the editor reviews each before you see it",
+     "step": "You agree the whole course with the pedagogue: modules in a logical order of presentation",
      "state": "works"
     },
     {
      "n": 2,
-     "step": "Lessons come with computations, figures and notebooks you run",
-     "state": "works",
-     "since": "2026-11"
+     "step": "For each module, you discuss its outline into chapters, then work chapter by chapter",
+     "state": "works"
     },
     {
      "n": 3,
+     "step": "The pedagogue leads you through the discovery of each topic, and offers leads you did not know to ask about",
+     "state": "pain",
+     "whatGoesWrong": "The pedagogue reacts to your questions and rarely opens what you do not already know (the sponsor, 2026-12-06). Its prompt already says to introduce topics proactively and to offer two or three next steps: the instruction is there and does not hold, the same weakness as the gold team's drift from its methodology.",
+     "whatGoodLooksLike": "Each session ends with leads: what comes next in the course, a phenomenon worth looking at, a technique or a piece of history you would not have found alone."
+    },
+    {
+     "n": 4,
+     "step": "The research assistant researches the literature for the pedagogue, keeping it out of the pedagogue's context",
+     "state": "works",
+     "toConfirm": true,
+     "whatHappens": "Measured up to 2026-12-06: the research assistant ran 244 web searches, 58 Research calls and 71 page fetches. The pedagogue also searched itself (58 searches, 21 Research calls, 36 fetches), so part of the reading still lands in its context."
+    },
+    {
+     "n": 5,
+     "step": "Each lesson comes with scripts, notebooks or apps you run",
+     "state": "works",
+     "since": "2026-11",
+     "whatHappens": "The data scientist builds them. Notebooks (JupyterLab) and Gradio apps are served from the mission since November 2026.",
+     "whatGoesWrong": "Streamlit is not one of the three kinds of app the platform serves (notebook, Gradio, website). Whether it is needed is to confirm."
+    },
+    {
+     "n": 6,
+     "step": "The plots are readable",
+     "state": "pain",
+     "whatGoesWrong": "The agents sometimes produce plots that are hard to read (the sponsor, 2026-12-06). They do look at them: up to 2026-12-06 the data scientist called InspectImage 120 times, the pedagogue 159, the editor 53. But InspectImage answers with the mission's vision model, a small one (google/gemini-2.5-flash-lite), and no prompt says what a readable plot is. Which of the two is the cause is to verify.",
+     "whatGoodLooksLike": "Every figure is checked against a short readability list (labels, units, legend, font size, colours) by a model able to judge it, and fixed before anyone sees it."
+    },
+    {
+     "n": 7,
+     "step": "The textbook has illustrations of atmospheric phenomena, such as the sequence of clouds as a mid-latitude front passes",
+     "state": "missing",
+     "whatGoesWrong": "Image generation exists since 2026-11-13 (CreateImage and the `illustration` skill) but was never used on this mission: no CreateImage call, and no prompt mentions it. Whether generated images can be scientifically accurate is untried.",
+     "whatGoodLooksLike": "Illustrations that are correct in their science, checked by the editor, in the textbook's style."
+    },
+    {
+     "n": 8,
+     "step": "The editor makes the textbook engaging, enforcing your editorial guidance",
+     "state": "pain",
+     "whatGoesWrong": "The editor is stuck in fact-checking rather than making the textbook engaging (the sponsor, 2026-12-06). Its prompt ranks narrative and structure first and scientific accuracy second: again, the instruction is there and does not hold."
+    },
+    {
+     "n": 9,
      "step": "The pedagogue directs the other three",
      "state": "pain",
      "whatGoesWrong": "It cannot see their tasks, progress or spend."
     },
     {
-     "n": 4,
+     "n": 10,
      "step": "A chapter is published once the editor reviewed it and you approved it",
      "state": "pain",
      "whatHappens": "The pedagogue drafts a lesson and sends it to the editor, who returns a review note. The pedagogue revises and presents the lesson to you. When you are satisfied, the chapter is moved into the `textbook` folder, which is its publication.",
@@ -114,13 +155,13 @@
      "whatGoodLooksLike": "A chapter has a stage you can see (draft, reviewed, approved, published). The platform refuses a move that skips a stage, and keeps the record of each approval."
     },
     {
-     "n": 5,
+     "n": 11,
      "step": "Requests for your decision reach you",
      "state": "pain",
      "whatGoesWrong": "They arrive in the control cockpit, not the mission's (#87)."
     },
     {
-     "n": 6,
+     "n": 12,
      "step": "You resume the mission after weeks suspended",
      "state": "pain",
      "whatGoesWrong": "It came back down because its volume record had drifted (#62). Recovery tooling shipped; the cause of the drift is open and left to the lead."
@@ -446,7 +487,7 @@
    "fixes": [
     {
      "mission": "meteo-textbook",
-     "step": 3
+     "step": 9
     },
     {
      "mission": "houseplant-hotel",
@@ -744,7 +785,7 @@
    "fixes": [
     {
      "mission": "meteo-textbook",
-     "step": 6
+     "step": 12
     },
     {
      "mission": "magi-dev",
@@ -883,7 +924,7 @@
    "fixes": [
     {
      "mission": "meteo-textbook",
-     "step": 5
+     "step": 11
     },
     {
      "mission": "magi-dev",
@@ -946,7 +987,7 @@
     },
     {
      "mission": "meteo-textbook",
-     "step": 4
+     "step": 10
     }
    ],
    "whyHere": "Built on meteo first, where the stages already exist by convention.",
@@ -975,7 +1016,7 @@
     },
     {
      "mission": "meteo-textbook",
-     "step": 4
+     "step": 10
     }
    ],
    "whyHere": "Follows the policy.",
@@ -997,7 +1038,7 @@
    "fixes": [
     {
      "mission": "meteo-textbook",
-     "step": 4
+     "step": 10
     }
    ],
    "whyHere": "Last in the engine: only meteo needs it today.",
@@ -1397,6 +1438,87 @@
     "gathering-skill"
    ],
    "notes": "Shares its cause with gold-methodology-held (instructions that do not hold over weeks) and drift-detected (nothing notices the drift)."
+  },
+  {
+   "id": "roles-that-hold",
+   "title": "Instructions that hold: agents keep to their role and method over weeks",
+   "sprint": null,
+   "nature": "improvement",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "A pattern, written into the agent-design skill and the mission copilot's instructions, for making an agent's role and method hold over weeks: the role's few essential behaviours restated as objectives with a measure, as the done-when of recurring tasks, and in a protected region of the mental map; a self-check at the end of each work product; and the mission copilot checking the measures and correcting the drift. Drawn from the Gold Digest and meteorology cases, and applied to them.",
+   "why": "On three missions agents drift from instructions they have: the gold analyst and trader from their methodology; the meteorology pedagogue, told to lead, reacts; the editor, told to put narrative first, fact-checks; agents gather by hand what scripts should collect. The prompts say the right thing and it does not hold.",
+   "fixes": [
+    {
+     "mission": "meteo-textbook",
+     "step": 3
+    },
+    {
+     "mission": "meteo-textbook",
+     "step": 8
+    },
+    {
+     "mission": "gold-digest",
+     "step": 4
+    }
+   ],
+   "notes": "The general form of gold-methodology-held (sprint 28h, which comes first and teaches it) and of automation-first; drift-detected is the platform's check on it."
+  },
+  {
+   "id": "meteo-roles-held",
+   "title": "The meteorology pedagogue leads and the editor engages",
+   "sprint": null,
+   "nature": "mission",
+   "criticality": "to assess",
+   "difficulty": "S to M",
+   "status": "planned",
+   "built": "On the meteorology mission: the pedagogue's leading (leads at the end of each session, the course's next steps, history and techniques the pupil would not find alone) and the editor's priority (an engaging textbook, by the sponsor's editorial guidance, before fact-checking) restated as objectives with measures, recurring tasks and protected mental-map regions, by the pattern of roles-that-hold.",
+   "why": "The pedagogue reacts instead of leading, and the editor fact-checks instead of making the textbook engaging, though their prompts say otherwise.",
+   "fixes": [
+    {
+     "mission": "meteo-textbook",
+     "step": 3
+    },
+    {
+     "mission": "meteo-textbook",
+     "step": 8
+    }
+   ]
+  },
+  {
+   "id": "readable-figures",
+   "title": "Figures are checked for readability before anyone sees them",
+   "sprint": null,
+   "nature": "improvement",
+   "criticality": "to assess",
+   "difficulty": "S to M",
+   "status": "planned",
+   "built": "First, find the cause: replay a few of meteo's unreadable plots through InspectImage with the mission's vision model and with a stronger one. Then: a readability list for figures (labels, units, legend, font size, colours) in the platform skills agents use for plotting, and, if the model is the cause, a vision model able to judge figures for InspectImage.",
+   "why": "The meteorology agents look at their plots (332 InspectImage calls) and still deliver some that are hard to read. The vision model is a small one, and nothing says what to check.",
+   "fixes": [
+    {
+     "mission": "meteo-textbook",
+     "step": 6
+    }
+   ]
+  },
+  {
+   "id": "scientific-illustrations",
+   "title": "Scientific illustrations for the textbook",
+   "sprint": null,
+   "nature": "journey-improvement",
+   "criticality": "to assess",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "Try image generation on a real case, the sequence of clouds as a mid-latitude front passes, and judge its scientific accuracy with the editor. Then, by the result: guidance in the `illustration` skill for scientific diagrams (what to specify, how to check the science), or an alternative for diagrams that must be exact (drawn as vector graphics by the data scientist).",
+   "why": "The textbook needs drawings of atmospheric phenomena; image generation shipped in November 2026 and has not been tried for science.",
+   "fixes": [
+    {
+     "mission": "meteo-textbook",
+     "step": 7
+    }
+   ]
   },
   {
    "id": "household-team",
@@ -2242,6 +2364,11 @@
    "id": "Q-9",
    "raised": "2026-12-06",
    "question": "The deliverables in no sprint are not prioritised yet (the sponsor's decision of 2026-12-06 to defer): to place at a later review."
+  },
+  {
+   "id": "Q-10",
+   "raised": "2026-12-06",
+   "question": "Meteorology step 5: is Streamlit needed, beside notebooks and Gradio apps? It is not one of the kinds of app the platform serves."
   }
  ],
  "history": [
