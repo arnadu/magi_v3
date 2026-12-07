@@ -1,0 +1,169 @@
+# Software Factory: one register of work, one ordered list
+
+**Status:** design agreed in principle with the sponsor on 2026-12-07; nothing is built. Roadmap
+deliverable `one-backlog` (sprint 30), after `review-before-merge`.
+**Relates to:** [software-factory-requirements.md](software-factory-requirements.md) (the roles),
+[docs/software-factory.md](../software-factory.md) (the automation register), ADR-0038 (tasks as
+work orders), `docs/roadmap.json`, the governance deliverables of sprint 31.
+
+## Why
+
+Walking the development lead's procedure on real data (2026-12-07) showed that the factory keeps
+about a dozen kinds of record, each added for one need, with its own format, writer and script:
+
+- a lead (a mail), then a register entry under three prefixes (MD-, CR-, DC-), sometimes also an
+  official finding in `docs/security/findings.md` under a second id (MD-002 is F-026);
+- dismissals in one `dismissed-<agent>.md` per reviewer, and gate verdicts in a ledger;
+- fix claims as mails, then a status change in the entry;
+- GitHub issues, plus a table in the roadmap saying where each one belongs;
+- deliverables in the roadmap, with a `findings` field citing two ids in all;
+- the pick in `next.md`, its log and the touch-base notes;
+- the daily brief's own grouping of findings, and `backlog.py`'s own list.
+
+The register and the roadmap did not refer to each other, and two roles ordered the work: the
+product manager the deliverables, the lead whatever it put ahead of them. The lead would have
+reconciled two lists by hand on every wake-up, and the brief called MD-002 "act now" although the
+sponsor had scheduled the same work (F-026) in sprint 31.
+
+Most of these records are one thing at different stages: **a piece of work moving through a life
+cycle.** It is recorded once, in one ordered list with one owner of the order.
+
+## Practice it follows
+
+- **One system of record with a defined workflow**, transitions recorded with who made them.
+- **One owner of the order** (Scrum's product owner, SAFe's backlog): the product manager, agreed
+  with the sponsor. Others advise.
+- **An expedite lane with a written rule** (Kanban's classes of service) for what cannot wait.
+- **Separation of duties:** the developer fixes, the item's owner verifies, code checks evidence;
+  every change is reviewed before it reaches main (deliverable `review-before-merge`).
+- **Accountable risk acceptance with an expiry**, and **time limits by severity** with ageing
+  shown (vulnerability-management practice).
+- **Work in progress limited to one**, and **traceability** from finding to commit to verification
+  and from deliverable to a mission's journey.
+- **Flow measures** from the items' histories: time to fix, ageing, reopen rate, findings that
+  escaped review.
+
+## The records
+
+| Record | Holds | Owner |
+|---|---|---|
+| **The register** (`reports/register/`, private to the mission) | every item: deliverables, findings, issues; their state, parent, place in the order | each item's owner; the order: the product manager |
+| **The roadmap** (`product/roadmap.json`, published as `docs/roadmap.json`) | the product story: vision, strategy, the missions' journeys, the sprints | the product manager, with the sponsor |
+| **Queues** (`status/*.json`, leads by mail) | the review pipeline's working state: alerts and changed pieces waiting, leads waiting for their reviewer | the jobs |
+
+Reports stay as the evidence items cite. Everything else is a view built by code: the developer's
+current item, the lead's list, the daily brief, the roadmap page (deliverables and public issues
+only: the repository is public, so no finding's detail is published).
+
+## The item
+
+One Markdown file per item, a short block of fields at the top, evidence and history below:
+
+```markdown
+---
+id: CR-017
+kind: finding            # deliverable | finding | issue
+title: a pending job over its agent's cap is deleted, not held
+owner: code-reviewer     # who verifies it and its fix (a deliverable: the product manager)
+severity: MEDIUM         # findings: CRITICAL | HIGH | MEDIUM | LOW; deliverables: criticality
+state: placed            # see the life cycle
+parent: null             # the deliverable it belongs to, or null
+rank: 3                  # place in the one list (top-level items only)
+lane: expedite           # expedite | normal
+due: 2027-01-04          # from the severity's time limit
+aliases: []              # e.g. [F-026], [#94]
+where: packages/agent-runtime-worker/src/job-runner.ts:358
+---
+## Path / Evidence / For the developer / History
+```
+
+- **Deliverables** carry the roadmap's fields (built, why, check, sprint, journey steps fixed);
+  `roadmap.py` checks them as today and renders the roadmap page from the register plus the
+  product story.
+- **Issues** are imported from GitHub by code when they open and closed when they close; their
+  discussion stays on GitHub.
+- **Ids** are kept (commits cite them). An official finding's `F-NNN` and an issue's number are
+  aliases, so one piece of work has one record.
+
+## The life cycle
+
+```
+verified ──► placed ──► in progress ──► fixed ──► done
+   │           │                          │
+   │           │                          └─► placed  (the owner finds the fix incomplete)
+   └───────────┴──► closed (false positive · accepted risk until <date> · not worth fixing · duplicate)
+```
+
+| Move | Who | Records |
+|---|---|---|
+| → verified | the reviewer that read the code (a deliverable: the product manager, agreed with the sponsor) | the evidence |
+| verified → placed | the development lead: into a deliverable (`parent`), or into the list as a top-level item | where, and why |
+| place in the list (`rank`) | the product manager; the lead proposes | the reason |
+| → expedite lane | the development lead, under the expedite rule; reported to the sponsor | which clause of the rule |
+| placed → in progress | the development lead, only when no other item is in progress | the notes for the developer |
+| in progress → fixed | code, from a commit's `Fixes-finding:` or `Closes-item:` trailer, once the change is merged after review | the commit |
+| fixed → done | the owner, after reading the fix in what is deployed | what it checked |
+| fixed → placed | the owner | what is still open |
+| → closed | the owner with the lead; an accepted risk: the sponsor, with an expiry | the reason |
+
+**The expedite rule** (proposed, for the sponsor to set): a verified CRITICAL or HIGH security
+finding; a defect that leaks money or breaks a spend limit; a live incident on a mission. Nothing
+else jumps the order.
+
+**Time limits** (proposed): CRITICAL 7 days, HIGH 30, MEDIUM 90, LOW reviewed at 180 (fix, close,
+or keep with a reason). An accepted risk returns to the sponsor at its expiry.
+
+## The roles
+
+- **Reviewers** (appsec, code reviewer, documenter) create findings once verified, verify fixes,
+  and propose closing what is not worth fixing.
+- **The product manager** owns the one list's order with the sponsor, and the deliverables in it.
+  Reports to the sponsor.
+- **The development lead** triages: places every verified finding, uses the expedite lane under
+  its rule, moves the top item to "in progress" with notes for the developer, runs the reviewers.
+  Reports to the sponsor. It stays separate from the product manager (sponsor, 2026-12-07) so that
+  the trade-off between features and fixes is argued between two roles, visibly.
+- **The developer** (Claude Code) works on the one item in progress, through a review branch, and
+  cites it in its commits. It never moves an item.
+- **The sponsor** agrees the order, sets the expedite rule and time limits, accepts risks, and
+  sees everything in the daily brief.
+
+## Ready for governance
+
+The governance sprint (31) will take over the decisions in the life cycle. To make that a
+conversion rather than a redesign:
+
+1. **The rules are data.** The table of moves is a policy file in the shape of the future mission
+   policy (action, who decides, who approves), read by `items.py`.
+2. **A pending decision belongs to the item:** the question, the options, the recommendation,
+   whose answer is needed. The brief lists them; the decisions inbox takes them over.
+3. **Who acted is the agent's identity**, from the OS user that ran `items.py`, never a name
+   passed as an argument (the lesson of CR-014).
+4. **Disagreement is kept** in the history, as committee decisions will keep dissent.
+5. **Changes to the order and to the roadmap** are pending decisions too, in the same channel.
+
+While items are files in the shared folder, any agent can write them: the rules are checked after
+the fact (the hourly job flags a move that broke the policy), not enforced. Enforcement needs the
+items inside the platform, where the policy engine runs; the fields are chosen so that the move
+into the platform's tasks (ADR-0038, once they have a parent, an order and a quieter display) is a
+conversion.
+
+## Migration
+
+1. **Format and script.** `items.py` (read, validate, move, list) and the policy file, with
+   tests; the 71 register files converted, ids unchanged; `dismissed-*.md` into closed items. A
+   write to the mission's shared folder: dry run, then the sponsor's approval.
+2. **Deliverables and issues.** The roadmap's deliverables and its issue table become items;
+   `roadmap.json` keeps the product story; `roadmap.py` checks and renders from both.
+3. **Views.** The lead's list, the daily brief and the roadmap page rewritten on items; the gate
+   and the fix-claims check read the new fields.
+4. **A first placement pass** of the open findings and issues, by Claude Code with the sponsor,
+   so the lead starts from a placed list.
+5. **The agents.** The reviewers' `findings-register` skill, the product manager's and the lead's
+   prompts and skills; then the product manager and the lead installed at the next suspend.
+
+## Open questions for the sponsor
+
+1. The expedite rule and the time limits above: as proposed, or different?
+2. May the lead close a LOW as not worth fixing with its owner's agreement, or does every closing
+   other than a false positive need the sponsor?

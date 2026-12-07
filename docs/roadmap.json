@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-06",
+ "updated": "2026-12-07",
  "maintainer": "the product manager (for now the developer, Claude Code, acting for the sponsor)",
  "status": "draft: restructured on 2026-12-06 around user journeys, with the sponsor; the journeys' details and the order are still to review",
  "vision": "Teams of AI agents that run long-horizon missions on their own: writing and running code, browsing the web, processing data, coordinating with each other and publishing work products, within limits and approvals the operator controls.",
@@ -276,9 +276,10 @@
     },
     {
      "n": 6,
-     "step": "Your team reviews every change and keeps one register of findings, its claims checked by code",
-     "state": "works",
-     "whatHappens": "Since the rebuild of 2026-11-24 to 12-04: appsec triages security alerts, the code reviewer reviews every change, scripts check every citation, and a fix is verified by the finding's owner."
+     "step": "Your team reviews every change before it reaches your missions, and keeps one register of findings, its claims checked by code",
+     "state": "pain",
+     "whatGoesWrong": "Changes are reviewed after they are pushed: a push to main deploys dev, where your real missions run, and the factory reviews it afterwards. The code reviewer is switched off since it invented evidence, and has not yet passed its benchmark on the new question. Appsec's alert triage, the documenter and the citation checks work.",
+     "whatGoodLooksLike": "The developer pushes to a review branch; the factory reviews the change there; code refuses the merge to main without a clean verdict or your recorded override. Later the same verdict is a required check on a pull request (sprint 32)."
     },
     {
      "n": 7,
@@ -520,6 +521,27 @@
    "dependsOn": []
   },
   {
+   "id": "review-before-merge",
+   "title": "Every change reviewed before it reaches main",
+   "sprint": "30",
+   "nature": "improvement",
+   "criticality": "high",
+   "difficulty": "M",
+   "status": "planned",
+   "built": "The developer pushes each change to a short-lived review branch; CI runs on it; the reference copy also mirrors review branches; the code queue reviews the branch's changed pieces when the branch appears, the code reviewer verifies the leads and routes security findings to appsec; the verdict is a file in the mission. The developer's pre-push hook refuses a push to main whose commits have no clean verdict, unless the push names the sponsor's override. A fast path for a live incident: the sponsor allows the merge and the review follows.",
+   "why": "A push to main deploys dev, where the sponsor's own missions run, and every review today happens after that. Separation of duties before a change ships is the core control of change management.",
+   "whyHere": "The sponsor moved it to the front on 2026-12-07: reviewing after the push is the largest gap against good practice, and every later deliverable is built through it.",
+   "check": "A commit pushed to a review branch gets a verdict file in the mission; a push to main of an unreviewed commit is refused by the hook; a push with an override line passes and is recorded.",
+   "fixes": [
+    {
+     "mission": "software-factory",
+     "step": 6
+    }
+   ],
+   "notes": "Until the code reviewer passes its benchmark, its verdict informs the developer, who verifies each finding, and does not block. The local hook is replaced by a GitHub ruleset and a required check in sprint 32 (credential-broker, documenter-pull-requests). Benchmark run with a $10 budget approved 2026-12-07.",
+   "dependsOn": []
+  },
+  {
    "id": "developer-address",
    "title": "The developer's mail address",
    "sprint": "30",
@@ -540,6 +562,29 @@
    "check": "An agent mails `developer`; the mail shows at the start of the next session; the reply arrives from `developer`, not from the sponsor.",
    "docs": [
     "docs/plans/software-factory-requirements.md"
+   ],
+   "dependsOn": []
+  },
+  {
+   "id": "one-backlog",
+   "title": "One register of work, one ordered list",
+   "sprint": "30",
+   "nature": "enabler",
+   "criticality": "high",
+   "difficulty": "M",
+   "status": "planned",
+   "built": "Findings, issues and deliverables become items in one register, each with a kind, an owner, a state (verified, placed, fixed, done, or closed with a reason) and a parent deliverable. One ordered list, whose order the product manager owns with the sponsor; an expedite lane at its top that the development lead may use under a written rule, every use reported to the sponsor. The pick is the one item in progress. Who may make each move is a policy file in the shape of the future mission policy. Time limits by severity, and accepted risks that expire. The daily brief, the lead's list and the roadmap page are views built by code; the published roadmap page shows deliverables and public issues only.",
+   "why": "A walk-through of the lead's procedure on 2026-12-07 found about a dozen kinds of record and two orderings stitched together: the register and the roadmap did not refer to each other, and the brief called MD-002 'act now' although the same work (F-026) was scheduled in sprint 31.",
+   "whyHere": "The product manager and the development lead are built on it; installing them on the old records would build their skills twice.",
+   "check": "Every open finding and issue has a placement or a closing reason; the lead's list, the brief and the roadmap page are generated from the register; a move the policy forbids is refused by items.py and flagged by the hourly check.",
+   "fixes": [
+    {
+     "mission": "software-factory",
+     "step": 2
+    }
+   ],
+   "docs": [
+    "docs/plans/factory-backlog.md"
    ],
    "dependsOn": []
   },
@@ -567,7 +612,8 @@
    "whyHere": "The lead picks from the product manager's order, so the product manager comes first. It needs nothing new in the platform, and watching it work will show how the lead should reason.",
    "check": "The roadmap in the mission passes its check with every open issue placed; the sponsor receives its first review.",
    "dependsOn": [
-    "developer-address"
+    "developer-address",
+    "one-backlog"
    ],
    "docs": [
     "docs/plans/software-factory-requirements.md"
@@ -639,7 +685,8 @@
    "dependsOn": [
     "developer-address",
     "product-manager",
-    "supervisor-view"
+    "supervisor-view",
+    "one-backlog"
    ],
    "docs": [
     "docs/plans/software-factory-requirements.md"
