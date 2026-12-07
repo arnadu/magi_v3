@@ -46,6 +46,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 | 4 | Week after week, the analyst and the trader follow the decision-making methodology you agreed with them | pain | The gold team's methodology is held in its instructions [21]; Instructions that hold: agents keep to their role and method over weeks [47]; Drift from an agreed methodology is detected [53] |
 | 5 | You check what it costs | pain | One gate for every model call [5]; Browsing goes through the gate [6]; Spend across missions on one page [10] |
 | 6 | The team keeps its data sources up to date, and adds new ones | pain | Data sources through the gateway [27]; The data factory skill covers routine news and web collection [45]; Agents automate routine collection, and the mission copilots hold them to it [46] |
+| 7 | You find the team's briefs, analyses and data in the shared folder | pain | Agents keep their files organised, and the mission copilot holds them to it [51] |
 
 **Step 3.** *What goes wrong.* Nothing reaches you unless you open the mission's cockpit: 5 days were lost silently at the spend cap (22 to 26 August 2026, #41; the alert now reaches the cockpit, not you). The daemon restarts uncleanly around scheduled wake-ups (#31). The quant's commands are cancelled intermittently (#65). The machine ran out of memory.
 
@@ -54,6 +55,8 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 **Step 5.** *What goes wrong.* Browsing's own model calls are not counted, and reflection spend is missing from the usage figures: on 2026-12-06, $67 of this mission's $413 lifetime cost was outside the per-turn records.
 
 **Step 6.** *What happens.* The data factory (platform skill `data-factory`) fetches each series in a background job and keeps it in the mission's shared folder: prices (yfinance), macro data (FRED, IMF, World Bank) and news (GDELT, NewsAPI). The analyst added a commentary fetcher of its own for market commentary. Agents maintain the factory and add sources themselves. A source that needs a login is reached through the daemon, which holds the credential: the agents and their jobs never see it. The weekly institutional scan (banks' gold targets) is done by hand with web tools: up to 2026-12-06 the analyst ran 267 Research calls, 182 page fetches and 129 web searches. *What goes wrong.* GDELT, one of the news sources, often times out, and its usefulness is in doubt (the sponsor, 2026-12-06). A source behind a login or a paywall needs platform code: the daemon's credential handling is built per provider (FRED, FMP and NewsAPI today, in `data-provider-proxy.ts`). And giving agents a protected resource is a governance question MAGI DEV raises too: who grants the access, under which policy, with what record. *What good looks like.* Routine collection from known sources is automated, with scraping where a source has no API; the web is searched only to find new sources or to obtain or verify a specific fact. Adding a source behind a login or a paywall is a configuration change, granted under a policy the operator approves, with the credential never exposed and every use recorded.
+
+**Step 7.** *What goes wrong.* Files are not kept in order: work products, drafts and versions accumulate in the same folders, so you cannot tell what is current, and the agents lose track of what they have already produced (the sponsor, 2026-12-06). (How many files: to measure when the mission is resumed.) *What good looks like.* Each folder has one purpose and an index of what it holds; one current file per document, its history in git; you and the agents find any work product's current state in a minute.
 
 ### Meteorology textbook
 
@@ -134,7 +137,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 | 2 | You learn what to do next without reading every report | missing | The developer's mail address [1]; The product manager at work [2]; Supervisor's view of the team [3]; The development lead at work [4] |
 | 3 | Its hourly jobs run day and night | pain | Job failures reach you [12]; Mission status is always true [16]; No schedule is lost silently [17]; The control copilot recovers a mission [18] |
 | 4 | You see what each sub-agent did (Investigate, Research), down to the model call | missing | Sub-agents' transcripts in the cockpit [7] |
-| 5 | Agents write to GitHub and act on production only through formal tollgates you control | missing | The decisions inbox [22]; Mission policy and stage gates (the tollgates) [24]; Agents know their rules [25]; Data sources through the gateway [27]; Grants and an egress policy [28]; A read-only operations API [31]; GitHub read connector [32]; MAGI DEV's own installation [33] |
+| 5 | Agents write to GitHub and act on production only through formal tollgates you control | missing | The decisions inbox [22]; Mission policy and stage gates (the tollgates) [24]; Agents know their rules [25]; Committee decisions [26]; Data sources through the gateway [27]; Grants and an egress policy [28]; A read-only operations API [31]; GitHub read connector [32]; MAGI DEV's own installation [33] |
 | 6 | The documenter opens its own documentation pull requests | missing | The documenter's pull requests [29] |
 
 **Step 3.** *What goes wrong.* Scheduled job runs were lost with no anomaly (17 November 2026, #115). The status is corrected only when someone opens the mission (#112).
@@ -156,6 +159,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 | 3 | Every day the team gathers the AI news from many sources | pain | The data factory skill covers routine news and web collection [45]; Agents automate routine collection, and the mission copilots hold them to it [46] |
 | 4 | The digest cycle starts every day at 6:00 | pain | No schedule is lost silently [17] |
 | 5 | Each day you read a brief that puts the headlines in their long-term context *(to confirm)* | works |  |
+| 6 | You find each day's digest and the team's working files in the shared folder | pain | Agents keep their files organised, and the mission copilot holds them to it [51] |
 
 **Step 1.** *What goes wrong.* It chose the smallest machine for a browsing-heavy team (#106).
 
@@ -164,6 +168,8 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 **Step 3.** *What happens.* A data engineer runs the team's news pipeline on the data factory, with collection scripts it wrote itself: RSS feeds, the arXiv and Hacker News APIs, and the factory's news processing. The analysts, the fact-checker and the editor-in-chief are told to read the factory's catalog first, and to use Research or web search only for what the pipeline does not have. *What goes wrong.* The pipeline is the mission's own: the platform's data factory has no RSS, arXiv or Hacker News adapter, so the data engineer built and maintains them, and Gold Digest built its own commentary fetcher for the same kind of work. The agents still reach for the web: up to 2026-12-06, 340 Research runs and 160 web searches, most of them by the fact-checker (168 and 117) and the industry analyst (73 Research). Research browses inside its own loop, and several agents browsing at once ran the machine out of memory on 2026-11-12. The sponsor sees the gathering as a pattern shared with Gold Digest (2026-12-06). Each mission stays isolated; what the platform owes them is better tooling and instructions. *What good looks like.* Routine collection from known sources is automated: scheduled scripts, with scraping where a source has no API. The web is searched only to find new sources or to obtain or verify a specific fact.
 
 **Step 4.** *What goes wrong.* On 14 November 2026 the message was marked delivered and never arrived (#113).
+
+**Step 6.** *What goes wrong.* Files are not kept in order: work products, drafts and versions accumulate in the same folders, so you cannot tell what is current, and the agents lose track of what they have already produced (the sponsor, 2026-12-06). (How many files: to measure when the mission is resumed.) *What good looks like.* Each folder has one purpose and an index of what it holds; one current file per document, its history in git; you and the agents find any work product's current state in a minute.
 
 ### Tutor
 
@@ -439,7 +445,7 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 **24. Mission policy and stage gates (the tollgates)** · `stage-gates` · enabler · high · L
 - **What is built.** A mission's policy file says which actions need whose approval and which stages work passes; the platform enforces it. A mission without a policy behaves as today.
 - **Why.** Nothing enforces that work passes a review or an approval before it moves on. MAGI DEV needs formal tollgates before its agents may write to GitHub or act on production.
-- **Why here.** Built on meteo first, where the stages already exist by convention; the need comes from MAGI DEV. The agents of meteo already govern its publication well (the sponsor, 2026-12-06), so meteo serves as the place to build and try the gates, not as their reason.
+- **Why here.** MAGI DEV is the reason: its agents may write to GitHub or touch production only through tollgates the sponsor controls. The gates are built and tried on meteo first, where stages already exist by convention and the agents govern themselves well (the sponsor, 2026-12-06), before MAGI DEV relies on them.
 - **Check.** On meteo, with a policy declared, a chapter cannot enter the `textbook` folder without the operator's recorded approval; MAGI DEV's first tollgate uses the same policy engine.
 - **Fixes.** MAGI DEV, the software factory 5
 - **Depends on.** The decisions inbox
@@ -455,10 +461,10 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 
 **26. Committee decisions** · `committee-decisions` · journey improvement · low · M
 - **What is built.** When several agents decide together: independent votes, dissent kept, and one brief for the operator.
-- **Why.** A group decision among agents has no procedure.
-- **Why here.** Last in the engine: only meteo needs it today.
-- **Check.** The pedagogue and the editor vote on a chapter; the operator gets one brief with both views.
-- **Otherwise for.** MAGI DEV's tollgates, where a decision may need several agents. Its need is to re-check: meteo, where it was to be built, governs its publication well without it (the sponsor, 2026-12-06).
+- **Why.** A tollgate in MAGI DEV may need several agents to decide together (for instance, the security architect and the code reviewer on a change before it reaches production), and a group decision among agents has no procedure.
+- **Why here.** Last in the governance engine: it builds on the stage gates. MAGI DEV is its reason; it may be tried on meteo, where the pedagogue and the editor already decide together.
+- **Check.** Two MAGI DEV agents vote on a tollgate independently; dissent is kept; the operator gets one brief with both views.
+- **Fixes.** MAGI DEV, the software factory 5
 - **Depends on.** Mission policy and stage gates (the tollgates)
 
 ### Sprint 32: The API gateway, built on Gold Digest
@@ -633,9 +639,8 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 
 **51. Agents keep their files organised, and the mission copilot holds them to it** · `files-kept-organised` · improvement · to assess · M
 - **What is built.** Three parts. (1) A platform skill on keeping a workspace in order, with its essentials in every agent's system prompt: one purpose per folder; an index file per folder of work products (what each file is, its status); one current file per document, with its history in git (the shared folder is committed at every turn) rather than in draft copies; drafts and scratch work in the agent's own workdir, finished work in the shared folder; a mental-map region listing what the agent has produced. (2) Automation that detects disorder: a check, run on a schedule, that reports a folder where files accumulate, names that look like versions of one document (draft, v2, final), files no index mentions, or files untouched for long; reported to the mission copilot. (3) The mission copilot's instructions: act on those reports, ask the owner to tidy up, and check after.
-- **Why.** On meteo, drafts piled up in one folder until the sponsor could not tell what was what, and the agents likely lose track of what they produced; the sponsor sees it on many missions. No platform skill or prompt says how to organise files.
-- **Fixes.** Meteorology textbook 10
-- **Otherwise for.** Seen on many missions besides meteo (the sponsor, 2026-12-06); their journeys are to update as they are reviewed.
+- **Why.** On meteo, drafts piled up in one folder until the sponsor could not tell what was what, and the agents likely lose track of what they produced; the sponsor sees the same on Gold Digest and AI News Digest, among others. No platform skill or prompt says how to organise files.
+- **Fixes.** Meteorology textbook 10 · Gold trader (Gold Digest) 7 · AI News Digest 6
 - **Notes.** Fits the pattern of roles-that-hold: an instruction backed by a measure (the disorder check) and by the mission copilot. The check must stay inside each mission (missions run isolated). Its operation is new for the catalog, proposed with the work.
 
 **52. The household team grows** · `household-team` · mission · medium · to scope
