@@ -102,7 +102,9 @@ field someone has to keep, and concurrent rewrites lose each other's changes.
 verified ──► placed ──► in progress ──► fixed ──► done
    │           │                          │
    │           │                          └─► placed  (the owner finds the fix incomplete)
-   └───────────┴──► closed (false positive · accepted risk until <date> · not worth fixing · duplicate)
+   └───────────┴──► closed (a mistake · no longer applies · accepted risk until <date> · not worth fixing* · duplicate)
+
+   * never for a vulnerability; see below
 ```
 
 | Move | Who | Records |
@@ -115,19 +117,47 @@ verified ──► placed ──► in progress ──► fixed ──► done
 | in progress → fixed | code, from a commit's `Fixes-finding:` or `Closes-item:` trailer, once the change is merged after review | the commit |
 | fixed → done | the owner, after reading the fix in what is deployed | what it checked |
 | fixed → placed | the owner | what is still open |
+| reclassified | the owner, with evidence; the lead agrees | the new kind or severity, and why (a vulnerability that is not one becomes a code finding with its own time range) |
 | → closed | the owner with the lead; an accepted risk: the sponsor, with an expiry | the reason |
 
-**The expedite rule** (proposed, for the sponsor to set): a verified CRITICAL or HIGH security
-finding; a defect that leaks money or breaks a spend limit; a live incident on a mission. Nothing
-else jumps the order.
+**Criticality is a time range** (the sponsor, 2026-12-07: the best way to ground it). Each
+severity means a deadline, and every item shows both, for example "HIGH: fix within 30 days, by
+2027-01-06":
 
-**Time limits** (proposed): CRITICAL 7 days, HIGH 30, MEDIUM 90, LOW reviewed at 180 (fix, close,
-or keep with a reason). An accepted risk returns to the sponsor at its expiry.
+| Severity | Fixed within |
+|---|---|
+| CRITICAL | 7 days |
+| HIGH | 30 days |
+| MEDIUM | 90 days |
+| LOW | 180 days |
+
+The clock starts when the item is verified. An item past its date is shown to the sponsor in the
+brief with the lead's reason and new date; only the sponsor may move a deadline. Reclassifying an
+item to a lower severity restarts nothing: its date becomes the earlier of the old date and the
+new range.
+
+**The expedite rule** (agreed 2026-12-07): a verified CRITICAL or HIGH security finding; a defect
+that leaks money or breaks a spend limit; a live incident on a mission. Nothing else jumps the
+order.
+
+**A vulnerability is never ignored** (the sponsor, 2026-12-07), whatever its severity. It leaves
+the list only when:
+- it is **fixed** and its owner has verified the fix;
+- it was **a mistake**: the finding was wrong (closed as a false positive, with the evidence);
+- it is **no longer a vulnerability**: the code it concerned is gone (closed, citing the commit),
+  or its owner shows that nobody less trusted controls the input or reaches the use, and it is
+  reclassified as an ordinary code finding with its own time range;
+- the sponsor **accepts the risk** for a stated period, after which it returns to the sponsor.
+
+"Not worth fixing" is a reason only for findings that are not vulnerabilities (documentation,
+maintainability, tests): at its deadline such an item is fixed, or closed by its owner and the
+lead with the reason.
 
 ## The roles
 
 - **Reviewers** (appsec, code reviewer, documenter) create findings once verified, verify fixes,
-  and propose closing what is not worth fixing.
+  reclassify with evidence, and propose closing a mistake or, for non-vulnerabilities, what is not
+  worth fixing.
 - **The product manager** owns the one list's order with the sponsor, and the deliverables in it.
   Reports to the sponsor.
 - **The development lead** triages: places every verified finding, uses the expedite lane under
@@ -136,7 +166,8 @@ or keep with a reason). An accepted risk returns to the sponsor at its expiry.
   the trade-off between features and fixes is argued between two roles, visibly.
 - **The developer** (Claude Code) works on the one item in progress, through a review branch, and
   cites it in its commits. It never moves an item.
-- **The sponsor** agrees the order, sets the expedite rule and time limits, accepts risks, and
+- **The sponsor** agrees the order, sets the expedite rule and time limits, moves a deadline,
+  accepts risks, and
   sees everything in the daily brief.
 
 ## Ready for governance
@@ -210,8 +241,8 @@ for every mission anyway.
 5. **The agents.** The reviewers' `findings-register` skill, the product manager's and the lead's
    prompts and skills; then the product manager and the lead installed at the next suspend.
 
-## Open questions for the sponsor
+## Open question for the sponsor
 
-1. The expedite rule and the time limits above: as proposed, or different?
-2. May the lead close a LOW as not worth fixing with its owner's agreement, or does every closing
-   other than a false positive need the sponsor?
+1. Deliverables carry a criticality too. Should it also be a time range, with a scale of its own
+   (for example critical: within the current sprint; high: within two sprints; medium: within
+   the quarter; low: when it comes up), so that the roadmap and the register speak the same way?
