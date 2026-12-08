@@ -47,7 +47,8 @@ platform until each works well. So the roadmap starts from the missions:
   | `title` | the outcome in a few words |
   | `sprint` | the sprint's id, or null |
   | `nature` | `bug-fix`, `journey-improvement`, `improvement`, `enabler` (another deliverable needs it), `tactical` (temporary), `mission` (work on a mission, not the platform) |
-  | `criticality` | `critical`, `high`, `medium`, `low`, or `to assess`; judged by the sponsor's concerns and the harm seen so far |
+  | `neededWithin`, `judged` | when the deliverable is needed, as a time range from the day it was judged: `1 month`, `3 months`, `6 months`, `12 months`, `after the MVP`, or `to assess`; judged with the sponsor by its concerns and the harm seen so far. A range is grounded only with its date: `judged` (YYYY-MM-DD) is required with it. Findings keep their severity; this is not one |
+  | sprint `targetEnd` | the date the sprint is meant to end (YYYY-MM-DD), forward in the sprints' order. `roadmap.py check` lists every open deliverable needed before its sprint ends: the order or the need is wrong; take it to the sponsor |
   | `difficulty` | S (a day or less), M (2 to 5 days), L (1 to 3 weeks), or `to assess` |
   | `built` | what is built, concretely |
   | `why` | why it is needed: what goes wrong today, for whom |

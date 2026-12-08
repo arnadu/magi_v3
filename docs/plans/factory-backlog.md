@@ -238,8 +238,10 @@ for every mission anyway.
 5. **The agents.** The reviewers' `findings-register` skill, the product manager's and the lead's
    prompts and skills; then the product manager and the lead installed at the next suspend.
 
-## Open question for the sponsor
+## Deliverables: "needed within"
 
-1. Deliverables carry a criticality too. Should it also be a time range, with a scale of its own
-   (for example critical: within the current sprint; high: within two sprints; medium: within
-   the quarter; low: when it comes up), so that the roadmap and the register speak the same way?
+Decided with the sponsor on 2026-12-07: a deliverable's priority is also a time range, under a
+different label so it is not confused with a finding's severity. `neededWithin` (1, 3, 6 or 12
+months, after the MVP, or to assess) with the date it was judged; each sprint has a `targetEnd`;
+`roadmap.py check` lists every deliverable needed before its sprint ends, for the sponsor to
+settle by reordering or by restating the need.

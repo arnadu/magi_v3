@@ -30,6 +30,9 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "daily-brief", "scripts"))
 import actions  # noqa: E402
 import daily_brief  # noqa: E402
 
+sys.path.insert(0, os.path.join(HERE, "..", "..", "product-roadmap", "scripts"))
+import roadmap  # noqa: E402
+
 REFERENCE_ROOT = "/var/lib/magi/reference"
 NEXT_FILE = os.path.join("reports", "next", "next.md")
 WORKING_ROADMAP = os.path.join("product", "roadmap.json")
@@ -91,7 +94,7 @@ def priorities(text, count=8):
         after = f" · after {', '.join(waits)}" if waits else ""
         sprint = f"sprint {d['sprint']}" if d.get("sprint") else "no sprint"
         out.append(f"{len(out) + 1}. {d.get('id')}: {d.get('title', '(no title)')} ({d.get('status')} · {sprint} · "
-                   f"{d.get('nature', '?')} · {d.get('criticality', '?')} · {d.get('difficulty', '?')}{after})")
+                   f"{d.get('nature', '?')} · {roadmap.needed_text(d)} · {d.get('difficulty', '?')}{after})")
         if len(out) >= count:
             break
     return out

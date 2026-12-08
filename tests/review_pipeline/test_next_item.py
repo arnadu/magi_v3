@@ -46,9 +46,9 @@ def world(tmp_path, next_md=None):
         "deliverables": [
             {"id": "reviewers", "title": "Reviewers", "status": "done", "sprint": "30"},
             {"id": "status-true", "title": "Unattended missions", "status": "in-progress", "sprint": "28h",
-             "nature": "bug-fix", "criticality": "high", "difficulty": "M", "dependsOn": ["reviewers"]},
+             "nature": "bug-fix", "neededWithin": "1 month", "judged": "2026-12-07", "difficulty": "M", "dependsOn": ["reviewers"]},
             {"id": "inbox", "title": "Decisions inbox", "status": "planned", "sprint": "31",
-             "nature": "enabler", "criticality": "high", "difficulty": "M", "dependsOn": ["status-true"]},
+             "nature": "enabler", "neededWithin": "to assess", "difficulty": "M", "dependsOn": ["status-true"]},
             {"id": "builder", "title": "a parked deliverable", "status": "parked"}]}))
     if next_md:
         (shared / "reports" / "next").mkdir()
@@ -64,8 +64,8 @@ def test_the_backlog_lists_commits_next_deliverables_and_open_entries(tmp_path):
     assert commits.index("fix: the scheduler") < commits.index("feat: first")
     assert "[Fixes-finding: CR-010; Closes-item: CR-010]" in commits
     prios = out.split("## 3.")[1].split("## 4.")[0]
-    assert "1. status-true: Unattended missions (in-progress · sprint 28h · bug-fix · high · M)" in prios
-    assert "2. inbox: Decisions inbox (planned · sprint 31 · enabler · high · M · after status-true)" in prios
+    assert "1. status-true: Unattended missions (in-progress · sprint 28h · bug-fix · needed within 1 month (by 2027-01-07) · M)" in prios
+    assert "2. inbox: Decisions inbox (planned · sprint 31 · enabler · needed: to assess · M · after status-true)" in prios
     assert "parked" not in prios and "Reviewers" not in prios
     register = out.split("## 4.")[1]
     assert "CR-010 · HIGH" in register and "route appsec" in register

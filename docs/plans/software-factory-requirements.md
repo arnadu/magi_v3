@@ -2329,7 +2329,10 @@ The decisions:
   step says what else asks for it.
 - **A deliverable is something built, with its reasoning.** It says what is built, why, why it
   sits where it does, and how the sponsor checks it. Its tags are its nature (bug fix, journey
-  improvement, improvement, enabler, tactical, mission), its criticality and its difficulty.
+  improvement, improvement, enabler, tactical, mission), when it is needed and its difficulty. *(2026-12-07: the
+  criticality label became a time range from the day it was judged, with a date; each sprint has a
+  target end, and the checker lists deliverables needed before their sprint ends. The sponsor:
+  time is the best way to ground a priority. Findings keep severity, itself a deadline.)*
 - **A bug fix states the harm so far,** how it was measured, the catalog invariant it breaks, and
   whether a larger refactoring is expected. The sponsor's reasoning: a spend bug is critical in
   principle, but may wait if it has caused little harm and needs no refactoring; if it shows a

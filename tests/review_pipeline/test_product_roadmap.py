@@ -80,3 +80,21 @@ def test_next_lists_the_first_open_deliverables_in_order():
     assert len(lines) == 2 and lines[0].startswith("1. ")
     first_open = next(d for d in DOC["deliverables"] if d["status"] in roadmap.OPEN)
     assert first_open["id"] in lines[0]
+
+
+def test_needs_are_time_ranges_and_late_sprints_are_reported():
+    doc = copy.deepcopy(DOC)
+    by_id(doc, "schedule-form")["neededWithin"] = "soon"
+    by_id(doc, "machine-fits-team").pop("judged")
+    doc["sprints"][1]["targetEnd"] = "2026-01-01"
+    found = roadmap.problems(doc)
+    assert any(p.startswith("schedule-form: neededWithin 'soon' is not one of") for p in found)
+    assert "machine-fits-team: a time range needs the date it was judged (judged: YYYY-MM-DD)" in found
+    assert "sprints: target end dates go forward in the sprints' order" in found
+    late = {"id": "x", "status": "planned", "sprint": "28h", "neededWithin": "1 month", "judged": "2026-12-07"}
+    assert roadmap.needed_by(late).isoformat() == "2027-01-07"
+    doc = copy.deepcopy(DOC)
+    doc["deliverables"].insert(0, late)
+    conflicts = roadmap.date_conflicts(doc)
+    assert any(c.startswith("x: needed by 2027-01-07 (1 month from 2026-12-07), but sprint 28h ends") for c in conflicts)
+    assert roadmap.needed_by({"neededWithin": "1 month", "judged": "2027-01-31"}).isoformat() == "2027-02-28"

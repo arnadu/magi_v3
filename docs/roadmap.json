@@ -424,68 +424,79 @@
    "aim": "The Software Factory directs the developer",
    "status": "running",
    "decided": "2026-11-09",
-   "note": "Running since 2026-11-10."
+   "note": "Running since 2026-11-10.",
+   "targetEnd": "2027-01-06"
   },
   {
    "id": "28h",
    "aim": "Operational hardening: spend first, then reliability",
    "status": "next",
-   "decided": "2026-11-09"
+   "decided": "2026-11-09",
+   "targetEnd": "2027-03-12"
   },
   {
    "id": "28i",
    "aim": "Agents that keep to their role, their method and their files",
    "status": "planned",
-   "decided": "2026-12-07"
+   "decided": "2026-12-07",
+   "targetEnd": "2027-04-09"
   },
   {
    "id": "34",
    "aim": "Designing and launching a mission (an MVP priority)",
    "status": "planned",
-   "decided": "2026-12-07"
+   "decided": "2026-12-07",
+   "targetEnd": "2027-05-14"
   },
   {
    "id": "31",
    "aim": "The governance engine, built on meteo, for the Software Factory's tollgates",
    "status": "planned",
-   "decided": "2026-11-09"
+   "decided": "2026-11-09",
+   "targetEnd": "2027-06-11"
   },
   {
    "id": "32",
    "aim": "The API gateway, built on Gold Digest",
    "status": "planned",
-   "decided": "2026-11-09"
+   "decided": "2026-11-09",
+   "targetEnd": "2027-07-16"
   },
   {
    "id": "33",
    "aim": "The Software Factory on its own installation",
    "status": "planned",
-   "decided": "2026-11-09"
+   "decided": "2026-11-09",
+   "targetEnd": "2027-07-23"
   },
   {
    "id": "29",
    "aim": "Missions with sensitive personal data",
    "status": "planned",
    "decided": "2026-12-07",
-   "note": "The old sprint 29's encryption work, widened to the household mission's needs."
+   "note": "The old sprint 29's encryption work, widened to the household mission's needs.",
+   "targetEnd": "2027-08-13"
   },
   {
    "id": "35",
    "aim": "Science and rich work products",
    "status": "planned",
-   "decided": "2026-12-07"
+   "decided": "2026-12-07",
+   "targetEnd": "2027-09-03"
   },
   {
    "id": "36",
    "aim": "Oversight and security assurance",
    "status": "planned",
-   "decided": "2026-12-07"
+   "decided": "2026-12-07",
+   "targetEnd": "2027-09-24"
   },
   {
    "id": "37",
    "aim": "Users beyond the browser, and several users in one mission",
    "status": "planned",
-   "decided": "2026-12-07"
+   "decided": "2026-12-07",
+   "targetEnd": "2027-10-29"
   },
   {
    "id": "post-mvp",
@@ -500,7 +511,6 @@
    "title": "Reviewers that check what they claim",
    "sprint": "30",
    "nature": "journey-improvement",
-   "criticality": "high",
    "difficulty": "L",
    "status": "done",
    "built": "appsec triages security alerts and the code reviewer every change through the review pipeline, within budgets; the documenter checks documentation; findings go to one register; a citation gate rejects references that do not exist; fixes are claimed in commits and verified by the finding's owner.",
@@ -525,7 +535,6 @@
    "title": "Every change reviewed before it reaches main",
    "sprint": "30",
    "nature": "improvement",
-   "criticality": "high",
    "difficulty": "M",
    "status": "planned",
    "built": "The developer pushes each change to a short-lived review branch; CI runs on it; the reference copy also mirrors review branches; the code queue reviews the branch's changed pieces when the branch appears, the code reviewer verifies the leads and routes security findings to appsec; the verdict is a file in the mission. The developer's pre-push hook refuses a push to main whose commits have no clean verdict, unless the push names the sponsor's override. The verdict blocks on correctness, intent and security defects; other defects become register items. A fast path for a live incident: the sponsor allows the merge and the review follows.",
@@ -539,14 +548,15 @@
     }
    ],
    "notes": "The code reviewer's verdict blocks from the start (sponsor, 2026-12-07): its benchmark run of 2026-12-07 (glm-5.2, $1.93) found 4 of 7 known bugs with no citation code could not find, and the defects it reported on the fixed versions were real, so a block is unlikely to be noise; recall is a separate concern. Blocking defects: correctness, intent, security. Tests, operability and maintainability become register items. The developer may dispute a blocking finding with evidence; the code reviewer verifies the dispute; a disagreement goes to the sponsor. An investigation that does not finish is re-run once, then reported in the verdict for the sponsor to decide. Findings withdrawn after a dispute are counted; above about one in five blocks, the rule is revisited. The local hook is replaced by a GitHub ruleset and a required check in sprint 32 (credential-broker, documenter-pull-requests).",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "1 month",
+   "judged": "2026-12-07"
   },
   {
    "id": "developer-address",
    "title": "The developer's mail address",
    "sprint": "30",
    "nature": "tactical",
-   "criticality": "medium",
    "difficulty": "S to M",
    "status": "planned",
    "built": "Agents can mail `developer`. Admin-only routes read that mailbox and post from it. A script and a session-start hook show unread mail and the lead's pick at the start of a coding session.",
@@ -563,14 +573,15 @@
    "docs": [
     "docs/plans/software-factory-requirements.md"
    ],
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "one-backlog",
    "title": "One register of work, one ordered list",
    "sprint": "30",
    "nature": "enabler",
-   "criticality": "high",
    "difficulty": "M to L",
    "status": "planned",
    "built": "Findings, issues and deliverables become items in one register (an append-only log of events, one JSON line per change, written through one script, checked against one schema, as the platform's tasks store keeps its events), each with a kind, an owner, a state (verified, placed, fixed, done, or closed with a reason) and a parent deliverable. One ordered list, whose order the product manager owns with the sponsor; an expedite lane at its top that the development lead may use under a written rule, every use reported to the sponsor. The pick is the one item in progress. Who may make each move is a policy file in the shape of the future mission policy. Time limits by severity, and accepted risks that expire. The daily brief, the lead's list and the roadmap page are views built by code; the published roadmap page shows deliverables and public issues only. The review jobs' working state shrinks to one private queue file per job, and their leads enter the register as unverified items.",
@@ -586,14 +597,15 @@
    "docs": [
     "docs/plans/factory-backlog.md"
    ],
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "product-manager",
    "title": "The product manager at work",
    "sprint": "30",
    "nature": "journey-improvement",
-   "criticality": "medium",
    "difficulty": "S",
    "status": "planned",
    "built": "The agent is added to the Software Factory. It keeps this roadmap true: it places every new issue, checks each status against the commits, prepares the order for the sponsor's decision without ever presenting a proposal as decided, reviews the flagship missions' journeys with the sponsor, one mission at a time, and keeps them current from what users and missions report, and refines a chosen deliverable's requirements with the developer. It writes nothing to the repository or to GitHub; the sponsor and the developer publish its version.",
@@ -617,14 +629,15 @@
    ],
    "docs": [
     "docs/plans/software-factory-requirements.md"
-   ]
+   ],
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "supervisor-view",
    "title": "Supervisor's view of the team",
    "sprint": "30",
    "nature": "enabler",
-   "criticality": "high",
    "difficulty": "M",
    "status": "planned",
    "built": "Tools that let an agent read the objectives, measures, tasks, spend and mental maps of the agents that report to it, and only those. A platform skill, `supervision`, for both sides. The configuration refuses supervisor loops.",
@@ -653,14 +666,15 @@
    ],
    "notes": "The invariant says a supervisor works with its reports 'through the mailbox only'. Reading their records is new, so the catalog needs a change, proposed with the work.",
    "check": "On meteo, the pedagogue reads the editor's tasks and spend; an agent with no reports is refused; a team where A supervises B and B supervises A does not load.",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "development-lead",
    "title": "The development lead at work",
    "sprint": "30",
    "nature": "journey-improvement",
-   "criticality": "high",
    "difficulty": "S",
    "status": "planned",
    "built": "The agent is added to the Software Factory. It picks the one item the developer works on next, weighing the roadmap's next deliverable against the reviewers' findings by the sponsor's four concerns. It manages the reviewers: it meets them, reviews their results against their cost, and gives them work. It touches base with the sponsor on what was achieved, the issues, the spend and the direction.",
@@ -690,14 +704,15 @@
    ],
    "docs": [
     "docs/plans/software-factory-requirements.md"
-   ]
+   ],
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "traceability-remainder",
    "title": "Traceability: the code checked against the product catalog",
    "sprint": "30",
    "nature": "enabler",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "in-progress",
    "built": "T3: the trace's reports reach the reviewers and a run is measured against known answers. T4: ADR rules with what they govern and what enforces them, and dependency rules checked by dependency-cruiser.",
@@ -715,14 +730,15 @@
    "notes": "Was sprint 30t. T1 (every entry point declares its operation) and T2 (npm run trace) done 2026-11-16.",
    "dependsOn": [],
    "whyHere": "In progress since sprint 30t; it feeds the catalog step of the Software Factory's journey.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "private-folders-in-files",
    "title": "Agents' private folders in the Files tab",
    "sprint": "30",
    "nature": "improvement",
-   "criticality": "low",
    "difficulty": "S",
    "status": "planned",
    "built": "The Files tab shows each agent's private folder, read-only; the server already provides it.",
@@ -731,14 +747,15 @@
    "otherwiseFor": "An operator request.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.",
-   "check": "The Files tab lists each agent's private folder, read-only, and opens a file in it."
+   "check": "The Files tab lists each agent's private folder, read-only, and opens a file in it.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "schedule-form",
    "title": "A form to create a schedule",
    "sprint": "30",
    "nature": "improvement",
-   "criticality": "low",
    "difficulty": "S",
    "status": "planned",
    "built": "A form in the Schedule tab: recipients from the roster, subject, body, a one-off time or a cron.",
@@ -747,14 +764,15 @@
    "otherwiseFor": "An operator request (product decision Q-03).",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.",
-   "check": "The Schedule tab creates a one-off and a recurring schedule, validated as a copilot's would be."
+   "check": "The Schedule tab creates a one-off and a recurring schedule, validated as a copilot's would be.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "model-call-gate",
    "title": "One gate for every model call",
    "sprint": "28h",
    "nature": "bug-fix",
-   "criticality": "critical",
    "difficulty": "M to L",
    "status": "planned",
    "built": "One module is the only code allowed to call a model. Every call names who pays (mission, agent, and the turn or job). The module checks the limit before the call, and records the call and its cost after it, in one ledger that every figure reads. A test fails if any other code calls a model.",
@@ -781,14 +799,15 @@
    "refactoring": "Yes: this is the refactoring. It replaces the per-caller meters and the two ledgers.",
    "whyHere": "Cost control of a running mission is the sponsor's paramount risk, and later deliverables build on this code: sub-agents' transcripts read the same call records, and the gateway will issue per-job model keys. So it comes before them.",
    "check": "For any mission, the one ledger's total equals the lifetime cost and every usage figure; a planted direct call fails the build.",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "1 month",
+   "judged": "2026-12-07"
   },
   {
    "id": "browsing-through-gate",
    "title": "Browsing goes through the gate",
    "sprint": "28h",
    "nature": "bug-fix",
-   "criticality": "high",
    "difficulty": "S or M",
    "status": "planned",
    "built": "The browsing library's own model calls reach the gate: either they are routed through a local proxy that passes them to it (M), or each BrowseWeb call is charged a flat estimated cost (S). The gate's design note chooses.",
@@ -799,7 +818,6 @@
      "step": 5
     }
    ],
-   "criticalityNote": "High in principle, low by the harm seen.",
    "invariants": [
     "llm-call.recorded",
     "llm-call.cost-counted"
@@ -810,14 +828,16 @@
    "check": "One BrowseWeb call adds its cost to the ledger and counts against the agent's cap.",
    "dependsOn": [
     "model-call-gate"
-   ]
+   ],
+   "neededNote": "High in principle, low by the harm seen.",
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "sub-agent-transcripts",
    "title": "Sub-agents' transcripts in the cockpit",
    "sprint": "28h",
    "nature": "journey-improvement",
-   "criticality": "medium",
    "difficulty": "M",
    "status": "planned",
    "built": "The cockpit shows the transcript of every sub-agent run (Investigate, Research, the image sub-agent), whether started from a turn or from a job, and opens the model call behind each step: model, tokens, cost, request and response.",
@@ -833,14 +853,15 @@
    "check": "From a turn that ran Investigate, the cockpit opens the sub-agent's transcript and one of its model calls.",
    "dependsOn": [
     "model-call-gate"
-   ]
+   ],
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "history-deleted",
    "title": "Old conversation history is deleted",
    "sprint": "28h",
    "nature": "improvement",
-   "criticality": "medium",
    "difficulty": "M",
    "status": "planned",
    "built": "Messages already compacted are removed after a retention period.",
@@ -850,14 +871,15 @@
    "whyHere": "Part of containing running costs.",
    "notes": "Agents search old messages, so what may be deleted is a decision.",
    "check": "The collection stops growing on a mission that compacts; the storage alert stays quiet.",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "machine-fits-team",
    "title": "The machine fits the team",
    "sprint": "28h",
    "nature": "improvement",
-   "criticality": "low",
    "difficulty": "S",
    "status": "planned",
    "built": "Sizing guidance in the mission-design skill, and a check at draft time that warns when a browsing-heavy team gets the smallest machine.",
@@ -870,14 +892,15 @@
    ],
    "whyHere": "Cheap, and it prevents the incident of 2026-11-12 from recurring at creation.",
    "check": "A draft with three browsing agents on 1 GB shows a warning before launch.",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "spend-across-missions",
    "title": "Spend across missions on one page",
    "sprint": "28h",
    "nature": "journey-improvement",
-   "criticality": "medium",
    "difficulty": "to scope",
    "status": "planned",
    "built": "The operator sees, for each of their missions, what was spent against its cap, on one page. To scope: what the mission list already shows.",
@@ -896,14 +919,15 @@
    "check": "To write once scoped.",
    "dependsOn": [
     "model-call-gate"
-   ]
+   ],
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "email-alerts",
    "title": "Email alerts to the operator",
    "sprint": "28h",
    "nature": "journey-improvement",
-   "criticality": "high",
    "difficulty": "M",
    "status": "planned",
    "built": "The quick win only: the platform, and agents, can send an email to the operator's registered address when a mission needs them (in error, at its cap, a failed job). The broader experience is the deliverable 'The operator beyond the browser'.",
@@ -921,14 +945,15 @@
    "difficultyNote": "A new outside service (email) and its secret.",
    "whyHere": "The cheapest way to stop a silent outage.",
    "check": "Forcing a mission to its cap sends the email within minutes.",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "job-failures-reach-operator",
    "title": "Job failures reach you",
    "sprint": "28h",
    "nature": "journey-improvement",
-   "criticality": "medium",
    "difficulty": "S to M",
    "status": "planned",
    "built": "A failed background job mails the agent that submitted it and shows in the cockpit.",
@@ -941,14 +966,15 @@
    ],
    "whyHere": "The Software Factory's work runs in jobs.",
    "check": "A job that exits non-zero produces the mail and a cockpit entry.",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "database-trouble-visible",
    "title": "Database trouble is visible, and the daemon restarts",
    "sprint": "28h",
    "nature": "bug-fix",
-   "criticality": "medium",
    "difficulty": "S to M",
    "status": "planned",
    "built": "The cockpit shows 'reconnecting' while the database is unreachable; a daemon that cannot reach the database exits, so the machine restarts it.",
@@ -959,14 +985,15 @@
    "refactoring": "None expected.",
    "whyHere": "Small, with the other reliability fixes.",
    "check": "With the database cut off, the cockpit says so and the daemon restarts instead of hanging.",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "machine-memory-watched",
    "title": "Machine memory is watched",
    "sprint": "28h",
    "nature": "improvement",
-   "criticality": "medium",
    "difficulty": "S to M",
    "status": "planned",
    "built": "The whole machine's free memory and pressure are sampled, with an alert.",
@@ -983,14 +1010,15 @@
    ],
    "whyHere": "Two missions have run out of memory.",
    "check": "A machine short of memory raises the alert before it thrashes.",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "browser-sessions-limited",
    "title": "Browser sessions are limited",
    "sprint": "28h",
    "nature": "bug-fix",
-   "criticality": "high",
    "difficulty": "M",
    "status": "planned",
    "built": "A cap on concurrent browsers per machine; every browser is closed, leftovers included.",
@@ -1005,15 +1033,16 @@
    "refactoring": "None expected.",
    "whyHere": "It took a mission down.",
    "check": "Eight agents browsing at once never exceed the cap; no browser process survives its session.",
-   "criticalityNote": "It took a mission down once.",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededNote": "It took a mission down once.",
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "mission-status-true",
    "title": "Mission status is always true",
    "sprint": "28h",
    "nature": "bug-fix",
-   "criticality": "high",
    "difficulty": "M",
    "status": "planned",
    "built": "The status is checked against the machine on a timer, and an unplanned stop shows as an error, not as suspended.",
@@ -1035,14 +1064,15 @@
    "refactoring": "None expected: the reconcile operation exists as a script.",
    "whyHere": "Every other alert depends on a true status.",
    "check": "Stopping a machine by hand turns the mission to 'error' within minutes, with nobody opening it.",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "no-schedule-lost",
    "title": "No schedule is lost silently",
    "sprint": "28h",
    "nature": "bug-fix",
-   "criticality": "high",
    "difficulty": "M to L",
    "status": "planned",
    "built": "A message counts as delivered only once it is in the mailbox; a missed or late run raises an anomaly.",
@@ -1069,14 +1099,15 @@
    "whyHere": "Unattended missions rest on their schedules.",
    "notes": "Also breaks the delivery operation's rule 'each occurrence delivered once'.",
    "check": "Skipping a run by force produces an anomaly naming the schedule.",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "copilot-recovers-mission",
    "title": "The control copilot recovers a mission",
    "sprint": "28h",
    "nature": "journey-improvement",
-   "criticality": "medium",
    "difficulty": "M",
    "status": "planned",
    "built": "For a mission in error, the control copilot diagnoses, then may run the known-good restore without waiting for a confirmation, within a recovery budget the platform counts.",
@@ -1091,14 +1122,15 @@
    "check": "A mission in error comes back without the operator, or the operator gets the copilot's diagnosis.",
    "dependsOn": [
     "mission-status-true"
-   ]
+   ],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "upgrade-records-survive",
    "title": "Upgrade records survive a crash",
    "sprint": "28h",
    "nature": "bug-fix",
-   "criticality": "medium",
    "difficulty": "S to M",
    "status": "planned",
    "built": "Runtime records are corrected against the real machines on a timer, and an upgrade interrupted by a crash still expires.",
@@ -1112,14 +1144,15 @@
    "refactoring": "None expected.",
    "whyHere": "Small, with the other reliability fixes.",
    "check": "A crash in the middle of an upgrade leaves no upgraded machine running without an end.",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "held-schedules-reported",
    "title": "Held schedules reported at the resume",
    "sprint": "28h",
    "nature": "improvement",
-   "criticality": "low",
    "difficulty": "S",
    "status": "planned",
    "built": "When a mission is resumed, an automated message tells the operator and the mission copilot which held schedules ran. For information only.",
@@ -1129,14 +1162,15 @@
    "whyHere": "Nothing urgent: last in the sprint.",
    "notes": "Issue #110 is to be reworded to say this (a GitHub write the sponsor confirms).",
    "check": "Resuming a mission with two held schedules produces one message naming both.",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "gold-methodology-held",
    "title": "The gold team's methodology is held in its instructions",
    "sprint": "28i",
    "nature": "mission",
-   "criticality": "high",
    "difficulty": "S to M",
    "status": "planned",
    "built": "For the analyst and the trader: the methodology becomes a checklist they apply to every brief and every position, kept in a protected region of their mental maps, restated in their objectives with a measure (the share of briefs that weigh every factor), and given as the done-when of their weekly tasks. Each brief and each position ends with the checklist, factor by factor.",
@@ -1150,14 +1184,15 @@
    "notes": "Work on the mission's configuration, not the platform. Its lessons belong in the agent-design skill, so every mission gains from them.",
    "whyHere": "The sponsor's decision of 2026-12-06: cheap, on the mission's configuration only, and it acts on a drift the sponsor sees now. Its lessons go into the agent-design skill before the platform's drift detection is designed.",
    "check": "For four weeks, every brief and every position on Gold Digest ends with the methodology's checklist, factor by factor, and the sponsor has not had to re-direct the team.",
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "config-changes-while-running",
    "title": "Configuration changes while the mission runs",
    "sprint": "28i",
    "nature": "improvement",
-   "criticality": "high",
    "difficulty": "M to L",
    "status": "planned",
    "built": "The daemon reads an agent's configuration (prompt, tools, skills, model, limits) when its turn starts, not once at boot; the configuration route accepts those changes while the mission runs, and an edit to an agent's mental map waits until its turn ends. Changes to the roster (adding or removing an agent) still need a suspend: they create OS users, folders and access rights.",
@@ -1171,14 +1206,15 @@
    "dependsOn": [],
    "refactoring": "Yes: the boot-time snapshot is replaced by reads at decision time, module by module; the roster stays a boot-time decision.",
    "whyHere": "The sponsor's decision of 2026-12-07: the copilots must be able to correct an agent's instructions while the mission runs, which 28i's other deliverables depend on.",
-   "check": "Change an agent's prompt and a limit on a running mission: the agent's next turn uses them; a mental-map edit sent during a turn applies after it; adding an agent is refused until the mission is suspended."
+   "check": "Change an agent's prompt and a limit on a running mission: the agent's next turn uses them; a mental-map edit sent during a turn applies after it; adding an agent is refused until the mission is suspended.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "edit-one-objective",
    "title": "Edit one objective without rewriting the tree",
    "sprint": "28i",
    "nature": "improvement",
-   "criticality": "high",
    "difficulty": "S to M",
    "status": "planned",
    "built": "An EditObjective tool changes one objective's fields, and EditObjectiveTree reports what changed besides what was asked.",
@@ -1187,14 +1223,15 @@
    "otherwiseFor": "Instructions that hold rest on objectives with measures, which copilots must be able to edit safely.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: the copilots must edit objectives reliably for the agents' discipline (objectives with measures) to hold.",
-   "check": "A copilot changes one KPI's target with one call; nothing else in the tree changes, and the tool reports what changed."
+   "check": "A copilot changes one KPI's target with one call; nothing else in the tree changes, and the tool reports what changed.",
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "roles-that-hold",
    "title": "Instructions that hold: agents keep to their role and method over weeks",
    "sprint": "28i",
    "nature": "improvement",
-   "criticality": "high",
    "difficulty": "M",
    "status": "planned",
    "built": "A pattern, written into the agent-design skill and the mission copilot's instructions, for making an agent's role and method hold over weeks: the role's few essential behaviours restated as objectives with a measure, as the done-when of recurring tasks, and in a protected region of the mental map; a self-check at the end of each work product; and the mission copilot checking the measures and correcting the drift. Drawn from the Gold Digest and meteorology cases, and applied to them.",
@@ -1216,14 +1253,15 @@
    "notes": "The general form of gold-methodology-held (which comes first in sprint 28i and teaches it) and of automation-first; drift-detected is the platform's check on it.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-06. It follows the gold team's methodology, which it generalises.",
-   "check": "The pattern is in the agent-design skill and the mission copilot's instructions; on Gold Digest and meteo, the measures show the role's essential behaviours held for four weeks."
+   "check": "The pattern is in the agent-design skill and the mission copilot's instructions; on Gold Digest and meteo, the measures show the role's essential behaviours held for four weeks.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "automation-first",
    "title": "The copilots steer missions toward automation, at creation and through their lifetime",
    "sprint": "28i",
    "nature": "journey-improvement",
-   "criticality": "high",
    "difficulty": "M",
    "status": "planned",
    "built": "The principle, written where agents and copilots act on it: routine work from known sources is automated (scheduled scripts, scraping where there is no API); web search is for finding new sources or for obtaining or verifying a specific fact. The control copilot designs a new mission around it (a collection pipeline from day one, and the agent who owns it); the mission copilot checks each agent's use of web tools against it through the mission's life and corrects the drift; the agent-design skill says how to write it into prompts, objectives, tasks, mental-map regions and mission skills. Applied first to Gold Digest and AI News Digest.",
@@ -1245,14 +1283,15 @@
    "dependsOn": [],
    "notes": "Shares its cause with gold-methodology-held (instructions that do not hold over weeks) and drift-detected (nothing notices the drift). The data factory skill's new adapters (gathering-skill) complement it; it starts with the factory as it is.",
    "whyHere": "The sponsor's decision of 2026-12-06: with the gold team's methodology and instructions that hold, the agents' discipline is fixed together.",
-   "check": "On Gold Digest and AI News Digest, for two weeks, routine reading comes from the factory and web tools are used for new sources and specific facts; the mission copilot reports any drift."
+   "check": "On Gold Digest and AI News Digest, for two weeks, routine reading comes from the factory and web tools are used for new sources and specific facts; the mission copilot reports any drift.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "files-kept-organised",
    "title": "Agents keep their files organised, and the mission copilot holds them to it",
    "sprint": "28i",
    "nature": "improvement",
-   "criticality": "high",
    "difficulty": "M",
    "status": "planned",
    "built": "Three parts. (1) A platform skill on keeping a workspace in order, with its essentials in every agent's system prompt: one purpose per folder; an index file per folder of work products (what each file is, its status); one current file per document, with its history in git (the shared folder is committed at every turn) rather than in draft copies; drafts and scratch work in the agent's own workdir, finished work in the shared folder; a mental-map region listing what the agent has produced. (2) Automation that detects disorder: a check, run on a schedule, that reports a folder where files accumulate, names that look like versions of one document (draft, v2, final), files no index mentions, or files untouched for long; reported to the mission copilot. (3) The mission copilot's instructions: act on those reports, ask the owner to tidy up, and check after.",
@@ -1274,14 +1313,15 @@
    "notes": "Fits the pattern of roles-that-hold: an instruction backed by a measure (the disorder check) and by the mission copilot. The check must stay inside each mission (missions run isolated). Its operation is new for the catalog, proposed with the work.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-06: disorder is seen on three flagships.",
-   "check": "On meteo, Gold Digest and AI News Digest, every folder of work products has its index; the disorder check reports nothing for two weeks, or its reports were acted on."
+   "check": "On meteo, Gold Digest and AI News Digest, every folder of work products has its index; the disorder check reports nothing for two weeks, or its reports were acted on.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "copilot-edits-mental-maps",
    "title": "The mission copilot edits other agents' mental maps",
    "sprint": "28i",
    "nature": "improvement",
-   "criticality": "low",
    "difficulty": "S",
    "status": "planned",
    "built": "The mission copilot can edit a teammate's mental map, protected regions included.",
@@ -1290,14 +1330,15 @@
    "otherwiseFor": "An operator request.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-06: the mission copilot needs it to correct an agent's drift, with the other deliverables on agents' discipline in this sprint.",
-   "check": "The mission copilot changes a field in a teammate's protected mental-map region; the change is recorded with who made it."
+   "check": "The mission copilot changes a field in a teammate's protected mental-map region; the change is recorded with who made it.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "editable-templates",
    "title": "Editable templates, designed with the control copilot",
    "sprint": "34",
    "nature": "journey-improvement",
-   "criticality": "high",
    "difficulty": "L",
    "status": "planned",
    "built": "Decision 6 of the catalog review (docs/plans/catalog-review.md, 2026-11-19): a template store; the operator or the control copilot creates a template blank, by cloning one, or from a running mission, and edits all of it (parameters, roster, objectives, each agent's prompt, tasks, mental map, tools and skills, copying skills from any template or mission); a launch asks only for a unique name and copies the template. Drafts disappear. The preset templates stay in the repository and are loaded into the store at installation. An ADR first, revising ADR-0021. The control copilot reads and edits all of a template, including what the operator changed by hand, so it can review a template before launch (it can write a draft's configuration today and cannot read it back). The control copilot guides the operator through the design, with a form-based view of the configuration beside the conversation (merged from 'Mission builder').",
@@ -1319,14 +1360,15 @@
    "notes": "Journeys J-02 (launch from a template) and J-21 (design a template with the control copilot) in the product catalog.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "operator-stories-as-tests",
    "title": "Operator stories replayed as tests",
    "sprint": "34",
    "nature": "enabler",
-   "criticality": "medium",
    "difficulty": "L",
    "status": "planned",
    "built": "A test runner that plays an operator's story against the real copilots. The test stands in for the operator: it sends the request, confirms each card, and answers questions with scripted replies. At the end it checks the resulting state, never the wording, and measures friction (cards, operator messages, time). A scripted-model version runs on every push, the real-model version nightly. The same runner later measures research quality and scores the Software Factory's reviewers against known answers.",
@@ -1339,14 +1381,15 @@
    ],
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "onboarding-usage-dashboard",
    "title": "Onboarding and a usage dashboard",
    "sprint": "34",
    "nature": "journey-improvement",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
    "built": "To be defined.",
@@ -1356,14 +1399,15 @@
    "notes": "Scoped out of 28h on 2026-11-09.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "new-models",
    "title": "New models without hand-made entries (pi-ai 1.x)",
    "sprint": "34",
    "nature": "improvement",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
    "built": "MAGI runs on pi-ai 1.x, or validates models against OpenRouter's live catalog.",
@@ -1372,14 +1416,14 @@
    "otherwiseFor": "Carried over from the first roadmap (AGENT-4); the journey step it serves is to identify.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "to assess"
   },
   {
    "id": "decisions-inbox",
    "title": "The decisions inbox",
    "sprint": "31",
    "nature": "journey-improvement",
-   "criticality": "high",
    "difficulty": "M",
    "status": "planned",
    "built": "One list in the mission's cockpit of everything awaiting the operator, replacing the cards in chat.",
@@ -1411,14 +1455,15 @@
    "docs": [
     "docs/plans/software-factory-requirements.md#governance-engine-deliverable-e"
    ],
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "copilots-ask-first",
    "title": "Copilots ask before they pause, resume or cancel, and every change records who asked",
    "sprint": "31",
    "nature": "bug-fix",
-   "criticality": "medium",
    "difficulty": "M",
    "status": "planned",
    "built": "A copilot's pause, resume or schedule cancellation becomes a request the operator confirms, and the caller's identity is recorded with every change.",
@@ -1444,14 +1489,15 @@
    "check": "The mission copilot's pause creates a request; the record names the copilot, not 'operator'.",
    "dependsOn": [
     "decisions-inbox"
-   ]
+   ],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "stage-gates",
    "title": "Mission policy and stage gates (the tollgates)",
    "sprint": "31",
    "nature": "enabler",
-   "criticality": "high",
    "difficulty": "L",
    "status": "planned",
    "built": "A mission's policy file says which actions need whose approval and which stages work passes; the platform enforces it, routing each decision through the gates inside the team and on to the operator only where the policy says so. A mission without a policy behaves as today.",
@@ -1477,14 +1523,15 @@
    ],
    "docs": [
     "docs/plans/software-factory-requirements.md#governance-engine-deliverable-e"
-   ]
+   ],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "agents-know-rules",
    "title": "Agents know their rules",
    "sprint": "31",
    "nature": "journey-improvement",
-   "criticality": "medium",
    "difficulty": "S",
    "status": "planned",
    "built": "A governance section in each agent's prompt and a managed region of its mental map say what it may do alone and what it must ask for.",
@@ -1503,14 +1550,15 @@
    "check": "An agent asks for approval instead of trying and failing.",
    "dependsOn": [
     "stage-gates"
-   ]
+   ],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "committee-decisions",
    "title": "Committee decisions",
    "sprint": "31",
    "nature": "journey-improvement",
-   "criticality": "low",
    "difficulty": "M",
    "status": "planned",
    "built": "When several agents decide together: independent votes, dissent kept, and one brief for the operator.",
@@ -1529,14 +1577,15 @@
    "check": "Two the Software Factory agents vote on a tollgate independently; dissent is kept; the operator gets one brief with both views.",
    "dependsOn": [
     "stage-gates"
-   ]
+   ],
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "gateway-data-sources",
    "title": "Data sources through the gateway",
    "sprint": "32",
    "nature": "enabler",
-   "criticality": "high",
    "difficulty": "L",
    "status": "planned",
    "built": "A gateway process under its own identity, a generic `ApiCall` tool, and one connector file per source. FRED first, then FMP and NewsAPI; the old proxies are removed.",
@@ -1567,14 +1616,15 @@
    "docs": [
     "docs/plans/software-factory-requirements.md#external-api-access-deliverable-g"
    ],
-   "notes": "Absorbs the earlier 'generic operator-managed secret registry'."
+   "notes": "Absorbs the earlier 'generic operator-managed secret registry'.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "grants-egress",
    "title": "Grants and an egress policy",
    "sprint": "32",
    "nature": "enabler",
-   "criticality": "high",
    "difficulty": "M to L",
    "status": "planned",
    "built": "Which agent may call which source, and which addresses agents' programs may reach, by policy (one engine with the stage gates).",
@@ -1593,14 +1643,15 @@
    "check": "An agent without the grant is refused; a program calling an unlisted address is blocked.",
    "dependsOn": [
     "gateway-data-sources"
-   ]
+   ],
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "documenter-pull-requests",
    "title": "The documenter's pull requests",
    "sprint": "32",
    "nature": "journey-improvement",
-   "criticality": "medium",
    "difficulty": "M",
    "status": "planned",
    "built": "The documenter opens documentation pull requests through its own GitHub App, limited to documentation paths, never merging.",
@@ -1616,14 +1667,15 @@
    "dependsOn": [
     "gateway-data-sources",
     "stage-gates"
-   ]
+   ],
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "credential-broker",
    "title": "The credential broker",
    "sprint": "32",
    "nature": "enabler",
-   "criticality": "medium",
    "difficulty": "L",
    "status": "planned",
    "built": "Short-lived credentials made per use, once something needs them (the Software Factory's GitHub App tokens, per-job model keys).",
@@ -1638,14 +1690,15 @@
    "check": "A job runs with a key that expires when it ends.",
    "dependsOn": [
     "grants-egress"
-   ]
+   ],
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "ops-api-read",
    "title": "A read-only operations API",
    "sprint": "33",
    "nature": "enabler",
-   "criticality": "medium",
    "difficulty": "M",
    "status": "planned",
    "built": "Status, health, anomalies and logs of production, for the Software Factory's own service identity, separate from the admin key.",
@@ -1661,14 +1714,15 @@
    "docs": [
     "docs/plans/software-factory-requirements.md"
    ],
-   "dependsOn": []
+   "dependsOn": [],
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "github-read-connector",
    "title": "GitHub read connector",
    "sprint": "33",
    "nature": "enabler",
-   "criticality": "medium",
    "difficulty": "M",
    "status": "planned",
    "built": "Issues and discussions read through the gateway.",
@@ -1683,14 +1737,15 @@
    "check": "The product manager lists issues without the public page.",
    "dependsOn": [
     "gateway-data-sources"
-   ]
+   ],
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "factory-installation",
    "title": "The Software Factory's own installation",
    "sprint": "33",
    "nature": "journey-improvement",
-   "criticality": "medium",
    "difficulty": "S",
    "status": "planned",
    "built": "A separate deployment for the Software Factory, created like the beta environment, with community, planning and monitoring reports.",
@@ -1710,14 +1765,15 @@
    ],
    "docs": [
     "docs/plans/software-factory-requirements.md"
-   ]
+   ],
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "data-encrypted-at-rest",
    "title": "Sensitive personal data protected: encrypted at rest, kept from the model providers",
    "sprint": "29",
    "nature": "enabler",
-   "criticality": "high",
    "difficulty": "L",
    "status": "planned",
    "built": "Application-level encryption of mission data, and LLM routing that limits provider retention.",
@@ -1734,14 +1790,15 @@
    "notes": "Re-scoped 2026-11-09: under the single-tenant assumption the per-tenant credential half is no longer needed, and credential storage moves to the gateway's broker (GOV-2.3). The sponsor, 2026-12-06: broader than the household mission, a prerequisite for every mission with sensitive personal data. Needs a research pass first (ADR-0026).",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: the household mission's path; a prerequisite for every mission with sensitive personal data.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "restore-rehearsed",
    "title": "A rehearsed database restore",
    "sprint": "29",
    "nature": "improvement",
-   "criticality": "medium",
    "difficulty": "S",
    "status": "planned",
    "built": "A written runbook with recovery targets, rehearsed once.",
@@ -1750,14 +1807,15 @@
    "otherwiseFor": "Needed before paying tenants.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: the household mission's path; a prerequisite for every mission with sensitive personal data.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "household-team",
    "title": "The household team grows",
    "sprint": "29",
    "nature": "mission",
-   "criticality": "medium",
    "difficulty": "to scope",
    "status": "planned",
    "built": "Agents and skills for tax, long-term planning and investment monitoring, beside the steward's budgeting.",
@@ -1781,14 +1839,15 @@
    ],
    "notes": "Depends on the platform's security: the user must be able to share sensitive financial data.",
    "whyHere": "The sponsor's decision of 2026-12-07: the household mission's path; a prerequisite for every mission with sensitive personal data.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "gathering-skill",
    "title": "The data factory skill covers routine news and web collection",
    "sprint": "35",
    "nature": "improvement",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
    "built": "The platform skill `data-factory` grows into the toolkit each mission uses to automate its own collection, inside the mission: adapters for feeds (RSS), arXiv, Hacker News and similar APIs; a scraping helper for sources with no API; deduplication; and a record of each source's reliability and failures, so an unreliable source (GDELT times out often) is noticed and replaced. Each mission still runs its own factory, isolated from the others.",
@@ -1806,14 +1865,15 @@
    "notes": "The sponsor, 2026-12-06: no platform-wide gathering service; each mission runs isolated, and the platform improves the skill. Not yet checked: both missions' daily collection schedules show as cancelled in the database, and their machines are suspended, so whether the pipelines run today is to verify.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "meteo-roles-held",
    "title": "The meteorology pedagogue leads and the editor engages",
    "sprint": "35",
    "nature": "mission",
-   "criticality": "to assess",
    "difficulty": "S to M",
    "status": "planned",
    "built": "On the meteorology mission: the pedagogue's leading (leads at the end of each session, the course's next steps, history and techniques the pupil would not find alone) and the editor's priority (an engaging textbook, by the sponsor's editorial guidance, before fact-checking) restated as objectives with measures, recurring tasks and protected mental-map regions, by the pattern of roles-that-hold.",
@@ -1830,14 +1890,15 @@
    ],
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "readable-figures",
    "title": "Figures are checked for readability before anyone sees them",
    "sprint": "35",
    "nature": "improvement",
-   "criticality": "to assess",
    "difficulty": "S to M",
    "status": "planned",
    "built": "First, find the cause: replay a few of meteo's unreadable plots through InspectImage with the mission's vision model and with a stronger one. Then: a readability list for figures (labels, units, legend, font size, colours) in the platform skills agents use for plotting, and, if the model is the cause, a vision model able to judge figures for InspectImage.",
@@ -1850,14 +1911,15 @@
    ],
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "scientific-illustrations",
    "title": "Scientific illustrations for the textbook",
    "sprint": "35",
    "nature": "journey-improvement",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
    "built": "Try image generation on a real case, the sequence of clouds as a mid-latitude front passes, and judge its scientific accuracy with the editor. Then, by the result: guidance in the `illustration` skill for scientific diagrams (what to specify, how to check the science), or an alternative for diagrams that must be exact (drawn as vector graphics by the data scientist).",
@@ -1870,14 +1932,15 @@
    ],
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "apps-leftovers",
    "title": "Interactive apps: what was left for later",
    "sprint": "35",
    "nature": "improvement",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
    "built": "An outbound firewall for apps, a per-user loopback rule, and per-app memory limits.",
@@ -1889,14 +1952,15 @@
    ],
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "process-more-documents",
    "title": "Process documents past the automatic limit",
    "sprint": "35",
    "nature": "improvement",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
    "built": "A ProcessMore(artifactId) tool resumes past the limit.",
@@ -1905,14 +1969,15 @@
    "otherwiseFor": "Carried over from the first roadmap (AGENT-6); the journey step it serves is to identify.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "drift-detected",
    "title": "Drift from an agent's role, method or objectives is detected",
    "sprint": "36",
    "nature": "journey-improvement",
-   "criticality": "high",
    "difficulty": "M to L",
    "status": "planned",
    "built": "A mission can declare, for an agent, the methodology its work must follow. The mission copilot (or the agent's supervisor, with the supervisor's view of the team) checks the agent's work products against it on a schedule, and tells the operator when factors stop being weighed, with the evidence. It may take the form of an independent auditor agent, outside the mission's team, that checks missions for behaviour inconsistent with their objectives and reports to the operator (merged from 'An independent auditor agent', accepted risks A-006 to A-008).",
@@ -1928,14 +1993,15 @@
    ],
    "notes": "Merged with auditor-agent (the sponsor, 2026-12-07).",
    "whyHere": "The sponsor's decision of 2026-12-07: watching agents and the platform, once the governance engine exists.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "security-catalog-gaps",
    "title": "Close the security gaps the catalog names",
    "sprint": "36",
    "nature": "bug-fix",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
    "built": "Each security catalog gap below is closed or its invariant changed by decision.",
@@ -1946,14 +2012,15 @@
    "harmSoFar": "To assess per gap; see the catalog gaps.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: watching agents and the platform, once the governance engine exists.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "security-testing-plan",
    "title": "Security testing and detection plan",
    "sprint": "36",
    "nature": "enabler",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
    "built": "A test plan from appsec (configuration checks in CI, repository tests that try to defeat each guard, scripted probes run by the operator) and detections per trust boundary. Agents never probe live systems.",
@@ -1965,14 +2032,15 @@
    ],
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: watching agents and the platform, once the governance engine exists.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "fly-access-for-copilots",
    "title": "Fly access for the copilots and the Software Factory",
    "sprint": "36",
    "nature": "enabler",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
    "built": "Read-only access scoped below that token, once tokens can be limited and approvals governed.",
@@ -1981,14 +2049,15 @@
    "otherwiseFor": "Carried over from the first roadmap (GOV-6); the journey step it serves is to identify.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: watching agents and the platform, once the governance engine exists.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "operator-beyond-browser",
    "title": "Connectors: users reach their missions through other channels than the browser",
    "sprint": "37",
    "nature": "journey-improvement",
-   "criticality": "medium",
    "difficulty": "L or more",
    "status": "planned",
    "built": "To design: connectors between a mission and the channels its users already use, so that they can follow and steer it without opening the cockpit. Candidates: email in both directions (a mission writes to its user, and the user's reply reaches the mission's mailbox), chat applications, a phone. Each connector says who the user is on that channel, what a mission may send, what the user may ask through it, and how a message from it is authenticated. The email alerts of sprint 28h are the first, one-way step.",
@@ -1999,14 +2068,15 @@
     "email-alerts"
    ],
    "whyHere": "The sponsor's decision of 2026-12-07: a sprint of its own, with several users in one mission and the phone layout.",
-   "check": "To write when the sprint is planned in detail."
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "multi-user-missions",
    "title": "Several users in one mission",
    "sprint": "37",
    "nature": "journey-improvement",
-   "criticality": "medium",
    "difficulty": "L",
    "status": "planned",
    "built": "To design: more than one person works with the same mission. Every message carries who sent it, so agents know which user they answer and the record says who asked for what; the cockpit and the connectors show each user's own messages and the mission's. To decide with the sponsor: whether all users are equal, or some have permissions others do not (changing the configuration, raising the spend cap, approving a decision, only reading).",
@@ -2014,14 +2084,15 @@
    "otherwiseFor": "The sponsor's request of 2026-12-07; the journeys' steps are to write.",
    "whyHere": "The sponsor's decision of 2026-12-07: with the connectors, since both change who talks to a mission and through what.",
    "check": "To write when the sprint is planned in detail.",
-   "notes": "Touches identity and authorisation (every route's owner check, the mailbox's sender, the copilots' identity, which is shared across users today), so it needs an ADR and a threat-model update. The governance engine's policies (sprint 31) are where per-user permissions would live."
+   "notes": "Touches identity and authorisation (every route's owner check, the mailbox's sender, the copilots' identity, which is shared across users today), so it needs an ADR and a threat-model update. The governance engine's policies (sprint 31) are where per-user permissions would live.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "phone-layout",
    "title": "A phone layout for the cockpit",
    "sprint": "37",
    "nature": "improvement",
-   "criticality": "low",
    "difficulty": "M",
    "status": "planned",
    "built": "The cockpit's columns adapt to a phone's width.",
@@ -2030,14 +2101,15 @@
    "otherwiseFor": "An operator request; may belong to 'The operator beyond the browser'.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: with the other ways users reach their missions.",
-   "check": "The cockpit's mission pages are usable at a phone's width, with no horizontal scrolling."
+   "check": "The cockpit's mission pages are usable at a phone's width, with no horizontal scrolling.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "missions-archived",
    "title": "Finished missions are archived, and suspended ones hold no machine",
    "sprint": "post-mvp",
    "nature": "improvement",
-   "criticality": "low",
    "difficulty": "M",
    "status": "parked",
    "built": "Finished missions can be archived, and suspended ones do not hold machines.",
@@ -2047,14 +2119,14 @@
    "parkedReason": "Deferred 2026-10-16.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.",
-   "check": "To write when it is scheduled."
+   "check": "To write when it is scheduled.",
+   "neededWithin": "after the MVP"
   },
   {
    "id": "factory-later-phases",
    "title": "The Software Factory's later phases",
    "sprint": "post-mvp",
    "nature": "enabler",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
    "built": "The production Ops API's action tier (A), mission rollout and rollback (F), GitHub release control (B), a staging installation (C) and an in-VM sandbox (D).",
@@ -2066,14 +2138,14 @@
    ],
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.",
-   "check": "To write when it is scheduled."
+   "check": "To write when it is scheduled.",
+   "neededWithin": "after the MVP"
   },
   {
    "id": "idle-missions-sleep",
    "title": "Idle missions sleep",
    "sprint": "post-mvp",
    "nature": "improvement",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
    "built": "The platform stops an idle mission's machine and wakes it for its schedules and mail.",
@@ -2086,14 +2158,14 @@
    "notes": "Worth it once machine time between runs is a visible share of the bill.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.",
-   "check": "To write when it is scheduled."
+   "check": "To write when it is scheduled.",
+   "neededWithin": "after the MVP"
   },
   {
    "id": "recall-by-meaning",
    "title": "Agents recall by meaning",
    "sprint": "post-mvp",
    "nature": "improvement",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "planned",
    "built": "To be defined by an investigation: embeddings and a vector index, what to embed, the cost per message, and whether recall improves on agents' own past queries. A RAG facility over a mission's collected data later, when a mission runs out of context on it.",
@@ -2102,14 +2174,14 @@
    "otherwiseFor": "Carried over from the first roadmap (AGENT-3); the journey step it serves is to identify.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.",
-   "check": "To write when it is scheduled."
+   "check": "To write when it is scheduled.",
+   "neededWithin": "after the MVP"
   },
   {
    "id": "multi-tenant-billing",
    "title": "Multi-tenant billing",
    "sprint": "post-mvp",
    "nature": "enabler",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "parked",
    "built": "Per-user keys or usage-based billing, and tenant isolation beyond a shared key.",
@@ -2119,14 +2191,14 @@
    "parkedReason": "Post-MVP.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.",
-   "check": "To write when it is scheduled."
+   "check": "To write when it is scheduled.",
+   "neededWithin": "after the MVP"
   },
   {
    "id": "keep-history-on-destroy",
    "title": "Keep a mission's history when it is destroyed",
    "sprint": "post-mvp",
    "nature": "improvement",
-   "criticality": "to assess",
    "difficulty": "to assess",
    "status": "parked",
    "built": "The history is pushed to a remote or extracted before the volume is deleted.",
@@ -2136,7 +2208,8 @@
    "parkedReason": "Post-MVP, if audit requirements arise.",
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-07: needed once the platform grows or has tenants, not to prove it.",
-   "check": "To write when it is scheduled."
+   "check": "To write when it is scheduled.",
+   "neededWithin": "after the MVP"
   }
  ],
  "issues": [

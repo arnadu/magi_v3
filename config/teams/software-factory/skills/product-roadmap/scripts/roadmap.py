@@ -21,6 +21,7 @@ issue is no longer open is reported. Exit 0 when the file is sound.
 not yet done, in order: what the development lead picks from.
 """
 import argparse
+import datetime as dt
 import json
 import os
 import re
@@ -29,12 +30,15 @@ import sys
 STATUSES = ("planned", "in-progress", "done", "parked", "dropped")
 OPEN = ("planned", "in-progress")
 NATURES = ("bug-fix", "journey-improvement", "improvement", "enabler", "tactical", "mission")
-CRITICALITIES = ("critical", "high", "medium", "low", "to assess")
+# When a deliverable is needed, as a time range from the day it was judged (`judged`): the
+# sponsor grounds priority in time, not in a label (2026-12-07). Findings keep their severity.
+NEEDED = {"1 month": 1, "3 months": 3, "6 months": 6, "12 months": 12, "after the MVP": None, "to assess": None}
 STATES = ("works", "pain", "missing")
 KINDS = ("flagship", "demo")
 LEAD_KINDS = ("bug", "security", "quality")
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-REQUIRED = ("id", "title", "nature", "criticality", "difficulty", "status", "built", "why")
+REQUIRED = ("id", "title", "nature", "difficulty", "status", "built", "why")
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 IN_A_SPRINT = ("whyHere", "check")
 ISSUES = "https://github.com/arnadu/magi_v3/issues"
 ICON = {"planned": "⬜", "in-progress": "🔄", "done": "✅", "parked": "⏸", "dropped": "✖"}
@@ -69,7 +73,12 @@ def deliverable_problems(d, position, by_id, sprints, steps, root):
     out = [f"{did}: missing {f}" for f in REQUIRED if not d.get(f)]
     if not SLUG.match(str(did)):
         out.append(f"{did}: an id is lowercase words joined by hyphens")
-    for field, allowed in (("status", STATUSES), ("nature", NATURES), ("criticality", CRITICALITIES)):
+    if d.get("status") in OPEN + ("parked",):
+        if d.get("neededWithin") not in NEEDED:
+            out.append(f"{did}: neededWithin {d.get('neededWithin')!r} is not one of {', '.join(NEEDED)}")
+        elif NEEDED[d["neededWithin"]] and not DATE.match(str(d.get("judged", ""))):
+            out.append(f"{did}: a time range needs the date it was judged (judged: YYYY-MM-DD)")
+    for field, allowed in (("status", STATUSES), ("nature", NATURES)):
         if d.get(field) and d[field] not in allowed:
             out.append(f"{did}: {field} {d[field]!r} is not one of {', '.join(allowed)}")
     if d.get("sprint") is not None:
@@ -138,6 +147,11 @@ def problems(doc, root=None, open_issues=None):
     out += [f"sprint {s}: the id is used twice" for s in twice(sprints)]
     out += [f"sprint {s.get('id')}: missing aim or status" for s in doc.get("sprints", [])
             if not s.get("aim") or not s.get("status")]
+    ends = [s.get("targetEnd") for s in doc.get("sprints", []) if s.get("targetEnd")]
+    out += [f"sprint {s.get('id')}: targetEnd {s['targetEnd']!r} is not a date (YYYY-MM-DD)"
+            for s in doc.get("sprints", []) if s.get("targetEnd") and not DATE.match(str(s["targetEnd"]))]
+    if all(DATE.match(str(e)) for e in ends) and ends != sorted(ends):
+        out.append("sprints: target end dates go forward in the sprints' order")
     steps = {(m.get("id"), s.get("n")): s for m in doc.get("missions", []) for s in m.get("journey", [])}
     for d in items:
         out += deliverable_problems(d, position, by_id, sprints, steps, root)
@@ -149,6 +163,43 @@ def problems(doc, root=None, open_issues=None):
             for g in doc.get("catalogGaps", []) if g.get("deliverable") not in by_id]
     out += [f"question {q} is used twice" for q in twice([q.get("id") for q in doc.get("questions", [])])]
     return out + issue_problems(doc, by_id, open_issues)
+
+
+def needed_by(d):
+    """The date a deliverable is needed by, or None (no range, or not judged)."""
+    months = NEEDED.get(d.get("neededWithin"))
+    if not months or not DATE.match(str(d.get("judged", ""))):
+        return None
+    j = dt.date.fromisoformat(d["judged"])
+    m = j.month - 1 + months
+    y, m = j.year + m // 12, m % 12 + 1
+    for day in (j.day, 30, 29, 28):
+        try:
+            return dt.date(y, m, day)
+        except ValueError:
+            continue
+    return None
+
+
+def date_conflicts(doc):
+    """Open deliverables needed before their sprint's target end: the order or the need is
+    wrong, and the sponsor decides which. Reported, not refused."""
+    ends = {s.get("id"): s.get("targetEnd") for s in doc.get("sprints", [])}
+    out = []
+    for d in doc.get("deliverables", []):
+        by, end = needed_by(d), ends.get(d.get("sprint"))
+        if d.get("status") not in OPEN or not by or not end or not DATE.match(str(end)):
+            continue
+        late = (dt.date.fromisoformat(end) - by).days
+        if late > 0:
+            out.append(f"{d['id']}: needed by {by} ({d['neededWithin']} from {d['judged']}), "
+                       f"but sprint {d['sprint']} ends {end}: {late} days late")
+    return out
+
+
+def needed_text(d):
+    by = needed_by(d)
+    return f"needed within {d['neededWithin']} (by {by})" if by else f"needed: {d.get('neededWithin', '?')}"
 
 
 # ── the view ──────────────────────────────────────────────────────────────────
@@ -188,7 +239,7 @@ def journey_lines(m, doc, num):
 
 
 def deliverable_lines(d, n, doc, missions):
-    tags = [d["nature"].replace("-", " "), d["criticality"], d["difficulty"]]
+    tags = [d["nature"].replace("-", " ")] + ([needed_text(d)] if d["status"] != "done" else []) + [d["difficulty"]]
     head = f"**{n}. {d['title']}**" if n else f"**{ICON[d['status']]} {d['title']}**"
     out = [f"{head} · `{d['id']}` · {' · '.join(tags)}"
            + ("" if d["status"] in ("planned", "done") else f" · {ICON[d['status']]} {d['status']}")]
@@ -202,7 +253,7 @@ def deliverable_lines(d, n, doc, missions):
             ("Issues", issue_links([r for r in doc["issues"] if r["placement"] == d["id"]])),
             ("Findings", "; ".join(f"{f['id']} ({f['title']})" for f in d.get("findings", []))),
             ("Docs", ", ".join(f"[{p.split('/')[-1]}]({p})" for p in d.get("docs", []))),
-            ("Notes", " ".join(x for x in (d.get("criticalityNote"), d.get("difficultyNote"), d.get("notes")) if x)),
+            ("Notes", " ".join(x for x in (d.get("neededNote"), d.get("difficultyNote"), d.get("notes")) if x)),
             ("Why parked", d.get("parkedReason"))]
     return out + [f"- **{label}.** {text}" for label, text in rows if text] + [""]
 
@@ -222,15 +273,22 @@ def render(doc):
            "step works, works with pain, or is missing. The **roadmap** is one ordered list of "
            "**deliverables**, cut into **sprints**; the order is the priority. Each deliverable says what "
            "is built, why, why it sits where it does, how to check it, and the journey steps it fixes "
-           "(mission and step number). Its tags are its nature, its criticality and its difficulty "
-           "(S: a day or less; M: 2 to 5 days; L: 1 to 3 weeks). Every open issue is placed once: in a "
+           "(mission and step number). Its tags are its nature, when it is needed (a time range from "
+           "the day it was judged, and the date that gives) and its difficulty "
+           "(S: a day or less; M: 2 to 5 days; L: 1 to 3 weeks). Each sprint has a target end date; "
+           "a deliverable needed before its sprint ends is listed under \"Dates that don't hold\". Every open issue is placed once: in a "
            "deliverable, left to the development lead, or fixed and to close. What each past sprint "
            "built: [docs/implementation-history.md](docs/implementation-history.md).", "",
-           "## Sprints", "", "| Sprint | Aim | Deliverables | Status |", "|---|---|---|---|"]
+           "## Sprints", "", "| Sprint | Aim | Deliverables | Target end | Status |", "|---|---|---|---|---|"]
     for s in doc["sprints"]:
         mine = [num[d["id"]] for d in doc["deliverables"] if d.get("sprint") == s["id"] and d["id"] in num]
         span = f"{mine[0]} to {mine[-1]}" if mine else "all done"
-        out.append(f"| **{s['id']}** | {s['aim']} | {span} | {s['status']} |")
+        out.append(f"| **{s['id']}** | {s['aim']} | {span} | {s.get('targetEnd', '—')} | {s['status']} |")
+    conflicts = date_conflicts(doc)
+    if conflicts:
+        out += ["", "### Dates that don't hold", "",
+                "Deliverables needed before their sprint's target end: either the order or the need is "
+                "wrong, and the sponsor decides which.", ""] + [f"- {c}" for c in conflicts]
     out += ["", "## The journeys", ""]
     for m in doc["missions"]:
         out += journey_lines(m, doc, num)
@@ -277,7 +335,7 @@ def next_lines(doc, count=8):
         after = f" · after {', '.join(waits)}" if waits else ""
         sprint = f"sprint {d['sprint']}" if d.get("sprint") else "no sprint"
         out.append(f"{num[d['id']]}. {d['id']}: {d.get('title')} ({d.get('status')} · {sprint} · "
-                   f"{d.get('nature')} · {d.get('criticality')} · {d.get('difficulty')}{after})")
+                   f"{d.get('nature')} · {needed_text(d)} · {d.get('difficulty')}{after})")
     return out
 
 
@@ -311,6 +369,8 @@ def main(argv):
     if not found:
         print(f"sound: {len(doc['missions'])} missions, {len(doc['deliverables'])} deliverables, "
               f"{len(doc['issues'])} issues placed")
+        for c in date_conflicts(doc):
+            print(f"date that does not hold: {c}")
     return 1 if found else 0
 
 
