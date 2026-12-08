@@ -659,7 +659,7 @@
 		"kind": "route",
 		"actor": "OP",
 		"file": "packages/control-plane/src/mission-routes-read.ts",
-		"line": 284,
+		"line": 283,
 		"name": "GET /",
 		"tag": "mission.status"
 	},
@@ -667,7 +667,7 @@
 		"kind": "route",
 		"actor": "OP",
 		"file": "packages/control-plane/src/mission-routes-read.ts",
-		"line": 285,
+		"line": 284,
 		"name": "GET /stats",
 		"tag": "spend.report"
 	},
@@ -675,7 +675,7 @@
 		"kind": "route",
 		"actor": "OP",
 		"file": "packages/control-plane/src/mission-routes-read.ts",
-		"line": 286,
+		"line": 285,
 		"name": "GET /:id",
 		"tag": "mission.status"
 	},
@@ -683,7 +683,7 @@
 		"kind": "route",
 		"actor": "OP",
 		"file": "packages/control-plane/src/mission-routes-read.ts",
-		"line": 287,
+		"line": 286,
 		"name": "GET /:id/conversations",
 		"tag": "agent.history"
 	},
@@ -691,7 +691,7 @@
 		"kind": "route",
 		"actor": "OP",
 		"file": "packages/control-plane/src/mission-routes-read.ts",
-		"line": 288,
+		"line": 287,
 		"name": "GET /:id/agents",
 		"tag": "mission.status"
 	},
@@ -699,7 +699,7 @@
 		"kind": "route",
 		"actor": "OP",
 		"file": "packages/control-plane/src/mission-routes-read.ts",
-		"line": 289,
+		"line": 288,
 		"name": "POST /:id/messages/read",
 		"tag": "message.read"
 	},
@@ -707,7 +707,7 @@
 		"kind": "route",
 		"actor": "OP",
 		"file": "packages/control-plane/src/mission-routes-read.ts",
-		"line": 290,
+		"line": 289,
 		"name": "POST /:id/messages/send",
 		"tag": "message.send"
 	},
@@ -795,7 +795,7 @@
 		"kind": "trigger",
 		"actor": "PLT",
 		"file": "packages/control-plane/src/scheduler.ts",
-		"line": 441,
+		"line": 475,
 		"name": "cron * * * * *: tick",
 		"tag": "schedule.deliver"
 	},
@@ -803,7 +803,7 @@
 		"kind": "trigger",
 		"actor": "PLT",
 		"file": "packages/control-plane/src/scheduler.ts",
-		"line": 445,
+		"line": 479,
 		"name": "cron * * * * *",
 		"tag": "machine.upgrade"
 	},
@@ -811,7 +811,7 @@
 		"kind": "trigger",
 		"actor": "PLT",
 		"file": "packages/control-plane/src/scheduler.ts",
-		"line": 451,
+		"line": 485,
 		"name": "cron */30 * * * *: prune",
 		"tag": "housekeeping"
 	},
@@ -867,7 +867,7 @@
 		"kind": "file-request",
 		"actor": "AG",
 		"file": "packages/agent-runtime-worker/src/app-requests.ts",
-		"line": 189,
+		"line": 182,
 		"name": "files in dirs.requests",
 		"tag": "app.declare"
 	},
@@ -875,7 +875,7 @@
 		"kind": "file-request",
 		"actor": "AG",
 		"file": "packages/agent-runtime-worker/src/app-requests.ts",
-		"line": 189,
+		"line": 182,
 		"name": "files in dirs.requests",
 		"tag": "app.control"
 	},
@@ -906,18 +906,18 @@
 	{
 		"kind": "trigger",
 		"actor": "PLT",
-		"file": "packages/agent-runtime-worker/src/daemon-boot/mail-waiter.ts",
-		"line": 60,
-		"name": "change event",
-		"tag": "agent.dispatch"
+		"file": "packages/agent-runtime-worker/src/daemon-boot/job-runner-start.ts",
+		"line": 145,
+		"name": "interval: tick",
+		"tag": "job.run"
 	},
 	{
 		"kind": "trigger",
 		"actor": "PLT",
-		"file": "packages/agent-runtime-worker/src/daemon.ts",
-		"line": 232,
-		"name": "interval: tick",
-		"tag": "job.run"
+		"file": "packages/agent-runtime-worker/src/daemon-boot/mail-waiter.ts",
+		"line": 60,
+		"name": "change event",
+		"tag": "agent.dispatch"
 	},
 	{
 		"kind": "tool",
@@ -955,7 +955,7 @@
 		"kind": "file-request",
 		"actor": "AG",
 		"file": "packages/agent-runtime-worker/src/job-runner.ts",
-		"line": 291,
+		"line": 274,
 		"name": "files in dirs.pending",
 		"tag": "job.submit"
 	},
@@ -1123,7 +1123,7 @@
 		"kind": "tool",
 		"actor": "MC",
 		"file": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts",
-		"line": 11,
+		"line": 16,
 		"name": "ReadAgentMentalMap",
 		"tag": "agent.history"
 	},
@@ -1131,7 +1131,7 @@
 		"kind": "tool",
 		"actor": "MC",
 		"file": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts",
-		"line": 33,
+		"line": 38,
 		"name": "ListAgentSessions",
 		"tag": "agent.history"
 	},
@@ -1139,7 +1139,7 @@
 		"kind": "tool",
 		"actor": "MC",
 		"file": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts",
-		"line": 63,
+		"line": 84,
 		"name": "ReadAgentUsage",
 		"tag": "spend.report"
 	},
@@ -1147,7 +1147,7 @@
 		"kind": "tool",
 		"actor": "MC",
 		"file": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts",
-		"line": 99,
+		"line": 120,
 		"name": "ReadAgentSessionDetail",
 		"tag": "agent.history"
 	},
@@ -1155,7 +1155,7 @@
 		"kind": "tool",
 		"actor": "MC",
 		"file": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts",
-		"line": 127,
+		"line": 148,
 		"name": "ReadAgentLlmCall",
 		"tag": "agent.history"
 	},
@@ -1163,7 +1163,7 @@
 		"kind": "tool",
 		"actor": "MC",
 		"file": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts",
-		"line": 184,
+		"line": 205,
 		"name": "ReadMissionMailboxAll",
 		"tag": "message.read"
 	},
@@ -1171,7 +1171,7 @@
 		"kind": "tool",
 		"actor": "MC",
 		"file": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts",
-		"line": 220,
+		"line": 241,
 		"name": "ReadMissionInteractions",
 		"tag": "message.read"
 	},
@@ -1179,7 +1179,7 @@
 		"kind": "tool",
 		"actor": "MC",
 		"file": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts",
-		"line": 278,
+		"line": 268,
 		"name": "SearchMissionHistory",
 		"tag": "agent.history"
 	},
@@ -1203,7 +1203,7 @@
 		"kind": "tool",
 		"actor": "MC",
 		"file": "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts",
-		"line": 10,
+		"line": 100,
 		"name": "ReadMissionCostSeries",
 		"tag": "spend.report"
 	},
@@ -1211,7 +1211,7 @@
 		"kind": "tool",
 		"actor": "MC",
 		"file": "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts",
-		"line": 51,
+		"line": 165,
 		"name": "ReadMissionLifetimeStats",
 		"tag": "spend.report"
 	},
@@ -1219,7 +1219,7 @@
 		"kind": "tool",
 		"actor": "MC",
 		"file": "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts",
-		"line": 78,
+		"line": 192,
 		"name": "SetMissionSpendCap",
 		"tag": "mission.set-spend-cap"
 	},
@@ -1427,7 +1427,7 @@
 		"kind": "monitor-route",
 		"actor": "OP",
 		"file": "packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts",
-		"line": 18,
+		"line": 53,
 		"name": "POST \"/pause-agent\"",
 		"tag": "agent.pause"
 	},
@@ -1435,7 +1435,7 @@
 		"kind": "monitor-route",
 		"actor": "OP",
 		"file": "packages/agent-runtime-worker/src/monitor-routes/pause-resume.ts",
-		"line": 33,
+		"line": 59,
 		"name": "POST \"/resume-agent\"",
 		"tag": "agent.resume"
 	},
@@ -1603,7 +1603,7 @@
 		"kind": "file-request",
 		"actor": "AG",
 		"file": "packages/agent-runtime-worker/src/schedule-ingest.ts",
-		"line": 473,
+		"line": 468,
 		"name": "files in dir",
 		"tag": "schedule.create"
 	},
@@ -1611,7 +1611,7 @@
 		"kind": "file-request",
 		"actor": "AG",
 		"file": "packages/agent-runtime-worker/src/schedule-ingest.ts",
-		"line": 473,
+		"line": 468,
 		"name": "files in dir",
 		"tag": "schedule.cancel"
 	},
@@ -1619,7 +1619,7 @@
 		"kind": "tool-api",
 		"actor": "JOB",
 		"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
-		"line": 376,
+		"line": 380,
 		"name": "fetch-url",
 		"tag": "web.fetch"
 	},
@@ -1627,7 +1627,7 @@
 		"kind": "tool-api",
 		"actor": "JOB",
 		"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
-		"line": 385,
+		"line": 389,
 		"name": "inspect-image",
 		"tag": "web.fetch"
 	},
@@ -1635,7 +1635,7 @@
 		"kind": "tool-api",
 		"actor": "JOB",
 		"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
-		"line": 397,
+		"line": 401,
 		"name": "research",
 		"tag": "web.research"
 	},
@@ -1643,7 +1643,7 @@
 		"kind": "tool-api",
 		"actor": "JOB",
 		"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
-		"line": 407,
+		"line": 411,
 		"name": "investigate",
 		"tag": "agent.investigate"
 	},
@@ -1651,7 +1651,7 @@
 		"kind": "tool-api",
 		"actor": "JOB",
 		"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
-		"line": 417,
+		"line": 421,
 		"name": "security-alerts",
 		"tag": "security.read-alerts"
 	},
@@ -1659,7 +1659,7 @@
 		"kind": "tool-api",
 		"actor": "JOB",
 		"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
-		"line": 429,
+		"line": 433,
 		"name": "search-web",
 		"tag": "web.search"
 	},
@@ -1667,7 +1667,7 @@
 		"kind": "tool-api",
 		"actor": "JOB",
 		"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
-		"line": 434,
+		"line": 438,
 		"name": "post-message",
 		"tag": "message.send"
 	},
@@ -1675,7 +1675,7 @@
 		"kind": "tool-api",
 		"actor": "JOB",
 		"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
-		"line": 450,
+		"line": 454,
 		"name": "data-fred",
 		"tag": "data.query"
 	},
@@ -1683,7 +1683,7 @@
 		"kind": "tool-api",
 		"actor": "JOB",
 		"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
-		"line": 455,
+		"line": 459,
 		"name": "data-fmp",
 		"tag": "data.query"
 	},
@@ -1691,7 +1691,7 @@
 		"kind": "tool-api",
 		"actor": "JOB",
 		"file": "packages/agent-runtime-worker/src/tool-api-server.ts",
-		"line": 460,
+		"line": 464,
 		"name": "data-newsapi",
 		"tag": "data.query"
 	},
