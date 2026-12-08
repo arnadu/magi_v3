@@ -101,6 +101,12 @@ platform until each works well. So the roadmap starts from the missions:
    Write the reasoning in `whyHere`, and say whether it is the sponsor's decision (with the
    date) or your proposal. Never present a proposal as decided. Put what you cannot settle
    under `questions`.
+5b. **Ground it in time.** Each deliverable says when it is needed (`neededWithin`, with the date
+   it was `judged`), and each sprint has a `targetEnd`. Draw sprint dates from the open work at
+   the recent pace, and say so. `roadmap.py check` lists every deliverable needed before its
+   sprint ends: a few days late is acceptable to the sponsor; more than a month late means the
+   order or the need is wrong, and you bring a reordering or a restated need to the sponsor
+   (2026-12-07).
 6. **Keep statuses true.**
    - A deliverable the developer finished becomes `done`; check it in the commits.
    - One no longer wanted becomes `dropped`, with the reason in `notes`.
@@ -167,3 +173,5 @@ and the journey steps it fixes, and open the issues and documents it links when 
 turns on them. The issues with `placement: lead` are yours to weigh with the findings register.
 Cite deliverables by `id`. Never reorder the list; if a deliverable is unclear, or a need you see
 is in none, ask the product manager.
+Each line shows when the deliverable is needed and by which date: a pick that would push one more
+than a month past it is a question for the sponsor.

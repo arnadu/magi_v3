@@ -2120,6 +2120,60 @@ harm. Everything it says is a count or a quotation of a record.
   only security findings can be "verified resolved". Spend per agent needs the stats store, which
   a job cannot read; it stays in the cockpit.
 
+### One register, one list, review before merge, and dates (2026-12-07)
+
+Decided with the sponsor in one session; recorded in
+[ADR-0043](../adr/0043-factory-work-register.md), designed in
+[factory-backlog.md](factory-backlog.md), scheduled as `review-before-merge` and `one-backlog`
+at the head of sprint 30.
+
+**How it was found.** Before installing the product manager and the lead, the lead's procedure
+was walked by hand on the live register (71 files, 43 open) and the roadmap. `backlog.py` worked,
+but the lead would have had to reconcile two unrelated lists on every wake-up: only two register
+ids appeared in the roadmap; MD-002 and F-026 were the same work under two ids, scheduled by the
+sponsor in sprint 31 yet flagged "act now" by the brief; 20 documentation entries had sat at "fix
+proposed" for 24 days; 16 issues left to the lead were not in its backlog. A diagram of every
+record and its readers was "very complicated to follow", which the sponsor read as a sign of
+over-engineering or a missed pattern.
+
+**The pattern.** Most records were one thing at different stages: a piece of work moving through
+a life cycle. Hence one register, one life cycle, views built by code. The sponsor then pushed
+further at each step, and each push simplified:
+- "tie the three stores more closely": one ordered list with one owner of the order (the product
+  manager) and an expedite lane under a written rule, instead of the lead slipping work ahead of
+  the product manager's order; the pick becomes the item in progress;
+- "surely the register cannot be Markdown": structured records, then "what about a jsonl file":
+  one append-only event log, which is also the platform tasks store's model;
+- "opportunities to simplify all these intermediate files": each review job's eleven working
+  files become one queue file, and leads enter the register as unverified items, so none is
+  stranded in one agent's private folder.
+
+**Review after the push was the largest gap against good practice** (separation of duties before
+a change ships). The sponsor moved `review-before-merge` to the front. On whether the code
+reviewer could block: its benchmark (glm-5.2, $1.93) found 4 of 7 known bugs, cited nothing code
+could not find, and its defects on the fixed versions were real (one, a double delivery, had been
+fixed separately on 2026-12-01). The developer proposed an informing verdict; the sponsor
+disagreed: no false alarms means it would not block progress needlessly, and missing bugs is a
+separate concern. Blocking was adopted, limited to correctness, intent and security, with disputes
+counted.
+
+**Priority as time.** The sponsor: a time range is the best way to ground criticality. Findings:
+severity is a deadline (7, 30, 90, 180 days). Deliverables: `neededWithin`, a different label to
+avoid confusion, judged on a date; sprints got target ends drawn from the open work at the recent
+pace (S half a day, M two days, L five; four days a week; 30 % for incidents). The first draft
+showed 20 deliverables needed before their sprint ended; the sponsor accepted a few days late and
+had everything over a month late reprioritised: the model-call gate moved to second place, a new
+sprint 28j took the six-month reliability items, and small live-mission fixes moved earlier. The
+plan to sprint 37 still ends in late October 2027.
+
+**No finding is ignored.** The developer had proposed letting the lead close a LOW as not worth
+fixing; the sponsor: no LOW finding can be ignored while it is still a finding. It may be shown a
+mistake, no longer a finding, a duplicate, or accepted by the sponsor for a period; nothing else.
+
+**What this teaches about the agents' setup.** The product manager and the lead were designed on
+records that did not fit together, and the mismatch showed only when the procedure was run on
+real data. Before installing an agent, walk its procedure by hand on the mission's records.
+
 ### The development lead: the last step of triage (2026-12-05)
 
 Every reviewer triages its own area, and the daily brief groups the register's entries by

@@ -46,6 +46,12 @@ bad, what a fix involves. For the roadmap's next deliverable, read its entry
 (skill `product-roadmap`) and the issues and documents it links: what is built, why, the harm
 so far, its difficulty, what it depends on, and the journey steps it fixes.
 
+**Dates.** A finding's severity is a deadline from the day it was verified (CRITICAL 7 days,
+HIGH 30, MEDIUM 90, LOW 180); a deliverable says when it is needed and by which date. Weigh what
+each candidate's wait would do to those dates. Only the sponsor moves a deadline, and no finding
+is set aside as not worth fixing: it is fixed, shown to be a mistake or no longer a finding, a
+duplicate, or accepted by the sponsor for a stated period (the sponsor, 2026-12-07).
+
 ## 4. Decide, and write it down
 
 `$SHARED_DIR/reports/next/next.md`, replaced at each decision. Keep the header's field names, each

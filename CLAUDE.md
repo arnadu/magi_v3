@@ -187,6 +187,11 @@ a file: `.../missions/<mission-id>/files/history?path=<file>` gives the agent an
 reasoning and tool calls are in `conversationMessages` (read-only queries are fine; see the
 memory note on DB writes).
 
+**Changing (ADR-0043, the first deliverables of sprint 30):** every change goes through a review
+branch and merges to `main` only with the factory's clean verdict; the register becomes one event
+log of all work (findings, issues, deliverables) in one ordered list; the next piece of work is
+the item in progress. Until each is built, the procedure below holds.
+
 **1. Bring their findings into the work.** At the start of a session, or when the user mentions
 Software Factory, read the reports newer than the last ones you acted on:
 - **Verify every finding against the code before acting on it.** The agents produce false

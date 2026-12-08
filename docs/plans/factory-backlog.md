@@ -1,6 +1,6 @@
 # Software Factory: one register of work, one ordered list
 
-**Status:** design agreed in principle with the sponsor on 2026-12-07; nothing is built. Roadmap
+**Status:** agreed with the sponsor on 2026-12-07 ([ADR-0043](../adr/0043-factory-work-register.md)); nothing is built. Roadmap
 deliverable `one-backlog` (sprint 30), after `review-before-merge`.
 **Relates to:** [software-factory-requirements.md](software-factory-requirements.md) (the roles),
 [docs/software-factory.md](../software-factory.md) (the automation register), ADR-0038 (tasks as
@@ -166,6 +166,40 @@ sponsor: fix it, or accept it for a period.
 - **The sponsor** agrees the order, sets the expedite rule and time limits, moves a deadline,
   accepts risks, and
   sees everything in the daily brief.
+
+## The sequence
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant J as Hourly jobs (code)
+    participant R as Reviewers
+    participant PM as Product manager
+    participant L as Development lead
+    participant D as Claude Code
+    participant S as Sponsor
+    PM->>S: proposes the order of the one list
+    S-->>PM: agrees
+    J->>R: leads (unverified items in the register)
+    R->>R: verifies in the code → item verified
+    L->>L: places it (in a deliverable, in the list, or closes it)
+    L-->>S: asks when above its authority
+    L->>L: starts the top item (expedite first) → in progress
+    L->>S: "Next:" mail
+    S-->>D: starts a session
+    D->>J: pushes a review branch citing the item
+    J->>R: reviews each changed piece
+    R->>D: verdict (blocking findings, or clean)
+    D->>D: merges to main (the hook needs a clean verdict) → item fixed
+    R->>R: owner checks the fix in what is deployed → done
+    L->>L: starts the next item
+    J->>S: daily brief at 18:00
+```
+
+Inside the hourly jobs (`run_triage.sh`, `run_code_review.sh`), a producer lists the work,
+`review.py` puts each item to Investigate (a clean-context sub-agent through the Tool API, its
+steps in `conversationMessages` and its calls in `llmCallLog`), code checks every citation, and
+the accepted positives become leads.
 
 ## Ready for governance
 
