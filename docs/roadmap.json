@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07",
+ "updated": "2026-12-08",
  "maintainer": "the product manager (for now the developer, Claude Code, acting for the sponsor)",
  "status": "draft: restructured on 2026-12-06 around user journeys, with the sponsor; the journeys' details and the order are still to review",
  "vision": "Teams of AI agents that run long-horizon missions on their own: writing and running code, browsing the web, processing data, coordinating with each other and publishing work products, within limits and approvals the operator controls.",
@@ -425,21 +425,21 @@
    "status": "running",
    "decided": "2026-11-09",
    "note": "Running since 2026-11-10.",
-   "targetEnd": "2027-01-08"
+   "targetEnd": "2027-01-15"
   },
   {
    "id": "28h",
    "aim": "Spend first, then the live missions' pains and operational hardening needed within three months",
    "status": "next",
    "decided": "2026-11-09",
-   "targetEnd": "2027-02-26"
+   "targetEnd": "2027-03-12"
   },
   {
    "id": "28i",
    "aim": "Agents that keep to their role, their method and their files, and drift that is seen",
    "status": "planned",
    "decided": "2026-12-07",
-   "targetEnd": "2027-04-09"
+   "targetEnd": "2027-04-16"
   },
   {
    "id": "28j",
@@ -447,35 +447,35 @@
    "status": "planned",
    "decided": "2026-12-07",
    "note": "Split from 28h on 2026-12-07 when priorities became time ranges: the items needed within six months, after the three-month ones.",
-   "targetEnd": "2027-04-30"
+   "targetEnd": "2027-05-14"
   },
   {
    "id": "34",
    "aim": "Designing and launching a mission (an MVP priority)",
    "status": "planned",
    "decided": "2026-12-07",
-   "targetEnd": "2027-06-04"
+   "targetEnd": "2027-06-18"
   },
   {
    "id": "31",
    "aim": "The governance engine, built on meteo, for the Software Factory's tollgates",
    "status": "planned",
    "decided": "2026-11-09",
-   "targetEnd": "2027-07-02"
+   "targetEnd": "2027-07-16"
   },
   {
    "id": "32",
    "aim": "The API gateway, built on Gold Digest",
    "status": "planned",
    "decided": "2026-11-09",
-   "targetEnd": "2027-08-06"
+   "targetEnd": "2027-08-20"
   },
   {
    "id": "33",
    "aim": "The Software Factory on its own installation",
    "status": "planned",
    "decided": "2026-11-09",
-   "targetEnd": "2027-08-13"
+   "targetEnd": "2027-08-27"
   },
   {
    "id": "29",
@@ -483,28 +483,28 @@
    "status": "planned",
    "decided": "2026-12-07",
    "note": "The old sprint 29's encryption work, widened to the household mission's needs.",
-   "targetEnd": "2027-09-03"
+   "targetEnd": "2027-09-17"
   },
   {
    "id": "35",
    "aim": "Science and rich work products",
    "status": "planned",
    "decided": "2026-12-07",
-   "targetEnd": "2027-09-17"
+   "targetEnd": "2027-10-01"
   },
   {
    "id": "36",
    "aim": "Oversight and security assurance",
    "status": "planned",
    "decided": "2026-12-07",
-   "targetEnd": "2027-10-01"
+   "targetEnd": "2027-10-15"
   },
   {
    "id": "37",
    "aim": "Users beyond the browser, and several users in one mission",
    "status": "planned",
    "decided": "2026-12-07",
-   "targetEnd": "2027-10-29"
+   "targetEnd": "2027-11-12"
   },
   {
    "id": "post-mvp",
@@ -539,26 +539,83 @@
    "dependsOn": []
   },
   {
-   "id": "review-before-merge",
-   "title": "Every change reviewed before it reaches main",
+   "id": "developer-address",
+   "title": "The developer's mail address",
    "sprint": "30",
-   "nature": "improvement",
+   "nature": "tactical",
+   "difficulty": "S to M",
+   "status": "planned",
+   "built": "Agents can mail `developer`. Admin-only routes read that mailbox and post from it. A script and a session-start hook show unread mail and the lead's pick at the start of a coding session.",
+   "why": "Claude Code acts as the developer today, from outside the mission. It can read files there, but it can only write to agents by posing as the sponsor.",
+   "fixes": [
+    {
+     "mission": "software-factory",
+     "step": 2
+    }
+   ],
+   "temporaryUntil": "The Software Factory has a coding agent: it takes the `developer` id, and the routes, script and hook are removed.",
+   "whyHere": "Every signal of the development life cycle (the start, questions, ready, defects returned, the merge recommendation) goes through this address; first since 2026-12-08. The sponsor wants it before the lead is launched (2026-12-06). It comes first because it also serves the product manager: once a deliverable is chosen, the developer and the product manager refine its requirements together.",
+   "check": "An agent mails `developer`; the mail shows at the start of the next session; the reply arrives from `developer`, not from the sponsor.",
+   "docs": [
+    "docs/plans/software-factory-requirements.md"
+   ],
+   "dependsOn": [],
+   "neededWithin": "1 month",
+   "judged": "2026-12-08"
+  },
+  {
+   "id": "work-register",
+   "title": "The register of work: one event log, and every reviewer writing to it",
+   "sprint": "30",
+   "nature": "enabler",
+   "neededWithin": "1 month",
+   "judged": "2026-12-08",
    "difficulty": "M",
    "status": "planned",
-   "built": "The developer pushes each change to a short-lived review branch; CI runs on it; the reference copy also mirrors review branches; the code queue reviews the branch's changed pieces when the branch appears, the code reviewer verifies the leads and routes security findings to appsec; the verdict is a file in the mission. The developer's pre-push hook refuses a push to main whose commits have no clean verdict, unless the push names the sponsor's override. The verdict blocks on correctness, intent and security defects; other defects become register items. A fast path for a live incident: the sponsor allows the merge and the review follows.",
-   "why": "A push to main deploys dev, where the sponsor's own missions run, and every review today happens after that. Separation of duties before a change ships is the core control of change management.",
-   "whyHere": "The sponsor moved it to the front on 2026-12-07: reviewing after the push is the largest gap against good practice, and every later deliverable is built through it.",
-   "check": "A commit pushed to a review branch gets a verdict file in the mission; a push to main of an unreviewed commit is refused by the hook; a push with an override line passes and is recorded.",
+   "built": "The register's core from docs/plans/factory-backlog.md: one append-only event log (reports/register/events.jsonl), its schema (a Zod shape in packages/agent-config, generated as JSON Schema), items.py (append under a lock, replay, show, the moves and who may make them as a policy file), items of kind finding and deliverable with the life cycle's states. Today's findings and dismissals are converted into events, and every writer and reader moves at once: the reviewers' findings-register skill, fix_claims.py, the report gate, the daily brief, backlog.py and publish_status.py.",
+   "why": "The review before merge records each defect as an item and asks the register whether a head may merge; built on today's Markdown entries it would be rebuilt weeks later.",
+   "whyHere": "Brought forward from one-backlog on 2026-12-08: review-before-merge needs it, and building the review on today's records would do the work twice.",
+   "check": "The 71 current entries replay to the same owner, severity and status as their Markdown files; a reviewer opens, verifies and closes an item through items.py; a move the policy forbids is refused; the brief and the report gate run on the event log.",
    "fixes": [
     {
      "mission": "software-factory",
      "step": 6
     }
    ],
-   "notes": "The code reviewer's verdict blocks from the start (sponsor, 2026-12-07): its benchmark run of 2026-12-07 (glm-5.2, $1.93) found 4 of 7 known bugs with no citation code could not find, and the defects it reported on the fixed versions were real, so a block is unlikely to be noise; recall is a separate concern. Blocking defects: correctness, intent, security. Tests, operability and maintainability become register items. The developer may dispute a blocking finding with evidence; the code reviewer verifies the dispute; a disagreement goes to the sponsor. An investigation that does not finish is re-run once, then reported in the verdict for the sponsor to decide. Findings withdrawn after a dispute are counted; above about one in five blocks, the rule is revisited. The local hook is replaced by a GitHub ruleset and a required check in sprint 32 (credential-broker, documenter-pull-requests).",
-   "dependsOn": [],
+   "docs": [
+    "docs/plans/factory-backlog.md",
+    "docs/adr/0043-factory-work-register.md"
+   ],
+   "dependsOn": []
+  },
+  {
+   "id": "review-before-merge",
+   "title": "Every change reviewed before it reaches main",
+   "sprint": "30",
+   "nature": "improvement",
+   "difficulty": "M to L",
+   "status": "planned",
+   "built": "The development life cycle of docs/plans/review-before-merge.md: the developer works on a branch work/<item-id>; CI runs its gates on work/**; the mirror also fetches work/* branches; when the developer signals ready, the code queue reviews the branch's changed pieces and the code reviewer verifies the leads and approves; appsec and the documenter review what concerns them; every defect is a register item that blocks the merge; the lead and the developer recommend the merge and the sponsor approves it, recorded in the register; the developer's pre-push hook refuses a push to main whose head has no recorded approval. The procedures (CLAUDE.md, the reviewers' and the lead's skills) and each reviewer's spend caps go with it.",
+   "why": "A push to main deploys dev, where the sponsor's own missions run, and every review today happens after that. Separation of duties before a change ships is the core control of change management.",
+   "whyHere": "The sponsor moved it to the front on 2026-12-07; on 2026-12-08 it was redesigned around the development life cycle, after the developer's address and the register's core it needs.",
+   "check": "A deliverable goes through the life cycle end to end: a work/ branch is reviewed when marked ready, its defects are items, a push to main is refused without the sponsor's recorded approval of that head and passes with it.",
+   "fixes": [
+    {
+     "mission": "software-factory",
+     "step": 6
+    }
+   ],
+   "notes": "Every defect blocks (the sponsor, 2026-12-08), and the code reviewer approves: no verdict is computed by code alone. Its benchmark of 2026-12-07 (glm-5.2, $1.93) found 4 of 7 known bugs with no citation code could not find. Disputes go to the reviewer, then the sponsor; withdrawn defects are counted. The hook is replaced by a GitHub ruleset in sprint 32.",
+   "dependsOn": [
+    "developer-address",
+    "work-register"
+   ],
    "neededWithin": "1 month",
-   "judged": "2026-12-07"
+   "judged": "2026-12-07",
+   "docs": [
+    "docs/plans/review-before-merge.md",
+    "docs/adr/0043-factory-work-register.md"
+   ]
   },
   {
    "id": "model-call-gate",
@@ -567,7 +624,7 @@
    "nature": "bug-fix",
    "difficulty": "M to L",
    "status": "planned",
-   "built": "One module is the only code allowed to call a model. Every call names who pays (mission, agent, and the turn or job). The module checks the limit before the call, and records the call and its cost after it, in one ledger that every figure reads. A test fails if any other code calls a model.",
+   "built": "One module is the only code allowed to call a model. Every call names who pays (mission, agent, and the turn or job). The module checks the limit before the call, and records the call and its cost after it, in one ledger that every figure reads. A test fails if any other code calls a model. Every call names the objective and task that pay as well as the mission and agent, so budgets by objective and task can be enforced at the gate later.",
    "why": "There is no gate; metering is a convention each caller must follow. Three places call a model (the agent loop, a helper for tool-side calls, the image client) and the browsing library calls one on its own. Each caller passes its own meter, and the meter is optional: a caller that passes none runs unmetered, silently. There are five ways to build a meter, spend is written to two ledgers by different paths (which is how reflection spend went missing from one), the limit is checked separately for turns and for jobs, and no test stops new code from calling a model directly.",
    "fixes": [
     {
@@ -596,40 +653,15 @@
    "judged": "2026-12-07"
   },
   {
-   "id": "developer-address",
-   "title": "The developer's mail address",
-   "sprint": "30",
-   "nature": "tactical",
-   "difficulty": "S to M",
-   "status": "planned",
-   "built": "Agents can mail `developer`. Admin-only routes read that mailbox and post from it. A script and a session-start hook show unread mail and the lead's pick at the start of a coding session.",
-   "why": "Claude Code acts as the developer today, from outside the mission. It can read files there, but it can only write to agents by posing as the sponsor.",
-   "fixes": [
-    {
-     "mission": "software-factory",
-     "step": 2
-    }
-   ],
-   "temporaryUntil": "The Software Factory has a coding agent: it takes the `developer` id, and the routes, script and hook are removed.",
-   "whyHere": "The sponsor wants it before the lead is launched (2026-12-06). It comes first because it also serves the product manager: once a deliverable is chosen, the developer and the product manager refine its requirements together.",
-   "check": "An agent mails `developer`; the mail shows at the start of the next session; the reply arrives from `developer`, not from the sponsor.",
-   "docs": [
-    "docs/plans/software-factory-requirements.md"
-   ],
-   "dependsOn": [],
-   "neededWithin": "3 months",
-   "judged": "2026-12-07"
-  },
-  {
    "id": "one-backlog",
    "title": "One register of work, one ordered list",
    "sprint": "30",
    "nature": "enabler",
-   "difficulty": "M to L",
+   "difficulty": "M",
    "status": "planned",
-   "built": "Findings, issues and deliverables become items in one register (an append-only log of events, one JSON line per change, written through one script, checked against one schema, as the platform's tasks store keeps its events), each with a kind, an owner, a state (verified, placed, fixed, done, or closed with a reason) and a parent deliverable. One ordered list, whose order the product manager owns with the sponsor; an expedite lane at its top that the development lead may use under a written rule, every use reported to the sponsor. The pick is the one item in progress. Who may make each move is a policy file in the shape of the future mission policy. Time limits by severity, and accepted risks that expire. The daily brief, the lead's list and the roadmap page are views built by code; the published roadmap page shows deliverables and public issues only. The review jobs' working state shrinks to one private queue file per job, and their leads enter the register as unverified items.",
+   "built": "The rest of the one register: deliverables and issues become items (the roadmap keeps the product story); one ordered list whose order the product manager owns with the sponsor, with an expedite lane the lead may use under a written rule; the pick as the item in progress; time limits by severity; the daily brief, the lead's list and the roadmap page as views; the review jobs' leads enter the register as unverified items and each job's working state becomes one queue file; the product manager's and the lead's skills.",
    "why": "A walk-through of the lead's procedure on 2026-12-07 found about a dozen kinds of record and two orderings stitched together: the register and the roadmap did not refer to each other, and the brief called MD-002 'act now' although the same work (F-026) was scheduled in sprint 31.",
-   "whyHere": "The product manager and the development lead are built on it; installing them on the old records would build their skills twice.",
+   "whyHere": "The product manager and the development lead are built on it. Its core moved to work-register on 2026-12-08.",
    "check": "Every open finding and issue has a placement or a closing reason; the lead's list, the brief and the roadmap page are generated from the register; a move the policy forbids is refused by items.py and flagged by the hourly check.",
    "fixes": [
     {
@@ -640,7 +672,9 @@
    "docs": [
     "docs/plans/factory-backlog.md"
    ],
-   "dependsOn": [],
+   "dependsOn": [
+    "work-register"
+   ],
    "neededWithin": "3 months",
    "judged": "2026-12-07"
   },
@@ -831,6 +865,29 @@
    ],
    "neededWithin": "3 months",
    "judged": "2026-12-07"
+  },
+  {
+   "id": "budgets-by-objective",
+   "title": "Budgets by objective and task, per day, week or month",
+   "sprint": "28h",
+   "nature": "improvement",
+   "neededWithin": "6 months",
+   "judged": "2026-12-08",
+   "difficulty": "M to L",
+   "status": "planned",
+   "built": "The operator sets daily, weekly or monthly budgets on objectives and tasks; the model-call gate refuses a call past the budget of the objective or task that pays for it; the cockpit shows spend against each. A platform capability for every mission. Built on what exists: each turn's cost is attributed to tasks and objectives (ADR-0019) and both carry a budgetUsd that agents see but nothing enforces.",
+   "why": "Today the only limits are per turn, per agent's lifetime and per mission: none is per period, and none follows the work. The sponsor, 2026-12-08: tight caps per reviewer contain a runaway for now, but missions need budgets by objective or task, per period.",
+   "whyHere": "After the model-call gate, which is its enforcement point, and with the other spend deliverables of 28h. Proposed by the developer on 2026-12-08; its place and need are for the sponsor and the product manager to confirm.",
+   "check": "A task with a daily budget stops its agent's calls for it once the day's spend reaches the budget, resumes the next day, and the cockpit shows the spend against the budget.",
+   "fixes": [
+    {
+     "mission": "software-factory",
+     "step": 5
+    }
+   ],
+   "dependsOn": [
+    "model-call-gate"
+   ]
   },
   {
    "id": "gold-methodology-held",

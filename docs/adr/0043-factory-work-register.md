@@ -1,6 +1,7 @@
 # ADR-0043: The Software Factory's work: one register, one ordered list, reviewed before merge
 
-**Status:** Accepted (2026-12-07). Decided by the sponsor; not yet built (roadmap deliverables
+**Status:** Accepted (2026-12-07), amended 2026-12-08 (the development life cycle, below).
+Decided by the sponsor; not yet built (roadmap deliverables `developer-address`, `work-register`,
 `review-before-merge` and `one-backlog`, sprint 30).
 **Relates to:** ADR-0019 (the objectives store's events), ADR-0038 (tasks as work orders),
 ADR-0040 (work queues), the governance deliverables of sprint 31. Design:
@@ -88,3 +89,28 @@ which deploys the dev installation where the sponsor's own missions run. Priorit
   override.
 - The roadmap now has dates: at the recent pace the plan to sprint 37 ends in late October 2027,
   and the checker shows when a need and the order disagree.
+
+## Amendment (2026-12-08): the development life cycle
+
+Decided by the sponsor after a first design for decision 3 grew complicated. The life cycle and
+its mechanics: [docs/plans/review-before-merge.md](../plans/review-before-merge.md).
+
+- **The life cycle**, one deliverable from pick to done: the lead starts it; the developer works
+  on a branch `work/<item-id>`, asking the product manager, the lead or the sponsor as questions
+  arise; the developer signals ready; the reviewers verify and approve; defects go back until none
+  is open; the lead and the developer recommend the merge and **the sponsor approves it**; on dev,
+  the owner performs the acceptance check.
+- **Decision 3 changed:** every defect blocks (debt, missing tests and poor quality included, not
+  only correctness, intent and security), and **the code reviewer approves** its review: no
+  verdict is computed by code alone, and there is no verdict file; whether a head may merge is a
+  question to the register.
+- **Two branches at most:** the deliverable's, and one expedite branch that merges first.
+- **Sprint closure** when its scope is done, not on a date: recommended by the product manager,
+  the lead and the developer, approved by the sponsor; moving deliverables to close a sprint
+  sooner is a roadmap change, approved the same way.
+- **The register's core is built before the branch review** (new deliverable `work-register`),
+  with every current writer of the register moved to it at once; the pipelines' private state
+  and leads in the register stay in `one-backlog`.
+- **Cost:** tight lifetime and per-turn caps per reviewer for now; budgets by objective and task
+  per period are a platform deliverable (`budgets-by-objective`), enforced at the model-call
+  gate, whose design names the objective and task that pay for each call.
