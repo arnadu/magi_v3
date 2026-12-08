@@ -2721,6 +2721,15 @@
     "ux"
    ],
    "placement": "close"
+  },
+  {
+   "number": 120,
+   "title": "Limits panel: raising the ceiling of a budget-paused mission leaves it paused, with no hint why",
+   "labels": [
+    "ux"
+   ],
+   "placement": "lead",
+   "kind": "bug"
   }
  ],
  "catalogGaps": [

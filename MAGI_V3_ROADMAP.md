@@ -961,6 +961,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 | [#117](https://github.com/arnadu/magi_v3/issues/117) | load_reference() in review.py crashes on overlayfs when status.json is briefly absent during magi-task git-mirror update | bug, mission-copilot | fixed, to close |
 | [#118](https://github.com/arnadu/magi_v3/issues/118) | Cockpit: every sub-agent's transcript, down to each LLM call | enhancement, ux | 10 Sub-agents' transcripts in the cockpit |
 | [#119](https://github.com/arnadu/magi_v3/issues/119) | Cockpit: status pill doesn't update on resume (no optimistic update) | bug, ux | fixed, to close |
+| [#120](https://github.com/arnadu/magi_v3/issues/120) | Limits panel: raising the ceiling of a budget-paused mission leaves it paused, with no hint why | ux | the lead (bug) |
 
 **Left to the lead.** Defects, security and code quality rather than product: the development lead weighs them with the findings register.
 
