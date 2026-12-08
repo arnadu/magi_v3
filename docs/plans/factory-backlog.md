@@ -57,29 +57,45 @@ only: the repository is public, so no finding's detail is published).
 
 ## The item
 
-One Markdown file per item, a short block of fields at the top, evidence and history below:
+One JSON file per item (`reports/register/<id>.json`), checked against a schema and written only
+through `items.py`. Not Markdown: the register's entries were parsed by a regular expression on
+their title line, and the daily brief needed a "register to correct" group for entries agents had
+formatted wrongly. Every field code acts on is a field; prose is kept only where people need it.
 
-```markdown
----
-id: CR-017
-kind: finding            # deliverable | finding | issue
-title: a pending job over its agent's cap is deleted, not held
-owner: code-reviewer     # who verifies it and its fix (a deliverable: the product manager)
-severity: MEDIUM         # findings: CRITICAL | HIGH | MEDIUM | LOW; deliverables: criticality
-state: placed            # see the life cycle
-parent: null             # the deliverable it belongs to, or null
-rank: 3                  # place in the one list (top-level items only)
-lane: expedite           # expedite | normal
-due: 2027-01-04          # from the severity's time limit
-aliases: []              # e.g. [F-026], [#94]
-where: packages/agent-runtime-worker/src/job-runner.ts:358
----
-## Path / Evidence / For the developer / History
+```json
+{
+  "id": "CR-017",
+  "kind": "finding",
+  "title": "a pending job over its agent's cap is deleted, not held",
+  "owner": "code-reviewer",
+  "severity": "MEDIUM",
+  "state": "placed",
+  "parent": null,
+  "rank": 3,
+  "lane": "expedite",
+  "due": "2027-01-04",
+  "aliases": [],
+  "where": [{"file": "packages/agent-runtime-worker/src/job-runner.ts", "line": 358}],
+  "evidence": "claimPending moves the spec to running/ ... (prose; Markdown allowed)",
+  "forDeveloper": null,
+  "history": [
+    {"at": "2026-12-05T00:20:37Z", "by": "code-reviewer", "move": "verified", "note": "..."},
+    {"at": "2026-12-07T18:02:11Z", "by": "dev-lead", "move": "placed", "note": "spend; small"}
+  ]
+}
 ```
 
+- **One file per item:** several agents write at once, and each item's changes stay a small diff
+  in the shared folder's version history, which records the agent and turn of every write.
+- **Written only through `items.py`:** it creates, moves and annotates, and refuses what the
+  schema or the policy does not allow; the hourly check reports a file changed any other way.
+- **One schema definition:** a Zod shape in `packages/agent-config`, generated as a JSON Schema
+  for the Python scripts, and reused by the platform tracker the register moves into later.
+- **Readable views are generated:** the brief, the lead's list, a register page.
+- Not SQLite: transactions and queries, but opaque to the folder's version history (no per-item
+  audit), and every agent's OS user would need write access to one file.
 - **Deliverables** carry the roadmap's fields (built, why, check, sprint, journey steps fixed);
-  `roadmap.py` checks them as today and renders the roadmap page from the register plus the
-  product story.
+  `roadmap.py` checks them and renders the roadmap page from the register plus the product story.
 - **Issues** are imported from GitHub by code when they open and closed when they close; their
   discussion stays on GitHub.
 - **Ids** are kept (commits cite them). An official finding's `F-NNN` and an issue's number are
@@ -147,6 +163,43 @@ the fact (the hourly job flags a move that broke the policy), not enforced. Enfo
 items inside the platform, where the policy engine runs; the fields are chosen so that the move
 into the platform's tasks (ADR-0038, once they have a parent, an order and a quieter display) is a
 conversion.
+
+## The review queues
+
+Each hourly job (alert triage, code queue) kept about eleven files of working state, one per
+feature: `items.jsonl`, `verdicts.json`, `ledger.jsonl`, `runs/<run>/findings.json` and
+`summary.json`, `seen.json`, `priorities.json`, `spend.json`, and the producer's and fix claims'
+cursors. They become:
+
+- **one private queue file per job**, one record per item: first seen, priority and any override
+  with its reason, the last verdict with its commit and dependencies, cost, a short history of
+  investigations, and the two cursors;
+- **leads in the register**, in a first state `lead` (unverified, owned by the reviewer), instead
+  of `findings.json` and the "leads waiting" mail: a lead can no longer be stranded where only
+  one agent sees it;
+- **spend read from the database** (`llmCallLog`, where every Investigate call is already
+  logged with its job), not `spend.json`, once the model-call gate exists (28h); the job stops if
+  the database cannot be read;
+- **fix claims run in one place**, not in both jobs;
+- one shared file of counts per job for the brief, as today.
+
+This changes the platform's review-pipeline skill (an amendment to ADR-0040).
+
+## Technology
+
+Decided with the sponsor on 2026-12-07: **files now, the platform later.** Practice is borrowed,
+not products: a tracker's workflow rules (the policy file), a vulnerability manager's
+fingerprints, time limits and expiring acceptances (the item's fields), one ordered backlog.
+External trackers (Jira, Linear, DefectDojo) were set aside: unfixed vulnerabilities would leave
+the mission, agents would need credentials and egress, and the platform needs its own tracker
+for every mission anyway.
+
+| Store | Now | Target (governance, sprint 31) |
+|---|---|---|
+| Register | JSON per item in the shared folder, through `items.py` | the platform's tasks store, extended into a work tracker with enforced transitions and a cockpit view |
+| Roadmap | the product story as JSON in the repository ("roadmap as code") | unchanged |
+| Queues | one private file per job | unchanged at this volume |
+| Spend, sub-agent steps | MongoDB | through the model-call gate |
 
 ## Migration
 
