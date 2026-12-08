@@ -310,8 +310,8 @@
      "mm-tools"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missionAnomalies.insertOne@packages/agent-runtime-worker/src/anomaly.ts:223",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:81",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:88",
@@ -368,8 +368,8 @@
      "mm-tools"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missionAnomalies.insertOne@packages/agent-runtime-worker/src/anomaly.ts:223",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:81",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:88",
@@ -439,8 +439,8 @@
      "mm-tools"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missionAnomalies.insertOne@packages/agent-runtime-worker/src/anomaly.ts:223",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:81",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:88",
@@ -496,8 +496,8 @@
      "mm-tools"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missionAnomalies.insertOne@packages/agent-runtime-worker/src/anomaly.ts:223",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:81",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:88",
@@ -691,8 +691,8 @@
      "mm-state"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missions.updateOne@packages/agent-runtime-worker/src/mission-config-revisions.ts:103",
      "missionConfigRevisions.insertOne@packages/agent-runtime-worker/src/mission-config-revisions.ts:121",
      "conversationMessages.updateOne@packages/control-plane/src/mission-routes-config.ts:159",
@@ -724,8 +724,8 @@
      "mm-state"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missions.updateOne@packages/agent-runtime-worker/src/mission-config-revisions.ts:103",
      "missionConfigRevisions.insertOne@packages/agent-runtime-worker/src/mission-config-revisions.ts:121"
     ],
@@ -923,7 +923,7 @@
     "kind": "tool",
     "actor": "AG",
     "name": "ListTeam",
-    "where": "packages/agent-runtime-worker/src/mailbox.ts:274",
+    "where": "packages/agent-runtime-worker/src/mailbox.ts:279",
     "reachesHome": false,
     "components": [
      "mm-state",
@@ -1203,8 +1203,8 @@
      "mm-tools"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missions.updateOne@packages/agent-runtime-worker/src/mission-config-revisions.ts:103",
      "missionConfigRevisions.insertOne@packages/agent-runtime-worker/src/mission-config-revisions.ts:121"
     ],
@@ -1321,8 +1321,8 @@
      "mm-state"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missions.updateOne@packages/control-plane/src/mission-limits.ts:206"
     ],
     "unresolved": [
@@ -1593,8 +1593,8 @@
      "mm-tools"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missionAnomalies.insertOne@packages/agent-runtime-worker/src/anomaly.ts:223",
      "resourceAlertState.updateOne@packages/agent-runtime-worker/src/resource-alert-state.ts:150",
      "resourceAlertState.deleteOne@packages/agent-runtime-worker/src/resource-alert-state.ts:157",
@@ -1658,8 +1658,8 @@
      "mm-tools"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missionAnomalies.insertOne@packages/agent-runtime-worker/src/anomaly.ts:223",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:81",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:88",
@@ -1715,8 +1715,8 @@
      "mm-tools"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missionAnomalies.insertOne@packages/agent-runtime-worker/src/anomaly.ts:223",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:81",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:88",
@@ -1775,8 +1775,8 @@
      "mm-tools"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missionAnomalies.insertOne@packages/agent-runtime-worker/src/anomaly.ts:223",
      "resourceAlertState.updateOne@packages/agent-runtime-worker/src/resource-alert-state.ts:150",
      "resourceAlertState.deleteOne@packages/agent-runtime-worker/src/resource-alert-state.ts:157",
@@ -1842,8 +1842,8 @@
      "mm-tools"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missionAnomalies.insertOne@packages/agent-runtime-worker/src/anomaly.ts:223",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:81",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:88",
@@ -1909,9 +1909,9 @@
      "mm-state"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
-     "missions.updateOne@packages/control-plane/src/missions.ts:299"
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
+     "missions.updateOne@packages/control-plane/src/missions.ts:300"
     ],
     "unresolved": [
      "add",
@@ -3300,6 +3300,31 @@
    {
     "kind": "route",
     "actor": "OP",
+    "name": "POST /:id/developer/send",
+    "where": "packages/control-plane/src/mission-routes-developer.ts:144",
+    "reachesHome": true,
+    "components": [
+     "config",
+     "cp-api",
+     "cp-oversight",
+     "mm-state"
+    ],
+    "writes": [
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132"
+    ],
+    "unresolved": [
+     "add",
+     "collection",
+     "createIndex",
+     "has",
+     "json"
+    ],
+    "httpHops": []
+   },
+   {
+    "kind": "route",
+    "actor": "OP",
     "name": "POST /:id/messages/send",
     "where": "packages/control-plane/src/mission-routes-read.ts:289",
     "reachesHome": true,
@@ -3311,8 +3336,8 @@
      "mm-state"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131"
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132"
     ],
     "unresolved": [
      "add",
@@ -3327,7 +3352,7 @@
     "kind": "tool",
     "actor": "AG",
     "name": "PostMessage",
-    "where": "packages/agent-runtime-worker/src/mailbox.ts:210",
+    "where": "packages/agent-runtime-worker/src/mailbox.ts:215",
     "reachesHome": true,
     "components": [
      "mm-state",
@@ -3409,6 +3434,54 @@
    {
     "kind": "route",
     "actor": "OP",
+    "name": "GET /:id/developer/inbox",
+    "where": "packages/control-plane/src/mission-routes-developer.ts:142",
+    "reachesHome": true,
+    "components": [
+     "config",
+     "cp-api",
+     "mm-state"
+    ],
+    "writes": [
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132"
+    ],
+    "unresolved": [
+     "add",
+     "collection",
+     "createIndex",
+     "has",
+     "json"
+    ],
+    "httpHops": []
+   },
+   {
+    "kind": "route",
+    "actor": "OP",
+    "name": "POST /:id/developer/read",
+    "where": "packages/control-plane/src/mission-routes-developer.ts:143",
+    "reachesHome": true,
+    "components": [
+     "config",
+     "cp-api",
+     "mm-state"
+    ],
+    "writes": [
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132"
+    ],
+    "unresolved": [
+     "add",
+     "collection",
+     "createIndex",
+     "has",
+     "json"
+    ],
+    "httpHops": []
+   },
+   {
+    "kind": "route",
+    "actor": "OP",
     "name": "POST /:id/messages/read",
     "where": "packages/control-plane/src/mission-routes-read.ts:288",
     "reachesHome": false,
@@ -3430,7 +3503,7 @@
     "kind": "tool",
     "actor": "AG",
     "name": "ListMessages",
-    "where": "packages/agent-runtime-worker/src/mailbox.ts:291",
+    "where": "packages/agent-runtime-worker/src/mailbox.ts:296",
     "reachesHome": true,
     "components": [
      "mm-state",
@@ -3444,7 +3517,7 @@
     "kind": "tool",
     "actor": "AG",
     "name": "ReadMessage",
-    "where": "packages/agent-runtime-worker/src/mailbox.ts:327",
+    "where": "packages/agent-runtime-worker/src/mailbox.ts:332",
     "reachesHome": true,
     "components": [
      "mm-state",
@@ -4061,8 +4134,8 @@
      "mm-tools"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missionAnomalies.insertOne@packages/agent-runtime-worker/src/anomaly.ts:223",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:81",
      "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:88",
@@ -5051,8 +5124,8 @@
      "agentTurnStats.updateOne@packages/agent-runtime-worker/src/agent-stats.ts:210",
      "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:219",
      "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:259",
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131"
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132"
     ],
     "unresolved": [
      "add",
@@ -5132,8 +5205,8 @@
      "mm-state"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "copilotPendingActions.findOneAndDelete@packages/control-plane/src/pending-actions.ts:64"
     ],
     "unresolved": [
@@ -5191,8 +5264,8 @@
      "mm-state"
     ],
     "writes": [
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "copilotPendingActions.deleteOne@packages/control-plane/src/pending-actions.ts:69"
     ],
     "unresolved": [
@@ -5505,8 +5578,8 @@
      "agentTurnStats.updateOne@packages/agent-runtime-worker/src/agent-stats.ts:210",
      "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:219",
      "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:259",
-     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+     "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+     "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
      "missionAnomalies.insertOne@packages/agent-runtime-worker/src/anomaly.ts:223",
      "resourceAlertState.updateOne@packages/agent-runtime-worker/src/resource-alert-state.ts:150",
      "resourceAlertState.deleteOne@packages/agent-runtime-worker/src/resource-alert-state.ts:157",

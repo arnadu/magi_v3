@@ -1,7 +1,7 @@
 {
  "meta": {
-  "commit": "fff979f",
-  "time": "2026-12-05T20:30:57Z"
+  "commit": "6a27ac7",
+  "time": "2026-12-08T19:13:43Z"
  },
  "findings": [
   {
@@ -307,8 +307,8 @@
       "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:259",
       "users.updateOne@packages/control-plane/src/users.ts:97",
       "users.updateOne@packages/control-plane/src/users.ts:69",
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "conversationMessages.updateOne@packages/control-plane/src/mission-routes-config.ts:159",
       "missions.updateOne@packages/control-plane/src/mission-routes-config.ts:262",
       "missions.updateOne@packages/agent-runtime-worker/src/mission-copilot-config-tools.ts:199"
@@ -324,8 +324,8 @@
       "conversationMessages.updateOne@packages/control-plane/src/copilot-action-handlers.ts:312",
       "users.updateOne@packages/control-plane/src/users.ts:97",
       "users.updateOne@packages/control-plane/src/users.ts:69",
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "conversationMessages.updateOne@packages/control-plane/src/mission-routes-config.ts:159",
       "missions.updateOne@packages/control-plane/src/mission-routes-config.ts:262",
       "missions.updateOne@packages/agent-runtime-worker/src/mission-copilot-config-tools.ts:199"
@@ -344,8 +344,8 @@
       "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:219",
       "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:259",
       "users.updateOne@packages/control-plane/src/users.ts:69",
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "conversationMessages.updateOne@packages/control-plane/src/mission-routes-config.ts:159",
       "missions.updateOne@packages/control-plane/src/mission-routes-config.ts:262",
       "missions.updateOne@packages/agent-runtime-worker/src/mission-copilot-config-tools.ts:199"
@@ -365,8 +365,8 @@
       "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:259",
       "users.updateOne@packages/control-plane/src/users.ts:97",
       "users.updateOne@packages/control-plane/src/users.ts:69",
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "conversationMessages.updateOne@packages/control-plane/src/mission-routes-config.ts:159",
       "missions.updateOne@packages/control-plane/src/mission-routes-config.ts:262",
       "missions.updateOne@packages/agent-runtime-worker/src/mission-copilot-config-tools.ts:199"
@@ -385,8 +385,8 @@
       "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:219",
       "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:259",
       "users.updateOne@packages/control-plane/src/users.ts:97",
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "conversationMessages.updateOne@packages/control-plane/src/mission-routes-config.ts:159",
       "missions.updateOne@packages/control-plane/src/mission-routes-config.ts:262",
       "missions.updateOne@packages/agent-runtime-worker/src/mission-copilot-config-tools.ts:199"
@@ -436,8 +436,8 @@
       "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:259",
       "users.updateOne@packages/control-plane/src/users.ts:97",
       "users.updateOne@packages/control-plane/src/users.ts:69",
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "conversationMessages.updateOne@packages/control-plane/src/mission-routes-config.ts:159",
       "missions.updateOne@packages/control-plane/src/mission-routes-config.ts:262"
      ]
@@ -456,7 +456,7 @@
     "packages/control-plane/src/mission-routes-read.ts:283",
     "packages/control-plane/src/mission-routes-read.ts:285",
     "packages/control-plane/src/mission-routes-read.ts:287",
-    "packages/agent-runtime-worker/src/mailbox.ts:274",
+    "packages/agent-runtime-worker/src/mailbox.ts:279",
     "packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:35",
     "packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:44"
    ],
@@ -529,7 +529,7 @@
     },
     {
      "name": "tool ListTeam",
-     "where": "packages/agent-runtime-worker/src/mailbox.ts:274",
+     "where": "packages/agent-runtime-worker/src/mailbox.ts:279",
      "components": [
       "mm-state",
       "mm-tools"
@@ -570,7 +570,7 @@
     "packages/control-plane/src/mission-routes-read.ts:283",
     "packages/control-plane/src/mission-routes-read.ts:285",
     "packages/control-plane/src/mission-routes-read.ts:287",
-    "packages/agent-runtime-worker/src/mailbox.ts:274",
+    "packages/agent-runtime-worker/src/mailbox.ts:279",
     "packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:35",
     "packages/agent-runtime-worker/src/monitor-routes/dashboard-shell.ts:44"
    ],
@@ -619,7 +619,7 @@
     },
     {
      "entryPoint": "tool ListTeam",
-     "where": "packages/agent-runtime-worker/src/mailbox.ts:274",
+     "where": "packages/agent-runtime-worker/src/mailbox.ts:279",
      "writes": [
       "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:81",
       "machineSegments.updateOne@packages/control-plane/src/machine-segments.ts:88",
@@ -786,8 +786,8 @@
      "entryPoint": "copilot-action set_mission_budget",
      "where": "packages/control-plane/src/copilot-actions.ts:164",
      "writes": [
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "missions.updateOne@packages/agent-runtime-worker/src/mission-config-revisions.ts:103",
       "missionConfigRevisions.insertOne@packages/agent-runtime-worker/src/mission-config-revisions.ts:121"
      ]
@@ -796,8 +796,8 @@
      "entryPoint": "tool SetMissionSpendCap",
      "where": "packages/agent-runtime-worker/src/mission-copilot-resource-tools.ts:192",
      "writes": [
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "missions.updateOne@packages/agent-runtime-worker/src/mission-config-revisions.ts:103",
       "missionConfigRevisions.insertOne@packages/agent-runtime-worker/src/mission-config-revisions.ts:121"
      ]
@@ -806,8 +806,8 @@
      "entryPoint": "monitor-route POST \"/extend-budget\"",
      "where": "packages/agent-runtime-worker/src/monitor-routes/budget.ts:56",
      "writes": [
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "missions.updateOne@packages/agent-runtime-worker/src/mission-config-revisions.ts:103",
       "missionConfigRevisions.insertOne@packages/agent-runtime-worker/src/mission-config-revisions.ts:121"
      ]
@@ -816,8 +816,8 @@
      "entryPoint": "monitor-route POST \"/set-budget\"",
      "where": "packages/agent-runtime-worker/src/monitor-routes/budget.ts:103",
      "writes": [
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "missions.updateOne@packages/agent-runtime-worker/src/mission-config-revisions.ts:103",
       "missionConfigRevisions.insertOne@packages/agent-runtime-worker/src/mission-config-revisions.ts:121"
      ]
@@ -1449,43 +1449,43 @@
    "about": "message.send",
    "text": "Entry points of message.send reach different database writes: tool PostMessage lacks 2; monitor-route POST \"/send-message\" lacks 2; tool-api post-message lacks 2.",
    "where": [
-    "packages/agent-runtime-worker/src/mailbox.ts:210",
+    "packages/agent-runtime-worker/src/mailbox.ts:215",
     "packages/agent-runtime-worker/src/monitor-routes/mailbox.ts:48",
     "packages/agent-runtime-worker/src/tool-api-server.ts:438"
    ],
    "lacks": [
     {
      "entryPoint": "tool PostMessage",
-     "where": "packages/agent-runtime-worker/src/mailbox.ts:210",
+     "where": "packages/agent-runtime-worker/src/mailbox.ts:215",
      "writes": [
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131"
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132"
      ]
     },
     {
      "entryPoint": "monitor-route POST \"/send-message\"",
      "where": "packages/agent-runtime-worker/src/monitor-routes/mailbox.ts:48",
      "writes": [
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131"
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132"
      ]
     },
     {
      "entryPoint": "tool-api post-message",
      "where": "packages/agent-runtime-worker/src/tool-api-server.ts:438",
      "writes": [
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131"
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132"
      ]
     }
    ],
    "new": false
   },
   {
-   "key": "2ec873f82b9d",
+   "key": "266ab9a91b88",
    "kind": "op.home-not-reached",
    "about": "message.read",
-   "text": "7 of 9 entry points of message.read reach no code in its home, mm-state: tool ReadMissionMailbox; route POST /:id/messages/read; tool ReadMissionMailboxAll; tool ReadMissionInteractions; monitor-route GET \"/mailbox\"; monitor-route GET \"/interactions\"; monitor-route GET \"/message-events\".",
+   "text": "7 of 11 entry points of message.read reach no code in its home, mm-state: tool ReadMissionMailbox; route POST /:id/messages/read; tool ReadMissionMailboxAll; tool ReadMissionInteractions; monitor-route GET \"/mailbox\"; monitor-route GET \"/interactions\"; monitor-route GET \"/message-events\".",
    "where": [
     "packages/control-plane/src/copilot-read-tools.ts:174",
     "packages/control-plane/src/mission-routes-read.ts:288",
@@ -1581,17 +1581,20 @@
      ]
     }
    ],
-   "new": false
+   "new": true
   },
   {
-   "key": "4223b1072c13",
+   "key": "b9fd8d33a65d",
    "kind": "op.divergent-writes",
    "about": "message.read",
-   "text": "Entry points of message.read reach different database writes: tool ReadMissionMailbox lacks 1; tool ListMessages lacks 1; tool ReadMessage lacks 1; tool ReadMissionMailboxAll lacks 1; tool ReadMissionInteractions lacks 1; monitor-route GET \"/mailbox\" lacks 1; monitor-route GET \"/interactions\" lacks 1; monitor-route GET \"/message-events\" lacks 1.",
+   "text": "Entry points of message.read reach different database writes: tool ReadMissionMailbox lacks 3; route GET /:id/developer/inbox lacks 1; route POST /:id/developer/read lacks 1; route POST /:id/messages/read lacks 2; tool ListMessages lacks 3; tool ReadMessage lacks 3; tool ReadMissionMailboxAll lacks 3; tool ReadMissionInteractions lacks 3; monitor-route GET \"/mailbox\" lacks 3; monitor-route GET \"/interactions\" lacks 3; monitor-route GET \"/message-events\" lacks 3.",
    "where": [
     "packages/control-plane/src/copilot-read-tools.ts:174",
-    "packages/agent-runtime-worker/src/mailbox.ts:291",
-    "packages/agent-runtime-worker/src/mailbox.ts:327",
+    "packages/control-plane/src/mission-routes-developer.ts:142",
+    "packages/control-plane/src/mission-routes-developer.ts:143",
+    "packages/control-plane/src/mission-routes-read.ts:288",
+    "packages/agent-runtime-worker/src/mailbox.ts:296",
+    "packages/agent-runtime-worker/src/mailbox.ts:332",
     "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:205",
     "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:241",
     "packages/agent-runtime-worker/src/monitor-routes/mailbox.ts:16",
@@ -1603,20 +1606,48 @@
      "entryPoint": "tool ReadMissionMailbox",
      "where": "packages/control-plane/src/copilot-read-tools.ts:174",
      "writes": [
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     },
     {
-     "entryPoint": "tool ListMessages",
-     "where": "packages/agent-runtime-worker/src/mailbox.ts:291",
+     "entryPoint": "route GET /:id/developer/inbox",
+     "where": "packages/control-plane/src/mission-routes-developer.ts:142",
      "writes": [
+      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
+     ]
+    },
+    {
+     "entryPoint": "route POST /:id/developer/read",
+     "where": "packages/control-plane/src/mission-routes-developer.ts:143",
+     "writes": [
+      "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
+     ]
+    },
+    {
+     "entryPoint": "route POST /:id/messages/read",
+     "where": "packages/control-plane/src/mission-routes-read.ts:288",
+     "writes": [
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132"
+     ]
+    },
+    {
+     "entryPoint": "tool ListMessages",
+     "where": "packages/agent-runtime-worker/src/mailbox.ts:296",
+     "writes": [
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     },
     {
      "entryPoint": "tool ReadMessage",
-     "where": "packages/agent-runtime-worker/src/mailbox.ts:327",
+     "where": "packages/agent-runtime-worker/src/mailbox.ts:332",
      "writes": [
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     },
@@ -1624,6 +1655,8 @@
      "entryPoint": "tool ReadMissionMailboxAll",
      "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:205",
      "writes": [
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     },
@@ -1631,6 +1664,8 @@
      "entryPoint": "tool ReadMissionInteractions",
      "where": "packages/agent-runtime-worker/src/mission-copilot-monitoring-tools.ts:241",
      "writes": [
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     },
@@ -1638,6 +1673,8 @@
      "entryPoint": "monitor-route GET \"/mailbox\"",
      "where": "packages/agent-runtime-worker/src/monitor-routes/mailbox.ts:16",
      "writes": [
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     },
@@ -1645,6 +1682,8 @@
      "entryPoint": "monitor-route GET \"/interactions\"",
      "where": "packages/agent-runtime-worker/src/monitor-routes/trace.ts:72",
      "writes": [
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     },
@@ -1652,11 +1691,13 @@
      "entryPoint": "monitor-route GET \"/message-events\"",
      "where": "packages/agent-runtime-worker/src/monitor-routes/trace.ts:102",
      "writes": [
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "mailbox.updateMany@packages/control-plane/src/mission-routes-read.ts:223"
      ]
     }
    ],
-   "new": false
+   "new": true
   },
   {
    "key": "6eaf3eb4af0e",
@@ -2420,8 +2461,8 @@
       "agentTurnStats.updateOne@packages/agent-runtime-worker/src/agent-stats.ts:210",
       "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:219",
       "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:259",
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131"
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132"
      ]
     },
     {
@@ -2432,8 +2473,8 @@
       "agentTurnStats.updateOne@packages/agent-runtime-worker/src/agent-stats.ts:210",
       "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:219",
       "missionStats.findOneAndUpdate@packages/agent-runtime-worker/src/agent-stats.ts:259",
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131"
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132"
      ]
     }
    ],
@@ -2452,8 +2493,8 @@
      "entryPoint": "route GET /pending",
      "where": "packages/control-plane/src/copilot-pending-routes.ts:97",
      "writes": [
-      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:119",
-      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:131",
+      "mailbox.insertOne@packages/agent-runtime-worker/src/mailbox.ts:120",
+      "mailbox.updateMany@packages/agent-runtime-worker/src/mailbox.ts:132",
       "copilotPendingActions.findOneAndDelete@packages/control-plane/src/pending-actions.ts:64"
      ]
     }
@@ -2669,7 +2710,7 @@
    "about": "missions",
    "text": "cp-api writes missions (updateOne in writeUpgradedRuntimeReset); its owner is cp-mission-ops.",
    "where": [
-    "packages/control-plane/src/missions.ts:299"
+    "packages/control-plane/src/missions.ts:300"
    ],
    "new": false
   },

@@ -145,23 +145,23 @@
  },
  {
   "file": "packages/agent-runtime-worker/src/mailbox.ts",
-  "line": 119,
+  "line": 120,
   "function": "post",
   "method": "insertOne",
   "collection": "mailbox",
   "docType": "MailboxMessage",
-  "fn": "packages/agent-runtime-worker/src/mailbox.ts:112:3",
+  "fn": "packages/agent-runtime-worker/src/mailbox.ts:113:3",
   "component": "mm-state",
   "ownerOk": true
  },
  {
   "file": "packages/agent-runtime-worker/src/mailbox.ts",
-  "line": 131,
+  "line": 132,
   "function": "markRead",
   "method": "updateMany",
   "collection": "mailbox",
   "docType": "MailboxMessage",
-  "fn": "packages/agent-runtime-worker/src/mailbox.ts:130:3",
+  "fn": "packages/agent-runtime-worker/src/mailbox.ts:131:3",
   "component": "mm-state",
   "ownerOk": true
  },
@@ -951,12 +951,12 @@
  },
  {
   "file": "packages/control-plane/src/missions.ts",
-  "line": 299,
+  "line": 300,
   "function": "writeUpgradedRuntimeReset",
   "method": "updateOne",
   "collection": "missions",
   "docType": "MissionDoc",
-  "fn": "packages/control-plane/src/missions.ts:289:8",
+  "fn": "packages/control-plane/src/missions.ts:290:8",
   "component": "cp-api",
   "ownerOk": false
  },
