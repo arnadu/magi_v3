@@ -81,8 +81,8 @@
 
 | Id | Intent | Actors | Home | Rules that hold for every actor |
 |---|---|---|---|---|
-| `message.send` | Give an agent work or information | OP, MC, AG, JOB | `mm-state` | Recipients on the roster; Wakes the recipient; May carry a file the operator uploaded |
-| `message.read` (read) | Read messages and mark them read; who talked to whom | OP, CC, MC, AG | `mm-state` | The same figure wherever it is shown; reading never changes it; AG: messages addressed to it only |
+| `message.send` | Give an agent work or information | OP, MC, AG, JOB | `mm-state` | Recipients on the roster; Wakes the recipient; May carry a file the operator uploaded; Tactical: in a mission that opts in (mission.developerMailbox), `developer` is also a recipient, outside the roster: the party who builds the platform, read and answered only through ADM routes; until the Software Factory has its own coding agent |
+| `message.read` (read) | Read messages and mark them read; who talked to whom | OP, CC, MC, AG | `mm-state` | The same figure wherever it is shown; reading never changes it; AG: messages addressed to it only; ADM: the mail addressed to `developer` (tactical, as for message.send) |
 
 ## Files
 

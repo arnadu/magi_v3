@@ -179,6 +179,7 @@ export const TEAM_OPERATIONS = defineOperations([
 			"Recipients on the roster",
 			"Wakes the recipient",
 			"May carry a file the operator uploaded",
+			"Tactical: in a mission that opts in (mission.developerMailbox), `developer` is also a recipient, outside the roster: the party who builds the platform, read and answered only through ADM routes; until the Software Factory has its own coding agent",
 		],
 	},
 	{
@@ -187,7 +188,10 @@ export const TEAM_OPERATIONS = defineOperations([
 		intent: "Read messages and mark them read; who talked to whom",
 		actors: ["OP", "CC", "MC", "AG"],
 		home: "mm-state",
-		rules: ["AG: messages addressed to it only"],
+		rules: [
+			"AG: messages addressed to it only",
+			"ADM: the mail addressed to `developer` (tactical, as for message.send)",
+		],
 		read: true,
 	},
 	// ── Files ───────────────────────────────────────────────────────────────
