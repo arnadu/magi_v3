@@ -421,53 +421,61 @@
  "sprints": [
   {
    "id": "30",
-   "aim": "The Software Factory directs the developer",
+   "aim": "The Software Factory reviews before merge and directs the developer; one gate for every model call",
    "status": "running",
    "decided": "2026-11-09",
    "note": "Running since 2026-11-10.",
-   "targetEnd": "2027-01-06"
+   "targetEnd": "2027-01-08"
   },
   {
    "id": "28h",
-   "aim": "Operational hardening: spend first, then reliability",
+   "aim": "Spend first, then the live missions' pains and operational hardening needed within three months",
    "status": "next",
    "decided": "2026-11-09",
-   "targetEnd": "2027-03-12"
+   "targetEnd": "2027-02-26"
   },
   {
    "id": "28i",
-   "aim": "Agents that keep to their role, their method and their files",
+   "aim": "Agents that keep to their role, their method and their files, and drift that is seen",
    "status": "planned",
    "decided": "2026-12-07",
    "targetEnd": "2027-04-09"
+  },
+  {
+   "id": "28j",
+   "aim": "Reliability remainder: the six-month hardening items",
+   "status": "planned",
+   "decided": "2026-12-07",
+   "note": "Split from 28h on 2026-12-07 when priorities became time ranges: the items needed within six months, after the three-month ones.",
+   "targetEnd": "2027-04-30"
   },
   {
    "id": "34",
    "aim": "Designing and launching a mission (an MVP priority)",
    "status": "planned",
    "decided": "2026-12-07",
-   "targetEnd": "2027-05-14"
+   "targetEnd": "2027-06-04"
   },
   {
    "id": "31",
    "aim": "The governance engine, built on meteo, for the Software Factory's tollgates",
    "status": "planned",
    "decided": "2026-11-09",
-   "targetEnd": "2027-06-11"
+   "targetEnd": "2027-07-02"
   },
   {
    "id": "32",
    "aim": "The API gateway, built on Gold Digest",
    "status": "planned",
    "decided": "2026-11-09",
-   "targetEnd": "2027-07-16"
+   "targetEnd": "2027-08-06"
   },
   {
    "id": "33",
    "aim": "The Software Factory on its own installation",
    "status": "planned",
    "decided": "2026-11-09",
-   "targetEnd": "2027-07-23"
+   "targetEnd": "2027-08-13"
   },
   {
    "id": "29",
@@ -475,21 +483,21 @@
    "status": "planned",
    "decided": "2026-12-07",
    "note": "The old sprint 29's encryption work, widened to the household mission's needs.",
-   "targetEnd": "2027-08-13"
+   "targetEnd": "2027-09-03"
   },
   {
    "id": "35",
    "aim": "Science and rich work products",
    "status": "planned",
    "decided": "2026-12-07",
-   "targetEnd": "2027-09-03"
+   "targetEnd": "2027-09-17"
   },
   {
    "id": "36",
    "aim": "Oversight and security assurance",
    "status": "planned",
    "decided": "2026-12-07",
-   "targetEnd": "2027-09-24"
+   "targetEnd": "2027-10-01"
   },
   {
    "id": "37",
@@ -548,6 +556,41 @@
     }
    ],
    "notes": "The code reviewer's verdict blocks from the start (sponsor, 2026-12-07): its benchmark run of 2026-12-07 (glm-5.2, $1.93) found 4 of 7 known bugs with no citation code could not find, and the defects it reported on the fixed versions were real, so a block is unlikely to be noise; recall is a separate concern. Blocking defects: correctness, intent, security. Tests, operability and maintainability become register items. The developer may dispute a blocking finding with evidence; the code reviewer verifies the dispute; a disagreement goes to the sponsor. An investigation that does not finish is re-run once, then reported in the verdict for the sponsor to decide. Findings withdrawn after a dispute are counted; above about one in five blocks, the rule is revisited. The local hook is replaced by a GitHub ruleset and a required check in sprint 32 (credential-broker, documenter-pull-requests).",
+   "dependsOn": [],
+   "neededWithin": "1 month",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "model-call-gate",
+   "title": "One gate for every model call",
+   "sprint": "30",
+   "nature": "bug-fix",
+   "difficulty": "M to L",
+   "status": "planned",
+   "built": "One module is the only code allowed to call a model. Every call names who pays (mission, agent, and the turn or job). The module checks the limit before the call, and records the call and its cost after it, in one ledger that every figure reads. A test fails if any other code calls a model.",
+   "why": "There is no gate; metering is a convention each caller must follow. Three places call a model (the agent loop, a helper for tool-side calls, the image client) and the browsing library calls one on its own. Each caller passes its own meter, and the meter is optional: a caller that passes none runs unmetered, silently. There are five ways to build a meter, spend is written to two ledgers by different paths (which is how reflection spend went missing from one), the limit is checked separately for turns and for jobs, and no test stops new code from calling a model directly.",
+   "fixes": [
+    {
+     "mission": "gold-digest",
+     "step": 5
+    },
+    {
+     "mission": "software-factory",
+     "step": 5
+    }
+   ],
+   "difficultyNote": "After a short design note (an ADR), written when the work starts.",
+   "invariants": [
+    "llm-call.recorded",
+    "llm-call.cost-counted",
+    "agent.spend-limit",
+    "agent.within-budget",
+    "mission.capped"
+   ],
+   "harmSoFar": "No cap bypassed that we know of. Measured 2026-12-06: usage figures built from per-turn records understate spend by 17.5% ($176 of $1,002 recorded): Gold Digest $67 of $413, meteo $58 of $284, the Software Factory $23 of $100.",
+   "refactoring": "Yes: this is the refactoring. It replaces the per-caller meters and the two ledgers.",
+   "whyHere": "Moved to the front on 2026-12-07, right after review-before-merge: spend is the sponsor's first concern and the gate is needed within a month; in 28h it would have landed about nine weeks late. Before: Cost control of a running mission is the sponsor's paramount risk, and later deliverables build on this code: sub-agents' transcripts read the same call records, and the gateway will issue per-job model keys. So it comes before them.",
+   "check": "For any mission, the one ledger's total equals the lifetime cost and every usage figure; a planted direct call fails the build.",
    "dependsOn": [],
    "neededWithin": "1 month",
    "judged": "2026-12-07"
@@ -709,101 +752,6 @@
    "judged": "2026-12-07"
   },
   {
-   "id": "traceability-remainder",
-   "title": "Traceability: the code checked against the product catalog",
-   "sprint": "30",
-   "nature": "enabler",
-   "difficulty": "to assess",
-   "status": "in-progress",
-   "built": "T3: the trace's reports reach the reviewers and a run is measured against known answers. T4: ADR rules with what they govern and what enforces them, and dependency rules checked by dependency-cruiser.",
-   "why": "Reviewers judged code against commit messages, not against what MAGI is meant to do.",
-   "fixes": [
-    {
-     "mission": "software-factory",
-     "step": 4
-    }
-   ],
-   "docs": [
-    "docs/adr/0036-product-and-architecture-baselines.md",
-    "docs/practices/traceability.md"
-   ],
-   "notes": "Was sprint 30t. T1 (every entry point declares its operation) and T2 (npm run trace) done 2026-11-16.",
-   "dependsOn": [],
-   "whyHere": "In progress since sprint 30t; it feeds the catalog step of the Software Factory's journey.",
-   "check": "To write when the sprint is planned in detail.",
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "private-folders-in-files",
-   "title": "Agents' private folders in the Files tab",
-   "sprint": "30",
-   "nature": "improvement",
-   "difficulty": "S",
-   "status": "planned",
-   "built": "The Files tab shows each agent's private folder, read-only; the server already provides it.",
-   "why": "The Files tab shows only the shared folder.",
-   "fixes": [],
-   "otherwiseFor": "An operator request.",
-   "dependsOn": [],
-   "whyHere": "The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.",
-   "check": "The Files tab lists each agent's private folder, read-only, and opens a file in it.",
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "schedule-form",
-   "title": "A form to create a schedule",
-   "sprint": "30",
-   "nature": "improvement",
-   "difficulty": "S",
-   "status": "planned",
-   "built": "A form in the Schedule tab: recipients from the roster, subject, body, a one-off time or a cron.",
-   "why": "The operator can create a schedule only through a copilot.",
-   "fixes": [],
-   "otherwiseFor": "An operator request (product decision Q-03).",
-   "dependsOn": [],
-   "whyHere": "The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.",
-   "check": "The Schedule tab creates a one-off and a recurring schedule, validated as a copilot's would be.",
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "model-call-gate",
-   "title": "One gate for every model call",
-   "sprint": "28h",
-   "nature": "bug-fix",
-   "difficulty": "M to L",
-   "status": "planned",
-   "built": "One module is the only code allowed to call a model. Every call names who pays (mission, agent, and the turn or job). The module checks the limit before the call, and records the call and its cost after it, in one ledger that every figure reads. A test fails if any other code calls a model.",
-   "why": "There is no gate; metering is a convention each caller must follow. Three places call a model (the agent loop, a helper for tool-side calls, the image client) and the browsing library calls one on its own. Each caller passes its own meter, and the meter is optional: a caller that passes none runs unmetered, silently. There are five ways to build a meter, spend is written to two ledgers by different paths (which is how reflection spend went missing from one), the limit is checked separately for turns and for jobs, and no test stops new code from calling a model directly.",
-   "fixes": [
-    {
-     "mission": "gold-digest",
-     "step": 5
-    },
-    {
-     "mission": "software-factory",
-     "step": 5
-    }
-   ],
-   "difficultyNote": "After a short design note (an ADR), written when the work starts.",
-   "invariants": [
-    "llm-call.recorded",
-    "llm-call.cost-counted",
-    "agent.spend-limit",
-    "agent.within-budget",
-    "mission.capped"
-   ],
-   "harmSoFar": "No cap bypassed that we know of. Measured 2026-12-06: usage figures built from per-turn records understate spend by 17.5% ($176 of $1,002 recorded): Gold Digest $67 of $413, meteo $58 of $284, the Software Factory $23 of $100.",
-   "refactoring": "Yes: this is the refactoring. It replaces the per-caller meters and the two ledgers.",
-   "whyHere": "Cost control of a running mission is the sponsor's paramount risk, and later deliverables build on this code: sub-agents' transcripts read the same call records, and the gateway will issue per-job model keys. So it comes before them.",
-   "check": "For any mission, the one ledger's total equals the lifetime cost and every usage figure; a planted direct call fails the build.",
-   "dependsOn": [],
-   "neededWithin": "1 month",
-   "judged": "2026-12-07"
-  },
-  {
    "id": "browsing-through-gate",
    "title": "Browsing goes through the gate",
    "sprint": "28h",
@@ -858,45 +806,6 @@
    "judged": "2026-12-07"
   },
   {
-   "id": "history-deleted",
-   "title": "Old conversation history is deleted",
-   "sprint": "28h",
-   "nature": "improvement",
-   "difficulty": "M",
-   "status": "planned",
-   "built": "Messages already compacted are removed after a retention period.",
-   "why": "Compaction only marks messages; nothing deletes them. On 2026-09-20 the collection held 302 MB of a 512 MB limit (to re-measure).",
-   "fixes": [],
-   "otherwiseFor": "The sponsor's concern about spend: the database bill, and a full database stops every mission.",
-   "whyHere": "Part of containing running costs.",
-   "notes": "Agents search old messages, so what may be deleted is a decision.",
-   "check": "The collection stops growing on a mission that compacts; the storage alert stays quiet.",
-   "dependsOn": [],
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "machine-fits-team",
-   "title": "The machine fits the team",
-   "sprint": "28h",
-   "nature": "improvement",
-   "difficulty": "S",
-   "status": "planned",
-   "built": "Sizing guidance in the mission-design skill, and a check at draft time that warns when a browsing-heavy team gets the smallest machine.",
-   "why": "Nothing tells the copilot or the operator that browsing-heavy teams need more memory.",
-   "fixes": [
-    {
-     "mission": "ai-news-digest",
-     "step": 1
-    }
-   ],
-   "whyHere": "Cheap, and it prevents the incident of 2026-11-12 from recurring at creation.",
-   "check": "A draft with three browsing agents on 1 GB shows a warning before launch.",
-   "dependsOn": [],
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
    "id": "spend-across-missions",
    "title": "Spend across missions on one page",
    "sprint": "28h",
@@ -920,6 +829,45 @@
    "dependsOn": [
     "model-call-gate"
    ],
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "gold-methodology-held",
+   "title": "The gold team's methodology is held in its instructions",
+   "sprint": "28h",
+   "nature": "mission",
+   "difficulty": "S to M",
+   "status": "planned",
+   "built": "For the analyst and the trader: the methodology becomes a checklist they apply to every brief and every position, kept in a protected region of their mental maps, restated in their objectives with a measure (the share of briefs that weigh every factor), and given as the done-when of their weekly tasks. Each brief and each position ends with the checklist, factor by factor.",
+   "why": "Both agents drifted from their agreed methodology several times, weighing only part of the factors or of the market information, and the sponsor had to re-direct them by hand. The sponsor attributes it to the prompts, objectives, tasks and mental maps.",
+   "fixes": [
+    {
+     "mission": "gold-digest",
+     "step": 4
+    }
+   ],
+   "notes": "Work on the mission's configuration, not the platform. Its lessons belong in the agent-design skill, so every mission gains from them.",
+   "whyHere": "Moved from 28i into 28h on 2026-12-07: a live mission is hurt now and the fix is small; in 28i it would have landed a month late. Before: The sponsor's decision of 2026-12-06: cheap, on the mission's configuration only, and it acts on a drift the sponsor sees now. Its lessons go into the agent-design skill before the platform's drift detection is designed.",
+   "check": "For four weeks, every brief and every position on Gold Digest ends with the methodology's checklist, factor by factor, and the sponsor has not had to re-direct the team.",
+   "dependsOn": [],
+   "neededWithin": "3 months",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "edit-one-objective",
+   "title": "Edit one objective without rewriting the tree",
+   "sprint": "28h",
+   "nature": "improvement",
+   "difficulty": "S to M",
+   "status": "planned",
+   "built": "An EditObjective tool changes one objective's fields, and EditObjectiveTree reports what changed besides what was asked.",
+   "why": "Changing one field means sending the whole objectives tree back, and a model retyping it drifts: it has corrupted the Software Factory's objectives twice.",
+   "fixes": [],
+   "otherwiseFor": "Instructions that hold rest on objectives with measures, which copilots must be able to edit safely.",
+   "dependsOn": [],
+   "whyHere": "Moved from 28i into 28h on 2026-12-07: small, needed within three months, and the copilot's other fixes for the gold team rely on it. Before: The sponsor's decision of 2026-12-07: the copilots must edit objectives reliably for the agents' discipline (objectives with measures) to hold.",
+   "check": "A copilot changes one KPI's target with one call; nothing else in the tree changes, and the tool reports what changed.",
    "neededWithin": "3 months",
    "judged": "2026-12-07"
   },
@@ -968,50 +916,6 @@
    "check": "A job that exits non-zero produces the mail and a cockpit entry.",
    "dependsOn": [],
    "neededWithin": "3 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "database-trouble-visible",
-   "title": "Database trouble is visible, and the daemon restarts",
-   "sprint": "28h",
-   "nature": "bug-fix",
-   "difficulty": "S to M",
-   "status": "planned",
-   "built": "The cockpit shows 'reconnecting' while the database is unreachable; a daemon that cannot reach the database exits, so the machine restarts it.",
-   "why": "The daemons retry silently, and a daemon can hang instead of exiting when the database is unreachable during a dispatch pass (audit RES-2).",
-   "fixes": [],
-   "otherwiseFor": "An audit finding on resilience.",
-   "harmSoFar": "None seen.",
-   "refactoring": "None expected.",
-   "whyHere": "Small, with the other reliability fixes.",
-   "check": "With the database cut off, the cockpit says so and the daemon restarts instead of hanging.",
-   "dependsOn": [],
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "machine-memory-watched",
-   "title": "Machine memory is watched",
-   "sprint": "28h",
-   "nature": "improvement",
-   "difficulty": "S to M",
-   "status": "planned",
-   "built": "The whole machine's free memory and pressure are sampled, with an alert.",
-   "why": "Only the daemon's own memory is monitored; a machine can thrash with no alert.",
-   "fixes": [
-    {
-     "mission": "gold-digest",
-     "step": 3
-    },
-    {
-     "mission": "ai-news-digest",
-     "step": 2
-    }
-   ],
-   "whyHere": "Two missions have run out of memory.",
-   "check": "A machine short of memory raises the alert before it thrashes.",
-   "dependsOn": [],
-   "neededWithin": "6 months",
    "judged": "2026-12-07"
   },
   {
@@ -1104,127 +1008,92 @@
    "judged": "2026-12-07"
   },
   {
-   "id": "copilot-recovers-mission",
-   "title": "The control copilot recovers a mission",
-   "sprint": "28h",
-   "nature": "journey-improvement",
-   "difficulty": "M",
-   "status": "planned",
-   "built": "For a mission in error, the control copilot diagnoses, then may run the known-good restore without waiting for a confirmation, within a recovery budget the platform counts.",
-   "why": "A mission in error waits for the operator.",
-   "fixes": [
-    {
-     "mission": "software-factory",
-     "step": 7
-    }
-   ],
-   "whyHere": "After the status is true, since it acts on the error status.",
-   "check": "A mission in error comes back without the operator, or the operator gets the copilot's diagnosis.",
-   "dependsOn": [
-    "mission-status-true"
-   ],
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "upgrade-records-survive",
-   "title": "Upgrade records survive a crash",
-   "sprint": "28h",
-   "nature": "bug-fix",
-   "difficulty": "S to M",
-   "status": "planned",
-   "built": "Runtime records are corrected against the real machines on a timer, and an upgrade interrupted by a crash still expires.",
-   "why": "The reconcile function is never called, and a crash between two writes can leave an upgraded, more expensive machine running with no end.",
-   "fixes": [],
-   "otherwiseFor": "An audit finding on resilience, and the sponsor's concern about spend.",
-   "invariants": [
-    "machine.upgrade-bounded"
-   ],
-   "harmSoFar": "No occurrence seen.",
-   "refactoring": "None expected.",
-   "whyHere": "Small, with the other reliability fixes.",
-   "check": "A crash in the middle of an upgrade leaves no upgraded machine running without an end.",
-   "dependsOn": [],
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "held-schedules-reported",
-   "title": "Held schedules reported at the resume",
+   "id": "restore-rehearsed",
+   "title": "A rehearsed database restore",
    "sprint": "28h",
    "nature": "improvement",
    "difficulty": "S",
    "status": "planned",
-   "built": "When a mission is resumed, an automated message tells the operator and the mission copilot which held schedules ran. For information only.",
-   "why": "Since 2026-11-30 a suspend holds its schedules and runs them once at the resume, and nothing tells the operator which ones ran.",
+   "built": "A written runbook with recovery targets, rehearsed once.",
+   "why": "The cluster has backups, but no restore runbook, and no recovery time measured.",
    "fixes": [],
-   "otherwiseFor": "The sponsor's request of 2026-12-06.",
-   "whyHere": "Nothing urgent: last in the sprint.",
-   "notes": "Issue #110 is to be reworded to say this (a GitHub write the sponsor confirms).",
-   "check": "Resuming a mission with two held schedules produces one message naming both.",
+   "otherwiseFor": "Needed before paying tenants.",
    "dependsOn": [],
+   "whyHere": "Moved from 29 into 28h on 2026-12-07: a backup never restored is not known to work, the rehearsal is small, and in 29 it would have landed two months late. Before: The sponsor's decision of 2026-12-07: the household mission's path; a prerequisite for every mission with sensitive personal data.",
+   "check": "To write when the sprint is planned in detail.",
    "neededWithin": "6 months",
    "judged": "2026-12-07"
   },
   {
-   "id": "gold-methodology-held",
-   "title": "The gold team's methodology is held in its instructions",
+   "id": "meteo-roles-held",
+   "title": "The meteorology pedagogue leads and the editor engages",
    "sprint": "28i",
    "nature": "mission",
    "difficulty": "S to M",
    "status": "planned",
-   "built": "For the analyst and the trader: the methodology becomes a checklist they apply to every brief and every position, kept in a protected region of their mental maps, restated in their objectives with a measure (the share of briefs that weigh every factor), and given as the done-when of their weekly tasks. Each brief and each position ends with the checklist, factor by factor.",
-   "why": "Both agents drifted from their agreed methodology several times, weighing only part of the factors or of the market information, and the sponsor had to re-direct them by hand. The sponsor attributes it to the prompts, objectives, tasks and mental maps.",
+   "built": "On the meteorology mission: the pedagogue's leading (leads at the end of each session, the course's next steps, history and techniques the pupil would not find alone) and the editor's priority (an engaging textbook, by the sponsor's editorial guidance, before fact-checking) restated as objectives with measures, recurring tasks and protected mental-map regions, by the pattern of roles-that-hold.",
+   "why": "The pedagogue reacts instead of leading, and the editor fact-checks instead of making the textbook engaging, though their prompts say otherwise.",
    "fixes": [
     {
-     "mission": "gold-digest",
-     "step": 4
-    }
-   ],
-   "notes": "Work on the mission's configuration, not the platform. Its lessons belong in the agent-design skill, so every mission gains from them.",
-   "whyHere": "The sponsor's decision of 2026-12-06: cheap, on the mission's configuration only, and it acts on a drift the sponsor sees now. Its lessons go into the agent-design skill before the platform's drift detection is designed.",
-   "check": "For four weeks, every brief and every position on Gold Digest ends with the methodology's checklist, factor by factor, and the sponsor has not had to re-direct the team.",
-   "dependsOn": [],
-   "neededWithin": "3 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "config-changes-while-running",
-   "title": "Configuration changes while the mission runs",
-   "sprint": "28i",
-   "nature": "improvement",
-   "difficulty": "M to L",
-   "status": "planned",
-   "built": "The daemon reads an agent's configuration (prompt, tools, skills, model, limits) when its turn starts, not once at boot; the configuration route accepts those changes while the mission runs, and an edit to an agent's mental map waits until its turn ends. Changes to the roster (adding or removing an agent) still need a suspend: they create OS users, folders and access rights.",
-   "why": "Every configuration change needs the mission suspended (PUT /api/missions/:id/config answers 409 otherwise): the daemon loads the configuration once at boot and hands that snapshot to 32 of its modules (models and prices, the spend cap, agents' OS users, the mailbox's roster, the job runner, the schedules, each turn). This is code debt: a decision made at boot from a copy, where the platform's rule is to read the stored truth at decision time. Changing how the Software Factory works means a suspend, a rewrite by script and a resume; a copilot that corrects an agent's drift waits for the same.",
-   "fixes": [
-    {
-     "mission": "software-factory",
+     "mission": "meteo-textbook",
      "step": 3
+    },
+    {
+     "mission": "meteo-textbook",
+     "step": 8
     }
    ],
    "dependsOn": [],
-   "refactoring": "Yes: the boot-time snapshot is replaced by reads at decision time, module by module; the roster stays a boot-time decision.",
-   "whyHere": "The sponsor's decision of 2026-12-07: the copilots must be able to correct an agent's instructions while the mission runs, which 28i's other deliverables depend on.",
-   "check": "Change an agent's prompt and a limit on a running mission: the agent's next turn uses them; a mental-map edit sent during a turn applies after it; adding an agent is refused until the mission is suspended.",
+   "whyHere": "Moved from 35 into 28i on 2026-12-07: it is the meteo instance of roles that hold, and in 35 it would have landed three months late. Before: The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
+   "check": "To write when the sprint is planned in detail.",
    "neededWithin": "6 months",
    "judged": "2026-12-07"
   },
   {
-   "id": "edit-one-objective",
-   "title": "Edit one objective without rewriting the tree",
+   "id": "readable-figures",
+   "title": "Figures are checked for readability before anyone sees them",
    "sprint": "28i",
    "nature": "improvement",
    "difficulty": "S to M",
    "status": "planned",
-   "built": "An EditObjective tool changes one objective's fields, and EditObjectiveTree reports what changed besides what was asked.",
-   "why": "Changing one field means sending the whole objectives tree back, and a model retyping it drifts: it has corrupted the Software Factory's objectives twice.",
-   "fixes": [],
-   "otherwiseFor": "Instructions that hold rest on objectives with measures, which copilots must be able to edit safely.",
+   "built": "First, find the cause: replay a few of meteo's unreadable plots through InspectImage with the mission's vision model and with a stronger one. Then: a readability list for figures (labels, units, legend, font size, colours) in the platform skills agents use for plotting, and, if the model is the cause, a vision model able to judge figures for InspectImage.",
+   "why": "The meteorology agents look at their plots (332 InspectImage calls) and still deliver some that are hard to read. The vision model is a small one, and nothing says what to check.",
+   "fixes": [
+    {
+     "mission": "meteo-textbook",
+     "step": 6
+    }
+   ],
    "dependsOn": [],
-   "whyHere": "The sponsor's decision of 2026-12-07: the copilots must edit objectives reliably for the agents' discipline (objectives with measures) to hold.",
-   "check": "A copilot changes one KPI's target with one call; nothing else in the tree changes, and the tool reports what changed.",
-   "neededWithin": "3 months",
+   "whyHere": "Moved from 35 into 28i on 2026-12-07: needed within six months, and it is the same discipline as checking one's own work. Before: The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "gathering-skill",
+   "title": "The data factory skill covers routine news and web collection",
+   "sprint": "28i",
+   "nature": "improvement",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "The platform skill `data-factory` grows into the toolkit each mission uses to automate its own collection, inside the mission: adapters for feeds (RSS), arXiv, Hacker News and similar APIs; a scraping helper for sources with no API; deduplication; and a record of each source's reliability and failures, so an unreliable source (GDELT times out often) is noticed and replaced. Each mission still runs its own factory, isolated from the others.",
+   "why": "Gold Digest and AI News Digest gather a lot of news and commentary every day, and each built its own collectors (AI News Digest's RSS, arXiv and Hacker News scripts; Gold Digest's commentary fetcher) because the skill has none. Both still lean on web research for routine reading, which costs more, is less reliable, and with browsing took AI News Digest's machine down.",
+   "fixes": [
+    {
+     "mission": "ai-news-digest",
+     "step": 3
+    },
+    {
+     "mission": "gold-digest",
+     "step": 6
+    }
+   ],
+   "notes": "The sponsor, 2026-12-06: no platform-wide gathering service; each mission runs isolated, and the platform improves the skill. Not yet checked: both missions' daily collection schedules show as cancelled in the database, and their machines are suspended, so whether the pipelines run today is to verify.",
+   "dependsOn": [],
+   "whyHere": "Moved from 35 into 28i on 2026-12-07: it is the platform half of automation first, needed within six months. Before: The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "6 months",
    "judged": "2026-12-07"
   },
   {
@@ -1318,6 +1187,52 @@
    "judged": "2026-12-07"
   },
   {
+   "id": "drift-detected",
+   "title": "Drift from an agent's role, method or objectives is detected",
+   "sprint": "28i",
+   "nature": "journey-improvement",
+   "difficulty": "M to L",
+   "status": "planned",
+   "built": "A mission can declare, for an agent, the methodology its work must follow. The mission copilot (or the agent's supervisor, with the supervisor's view of the team) checks the agent's work products against it on a schedule, and tells the operator when factors stop being weighed, with the evidence. It may take the form of an independent auditor agent, outside the mission's team, that checks missions for behaviour inconsistent with their objectives and reports to the operator (merged from 'An independent auditor agent', accepted risks A-006 to A-008).",
+   "why": "On Gold Digest the mission copilot did not notice that the analyst and the trader had drifted from their methodology; the sponsor did, several times. Nothing in the platform compares an agent's work with what it agreed to do.",
+   "fixes": [
+    {
+     "mission": "gold-digest",
+     "step": 4
+    }
+   ],
+   "dependsOn": [
+    "supervisor-view"
+   ],
+   "notes": "Merged with auditor-agent (the sponsor, 2026-12-07).",
+   "whyHere": "Moved from 36 into 28i on 2026-12-07: the gold team's drift is a pain now, and detection belongs with the instructions that should prevent it; after the supervisor's view. Before: The sponsor's decision of 2026-12-07: watching agents and the platform, once the governance engine exists.",
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "config-changes-while-running",
+   "title": "Configuration changes while the mission runs",
+   "sprint": "28i",
+   "nature": "improvement",
+   "difficulty": "M to L",
+   "status": "planned",
+   "built": "The daemon reads an agent's configuration (prompt, tools, skills, model, limits) when its turn starts, not once at boot; the configuration route accepts those changes while the mission runs, and an edit to an agent's mental map waits until its turn ends. Changes to the roster (adding or removing an agent) still need a suspend: they create OS users, folders and access rights.",
+   "why": "Every configuration change needs the mission suspended (PUT /api/missions/:id/config answers 409 otherwise): the daemon loads the configuration once at boot and hands that snapshot to 32 of its modules (models and prices, the spend cap, agents' OS users, the mailbox's roster, the job runner, the schedules, each turn). This is code debt: a decision made at boot from a copy, where the platform's rule is to read the stored truth at decision time. Changing how the Software Factory works means a suspend, a rewrite by script and a resume; a copilot that corrects an agent's drift waits for the same.",
+   "fixes": [
+    {
+     "mission": "software-factory",
+     "step": 3
+    }
+   ],
+   "dependsOn": [],
+   "refactoring": "Yes: the boot-time snapshot is replaced by reads at decision time, module by module; the roster stays a boot-time decision.",
+   "whyHere": "The sponsor's decision of 2026-12-07: the copilots must be able to correct an agent's instructions while the mission runs, which 28i's other deliverables depend on.",
+   "check": "Change an agent's prompt and a limit on a running mission: the agent's next turn uses them; a mental-map edit sent during a turn applies after it; adding an agent is refused until the mission is suspended.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
+  },
+  {
    "id": "copilot-edits-mental-maps",
    "title": "The mission copilot edits other agents' mental maps",
    "sprint": "28i",
@@ -1331,6 +1246,178 @@
    "dependsOn": [],
    "whyHere": "The sponsor's decision of 2026-12-06: the mission copilot needs it to correct an agent's drift, with the other deliverables on agents' discipline in this sprint.",
    "check": "The mission copilot changes a field in a teammate's protected mental-map region; the change is recorded with who made it.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "history-deleted",
+   "title": "Old conversation history is deleted",
+   "sprint": "28j",
+   "nature": "improvement",
+   "difficulty": "M",
+   "status": "planned",
+   "built": "Messages already compacted are removed after a retention period.",
+   "why": "Compaction only marks messages; nothing deletes them. On 2026-09-20 the collection held 302 MB of a 512 MB limit (to re-measure).",
+   "fixes": [],
+   "otherwiseFor": "The sponsor's concern about spend: the database bill, and a full database stops every mission.",
+   "whyHere": "Moved from 28h into 28j on 2026-12-07: needed within six months, after 28h's three-month items. Before: Part of containing running costs.",
+   "notes": "Agents search old messages, so what may be deleted is a decision.",
+   "check": "The collection stops growing on a mission that compacts; the storage alert stays quiet.",
+   "dependsOn": [],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "machine-fits-team",
+   "title": "The machine fits the team",
+   "sprint": "28j",
+   "nature": "improvement",
+   "difficulty": "S",
+   "status": "planned",
+   "built": "Sizing guidance in the mission-design skill, and a check at draft time that warns when a browsing-heavy team gets the smallest machine.",
+   "why": "Nothing tells the copilot or the operator that browsing-heavy teams need more memory.",
+   "fixes": [
+    {
+     "mission": "ai-news-digest",
+     "step": 1
+    }
+   ],
+   "whyHere": "Moved from 28h into 28j on 2026-12-07: needed within six months, after 28h's three-month items. Before: Cheap, and it prevents the incident of 2026-11-12 from recurring at creation.",
+   "check": "A draft with three browsing agents on 1 GB shows a warning before launch.",
+   "dependsOn": [],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "database-trouble-visible",
+   "title": "Database trouble is visible, and the daemon restarts",
+   "sprint": "28j",
+   "nature": "bug-fix",
+   "difficulty": "S to M",
+   "status": "planned",
+   "built": "The cockpit shows 'reconnecting' while the database is unreachable; a daemon that cannot reach the database exits, so the machine restarts it.",
+   "why": "The daemons retry silently, and a daemon can hang instead of exiting when the database is unreachable during a dispatch pass (audit RES-2).",
+   "fixes": [],
+   "otherwiseFor": "An audit finding on resilience.",
+   "harmSoFar": "None seen.",
+   "refactoring": "None expected.",
+   "whyHere": "Moved from 28h into 28j on 2026-12-07: needed within six months, after 28h's three-month items. Before: Small, with the other reliability fixes.",
+   "check": "With the database cut off, the cockpit says so and the daemon restarts instead of hanging.",
+   "dependsOn": [],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "machine-memory-watched",
+   "title": "Machine memory is watched",
+   "sprint": "28j",
+   "nature": "improvement",
+   "difficulty": "S to M",
+   "status": "planned",
+   "built": "The whole machine's free memory and pressure are sampled, with an alert.",
+   "why": "Only the daemon's own memory is monitored; a machine can thrash with no alert.",
+   "fixes": [
+    {
+     "mission": "gold-digest",
+     "step": 3
+    },
+    {
+     "mission": "ai-news-digest",
+     "step": 2
+    }
+   ],
+   "whyHere": "Moved from 28h into 28j on 2026-12-07: needed within six months, after 28h's three-month items. Before: Two missions have run out of memory.",
+   "check": "A machine short of memory raises the alert before it thrashes.",
+   "dependsOn": [],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "copilot-recovers-mission",
+   "title": "The control copilot recovers a mission",
+   "sprint": "28j",
+   "nature": "journey-improvement",
+   "difficulty": "M",
+   "status": "planned",
+   "built": "For a mission in error, the control copilot diagnoses, then may run the known-good restore without waiting for a confirmation, within a recovery budget the platform counts.",
+   "why": "A mission in error waits for the operator.",
+   "fixes": [
+    {
+     "mission": "software-factory",
+     "step": 7
+    }
+   ],
+   "whyHere": "Moved from 28h into 28j on 2026-12-07: needed within six months, after 28h's three-month items. Before: After the status is true, since it acts on the error status.",
+   "check": "A mission in error comes back without the operator, or the operator gets the copilot's diagnosis.",
+   "dependsOn": [
+    "mission-status-true"
+   ],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "upgrade-records-survive",
+   "title": "Upgrade records survive a crash",
+   "sprint": "28j",
+   "nature": "bug-fix",
+   "difficulty": "S to M",
+   "status": "planned",
+   "built": "Runtime records are corrected against the real machines on a timer, and an upgrade interrupted by a crash still expires.",
+   "why": "The reconcile function is never called, and a crash between two writes can leave an upgraded, more expensive machine running with no end.",
+   "fixes": [],
+   "otherwiseFor": "An audit finding on resilience, and the sponsor's concern about spend.",
+   "invariants": [
+    "machine.upgrade-bounded"
+   ],
+   "harmSoFar": "No occurrence seen.",
+   "refactoring": "None expected.",
+   "whyHere": "Moved from 28h into 28j on 2026-12-07: needed within six months, after 28h's three-month items. Before: Small, with the other reliability fixes.",
+   "check": "A crash in the middle of an upgrade leaves no upgraded machine running without an end.",
+   "dependsOn": [],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "held-schedules-reported",
+   "title": "Held schedules reported at the resume",
+   "sprint": "28j",
+   "nature": "improvement",
+   "difficulty": "S",
+   "status": "planned",
+   "built": "When a mission is resumed, an automated message tells the operator and the mission copilot which held schedules ran. For information only.",
+   "why": "Since 2026-11-30 a suspend holds its schedules and runs them once at the resume, and nothing tells the operator which ones ran.",
+   "fixes": [],
+   "otherwiseFor": "The sponsor's request of 2026-12-06.",
+   "whyHere": "Moved from 28h into 28j on 2026-12-07: needed within six months, after 28h's three-month items. Before: Nothing urgent: last in the sprint.",
+   "notes": "Issue #110 is to be reworded to say this (a GitHub write the sponsor confirms).",
+   "check": "Resuming a mission with two held schedules produces one message naming both.",
+   "dependsOn": [],
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "traceability-remainder",
+   "title": "Traceability: the code checked against the product catalog",
+   "sprint": "28j",
+   "nature": "enabler",
+   "difficulty": "to assess",
+   "status": "in-progress",
+   "built": "T3: the trace's reports reach the reviewers and a run is measured against known answers. T4: ADR rules with what they govern and what enforces them, and dependency rules checked by dependency-cruiser.",
+   "why": "Reviewers judged code against commit messages, not against what MAGI is meant to do.",
+   "fixes": [
+    {
+     "mission": "software-factory",
+     "step": 4
+    }
+   ],
+   "docs": [
+    "docs/adr/0036-product-and-architecture-baselines.md",
+    "docs/practices/traceability.md"
+   ],
+   "notes": "Was sprint 30t. T1 (every entry point declares its operation) and T2 (npm run trace) done 2026-11-16.",
+   "dependsOn": [],
+   "whyHere": "Moved from 30 into 28j on 2026-12-07, to keep sprint 30 to what is needed within a month or three. Before: In progress since sprint 30t; it feeds the catalog step of the Software Factory's journey.",
+   "check": "To write when the sprint is planned in detail.",
    "neededWithin": "6 months",
    "judged": "2026-12-07"
   },
@@ -1418,6 +1505,40 @@
    "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
    "check": "To write when the sprint is planned in detail.",
    "neededWithin": "to assess"
+  },
+  {
+   "id": "private-folders-in-files",
+   "title": "Agents' private folders in the Files tab",
+   "sprint": "34",
+   "nature": "improvement",
+   "difficulty": "S",
+   "status": "planned",
+   "built": "The Files tab shows each agent's private folder, read-only; the server already provides it.",
+   "why": "The Files tab shows only the shared folder.",
+   "fixes": [],
+   "otherwiseFor": "An operator request.",
+   "dependsOn": [],
+   "whyHere": "Moved from 30 into 34 on 2026-12-07, with the other cockpit work, to keep sprint 30 short. Before: The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.",
+   "check": "The Files tab lists each agent's private folder, read-only, and opens a file in it.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "schedule-form",
+   "title": "A form to create a schedule",
+   "sprint": "34",
+   "nature": "improvement",
+   "difficulty": "S",
+   "status": "planned",
+   "built": "A form in the Schedule tab: recipients from the roster, subject, body, a one-off time or a cron.",
+   "why": "The operator can create a schedule only through a copilot.",
+   "fixes": [],
+   "otherwiseFor": "An operator request (product decision Q-03).",
+   "dependsOn": [],
+   "whyHere": "Moved from 30 into 34 on 2026-12-07, with the other cockpit work, to keep sprint 30 short. Before: The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.",
+   "check": "The Schedule tab creates a one-off and a recurring schedule, validated as a copilot's would be.",
+   "neededWithin": "6 months",
+   "judged": "2026-12-07"
   },
   {
    "id": "decisions-inbox",
@@ -1795,23 +1916,6 @@
    "judged": "2026-12-07"
   },
   {
-   "id": "restore-rehearsed",
-   "title": "A rehearsed database restore",
-   "sprint": "29",
-   "nature": "improvement",
-   "difficulty": "S",
-   "status": "planned",
-   "built": "A written runbook with recovery targets, rehearsed once.",
-   "why": "The cluster has backups, but no restore runbook, and no recovery time measured.",
-   "fixes": [],
-   "otherwiseFor": "Needed before paying tenants.",
-   "dependsOn": [],
-   "whyHere": "The sponsor's decision of 2026-12-07: the household mission's path; a prerequisite for every mission with sensitive personal data.",
-   "check": "To write when the sprint is planned in detail.",
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
    "id": "household-team",
    "title": "The household team grows",
    "sprint": "29",
@@ -1841,78 +1945,6 @@
    "whyHere": "The sponsor's decision of 2026-12-07: the household mission's path; a prerequisite for every mission with sensitive personal data.",
    "check": "To write when the sprint is planned in detail.",
    "neededWithin": "12 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "gathering-skill",
-   "title": "The data factory skill covers routine news and web collection",
-   "sprint": "35",
-   "nature": "improvement",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "The platform skill `data-factory` grows into the toolkit each mission uses to automate its own collection, inside the mission: adapters for feeds (RSS), arXiv, Hacker News and similar APIs; a scraping helper for sources with no API; deduplication; and a record of each source's reliability and failures, so an unreliable source (GDELT times out often) is noticed and replaced. Each mission still runs its own factory, isolated from the others.",
-   "why": "Gold Digest and AI News Digest gather a lot of news and commentary every day, and each built its own collectors (AI News Digest's RSS, arXiv and Hacker News scripts; Gold Digest's commentary fetcher) because the skill has none. Both still lean on web research for routine reading, which costs more, is less reliable, and with browsing took AI News Digest's machine down.",
-   "fixes": [
-    {
-     "mission": "ai-news-digest",
-     "step": 3
-    },
-    {
-     "mission": "gold-digest",
-     "step": 6
-    }
-   ],
-   "notes": "The sponsor, 2026-12-06: no platform-wide gathering service; each mission runs isolated, and the platform improves the skill. Not yet checked: both missions' daily collection schedules show as cancelled in the database, and their machines are suspended, so whether the pipelines run today is to verify.",
-   "dependsOn": [],
-   "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
-   "check": "To write when the sprint is planned in detail.",
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "meteo-roles-held",
-   "title": "The meteorology pedagogue leads and the editor engages",
-   "sprint": "35",
-   "nature": "mission",
-   "difficulty": "S to M",
-   "status": "planned",
-   "built": "On the meteorology mission: the pedagogue's leading (leads at the end of each session, the course's next steps, history and techniques the pupil would not find alone) and the editor's priority (an engaging textbook, by the sponsor's editorial guidance, before fact-checking) restated as objectives with measures, recurring tasks and protected mental-map regions, by the pattern of roles-that-hold.",
-   "why": "The pedagogue reacts instead of leading, and the editor fact-checks instead of making the textbook engaging, though their prompts say otherwise.",
-   "fixes": [
-    {
-     "mission": "meteo-textbook",
-     "step": 3
-    },
-    {
-     "mission": "meteo-textbook",
-     "step": 8
-    }
-   ],
-   "dependsOn": [],
-   "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
-   "check": "To write when the sprint is planned in detail.",
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "readable-figures",
-   "title": "Figures are checked for readability before anyone sees them",
-   "sprint": "35",
-   "nature": "improvement",
-   "difficulty": "S to M",
-   "status": "planned",
-   "built": "First, find the cause: replay a few of meteo's unreadable plots through InspectImage with the mission's vision model and with a stronger one. Then: a readability list for figures (labels, units, legend, font size, colours) in the platform skills agents use for plotting, and, if the model is the cause, a vision model able to judge figures for InspectImage.",
-   "why": "The meteorology agents look at their plots (332 InspectImage calls) and still deliver some that are hard to read. The vision model is a small one, and nothing says what to check.",
-   "fixes": [
-    {
-     "mission": "meteo-textbook",
-     "step": 6
-    }
-   ],
-   "dependsOn": [],
-   "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
-   "check": "To write when the sprint is planned in detail.",
-   "neededWithin": "6 months",
    "judged": "2026-12-07"
   },
   {
@@ -1971,30 +2003,6 @@
    "whyHere": "The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.",
    "check": "To write when the sprint is planned in detail.",
    "neededWithin": "12 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "drift-detected",
-   "title": "Drift from an agent's role, method or objectives is detected",
-   "sprint": "36",
-   "nature": "journey-improvement",
-   "difficulty": "M to L",
-   "status": "planned",
-   "built": "A mission can declare, for an agent, the methodology its work must follow. The mission copilot (or the agent's supervisor, with the supervisor's view of the team) checks the agent's work products against it on a schedule, and tells the operator when factors stop being weighed, with the evidence. It may take the form of an independent auditor agent, outside the mission's team, that checks missions for behaviour inconsistent with their objectives and reports to the operator (merged from 'An independent auditor agent', accepted risks A-006 to A-008).",
-   "why": "On Gold Digest the mission copilot did not notice that the analyst and the trader had drifted from their methodology; the sponsor did, several times. Nothing in the platform compares an agent's work with what it agreed to do.",
-   "fixes": [
-    {
-     "mission": "gold-digest",
-     "step": 4
-    }
-   ],
-   "dependsOn": [
-    "supervisor-view"
-   ],
-   "notes": "Merged with auditor-agent (the sponsor, 2026-12-07).",
-   "whyHere": "The sponsor's decision of 2026-12-07: watching agents and the platform, once the governance engine exists.",
-   "check": "To write when the sprint is planned in detail.",
-   "neededWithin": "6 months",
    "judged": "2026-12-07"
   },
   {

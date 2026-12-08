@@ -201,7 +201,7 @@ cursors. They become:
   of `findings.json` and the "leads waiting" mail: a lead can no longer be stranded where only
   one agent sees it;
 - **spend read from the database** (`llmCallLog`, where every Investigate call is already
-  logged with its job), not `spend.json`, once the model-call gate exists (28h); the job stops if
+  logged with its job), not `spend.json`, once the model-call gate exists (sprint 30); the job stops if
   the database cannot be read;
 - **fix claims run in one place**, not in both jobs;
 - one shared file of counts per job for the brief, as today.
