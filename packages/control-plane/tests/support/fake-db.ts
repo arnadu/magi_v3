@@ -15,34 +15,57 @@ import { ObjectId } from "mongodb";
 
 export type Doc = Record<string, unknown>;
 
-function getPath(doc: Doc, path: string): unknown {
-	let cur: unknown = doc;
-	for (const key of path.split(".")) {
-		if (typeof cur !== "object" || cur === null) return undefined;
-		cur = (cur as Doc)[key];
+/**
+ * A dotted field path's keys. A key that reaches an object's prototype instead of a field
+ * (`__proto__`, `constructor`, `prototype`) is refused, so no test can write into
+ * Object.prototype by walking a path (prototype pollution).
+ */
+const PROTOTYPE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+function pathKeys(path: string): string[] {
+	const keys = path.split(".");
+	const bad = keys.find((k) => PROTOTYPE_KEYS.has(k));
+	if (bad !== undefined) {
+		throw new Error(
+			`fake-db: field path ${JSON.stringify(path)} uses the reserved key ${bad}`,
+		);
 	}
-	return cur;
+	return keys;
+}
+
+/** The object's own property `key`, never one inherited from its prototype. */
+function own(obj: unknown, key: string): unknown {
+	return typeof obj === "object" && obj !== null && Object.hasOwn(obj, key)
+		? (obj as Doc)[key]
+		: undefined;
+}
+
+function getPath(doc: Doc, path: string): unknown {
+	return pathKeys(path).reduce<unknown>((cur, key) => own(cur, key), doc);
+}
+
+/** The object at `keys` under `doc`, creating empty objects on the way. */
+function parentFor(doc: Doc, keys: string[]): Doc {
+	return keys.reduce<Doc>((cur, key) => {
+		const next = own(cur, key);
+		if (typeof next === "object" && next !== null) return next as Doc;
+		const created: Doc = {};
+		cur[key] = created;
+		return created;
+	}, doc);
 }
 
 function setPath(doc: Doc, path: string, value: unknown): void {
-	const keys = path.split(".");
-	let cur = doc;
-	for (const key of keys.slice(0, -1)) {
-		if (typeof cur[key] !== "object" || cur[key] === null) cur[key] = {};
-		cur = cur[key] as Doc;
-	}
-	cur[keys[keys.length - 1]] = value;
+	const keys = pathKeys(path);
+	parentFor(doc, keys.slice(0, -1))[keys[keys.length - 1]] = value;
 }
 
 function unsetPath(doc: Doc, path: string): void {
-	const keys = path.split(".");
-	let cur: unknown = doc;
-	for (const key of keys.slice(0, -1)) {
-		if (typeof cur !== "object" || cur === null) return;
-		cur = (cur as Doc)[key];
-	}
-	if (typeof cur === "object" && cur !== null) {
-		delete (cur as Doc)[keys[keys.length - 1]];
+	const keys = pathKeys(path);
+	const parent = keys
+		.slice(0, -1)
+		.reduce<unknown>((cur, key) => own(cur, key), doc);
+	if (typeof parent === "object" && parent !== null) {
+		delete (parent as Doc)[keys[keys.length - 1]];
 	}
 }
 
