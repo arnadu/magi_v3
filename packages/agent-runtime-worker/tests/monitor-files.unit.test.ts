@@ -88,6 +88,7 @@ beforeEach(() => {
 	writeFileSync(join(root, "docs", "a.md"), "# A");
 	writeFileSync(join(root, "docs", "pic.png"), Buffer.from([0x89, 0x50]));
 	writeFileSync(
+		// nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag -- a fixed hostile SVG written into the test's own temporary folder, so the route's refusal to serve it inline can be tested; nothing external reaches it
 		join(root, "docs", "evil.svg"),
 		'<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>',
 	);
