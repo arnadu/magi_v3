@@ -62,7 +62,7 @@ def test_tags_rationale_order_and_citations_are_checked():
     by_id(doc, "machine-fits-team")["nature"] = "wish"
     by_id(doc, "product-manager")["dependsOn"] = ["development-lead", "nothing"]
     by_id(doc, "editable-templates")["docs"] = ["docs/no-such-file.md"]
-    by_id(doc, "schedule-form")["sprint"] = "31"
+    by_id(doc, "review-before-merge")["sprint"] = "31"
     found = roadmap.problems(doc, root=str(REPO))
     assert "model-call-gate: a bug fix states harmSoFar" in found
     assert "developer-address: a tactical deliverable states temporaryUntil" in found
