@@ -102,9 +102,7 @@ field someone has to keep, and concurrent rewrites lose each other's changes.
 verified ──► placed ──► in progress ──► fixed ──► done
    │           │                          │
    │           │                          └─► placed  (the owner finds the fix incomplete)
-   └───────────┴──► closed (a mistake · no longer applies · accepted risk until <date> · not worth fixing* · duplicate)
-
-   * never for a vulnerability; see below
+   └───────────┴──► closed (a mistake · no longer a finding · accepted risk until <date> · duplicate)
 ```
 
 | Move | Who | Records |
@@ -117,7 +115,7 @@ verified ──► placed ──► in progress ──► fixed ──► done
 | in progress → fixed | code, from a commit's `Fixes-finding:` or `Closes-item:` trailer, once the change is merged after review | the commit |
 | fixed → done | the owner, after reading the fix in what is deployed | what it checked |
 | fixed → placed | the owner | what is still open |
-| reclassified | the owner, with evidence; the lead agrees | the new kind or severity, and why (a vulnerability that is not one becomes a code finding with its own time range) |
+| reclassified | the owner, with evidence; the lead agrees | the new kind or severity, and why (a security finding shown not to be one becomes an ordinary code finding, with its own time range) |
 | → closed | the owner with the lead; an accepted risk: the sponsor, with an expiry | the reason |
 
 **Criticality is a time range** (the sponsor, 2026-12-07: the best way to ground it). Each
@@ -140,24 +138,23 @@ new range.
 that leaks money or breaks a spend limit; a live incident on a mission. Nothing else jumps the
 order.
 
-**A vulnerability is never ignored** (the sponsor, 2026-12-07), whatever its severity. It leaves
-the list only when:
+**No finding is ignored** (the sponsor, 2026-12-07), whatever its severity: a LOW is fixed by
+its deadline like any other. A finding leaves the list only when:
 - it is **fixed** and its owner has verified the fix;
-- it was **a mistake**: the finding was wrong (closed as a false positive, with the evidence);
-- it is **no longer a vulnerability**: the code it concerned is gone (closed, citing the commit),
-  or its owner shows that nobody less trusted controls the input or reaches the use, and it is
-  reclassified as an ordinary code finding with its own time range;
+- it was **a mistake**: the finding was wrong (closed, with the evidence);
+- it is **no longer a finding**: the code or document it concerned is gone or has changed so the
+  defect is no longer there (closed, citing the commit);
+- it is a **duplicate** of another item (closed, naming it);
 - the sponsor **accepts the risk** for a stated period, after which it returns to the sponsor.
 
-"Not worth fixing" is a reason only for findings that are not vulnerabilities (documentation,
-maintainability, tests): at its deadline such an item is fixed, or closed by its owner and the
-lead with the reason.
+There is no "not worth fixing". A finding that seems not worth its cost is a question for the
+sponsor: fix it, or accept it for a period.
 
 ## The roles
 
 - **Reviewers** (appsec, code reviewer, documenter) create findings once verified, verify fixes,
-  reclassify with evidence, and propose closing a mistake or, for non-vulnerabilities, what is not
-  worth fixing.
+  reclassify with evidence, and propose closing a mistake, a duplicate, or what is no longer a
+  finding.
 - **The product manager** owns the one list's order with the sponsor, and the deliverables in it.
   Reports to the sponsor.
 - **The development lead** triages: places every verified finding, uses the expedite lane under
