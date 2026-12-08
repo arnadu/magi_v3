@@ -1,7 +1,7 @@
 {
  "meta": {
-  "commit": "6a27ac7",
-  "time": "2026-12-08T19:13:43Z"
+  "commit": "3218b3f",
+  "time": "2026-12-08T19:22:30Z"
  },
  "findings": [
   {
@@ -1581,7 +1581,7 @@
      ]
     }
    ],
-   "new": true
+   "new": false
   },
   {
    "key": "b9fd8d33a65d",
@@ -1697,7 +1697,7 @@
      ]
     }
    ],
-   "new": true
+   "new": false
   },
   {
    "key": "6eaf3eb4af0e",
