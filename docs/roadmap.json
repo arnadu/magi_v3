@@ -545,7 +545,7 @@
    "sprint": "30",
    "nature": "tactical",
    "difficulty": "S to M",
-   "status": "in-progress",
+   "status": "done",
    "built": "Agents can mail `developer`. Admin-only routes read that mailbox and post from it. A script and a session-start hook show unread mail and the lead's pick at the start of a coding session.",
    "why": "Claude Code acts as the developer today, from outside the mission. It can read files there, but it can only write to agents by posing as the sponsor.",
    "fixes": [
@@ -556,7 +556,7 @@
    ],
    "temporaryUntil": "The Software Factory has a coding agent: it takes the `developer` id, and the routes, script and hook are removed.",
    "whyHere": "Every signal of the development life cycle (the start, questions, ready, defects returned, the merge recommendation) goes through this address; first since 2026-12-08. The sponsor wants it before the lead is launched (2026-12-06). It comes first because it also serves the product manager: once a deliverable is chosen, the developer and the product manager refine its requirements together.",
-   "check": "An agent mails `developer`; the mail shows at the start of the next session; the reply arrives from `developer`, not from the sponsor.",
+   "check": "An agent mails `developer`; the mail shows at the start of the next session; the reply arrives from `developer`, not from the sponsor. Done 2026-12-08: the mission copilot of the live Software Factory mission received a mail from `developer` and replied to it, read through scripts/dev-mail.mjs (commits 431445d, 32732e2).",
    "docs": [
     "docs/plans/software-factory-requirements.md"
    ],
