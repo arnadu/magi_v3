@@ -28,6 +28,7 @@ export const TEXT_EXTENSIONS = new Set([
 	".md",
 	".markdown",
 	".json",
+	".jsonl",
 	".yaml",
 	".yml",
 	".toml",

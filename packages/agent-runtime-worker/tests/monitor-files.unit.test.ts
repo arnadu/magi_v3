@@ -201,6 +201,16 @@ describe("serveFileNode", () => {
 		});
 	});
 
+	it("serves a JSON Lines log as text", async () => {
+		writeFileSync(join(root, "docs", "events.jsonl"), '{"id":"CR-001"}\n');
+		const r = fakeResponse();
+		serveFileNode(root, "docs/events.jsonl", r.res);
+		expect(JSON.parse((await r.body()).toString())).toMatchObject({
+			encoding: "text",
+			content: '{"id":"CR-001"}\n',
+		});
+	});
+
 	it("refuses symlinks out and in, traversal, and reports missing files", async () => {
 		for (const [p, status] of [
 			["docs/leak.txt", 400],
