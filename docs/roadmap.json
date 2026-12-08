@@ -432,14 +432,14 @@
    "aim": "Spend first, then the live missions' pains and operational hardening needed within three months",
    "status": "next",
    "decided": "2026-11-09",
-   "targetEnd": "2027-03-12"
+   "targetEnd": "2027-02-26"
   },
   {
    "id": "28i",
    "aim": "Agents that keep to their role, their method and their files, and drift that is seen",
    "status": "planned",
    "decided": "2026-12-07",
-   "targetEnd": "2027-04-16"
+   "targetEnd": "2027-04-09"
   },
   {
    "id": "28j",
@@ -447,20 +447,21 @@
    "status": "planned",
    "decided": "2026-12-07",
    "note": "Split from 28h on 2026-12-07 when priorities became time ranges: the items needed within six months, after the three-month ones.",
-   "targetEnd": "2027-05-14"
-  },
-  {
-   "id": "34",
-   "aim": "Designing and launching a mission (an MVP priority)",
-   "status": "planned",
-   "decided": "2026-12-07",
-   "targetEnd": "2027-06-18"
+   "targetEnd": "2027-05-07"
   },
   {
    "id": "31",
    "aim": "The governance engine, built on meteo, for the Software Factory's tollgates",
    "status": "planned",
    "decided": "2026-11-09",
+   "targetEnd": "2027-06-11",
+   "note": "Moved before 34 on 2026-12-08: the sponsor ranks governance above editable templates, and budgets by objective need its chain of approvals."
+  },
+  {
+   "id": "34",
+   "aim": "Designing and launching a mission (an MVP priority)",
+   "status": "planned",
+   "decided": "2026-12-07",
    "targetEnd": "2027-07-16"
   },
   {
@@ -865,29 +866,6 @@
    ],
    "neededWithin": "3 months",
    "judged": "2026-12-07"
-  },
-  {
-   "id": "budgets-by-objective",
-   "title": "Budgets by objective and task, per day, week or month",
-   "sprint": "28h",
-   "nature": "improvement",
-   "neededWithin": "6 months",
-   "judged": "2026-12-08",
-   "difficulty": "M to L",
-   "status": "planned",
-   "built": "The operator sets daily, weekly or monthly budgets on objectives and tasks; the model-call gate refuses a call past the budget of the objective or task that pays for it; the cockpit shows spend against each. A platform capability for every mission. Built on what exists: each turn's cost is attributed to tasks and objectives (ADR-0019) and both carry a budgetUsd that agents see but nothing enforces.",
-   "why": "Today the only limits are per turn, per agent's lifetime and per mission: none is per period, and none follows the work. The sponsor, 2026-12-08: tight caps per reviewer contain a runaway for now, but missions need budgets by objective or task, per period.",
-   "whyHere": "After the model-call gate, which is its enforcement point, and with the other spend deliverables of 28h. Proposed by the developer on 2026-12-08; its place and need are for the sponsor and the product manager to confirm.",
-   "check": "A task with a daily budget stops its agent's calls for it once the day's spend reaches the budget, resumes the next day, and the cockpit shows the spend against the budget.",
-   "fixes": [
-    {
-     "mission": "software-factory",
-     "step": 5
-    }
-   ],
-   "dependsOn": [
-    "model-call-gate"
-   ]
   },
   {
    "id": "gold-methodology-held",
@@ -1479,125 +1457,6 @@
    "judged": "2026-12-07"
   },
   {
-   "id": "editable-templates",
-   "title": "Editable templates, designed with the control copilot",
-   "sprint": "34",
-   "nature": "journey-improvement",
-   "difficulty": "L",
-   "status": "planned",
-   "built": "Decision 6 of the catalog review (docs/plans/catalog-review.md, 2026-11-19): a template store; the operator or the control copilot creates a template blank, by cloning one, or from a running mission, and edits all of it (parameters, roster, objectives, each agent's prompt, tasks, mental map, tools and skills, copying skills from any template or mission); a launch asks only for a unique name and copies the template. Drafts disappear. The preset templates stay in the repository and are loaded into the store at installation. An ADR first, revising ADR-0021. The control copilot reads and edits all of a template, including what the operator changed by hand, so it can review a template before launch (it can write a draft's configuration today and cannot read it back). The control copilot guides the operator through the design, with a form-based view of the configuration beside the conversation (merged from 'Mission builder').",
-   "why": "Designing a new mission is a key step of the user journey, and the MVP must support it (the sponsor, 2026-12-06). Building AI News Digest from scratch was difficult: templates are read-only files in the repository, changed only by a deploy, and preparation happens on a draft mission that cannot become a template, be cloned, or take skills from other missions. On Tutor, the operator edited the draft by hand and asked the copilot to review it before launch; the copilot had no way to read it (#47).",
-   "fixes": [
-    {
-     "mission": "ai-news-digest",
-     "step": 1
-    },
-    {
-     "mission": "tutor",
-     "step": 1
-    }
-   ],
-   "docs": [
-    "docs/plans/catalog-review.md",
-    "docs/product/journeys.md"
-   ],
-   "notes": "Journeys J-02 (launch from a template) and J-21 (design a template with the control copilot) in the product catalog.",
-   "dependsOn": [],
-   "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
-   "check": "To write when the sprint is planned in detail.",
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "operator-stories-as-tests",
-   "title": "Operator stories replayed as tests",
-   "sprint": "34",
-   "nature": "enabler",
-   "difficulty": "L",
-   "status": "planned",
-   "built": "A test runner that plays an operator's story against the real copilots. The test stands in for the operator: it sends the request, confirms each card, and answers questions with scripted replies. At the end it checks the resulting state, never the wording, and measures friction (cards, operator messages, time). A scripted-model version runs on every push, the real-model version nightly. The same runner later measures research quality and scores the Software Factory's reviewers against known answers.",
-   "why": "In November 2026 setting up a mission through the control copilot took about ten confirmations over five hours and left the mission with the wrong name. Every part worked alone; the failures were between the parts, where no test looks.",
-   "fixes": [],
-   "otherwiseFor": "The sponsor's concern about code quality.",
-   "difficultyNote": "About 7 days in 5 steps (its plan).",
-   "docs": [
-    "docs/plans/scenario-test-harness.md"
-   ],
-   "dependsOn": [],
-   "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
-   "check": "To write when the sprint is planned in detail.",
-   "neededWithin": "12 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "onboarding-usage-dashboard",
-   "title": "Onboarding and a usage dashboard",
-   "sprint": "34",
-   "nature": "journey-improvement",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "To be defined.",
-   "why": "A new operator has no guided start, and no dashboard of their usage.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (OPS-4); the journey step it serves is to identify.",
-   "notes": "Scoped out of 28h on 2026-11-09.",
-   "dependsOn": [],
-   "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
-   "check": "To write when the sprint is planned in detail.",
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "new-models",
-   "title": "New models without hand-made entries (pi-ai 1.x)",
-   "sprint": "34",
-   "nature": "improvement",
-   "difficulty": "to assess",
-   "status": "planned",
-   "built": "MAGI runs on pi-ai 1.x, or validates models against OpenRouter's live catalog.",
-   "why": "Every model released since July is refused unless added to the platform by hand.",
-   "fixes": [],
-   "otherwiseFor": "Carried over from the first roadmap (AGENT-4); the journey step it serves is to identify.",
-   "dependsOn": [],
-   "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
-   "check": "To write when the sprint is planned in detail.",
-   "neededWithin": "to assess"
-  },
-  {
-   "id": "private-folders-in-files",
-   "title": "Agents' private folders in the Files tab",
-   "sprint": "34",
-   "nature": "improvement",
-   "difficulty": "S",
-   "status": "planned",
-   "built": "The Files tab shows each agent's private folder, read-only; the server already provides it.",
-   "why": "The Files tab shows only the shared folder.",
-   "fixes": [],
-   "otherwiseFor": "An operator request.",
-   "dependsOn": [],
-   "whyHere": "Moved from 30 into 34 on 2026-12-07, with the other cockpit work, to keep sprint 30 short. Before: The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.",
-   "check": "The Files tab lists each agent's private folder, read-only, and opens a file in it.",
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
-   "id": "schedule-form",
-   "title": "A form to create a schedule",
-   "sprint": "34",
-   "nature": "improvement",
-   "difficulty": "S",
-   "status": "planned",
-   "built": "A form in the Schedule tab: recipients from the roster, subject, body, a one-off time or a cron.",
-   "why": "The operator can create a schedule only through a copilot.",
-   "fixes": [],
-   "otherwiseFor": "An operator request (product decision Q-03).",
-   "dependsOn": [],
-   "whyHere": "Moved from 30 into 34 on 2026-12-07, with the other cockpit work, to keep sprint 30 short. Before: The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.",
-   "check": "The Schedule tab creates a one-off and a recurring schedule, validated as a copilot's would be.",
-   "neededWithin": "6 months",
-   "judged": "2026-12-07"
-  },
-  {
    "id": "decisions-inbox",
    "title": "The decisions inbox",
    "sprint": "31",
@@ -1758,6 +1617,154 @@
    ],
    "neededWithin": "12 months",
    "judged": "2026-12-07"
+  },
+  {
+   "id": "budgets-by-objective",
+   "title": "Budgets by objective and task, per day, week or month",
+   "sprint": "31",
+   "nature": "improvement",
+   "neededWithin": "6 months",
+   "judged": "2026-12-08",
+   "difficulty": "M to L",
+   "status": "planned",
+   "built": "The operator sets daily, weekly or monthly budgets on objectives and tasks; a request to raise one goes up the chain of supervisors, each giving its opinion, before it reaches the operator's decisions inbox; the model-call gate refuses a call past the budget of the objective or task that pays for it; the cockpit shows spend against each. A platform capability for every mission. Built on what exists: each turn's cost is attributed to tasks and objectives (ADR-0019) and both carry a budgetUsd that agents see but nothing enforces.",
+   "why": "Today the only limits are per turn, per agent's lifetime and per mission: none is per period, and none follows the work. The sponsor, 2026-12-08: tight caps per reviewer contain a runaway for now, but missions need budgets by objective or task, per period.",
+   "whyHere": "In the governance sprint, after the stage gates and the decisions inbox (the sponsor, 2026-12-08): a budget increase goes through the chain of supervisors for a favourable opinion before it reaches the operator. After the model-call gate, its enforcement point.",
+   "check": "A task with a daily budget stops its agent's calls for it once the day's spend reaches the budget, resumes the next day, and the cockpit shows the spend against the budget.",
+   "fixes": [
+    {
+     "mission": "software-factory",
+     "step": 5
+    }
+   ],
+   "dependsOn": [
+    "model-call-gate",
+    "stage-gates",
+    "decisions-inbox"
+   ]
+  },
+  {
+   "id": "editable-templates",
+   "title": "Editable templates, designed with the control copilot",
+   "sprint": "34",
+   "nature": "journey-improvement",
+   "difficulty": "L",
+   "status": "planned",
+   "built": "Decision 6 of the catalog review (docs/plans/catalog-review.md, 2026-11-19): a template store; the operator or the control copilot creates a template blank, by cloning one, or from a running mission, and edits all of it (parameters, roster, objectives, each agent's prompt, tasks, mental map, tools and skills, copying skills from any template or mission); a launch asks only for a unique name and copies the template. Drafts disappear. The preset templates stay in the repository and are loaded into the store at installation. An ADR first, revising ADR-0021. The control copilot reads and edits all of a template, including what the operator changed by hand, so it can review a template before launch (it can write a draft's configuration today and cannot read it back). The control copilot guides the operator through the design, with a form-based view of the configuration beside the conversation (merged from 'Mission builder').",
+   "why": "Designing a new mission is a key step of the user journey, and the MVP must support it (the sponsor, 2026-12-06). Building AI News Digest from scratch was difficult: templates are read-only files in the repository, changed only by a deploy, and preparation happens on a draft mission that cannot become a template, be cloned, or take skills from other missions. On Tutor, the operator edited the draft by hand and asked the copilot to review it before launch; the copilot had no way to read it (#47).",
+   "fixes": [
+    {
+     "mission": "ai-news-digest",
+     "step": 1
+    },
+    {
+     "mission": "tutor",
+     "step": 1
+    }
+   ],
+   "docs": [
+    "docs/plans/catalog-review.md",
+    "docs/product/journeys.md"
+   ],
+   "notes": "Journeys J-02 (launch from a template) and J-21 (design a template with the control copilot) in the product catalog.",
+   "dependsOn": [],
+   "whyHere": "After governance since 2026-12-08: the sponsor ranks governance higher. The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-08",
+   "neededNote": "Restated from 6 to 12 months on 2026-12-08, when the sponsor ranked governance above editable templates and sprint 31 moved before 34."
+  },
+  {
+   "id": "operator-stories-as-tests",
+   "title": "Operator stories replayed as tests",
+   "sprint": "34",
+   "nature": "enabler",
+   "difficulty": "L",
+   "status": "planned",
+   "built": "A test runner that plays an operator's story against the real copilots. The test stands in for the operator: it sends the request, confirms each card, and answers questions with scripted replies. At the end it checks the resulting state, never the wording, and measures friction (cards, operator messages, time). A scripted-model version runs on every push, the real-model version nightly. The same runner later measures research quality and scores the Software Factory's reviewers against known answers.",
+   "why": "In November 2026 setting up a mission through the control copilot took about ten confirmations over five hours and left the mission with the wrong name. Every part worked alone; the failures were between the parts, where no test looks.",
+   "fixes": [],
+   "otherwiseFor": "The sponsor's concern about code quality.",
+   "difficultyNote": "About 7 days in 5 steps (its plan).",
+   "docs": [
+    "docs/plans/scenario-test-harness.md"
+   ],
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-07"
+  },
+  {
+   "id": "onboarding-usage-dashboard",
+   "title": "Onboarding and a usage dashboard",
+   "sprint": "34",
+   "nature": "journey-improvement",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "To be defined.",
+   "why": "A new operator has no guided start, and no dashboard of their usage.",
+   "fixes": [],
+   "otherwiseFor": "Carried over from the first roadmap (OPS-4); the journey step it serves is to identify.",
+   "notes": "Scoped out of 28h on 2026-11-09.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-08",
+   "neededNote": "Restated from 6 to 12 months on 2026-12-08, when the sponsor ranked governance above editable templates and sprint 31 moved before 34."
+  },
+  {
+   "id": "new-models",
+   "title": "New models without hand-made entries (pi-ai 1.x)",
+   "sprint": "34",
+   "nature": "improvement",
+   "difficulty": "to assess",
+   "status": "planned",
+   "built": "MAGI runs on pi-ai 1.x, or validates models against OpenRouter's live catalog.",
+   "why": "Every model released since July is refused unless added to the platform by hand.",
+   "fixes": [],
+   "otherwiseFor": "Carried over from the first roadmap (AGENT-4); the journey step it serves is to identify.",
+   "dependsOn": [],
+   "whyHere": "The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.",
+   "check": "To write when the sprint is planned in detail.",
+   "neededWithin": "to assess"
+  },
+  {
+   "id": "private-folders-in-files",
+   "title": "Agents' private folders in the Files tab",
+   "sprint": "34",
+   "nature": "improvement",
+   "difficulty": "S",
+   "status": "planned",
+   "built": "The Files tab shows each agent's private folder, read-only; the server already provides it.",
+   "why": "The Files tab shows only the shared folder.",
+   "fixes": [],
+   "otherwiseFor": "An operator request.",
+   "dependsOn": [],
+   "whyHere": "Moved from 30 into 34 on 2026-12-07, with the other cockpit work, to keep sprint 30 short. Before: The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.",
+   "check": "The Files tab lists each agent's private folder, read-only, and opens a file in it.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-08",
+   "neededNote": "Restated from 6 to 12 months on 2026-12-08, when the sponsor ranked governance above editable templates and sprint 31 moved before 34."
+  },
+  {
+   "id": "schedule-form",
+   "title": "A form to create a schedule",
+   "sprint": "34",
+   "nature": "improvement",
+   "difficulty": "S",
+   "status": "planned",
+   "built": "A form in the Schedule tab: recipients from the roster, subject, body, a one-off time or a cron.",
+   "why": "The operator can create a schedule only through a copilot.",
+   "fixes": [],
+   "otherwiseFor": "An operator request (product decision Q-03).",
+   "dependsOn": [],
+   "whyHere": "Moved from 30 into 34 on 2026-12-07, with the other cockpit work, to keep sprint 30 short. Before: The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.",
+   "check": "The Schedule tab creates a one-off and a recurring schedule, validated as a copilot's would be.",
+   "neededWithin": "12 months",
+   "judged": "2026-12-08",
+   "neededNote": "Restated from 6 to 12 months on 2026-12-08, when the sponsor ranked governance above editable templates and sprint 31 moved before 34."
   },
   {
    "id": "gateway-data-sources",

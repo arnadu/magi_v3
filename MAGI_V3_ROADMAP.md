@@ -23,11 +23,11 @@ Each flagship mission has a **journey**: what its user does, step by step, and w
 | Sprint | Aim | Deliverables | Target end | Status |
 |---|---|---|---|---|
 | **30** | The Software Factory reviews before merge and directs the developer; one gate for every model call | 1 to 8 | 2027-01-15 | running |
-| **28h** | Spend first, then the live missions' pains and operational hardening needed within three months | 9 to 20 | 2027-03-12 | next |
-| **28i** | Agents that keep to their role, their method and their files, and drift that is seen | 21 to 29 | 2027-04-16 | planned |
-| **28j** | Reliability remainder: the six-month hardening items | 30 to 37 | 2027-05-14 | planned |
-| **34** | Designing and launching a mission (an MVP priority) | 38 to 43 | 2027-06-18 | planned |
-| **31** | The governance engine, built on meteo, for the Software Factory's tollgates | 44 to 48 | 2027-07-16 | planned |
+| **28h** | Spend first, then the live missions' pains and operational hardening needed within three months | 9 to 19 | 2027-02-26 | next |
+| **28i** | Agents that keep to their role, their method and their files, and drift that is seen | 20 to 28 | 2027-04-09 | planned |
+| **28j** | Reliability remainder: the six-month hardening items | 29 to 36 | 2027-05-07 | planned |
+| **31** | The governance engine, built on meteo, for the Software Factory's tollgates | 37 to 42 | 2027-06-11 | planned |
+| **34** | Designing and launching a mission (an MVP priority) | 43 to 48 | 2027-07-16 | planned |
 | **32** | The API gateway, built on Gold Digest | 49 to 52 | 2027-08-20 | planned |
 | **33** | The Software Factory on its own installation | 53 to 55 | 2027-08-27 | planned |
 | **29** | Missions with sensitive personal data | 56 to 57 | 2027-09-17 | planned |
@@ -44,24 +44,11 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - work-register: needed by 2027-01-08 (1 month from 2026-12-08), but sprint 30 ends 2027-01-15: 7 days late
 - review-before-merge: needed by 2027-01-07 (1 month from 2026-12-07), but sprint 30 ends 2027-01-15: 8 days late
 - model-call-gate: needed by 2027-01-07 (1 month from 2026-12-07), but sprint 30 ends 2027-01-15: 8 days late
-- browsing-through-gate: needed by 2027-03-07 (3 months from 2026-12-07), but sprint 28h ends 2027-03-12: 5 days late
-- sub-agent-transcripts: needed by 2027-03-07 (3 months from 2026-12-07), but sprint 28h ends 2027-03-12: 5 days late
-- spend-across-missions: needed by 2027-03-07 (3 months from 2026-12-07), but sprint 28h ends 2027-03-12: 5 days late
-- gold-methodology-held: needed by 2027-03-07 (3 months from 2026-12-07), but sprint 28h ends 2027-03-12: 5 days late
-- edit-one-objective: needed by 2027-03-07 (3 months from 2026-12-07), but sprint 28h ends 2027-03-12: 5 days late
-- email-alerts: needed by 2027-03-07 (3 months from 2026-12-07), but sprint 28h ends 2027-03-12: 5 days late
-- job-failures-reach-operator: needed by 2027-03-07 (3 months from 2026-12-07), but sprint 28h ends 2027-03-12: 5 days late
-- browser-sessions-limited: needed by 2027-03-07 (3 months from 2026-12-07), but sprint 28h ends 2027-03-12: 5 days late
-- mission-status-true: needed by 2027-03-07 (3 months from 2026-12-07), but sprint 28h ends 2027-03-12: 5 days late
-- no-schedule-lost: needed by 2027-03-07 (3 months from 2026-12-07), but sprint 28h ends 2027-03-12: 5 days late
-- editable-templates: needed by 2027-06-07 (6 months from 2026-12-07), but sprint 34 ends 2027-06-18: 11 days late
-- onboarding-usage-dashboard: needed by 2027-06-07 (6 months from 2026-12-07), but sprint 34 ends 2027-06-18: 11 days late
-- private-folders-in-files: needed by 2027-06-07 (6 months from 2026-12-07), but sprint 34 ends 2027-06-18: 11 days late
-- schedule-form: needed by 2027-06-07 (6 months from 2026-12-07), but sprint 34 ends 2027-06-18: 11 days late
-- decisions-inbox: needed by 2027-06-07 (6 months from 2026-12-07), but sprint 31 ends 2027-07-16: 39 days late
-- copilots-ask-first: needed by 2027-06-07 (6 months from 2026-12-07), but sprint 31 ends 2027-07-16: 39 days late
-- stage-gates: needed by 2027-06-07 (6 months from 2026-12-07), but sprint 31 ends 2027-07-16: 39 days late
-- agents-know-rules: needed by 2027-06-07 (6 months from 2026-12-07), but sprint 31 ends 2027-07-16: 39 days late
+- decisions-inbox: needed by 2027-06-07 (6 months from 2026-12-07), but sprint 31 ends 2027-06-11: 4 days late
+- copilots-ask-first: needed by 2027-06-07 (6 months from 2026-12-07), but sprint 31 ends 2027-06-11: 4 days late
+- stage-gates: needed by 2027-06-07 (6 months from 2026-12-07), but sprint 31 ends 2027-06-11: 4 days late
+- agents-know-rules: needed by 2027-06-07 (6 months from 2026-12-07), but sprint 31 ends 2027-06-11: 4 days late
+- budgets-by-objective: needed by 2027-06-08 (6 months from 2026-12-08), but sprint 31 ends 2027-06-11: 3 days late
 
 ## The journeys
 
@@ -77,11 +64,11 @@ Deliverables needed before their sprint's target end: either the order or the ne
 |---|---|---|---|
 | 1 | You describe your finances and risk appetite; the analyst keeps your investor profile | works |  |
 | 2 | Each week: a market brief, a long-term valuation, and the trader's book with profit and loss | works |  |
-| 3 | You leave it alone for weeks | pain | Email alerts to the operator [15]; No schedule is lost silently [19]; Machine memory is watched [33] |
-| 4 | Week after week, the analyst and the trader follow the decision-making methodology you agreed with them | pain | The gold team's methodology is held in its instructions [13]; Instructions that hold: agents keep to their role and method over weeks [24]; Drift from an agent's role, method or objectives is detected [27] |
+| 3 | You leave it alone for weeks | pain | Email alerts to the operator [14]; No schedule is lost silently [18]; Machine memory is watched [32] |
+| 4 | Week after week, the analyst and the trader follow the decision-making methodology you agreed with them | pain | The gold team's methodology is held in its instructions [12]; Instructions that hold: agents keep to their role and method over weeks [23]; Drift from an agent's role, method or objectives is detected [26] |
 | 5 | You check what it costs | pain | One gate for every model call [4]; Browsing goes through the gate [9]; Spend across missions on one page [11] |
-| 6 | The team keeps its data sources up to date, and adds new ones | pain | The data factory skill covers routine news and web collection [23]; The copilots steer missions toward automation, at creation and through their lifetime [25]; Data sources through the gateway [49] |
-| 7 | You find the team's briefs, analyses and data in the shared folder | pain | Agents keep their files organised, and the mission copilot holds them to it [26] |
+| 6 | The team keeps its data sources up to date, and adds new ones | pain | The data factory skill covers routine news and web collection [22]; The copilots steer missions toward automation, at creation and through their lifetime [24]; Data sources through the gateway [49] |
+| 7 | You find the team's briefs, analyses and data in the shared folder | pain | Agents keep their files organised, and the mission copilot holds them to it [25] |
 
 **Step 3.** *What goes wrong.* Nothing reaches you unless you open the mission's cockpit: 5 days were lost silently at the spend cap (22 to 26 August 2026, #41; the alert now reaches the cockpit, not you). The daemon restarts uncleanly around scheduled wake-ups (#31). The quant's commands are cancelled intermittently (#65). The machine ran out of memory.
 
@@ -106,16 +93,16 @@ Deliverables needed before their sprint's target end: either the order or the ne
 |---|---|---|---|
 | 1 | You agree the whole course with the pedagogue: modules in a logical order of presentation | works |  |
 | 2 | For each module, you discuss its outline into chapters, then work chapter by chapter | works |  |
-| 3 | The pedagogue leads you through the discovery of each topic, and offers leads you did not know to ask about | pain | The meteorology pedagogue leads and the editor engages [21]; Instructions that hold: agents keep to their role and method over weeks [24] |
+| 3 | The pedagogue leads you through the discovery of each topic, and offers leads you did not know to ask about | pain | The meteorology pedagogue leads and the editor engages [20]; Instructions that hold: agents keep to their role and method over weeks [23] |
 | 4 | The research assistant researches the literature for the pedagogue, keeping it out of the pedagogue's context *(to confirm)* | works |  |
 | 5 | Each lesson comes with scripts, notebooks or apps you run | works since 2026-11 |  |
-| 6 | The plots are readable | pain | Figures are checked for readability before anyone sees them [22] |
+| 6 | The plots are readable | pain | Figures are checked for readability before anyone sees them [21] |
 | 7 | The textbook has illustrations of atmospheric phenomena, such as the sequence of clouds as a mid-latitude front passes | missing | Scientific illustrations for the textbook [58] |
-| 8 | The editor makes the textbook engaging, enforcing your editorial guidance | pain | The meteorology pedagogue leads and the editor engages [21]; Instructions that hold: agents keep to their role and method over weeks [24] |
+| 8 | The editor makes the textbook engaging, enforcing your editorial guidance | pain | The meteorology pedagogue leads and the editor engages [20]; Instructions that hold: agents keep to their role and method over weeks [23] |
 | 9 | The pedagogue directs the other three | pain | Supervisor's view of the team [7] |
-| 10 | A chapter goes from draft, to the editor's review, to your approval, to the textbook | pain | Agents keep their files organised, and the mission copilot holds them to it [26] |
-| 11 | Requests for your decision reach you | pain | The decisions inbox [44] |
-| 12 | You resume the mission after weeks suspended | pain | Mission status is always true [18] |
+| 10 | A chapter goes from draft, to the editor's review, to your approval, to the textbook | pain | Agents keep their files organised, and the mission copilot holds them to it [25] |
+| 11 | Requests for your decision reach you | pain | The decisions inbox [37] |
+| 12 | You resume the mission after weeks suspended | pain | Mission status is always true [17] |
 
 **Step 3.** *What goes wrong.* The pedagogue reacts to your questions and rarely opens what you do not already know (the sponsor, 2026-12-06). Its prompt already says to introduce topics proactively and to offer two or three next steps: the instruction is there and does not hold, the same weakness as the gold team's drift from its methodology. *What good looks like.* Each session ends with leads: what comes next in the course, a phenomenon worth looking at, a technique or a piece of history you would not have found alone.
 
@@ -169,15 +156,15 @@ Deliverables needed before their sprint's target end: either the order or the ne
 
 | # | The journey | State | What it needs |
 |---|---|---|---|
-| 1 | You receive regular reports on progress and issues | pain | The development lead at work [8]; Email alerts to the operator [15] |
-| 2 | You validate decisions about priorities | missing | The developer's mail address [1]; One register of work, one ordered list [5]; The product manager at work [6]; Supervisor's view of the team [7]; The development lead at work [8]; The decisions inbox [44]; Mission policy and stage gates (the tollgates) [46]; Agents know their rules [47]; Committee decisions [48] |
-| 3 | You validate changes to the factory's own way of working | pain | Supervisor's view of the team [7]; The development lead at work [8]; Configuration changes while the mission runs [28]; The decisions inbox [44] |
-| 4 | You validate changes to the catalog, the statement of what MAGI is meant to do | pain | The product manager at work [6]; Traceability: the code checked against the product catalog [37]; The decisions inbox [44]; Mission policy and stage gates (the tollgates) [46] |
-| 5 | You set the factory's budget and see what it spends against it | pain | One gate for every model call [4]; Spend across missions on one page [11]; Budgets by objective and task, per day, week or month [12] |
+| 1 | You receive regular reports on progress and issues | pain | The development lead at work [8]; Email alerts to the operator [14] |
+| 2 | You validate decisions about priorities | missing | The developer's mail address [1]; One register of work, one ordered list [5]; The product manager at work [6]; Supervisor's view of the team [7]; The development lead at work [8]; The decisions inbox [37]; Mission policy and stage gates (the tollgates) [39]; Agents know their rules [40]; Committee decisions [41] |
+| 3 | You validate changes to the factory's own way of working | pain | Supervisor's view of the team [7]; The development lead at work [8]; Configuration changes while the mission runs [27]; The decisions inbox [37] |
+| 4 | You validate changes to the catalog, the statement of what MAGI is meant to do | pain | The product manager at work [6]; Traceability: the code checked against the product catalog [36]; The decisions inbox [37]; Mission policy and stage gates (the tollgates) [39] |
+| 5 | You set the factory's budget and see what it spends against it | pain | One gate for every model call [4]; Spend across missions on one page [11]; Budgets by objective and task, per day, week or month [42] |
 | 6 | Your team reviews every change before it reaches your missions, and keeps one register of findings, its claims checked by code | pain | Reviewers that check what they claim (done); The register of work: one event log, and every reviewer writing to it [2]; Every change reviewed before it reaches main [3] |
-| 7 | Its hourly jobs run day and night | pain | Job failures reach you [16]; Mission status is always true [18]; No schedule is lost silently [19]; The control copilot recovers a mission [34] |
+| 7 | Its hourly jobs run day and night | pain | Job failures reach you [15]; Mission status is always true [17]; No schedule is lost silently [18]; The control copilot recovers a mission [33] |
 | 8 | You see what each sub-agent did (Investigate, Research), down to the model call | missing | Sub-agents' transcripts in the cockpit [10] |
-| 9 | Agents write to GitHub and act on production only through formal tollgates you control | missing | The decisions inbox [44]; Mission policy and stage gates (the tollgates) [46]; Agents know their rules [47]; Committee decisions [48]; Data sources through the gateway [49]; Grants and an egress policy [50]; A read-only operations API [53]; GitHub read connector [54]; The Software Factory's own installation [55] |
+| 9 | Agents write to GitHub and act on production only through formal tollgates you control | missing | The decisions inbox [37]; Mission policy and stage gates (the tollgates) [39]; Agents know their rules [40]; Committee decisions [41]; Data sources through the gateway [49]; Grants and an egress policy [50]; A read-only operations API [53]; GitHub read connector [54]; The Software Factory's own installation [55] |
 | 10 | The documenter opens its own documentation pull requests | missing | The documenter's pull requests [51] |
 
 **Step 1.** *What happens.* A daily brief is written in the mission's shared folder; the reviewers' reports and the findings register sit beside it. *What goes wrong.* You read them in the mission, by hand, among many reports; nobody presents the progress, the issues and the spend to you at a rhythm you agreed. *What good looks like.* The development lead touches base with you at an agreed rhythm: what was achieved, the issues, the spend, the direction; and anything urgent reaches you without your looking.
@@ -206,12 +193,12 @@ Deliverables needed before their sprint's target end: either the order or the ne
 
 | # | The journey | State | What it needs |
 |---|---|---|---|
-| 1 | You design the team with the control copilot from scratch, then launch it | pain | The copilots steer missions toward automation, at creation and through their lifetime [25]; The machine fits the team [31]; Editable templates, designed with the control copilot [38] |
-| 2 | The analysts browse the web at the same time | pain | Browser sessions are limited [17]; Machine memory is watched [33] |
-| 3 | Every day the team gathers the AI news from many sources | works | The data factory skill covers routine news and web collection [23]; The copilots steer missions toward automation, at creation and through their lifetime [25] |
-| 4 | The digest cycle starts every day at 6:00 | pain | No schedule is lost silently [19] |
+| 1 | You design the team with the control copilot from scratch, then launch it | pain | The copilots steer missions toward automation, at creation and through their lifetime [24]; The machine fits the team [30]; Editable templates, designed with the control copilot [43] |
+| 2 | The analysts browse the web at the same time | pain | Browser sessions are limited [16]; Machine memory is watched [32] |
+| 3 | Every day the team gathers the AI news from many sources | works | The data factory skill covers routine news and web collection [22]; The copilots steer missions toward automation, at creation and through their lifetime [24] |
+| 4 | The digest cycle starts every day at 6:00 | pain | No schedule is lost silently [18] |
 | 5 | Each morning you read the digest: the day's AI news, each item set in its long-term context *(to confirm)* | works |  |
-| 6 | You find each day's digest and the team's working files in the shared folder | pain | Agents keep their files organised, and the mission copilot holds them to it [26] |
+| 6 | You find each day's digest and the team's working files in the shared folder | pain | Agents keep their files organised, and the mission copilot holds them to it [25] |
 
 **Step 1.** *What happens.* No template fitted, so the team (eight agents, their roles, objectives and sources) was designed in conversation with the control copilot on a draft mission. *What goes wrong.* It was difficult: there is no support for making a new template (the sponsor, 2026-12-06). Templates are read-only files in the repository; preparing a mission happens on a draft, which cannot be saved as a template, cloned, or fed skills from other missions. The copilot chose the smallest machine for a browsing-heavy team (#106). And it did not steer the design toward automated collection: the agents started by searching and browsing for news instead of building a collection pipeline. Probably the same setup as the one recorded in docs/plans/scenario-test-harness.md (about ten confirmations over five hours, the wrong name; November 2026): to confirm. *What good looks like.* You describe the mission; the control copilot drafts a template with you, starting from the closest existing template or mission, copying skills from others, sizing the machine, and designing the routine collection as automation from day one; you launch it with a name.
 
@@ -235,7 +222,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 
 | # | The journey | State | What it needs |
 |---|---|---|---|
-| 1 | You edit the tutor's draft yourself, then ask the copilot to review it before launch | pain | Editable templates, designed with the control copilot [38] |
+| 1 | You edit the tutor's draft yourself, then ask the copilot to review it before launch | pain | Editable templates, designed with the control copilot [43] |
 | 2 | The tutor helps you learn the course materials *(to confirm)* | works |  |
 | 3 | The tutor helps you prepare for exams *(to confirm)* | works |  |
 | 4 | The tutor assists with your projects without doing them for you *(to confirm)* | works |  |
@@ -378,15 +365,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Fixes.** Gold trader (Gold Digest) 5 · Software Factory 5
 - **Depends on.** One gate for every model call
 
-**12. Budgets by objective and task, per day, week or month** · `budgets-by-objective` · improvement · needed within 6 months (by 2027-06-08) · M to L
-- **What is built.** The operator sets daily, weekly or monthly budgets on objectives and tasks; the model-call gate refuses a call past the budget of the objective or task that pays for it; the cockpit shows spend against each. A platform capability for every mission. Built on what exists: each turn's cost is attributed to tasks and objectives (ADR-0019) and both carry a budgetUsd that agents see but nothing enforces.
-- **Why.** Today the only limits are per turn, per agent's lifetime and per mission: none is per period, and none follows the work. The sponsor, 2026-12-08: tight caps per reviewer contain a runaway for now, but missions need budgets by objective or task, per period.
-- **Why here.** After the model-call gate, which is its enforcement point, and with the other spend deliverables of 28h. Proposed by the developer on 2026-12-08; its place and need are for the sponsor and the product manager to confirm.
-- **Check.** A task with a daily budget stops its agent's calls for it once the day's spend reaches the budget, resumes the next day, and the cockpit shows the spend against the budget.
-- **Fixes.** Software Factory 5
-- **Depends on.** One gate for every model call
-
-**13. The gold team's methodology is held in its instructions** · `gold-methodology-held` · mission · needed within 3 months (by 2027-03-07) · S to M
+**12. The gold team's methodology is held in its instructions** · `gold-methodology-held` · mission · needed within 3 months (by 2027-03-07) · S to M
 - **What is built.** For the analyst and the trader: the methodology becomes a checklist they apply to every brief and every position, kept in a protected region of their mental maps, restated in their objectives with a measure (the share of briefs that weigh every factor), and given as the done-when of their weekly tasks. Each brief and each position ends with the checklist, factor by factor.
 - **Why.** Both agents drifted from their agreed methodology several times, weighing only part of the factors or of the market information, and the sponsor had to re-direct them by hand. The sponsor attributes it to the prompts, objectives, tasks and mental maps.
 - **Why here.** Moved from 28i into 28h on 2026-12-07: a live mission is hurt now and the fix is small; in 28i it would have landed a month late. Before: The sponsor's decision of 2026-12-06: cheap, on the mission's configuration only, and it acts on a drift the sponsor sees now. Its lessons go into the agent-design skill before the platform's drift detection is designed.
@@ -394,14 +373,14 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Fixes.** Gold trader (Gold Digest) 4
 - **Notes.** Work on the mission's configuration, not the platform. Its lessons belong in the agent-design skill, so every mission gains from them.
 
-**14. Edit one objective without rewriting the tree** · `edit-one-objective` · improvement · needed within 3 months (by 2027-03-07) · S to M
+**13. Edit one objective without rewriting the tree** · `edit-one-objective` · improvement · needed within 3 months (by 2027-03-07) · S to M
 - **What is built.** An EditObjective tool changes one objective's fields, and EditObjectiveTree reports what changed besides what was asked.
 - **Why.** Changing one field means sending the whole objectives tree back, and a model retyping it drifts: it has corrupted the Software Factory's objectives twice.
 - **Why here.** Moved from 28i into 28h on 2026-12-07: small, needed within three months, and the copilot's other fixes for the gold team rely on it. Before: The sponsor's decision of 2026-12-07: the copilots must edit objectives reliably for the agents' discipline (objectives with measures) to hold.
 - **Check.** A copilot changes one KPI's target with one call; nothing else in the tree changes, and the tool reports what changed.
 - **Otherwise for.** Instructions that hold rest on objectives with measures, which copilots must be able to edit safely.
 
-**15. Email alerts to the operator** · `email-alerts` · journey improvement · needed within 3 months (by 2027-03-07) · M
+**14. Email alerts to the operator** · `email-alerts` · journey improvement · needed within 3 months (by 2027-03-07) · M
 - **What is built.** The quick win only: the platform, and agents, can send an email to the operator's registered address when a mission needs them (in error, at its cap, a failed job). The broader experience is the deliverable 'The operator beyond the browser'.
 - **Why.** In August 2026, Gold Digest lost 5 days at its spend cap before the operator noticed. Nothing reaches the operator outside the cockpit.
 - **Why here.** The cheapest way to stop a silent outage.
@@ -409,7 +388,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Fixes.** Gold trader (Gold Digest) 3 · Software Factory 1
 - **Notes.** A new outside service (email) and its secret.
 
-**16. Job failures reach you** · `job-failures-reach-operator` · journey improvement · needed within 3 months (by 2027-03-07) · S to M
+**15. Job failures reach you** · `job-failures-reach-operator` · journey improvement · needed within 3 months (by 2027-03-07) · S to M
 - **What is built.** A failed background job mails the agent that submitted it and shows in the cockpit.
 - **Why.** A failed job leaves its status on the mission's volume: no mail, nothing in the cockpit.
 - **Why here.** The Software Factory's work runs in jobs.
@@ -417,7 +396,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Fixes.** Software Factory 7
 - **Issues.** [#3](https://github.com/arnadu/magi_v3/issues/3) Background job failures not surfaced to operator UI
 
-**17. Browser sessions are limited** · `browser-sessions-limited` · bug fix · needed within 3 months (by 2027-03-07) · M
+**16. Browser sessions are limited** · `browser-sessions-limited` · bug fix · needed within 3 months (by 2027-03-07) · M
 - **What is built.** A cap on concurrent browsers per machine; every browser is closed, leftovers included.
 - **Why.** Each browsing agent starts its own browser, and some browser processes are left behind.
 - **Why here.** It took a mission down.
@@ -428,7 +407,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Issues.** [#105](https://github.com/arnadu/magi_v3/issues/105) Limit concurrent browser sessions per mission machine and always close them
 - **Notes.** It took a mission down once.
 
-**18. Mission status is always true** · `mission-status-true` · bug fix · needed within 3 months (by 2027-03-07) · M
+**17. Mission status is always true** · `mission-status-true` · bug fix · needed within 3 months (by 2027-03-07) · M
 - **What is built.** The status is checked against the machine on a timer, and an unplanned stop shows as an error, not as suspended.
 - **Why.** The status is corrected only when someone opens the mission, and an unplanned stop shows as suspended.
 - **Why here.** Every other alert depends on a true status.
@@ -439,7 +418,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Fixes.** Meteorology textbook 12 · Software Factory 7
 - **Issues.** [#112](https://github.com/arnadu/magi_v3/issues/112) Mission status is only reconciled with the machine when someone opens the mission, and an unplanned stop shows as suspended
 
-**19. No schedule is lost silently** · `no-schedule-lost` · bug fix · needed within 3 months (by 2027-03-07) · M to L
+**18. No schedule is lost silently** · `no-schedule-lost` · bug fix · needed within 3 months (by 2027-03-07) · M to L
 - **What is built.** A message counts as delivered only once it is in the mailbox; a missed or late run raises an anomaly.
 - **Why.** A schedule can be marked delivered without reaching the mailbox, and a missed job run leaves no trace.
 - **Why here.** Unattended missions rest on their schedules.
@@ -451,7 +430,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Issues.** [#113](https://github.com/arnadu/magi_v3/issues/113) Scheduled message delivery gap: control plane marks "delivered" but message never reaches agent mailbox, [#115](https://github.com/arnadu/magi_v3/issues/115) Scheduled job runs lost silently; delivery tick late for all missions
 - **Notes.** Also breaks the delivery operation's rule 'each occurrence delivered once'.
 
-**20. A rehearsed database restore** · `restore-rehearsed` · improvement · needed within 6 months (by 2027-06-07) · S
+**19. A rehearsed database restore** · `restore-rehearsed` · improvement · needed within 6 months (by 2027-06-07) · S
 - **What is built.** A written runbook with recovery targets, rehearsed once.
 - **Why.** The cluster has backups, but no restore runbook, and no recovery time measured.
 - **Why here.** Moved from 29 into 28h on 2026-12-07: a backup never restored is not known to work, the rehearsal is small, and in 29 it would have landed two months late. Before: The sponsor's decision of 2026-12-07: the household mission's path; a prerequisite for every mission with sensitive personal data.
@@ -461,21 +440,21 @@ Deliverables needed before their sprint's target end: either the order or the ne
 
 ### Sprint 28i: Agents that keep to their role, their method and their files, and drift that is seen
 
-**21. The meteorology pedagogue leads and the editor engages** · `meteo-roles-held` · mission · needed within 6 months (by 2027-06-07) · S to M
+**20. The meteorology pedagogue leads and the editor engages** · `meteo-roles-held` · mission · needed within 6 months (by 2027-06-07) · S to M
 - **What is built.** On the meteorology mission: the pedagogue's leading (leads at the end of each session, the course's next steps, history and techniques the pupil would not find alone) and the editor's priority (an engaging textbook, by the sponsor's editorial guidance, before fact-checking) restated as objectives with measures, recurring tasks and protected mental-map regions, by the pattern of roles-that-hold.
 - **Why.** The pedagogue reacts instead of leading, and the editor fact-checks instead of making the textbook engaging, though their prompts say otherwise.
 - **Why here.** Moved from 35 into 28i on 2026-12-07: it is the meteo instance of roles that hold, and in 35 it would have landed three months late. Before: The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.
 - **Check.** To write when the sprint is planned in detail.
 - **Fixes.** Meteorology textbook 3 · Meteorology textbook 8
 
-**22. Figures are checked for readability before anyone sees them** · `readable-figures` · improvement · needed within 6 months (by 2027-06-07) · S to M
+**21. Figures are checked for readability before anyone sees them** · `readable-figures` · improvement · needed within 6 months (by 2027-06-07) · S to M
 - **What is built.** First, find the cause: replay a few of meteo's unreadable plots through InspectImage with the mission's vision model and with a stronger one. Then: a readability list for figures (labels, units, legend, font size, colours) in the platform skills agents use for plotting, and, if the model is the cause, a vision model able to judge figures for InspectImage.
 - **Why.** The meteorology agents look at their plots (332 InspectImage calls) and still deliver some that are hard to read. The vision model is a small one, and nothing says what to check.
 - **Why here.** Moved from 35 into 28i on 2026-12-07: needed within six months, and it is the same discipline as checking one's own work. Before: The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.
 - **Check.** To write when the sprint is planned in detail.
 - **Fixes.** Meteorology textbook 6
 
-**23. The data factory skill covers routine news and web collection** · `gathering-skill` · improvement · needed within 6 months (by 2027-06-07) · to assess
+**22. The data factory skill covers routine news and web collection** · `gathering-skill` · improvement · needed within 6 months (by 2027-06-07) · to assess
 - **What is built.** The platform skill `data-factory` grows into the toolkit each mission uses to automate its own collection, inside the mission: adapters for feeds (RSS), arXiv, Hacker News and similar APIs; a scraping helper for sources with no API; deduplication; and a record of each source's reliability and failures, so an unreliable source (GDELT times out often) is noticed and replaced. Each mission still runs its own factory, isolated from the others.
 - **Why.** Gold Digest and AI News Digest gather a lot of news and commentary every day, and each built its own collectors (AI News Digest's RSS, arXiv and Hacker News scripts; Gold Digest's commentary fetcher) because the skill has none. Both still lean on web research for routine reading, which costs more, is less reliable, and with browsing took AI News Digest's machine down.
 - **Why here.** Moved from 35 into 28i on 2026-12-07: it is the platform half of automation first, needed within six months. Before: The sponsor's decision of 2026-12-07: the quality of what agents produce, for meteo, Gold Digest and AI News Digest.
@@ -483,7 +462,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Fixes.** AI News Digest 3 · Gold trader (Gold Digest) 6
 - **Notes.** The sponsor, 2026-12-06: no platform-wide gathering service; each mission runs isolated, and the platform improves the skill. Not yet checked: both missions' daily collection schedules show as cancelled in the database, and their machines are suspended, so whether the pipelines run today is to verify.
 
-**24. Instructions that hold: agents keep to their role and method over weeks** · `roles-that-hold` · improvement · needed within 6 months (by 2027-06-07) · M
+**23. Instructions that hold: agents keep to their role and method over weeks** · `roles-that-hold` · improvement · needed within 6 months (by 2027-06-07) · M
 - **What is built.** A pattern, written into the agent-design skill and the mission copilot's instructions, for making an agent's role and method hold over weeks: the role's few essential behaviours restated as objectives with a measure, as the done-when of recurring tasks, and in a protected region of the mental map; a self-check at the end of each work product; and the mission copilot checking the measures and correcting the drift. Drawn from the Gold Digest and meteorology cases, and applied to them.
 - **Why.** On three missions agents drift from instructions they have: the gold analyst and trader from their methodology; the meteorology pedagogue, told to lead, reacts; the editor, told to put narrative first, fact-checks; agents gather by hand what scripts should collect. The prompts say the right thing and it does not hold.
 - **Why here.** The sponsor's decision of 2026-12-06. It follows the gold team's methodology, which it generalises.
@@ -491,7 +470,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Fixes.** Meteorology textbook 3 · Meteorology textbook 8 · Gold trader (Gold Digest) 4
 - **Notes.** The general form of gold-methodology-held (which comes first in sprint 28i and teaches it) and of automation-first; drift-detected is the platform's check on it.
 
-**25. The copilots steer missions toward automation, at creation and through their lifetime** · `automation-first` · journey improvement · needed within 6 months (by 2027-06-07) · M
+**24. The copilots steer missions toward automation, at creation and through their lifetime** · `automation-first` · journey improvement · needed within 6 months (by 2027-06-07) · M
 - **What is built.** The principle, written where agents and copilots act on it: routine work from known sources is automated (scheduled scripts, scraping where there is no API); web search is for finding new sources or for obtaining or verifying a specific fact. The control copilot designs a new mission around it (a collection pipeline from day one, and the agent who owns it); the mission copilot checks each agent's use of web tools against it through the mission's life and corrects the drift; the agent-design skill says how to write it into prompts, objectives, tasks, mental-map regions and mission skills. Applied first to Gold Digest and AI News Digest.
 - **Why.** AI News Digest's agents first searched and browsed for news instead of building the pipeline they have now; the sponsor had to steer them. On Gold Digest the analyst ran 267 Research calls, 182 page fetches and 129 web searches; on AI News Digest the fact-checker 168 Research calls and 117 searches. Neither copilot steered the team toward automation.
 - **Why here.** The sponsor's decision of 2026-12-06: with the gold team's methodology and instructions that hold, the agents' discipline is fixed together.
@@ -499,7 +478,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Fixes.** AI News Digest 1 · AI News Digest 3 · Gold trader (Gold Digest) 6
 - **Notes.** Shares its cause with gold-methodology-held (instructions that do not hold over weeks) and drift-detected (nothing notices the drift). The data factory skill's new adapters (gathering-skill) complement it; it starts with the factory as it is.
 
-**26. Agents keep their files organised, and the mission copilot holds them to it** · `files-kept-organised` · improvement · needed within 6 months (by 2027-06-07) · M
+**25. Agents keep their files organised, and the mission copilot holds them to it** · `files-kept-organised` · improvement · needed within 6 months (by 2027-06-07) · M
 - **What is built.** Three parts. (1) A platform skill on keeping a workspace in order, with its essentials in every agent's system prompt: one purpose per folder; an index file per folder of work products (what each file is, its status); one current file per document, with its history in git (the shared folder is committed at every turn) rather than in draft copies; drafts and scratch work in the agent's own workdir, finished work in the shared folder; a mental-map region listing what the agent has produced. (2) Automation that detects disorder: a check, run on a schedule, that reports a folder where files accumulate, names that look like versions of one document (draft, v2, final), files no index mentions, or files untouched for long; reported to the mission copilot. (3) The mission copilot's instructions: act on those reports, ask the owner to tidy up, and check after.
 - **Why.** On meteo, drafts piled up in one folder until the sponsor could not tell what was what, and the agents likely lose track of what they produced; the sponsor sees the same on Gold Digest and AI News Digest, among others. No platform skill or prompt says how to organise files.
 - **Why here.** The sponsor's decision of 2026-12-06: disorder is seen on three flagships.
@@ -507,7 +486,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Fixes.** Meteorology textbook 10 · Gold trader (Gold Digest) 7 · AI News Digest 6
 - **Notes.** Fits the pattern of roles-that-hold: an instruction backed by a measure (the disorder check) and by the mission copilot. The check must stay inside each mission (missions run isolated). Its operation is new for the catalog, proposed with the work.
 
-**27. Drift from an agent's role, method or objectives is detected** · `drift-detected` · journey improvement · needed within 6 months (by 2027-06-07) · M to L
+**26. Drift from an agent's role, method or objectives is detected** · `drift-detected` · journey improvement · needed within 6 months (by 2027-06-07) · M to L
 - **What is built.** A mission can declare, for an agent, the methodology its work must follow. The mission copilot (or the agent's supervisor, with the supervisor's view of the team) checks the agent's work products against it on a schedule, and tells the operator when factors stop being weighed, with the evidence. It may take the form of an independent auditor agent, outside the mission's team, that checks missions for behaviour inconsistent with their objectives and reports to the operator (merged from 'An independent auditor agent', accepted risks A-006 to A-008).
 - **Why.** On Gold Digest the mission copilot did not notice that the analyst and the trader had drifted from their methodology; the sponsor did, several times. Nothing in the platform compares an agent's work with what it agreed to do.
 - **Why here.** Moved from 36 into 28i on 2026-12-07: the gold team's drift is a pain now, and detection belongs with the instructions that should prevent it; after the supervisor's view. Before: The sponsor's decision of 2026-12-07: watching agents and the platform, once the governance engine exists.
@@ -516,7 +495,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Depends on.** Supervisor's view of the team
 - **Notes.** Merged with auditor-agent (the sponsor, 2026-12-07).
 
-**28. Configuration changes while the mission runs** · `config-changes-while-running` · improvement · needed within 6 months (by 2027-06-07) · M to L
+**27. Configuration changes while the mission runs** · `config-changes-while-running` · improvement · needed within 6 months (by 2027-06-07) · M to L
 - **What is built.** The daemon reads an agent's configuration (prompt, tools, skills, model, limits) when its turn starts, not once at boot; the configuration route accepts those changes while the mission runs, and an edit to an agent's mental map waits until its turn ends. Changes to the roster (adding or removing an agent) still need a suspend: they create OS users, folders and access rights.
 - **Why.** Every configuration change needs the mission suspended (PUT /api/missions/:id/config answers 409 otherwise): the daemon loads the configuration once at boot and hands that snapshot to 32 of its modules (models and prices, the spend cap, agents' OS users, the mailbox's roster, the job runner, the schedules, each turn). This is code debt: a decision made at boot from a copy, where the platform's rule is to read the stored truth at decision time. Changing how the Software Factory works means a suspend, a rewrite by script and a resume; a copilot that corrects an agent's drift waits for the same.
 - **Why here.** The sponsor's decision of 2026-12-07: the copilots must be able to correct an agent's instructions while the mission runs, which 28i's other deliverables depend on.
@@ -524,7 +503,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Check.** Change an agent's prompt and a limit on a running mission: the agent's next turn uses them; a mental-map edit sent during a turn applies after it; adding an agent is refused until the mission is suspended.
 - **Fixes.** Software Factory 3
 
-**29. The mission copilot edits other agents' mental maps** · `copilot-edits-mental-maps` · improvement · needed within 6 months (by 2027-06-07) · S
+**28. The mission copilot edits other agents' mental maps** · `copilot-edits-mental-maps` · improvement · needed within 6 months (by 2027-06-07) · S
 - **What is built.** The mission copilot can edit a teammate's mental map, protected regions included.
 - **Why.** Correcting an agent's mental map needs the operator.
 - **Why here.** The sponsor's decision of 2026-12-06: the mission copilot needs it to correct an agent's drift, with the other deliverables on agents' discipline in this sprint.
@@ -534,7 +513,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 
 ### Sprint 28j: Reliability remainder: the six-month hardening items
 
-**30. Old conversation history is deleted** · `history-deleted` · improvement · needed within 6 months (by 2027-06-07) · M
+**29. Old conversation history is deleted** · `history-deleted` · improvement · needed within 6 months (by 2027-06-07) · M
 - **What is built.** Messages already compacted are removed after a retention period.
 - **Why.** Compaction only marks messages; nothing deletes them. On 2026-09-20 the collection held 302 MB of a 512 MB limit (to re-measure).
 - **Why here.** Moved from 28h into 28j on 2026-12-07: needed within six months, after 28h's three-month items. Before: Part of containing running costs.
@@ -543,7 +522,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Issues.** [#54](https://github.com/arnadu/magi_v3/issues/54) conversationMessages grows without bound and is now the main driver of Atlas storage
 - **Notes.** Agents search old messages, so what may be deleted is a decision.
 
-**31. The machine fits the team** · `machine-fits-team` · improvement · needed within 6 months (by 2027-06-07) · S
+**30. The machine fits the team** · `machine-fits-team` · improvement · needed within 6 months (by 2027-06-07) · S
 - **What is built.** Sizing guidance in the mission-design skill, and a check at draft time that warns when a browsing-heavy team gets the smallest machine.
 - **Why.** Nothing tells the copilot or the operator that browsing-heavy teams need more memory.
 - **Why here.** Moved from 28h into 28j on 2026-12-07: needed within six months, after 28h's three-month items. Before: Cheap, and it prevents the incident of 2026-11-12 from recurring at creation.
@@ -551,7 +530,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Fixes.** AI News Digest 1
 - **Issues.** [#106](https://github.com/arnadu/magi_v3/issues/106) Size the mission machine to the team: guidance and a draft-time check
 
-**32. Database trouble is visible, and the daemon restarts** · `database-trouble-visible` · bug fix · needed within 6 months (by 2027-06-07) · S to M
+**31. Database trouble is visible, and the daemon restarts** · `database-trouble-visible` · bug fix · needed within 6 months (by 2027-06-07) · S to M
 - **What is built.** The cockpit shows 'reconnecting' while the database is unreachable; a daemon that cannot reach the database exits, so the machine restarts it.
 - **Why.** The daemons retry silently, and a daemon can hang instead of exiting when the database is unreachable during a dispatch pass (audit RES-2).
 - **Why here.** Moved from 28h into 28j on 2026-12-07: needed within six months, after 28h's three-month items. Before: Small, with the other reliability fixes.
@@ -561,7 +540,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Otherwise for.** An audit finding on resilience.
 - **Issues.** [#4](https://github.com/arnadu/magi_v3/issues/4) MongoDB Change Stream reconnect is silent — no operator indicator, [#88](https://github.com/arnadu/magi_v3/issues/88) [RES-2] Daemon can hang instead of exiting when MongoDB is unreachable during a dispatch pass
 
-**33. Machine memory is watched** · `machine-memory-watched` · improvement · needed within 6 months (by 2027-06-07) · S to M
+**32. Machine memory is watched** · `machine-memory-watched` · improvement · needed within 6 months (by 2027-06-07) · S to M
 - **What is built.** The whole machine's free memory and pressure are sampled, with an alert.
 - **Why.** Only the daemon's own memory is monitored; a machine can thrash with no alert.
 - **Why here.** Moved from 28h into 28j on 2026-12-07: needed within six months, after 28h's three-month items. Before: Two missions have run out of memory.
@@ -569,7 +548,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Fixes.** Gold trader (Gold Digest) 3 · AI News Digest 2
 - **Issues.** [#104](https://github.com/arnadu/magi_v3/issues/104) Monitor the mission machine's memory and pressure, not only the daemon's RSS
 
-**34. The control copilot recovers a mission** · `copilot-recovers-mission` · journey improvement · needed within 6 months (by 2027-06-07) · M
+**33. The control copilot recovers a mission** · `copilot-recovers-mission` · journey improvement · needed within 6 months (by 2027-06-07) · M
 - **What is built.** For a mission in error, the control copilot diagnoses, then may run the known-good restore without waiting for a confirmation, within a recovery budget the platform counts.
 - **Why.** A mission in error waits for the operator.
 - **Why here.** Moved from 28h into 28j on 2026-12-07: needed within six months, after 28h's three-month items. Before: After the status is true, since it acts on the error status.
@@ -578,7 +557,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Depends on.** Mission status is always true
 - **Issues.** [#111](https://github.com/arnadu/magi_v3/issues/111) Control copilot: recover a mission in error on its own, within a recovery budget
 
-**35. Upgrade records survive a crash** · `upgrade-records-survive` · bug fix · needed within 6 months (by 2027-06-07) · S to M
+**34. Upgrade records survive a crash** · `upgrade-records-survive` · bug fix · needed within 6 months (by 2027-06-07) · S to M
 - **What is built.** Runtime records are corrected against the real machines on a timer, and an upgrade interrupted by a crash still expires.
 - **Why.** The reconcile function is never called, and a crash between two writes can leave an upgraded, more expensive machine running with no end.
 - **Why here.** Moved from 28h into 28j on 2026-12-07: needed within six months, after 28h's three-month items. Before: Small, with the other reliability fixes.
@@ -589,7 +568,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Otherwise for.** An audit finding on resilience, and the sponsor's concern about spend.
 - **Issues.** [#89](https://github.com/arnadu/magi_v3/issues/89) [RES-4] reconcileSegments is never called: runtime segments are not corrected against live Fly state, [#90](https://github.com/arnadu/magi_v3/issues/90) [RES-5] Crash between resize recording and the final upgrade write leaves an upgraded machine running with no expiry
 
-**36. Held schedules reported at the resume** · `held-schedules-reported` · improvement · needed within 6 months (by 2027-06-07) · S
+**35. Held schedules reported at the resume** · `held-schedules-reported` · improvement · needed within 6 months (by 2027-06-07) · S
 - **What is built.** When a mission is resumed, an automated message tells the operator and the mission copilot which held schedules ran. For information only.
 - **Why.** Since 2026-11-30 a suspend holds its schedules and runs them once at the resume, and nothing tells the operator which ones ran.
 - **Why here.** Moved from 28h into 28j on 2026-12-07: needed within six months, after 28h's three-month items. Before: Nothing urgent: last in the sprint.
@@ -598,7 +577,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Issues.** [#110](https://github.com/arnadu/magi_v3/issues/110) Tell the operator when a schedule wakes a suspended mission
 - **Notes.** Issue #110 is to be reworded to say this (a GitHub write the sponsor confirms).
 
-**37. Traceability: the code checked against the product catalog** · `traceability-remainder` · enabler · needed within 6 months (by 2027-06-07) · to assess · 🔄 in-progress
+**36. Traceability: the code checked against the product catalog** · `traceability-remainder` · enabler · needed within 6 months (by 2027-06-07) · to assess · 🔄 in-progress
 - **What is built.** T3: the trace's reports reach the reviewers and a run is measured against known answers. T4: ADR rules with what they govern and what enforces them, and dependency rules checked by dependency-cruiser.
 - **Why.** Reviewers judged code against commit messages, not against what MAGI is meant to do.
 - **Why here.** Moved from 30 into 28j on 2026-12-07, to keep sprint 30 to what is needed within a month or three. Before: In progress since sprint 30t; it feeds the catalog step of the Software Factory's journey.
@@ -607,62 +586,9 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Docs.** [0036-product-and-architecture-baselines.md](docs/adr/0036-product-and-architecture-baselines.md), [traceability.md](docs/practices/traceability.md)
 - **Notes.** Was sprint 30t. T1 (every entry point declares its operation) and T2 (npm run trace) done 2026-11-16.
 
-### Sprint 34: Designing and launching a mission (an MVP priority)
-
-**38. Editable templates, designed with the control copilot** · `editable-templates` · journey improvement · needed within 6 months (by 2027-06-07) · L
-- **What is built.** Decision 6 of the catalog review (docs/plans/catalog-review.md, 2026-11-19): a template store; the operator or the control copilot creates a template blank, by cloning one, or from a running mission, and edits all of it (parameters, roster, objectives, each agent's prompt, tasks, mental map, tools and skills, copying skills from any template or mission); a launch asks only for a unique name and copies the template. Drafts disappear. The preset templates stay in the repository and are loaded into the store at installation. An ADR first, revising ADR-0021. The control copilot reads and edits all of a template, including what the operator changed by hand, so it can review a template before launch (it can write a draft's configuration today and cannot read it back). The control copilot guides the operator through the design, with a form-based view of the configuration beside the conversation (merged from 'Mission builder').
-- **Why.** Designing a new mission is a key step of the user journey, and the MVP must support it (the sponsor, 2026-12-06). Building AI News Digest from scratch was difficult: templates are read-only files in the repository, changed only by a deploy, and preparation happens on a draft mission that cannot become a template, be cloned, or take skills from other missions. On Tutor, the operator edited the draft by hand and asked the copilot to review it before launch; the copilot had no way to read it (#47).
-- **Why here.** The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.
-- **Check.** To write when the sprint is planned in detail.
-- **Fixes.** AI News Digest 1 · Tutor 1
-- **Issues.** [#47](https://github.com/arnadu/magi_v3/issues/47) Copilot cannot read draft mission config — no tool to inspect draft state before launch
-- **Docs.** [catalog-review.md](docs/plans/catalog-review.md), [journeys.md](docs/product/journeys.md)
-- **Notes.** Journeys J-02 (launch from a template) and J-21 (design a template with the control copilot) in the product catalog.
-
-**39. Operator stories replayed as tests** · `operator-stories-as-tests` · enabler · needed within 12 months (by 2027-12-07) · L
-- **What is built.** A test runner that plays an operator's story against the real copilots. The test stands in for the operator: it sends the request, confirms each card, and answers questions with scripted replies. At the end it checks the resulting state, never the wording, and measures friction (cards, operator messages, time). A scripted-model version runs on every push, the real-model version nightly. The same runner later measures research quality and scores the Software Factory's reviewers against known answers.
-- **Why.** In November 2026 setting up a mission through the control copilot took about ten confirmations over five hours and left the mission with the wrong name. Every part worked alone; the failures were between the parts, where no test looks.
-- **Why here.** The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.
-- **Check.** To write when the sprint is planned in detail.
-- **Otherwise for.** The sponsor's concern about code quality.
-- **Issues.** [#45](https://github.com/arnadu/magi_v3/issues/45) Build a real evaluation harness (eval/) for research-quality/citation/agent-collaboration outcomes
-- **Docs.** [scenario-test-harness.md](docs/plans/scenario-test-harness.md)
-- **Notes.** About 7 days in 5 steps (its plan).
-
-**40. Onboarding and a usage dashboard** · `onboarding-usage-dashboard` · journey improvement · needed within 6 months (by 2027-06-07) · to assess
-- **What is built.** To be defined.
-- **Why.** A new operator has no guided start, and no dashboard of their usage.
-- **Why here.** The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.
-- **Check.** To write when the sprint is planned in detail.
-- **Otherwise for.** Carried over from the first roadmap (OPS-4); the journey step it serves is to identify.
-- **Notes.** Scoped out of 28h on 2026-11-09.
-
-**41. New models without hand-made entries (pi-ai 1.x)** · `new-models` · improvement · needed: to assess · to assess
-- **What is built.** MAGI runs on pi-ai 1.x, or validates models against OpenRouter's live catalog.
-- **Why.** Every model released since July is refused unless added to the platform by hand.
-- **Why here.** The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.
-- **Check.** To write when the sprint is planned in detail.
-- **Otherwise for.** Carried over from the first roadmap (AGENT-4); the journey step it serves is to identify.
-
-**42. Agents' private folders in the Files tab** · `private-folders-in-files` · improvement · needed within 6 months (by 2027-06-07) · S
-- **What is built.** The Files tab shows each agent's private folder, read-only; the server already provides it.
-- **Why.** The Files tab shows only the shared folder.
-- **Why here.** Moved from 30 into 34 on 2026-12-07, with the other cockpit work, to keep sprint 30 short. Before: The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.
-- **Check.** The Files tab lists each agent's private folder, read-only, and opens a file in it.
-- **Otherwise for.** An operator request.
-- **Issues.** [#116](https://github.com/arnadu/magi_v3/issues/116) Mission cockpit Files tab cannot show agents' private folders
-
-**43. A form to create a schedule** · `schedule-form` · improvement · needed within 6 months (by 2027-06-07) · S
-- **What is built.** A form in the Schedule tab: recipients from the roster, subject, body, a one-off time or a cron.
-- **Why.** The operator can create a schedule only through a copilot.
-- **Why here.** Moved from 30 into 34 on 2026-12-07, with the other cockpit work, to keep sprint 30 short. Before: The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.
-- **Check.** The Schedule tab creates a one-off and a recurring schedule, validated as a copilot's would be.
-- **Otherwise for.** An operator request (product decision Q-03).
-- **Issues.** [#108](https://github.com/arnadu/magi_v3/issues/108) Cockpit: the operator cannot create a schedule by hand
-
 ### Sprint 31: The governance engine, built on meteo, for the Software Factory's tollgates
 
-**44. The decisions inbox** · `decisions-inbox` · journey improvement · needed within 6 months (by 2027-06-07) · M
+**37. The decisions inbox** · `decisions-inbox` · journey improvement · needed within 6 months (by 2027-06-07) · M
 - **What is built.** One list in the mission's cockpit of everything awaiting the operator, replacing the cards in chat.
 - **Why.** Requests arrive as cards inside chats, in the control cockpit even when they concern a single mission.
 - **Why here.** The first step of the governance engine: it works over today's pending actions.
@@ -671,7 +597,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Issues.** [#87](https://github.com/arnadu/magi_v3/issues/87) ProposeAction confirmations for mission-scoped actions should happen in the mission cockpit, not the control cockpit
 - **Docs.** [software-factory-requirements.md#governance-engine-deliverable-e](docs/plans/software-factory-requirements.md#governance-engine-deliverable-e)
 
-**45. Copilots ask before they pause, resume or cancel, and every change records who asked** · `copilots-ask-first` · bug fix · needed within 6 months (by 2027-06-07) · M
+**38. Copilots ask before they pause, resume or cancel, and every change records who asked** · `copilots-ask-first` · bug fix · needed within 6 months (by 2027-06-07) · M
 - **What is built.** A copilot's pause, resume or schedule cancellation becomes a request the operator confirms, and the caller's identity is recorded with every change.
 - **Why.** The mission copilot can pause agents or change the spend cap on its own, and every pause and resume is recorded as 'operator' whoever asked.
 - **Why here.** It uses the inbox.
@@ -683,7 +609,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Depends on.** The decisions inbox
 - **Findings.** F-026 (confirmation gates for pause, resume and schedule cancellation); CR-014 (every pause and resume is recorded as 'operator')
 
-**46. Mission policy and stage gates (the tollgates)** · `stage-gates` · enabler · needed within 6 months (by 2027-06-07) · L
+**39. Mission policy and stage gates (the tollgates)** · `stage-gates` · enabler · needed within 6 months (by 2027-06-07) · L
 - **What is built.** A mission's policy file says which actions need whose approval and which stages work passes; the platform enforces it, routing each decision through the gates inside the team and on to the operator only where the policy says so. A mission without a policy behaves as today.
 - **Why.** Nothing enforces that work passes a review or an approval before it moves on. The Software Factory needs formal tollgates before its agents may write to GitHub or act on production.
 - **Why here.** The Software Factory is the reason: its agents may write to GitHub or touch production only through tollgates the sponsor controls. The gates are built and tried on meteo first, where stages already exist by convention and the agents govern themselves well (the sponsor, 2026-12-06), before the Software Factory relies on them.
@@ -692,7 +618,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Depends on.** The decisions inbox
 - **Docs.** [software-factory-requirements.md#governance-engine-deliverable-e](docs/plans/software-factory-requirements.md#governance-engine-deliverable-e)
 
-**47. Agents know their rules** · `agents-know-rules` · journey improvement · needed within 6 months (by 2027-06-07) · S
+**40. Agents know their rules** · `agents-know-rules` · journey improvement · needed within 6 months (by 2027-06-07) · S
 - **What is built.** A governance section in each agent's prompt and a managed region of its mental map say what it may do alone and what it must ask for.
 - **Why.** Agents do not know which of their actions need approval.
 - **Why here.** Follows the policy.
@@ -700,13 +626,76 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Fixes.** Software Factory 9 · Software Factory 2
 - **Depends on.** Mission policy and stage gates (the tollgates)
 
-**48. Committee decisions** · `committee-decisions` · journey improvement · needed within 12 months (by 2027-12-07) · M
+**41. Committee decisions** · `committee-decisions` · journey improvement · needed within 12 months (by 2027-12-07) · M
 - **What is built.** When several agents decide together: independent votes, dissent kept, and one brief for the operator.
 - **Why.** A tollgate in the Software Factory may need several agents to decide together (for instance, the security architect and the code reviewer on a change before it reaches production), and a group decision among agents has no procedure.
 - **Why here.** Last in the governance engine: it builds on the stage gates. The Software Factory is its reason; it may be tried on meteo, where the pedagogue and the editor already decide together.
 - **Check.** Two the Software Factory agents vote on a tollgate independently; dissent is kept; the operator gets one brief with both views.
 - **Fixes.** Software Factory 9 · Software Factory 2
 - **Depends on.** Mission policy and stage gates (the tollgates)
+
+**42. Budgets by objective and task, per day, week or month** · `budgets-by-objective` · improvement · needed within 6 months (by 2027-06-08) · M to L
+- **What is built.** The operator sets daily, weekly or monthly budgets on objectives and tasks; a request to raise one goes up the chain of supervisors, each giving its opinion, before it reaches the operator's decisions inbox; the model-call gate refuses a call past the budget of the objective or task that pays for it; the cockpit shows spend against each. A platform capability for every mission. Built on what exists: each turn's cost is attributed to tasks and objectives (ADR-0019) and both carry a budgetUsd that agents see but nothing enforces.
+- **Why.** Today the only limits are per turn, per agent's lifetime and per mission: none is per period, and none follows the work. The sponsor, 2026-12-08: tight caps per reviewer contain a runaway for now, but missions need budgets by objective or task, per period.
+- **Why here.** In the governance sprint, after the stage gates and the decisions inbox (the sponsor, 2026-12-08): a budget increase goes through the chain of supervisors for a favourable opinion before it reaches the operator. After the model-call gate, its enforcement point.
+- **Check.** A task with a daily budget stops its agent's calls for it once the day's spend reaches the budget, resumes the next day, and the cockpit shows the spend against the budget.
+- **Fixes.** Software Factory 5
+- **Depends on.** One gate for every model call, Mission policy and stage gates (the tollgates), The decisions inbox
+
+### Sprint 34: Designing and launching a mission (an MVP priority)
+
+**43. Editable templates, designed with the control copilot** · `editable-templates` · journey improvement · needed within 12 months (by 2027-12-08) · L
+- **What is built.** Decision 6 of the catalog review (docs/plans/catalog-review.md, 2026-11-19): a template store; the operator or the control copilot creates a template blank, by cloning one, or from a running mission, and edits all of it (parameters, roster, objectives, each agent's prompt, tasks, mental map, tools and skills, copying skills from any template or mission); a launch asks only for a unique name and copies the template. Drafts disappear. The preset templates stay in the repository and are loaded into the store at installation. An ADR first, revising ADR-0021. The control copilot reads and edits all of a template, including what the operator changed by hand, so it can review a template before launch (it can write a draft's configuration today and cannot read it back). The control copilot guides the operator through the design, with a form-based view of the configuration beside the conversation (merged from 'Mission builder').
+- **Why.** Designing a new mission is a key step of the user journey, and the MVP must support it (the sponsor, 2026-12-06). Building AI News Digest from scratch was difficult: templates are read-only files in the repository, changed only by a deploy, and preparation happens on a draft mission that cannot become a template, be cloned, or take skills from other missions. On Tutor, the operator edited the draft by hand and asked the copilot to review it before launch; the copilot had no way to read it (#47).
+- **Why here.** After governance since 2026-12-08: the sponsor ranks governance higher. The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.
+- **Check.** To write when the sprint is planned in detail.
+- **Fixes.** AI News Digest 1 · Tutor 1
+- **Issues.** [#47](https://github.com/arnadu/magi_v3/issues/47) Copilot cannot read draft mission config — no tool to inspect draft state before launch
+- **Docs.** [catalog-review.md](docs/plans/catalog-review.md), [journeys.md](docs/product/journeys.md)
+- **Notes.** Restated from 6 to 12 months on 2026-12-08, when the sponsor ranked governance above editable templates and sprint 31 moved before 34. Journeys J-02 (launch from a template) and J-21 (design a template with the control copilot) in the product catalog.
+
+**44. Operator stories replayed as tests** · `operator-stories-as-tests` · enabler · needed within 12 months (by 2027-12-07) · L
+- **What is built.** A test runner that plays an operator's story against the real copilots. The test stands in for the operator: it sends the request, confirms each card, and answers questions with scripted replies. At the end it checks the resulting state, never the wording, and measures friction (cards, operator messages, time). A scripted-model version runs on every push, the real-model version nightly. The same runner later measures research quality and scores the Software Factory's reviewers against known answers.
+- **Why.** In November 2026 setting up a mission through the control copilot took about ten confirmations over five hours and left the mission with the wrong name. Every part worked alone; the failures were between the parts, where no test looks.
+- **Why here.** The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.
+- **Check.** To write when the sprint is planned in detail.
+- **Otherwise for.** The sponsor's concern about code quality.
+- **Issues.** [#45](https://github.com/arnadu/magi_v3/issues/45) Build a real evaluation harness (eval/) for research-quality/citation/agent-collaboration outcomes
+- **Docs.** [scenario-test-harness.md](docs/plans/scenario-test-harness.md)
+- **Notes.** About 7 days in 5 steps (its plan).
+
+**45. Onboarding and a usage dashboard** · `onboarding-usage-dashboard` · journey improvement · needed within 12 months (by 2027-12-08) · to assess
+- **What is built.** To be defined.
+- **Why.** A new operator has no guided start, and no dashboard of their usage.
+- **Why here.** The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.
+- **Check.** To write when the sprint is planned in detail.
+- **Otherwise for.** Carried over from the first roadmap (OPS-4); the journey step it serves is to identify.
+- **Notes.** Restated from 6 to 12 months on 2026-12-08, when the sponsor ranked governance above editable templates and sprint 31 moved before 34. Scoped out of 28h on 2026-11-09.
+
+**46. New models without hand-made entries (pi-ai 1.x)** · `new-models` · improvement · needed: to assess · to assess
+- **What is built.** MAGI runs on pi-ai 1.x, or validates models against OpenRouter's live catalog.
+- **Why.** Every model released since July is refused unless added to the platform by hand.
+- **Why here.** The sponsor's decision of 2026-12-07: designing and launching a mission is an MVP priority, so this sprint comes before the governance engine.
+- **Check.** To write when the sprint is planned in detail.
+- **Otherwise for.** Carried over from the first roadmap (AGENT-4); the journey step it serves is to identify.
+
+**47. Agents' private folders in the Files tab** · `private-folders-in-files` · improvement · needed within 12 months (by 2027-12-08) · S
+- **What is built.** The Files tab shows each agent's private folder, read-only; the server already provides it.
+- **Why.** The Files tab shows only the shared folder.
+- **Why here.** Moved from 30 into 34 on 2026-12-07, with the other cockpit work, to keep sprint 30 short. Before: The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.
+- **Check.** The Files tab lists each agent's private folder, read-only, and opens a file in it.
+- **Otherwise for.** An operator request.
+- **Issues.** [#116](https://github.com/arnadu/magi_v3/issues/116) Mission cockpit Files tab cannot show agents' private folders
+- **Notes.** Restated from 6 to 12 months on 2026-12-08, when the sponsor ranked governance above editable templates and sprint 31 moved before 34.
+
+**48. A form to create a schedule** · `schedule-form` · improvement · needed within 12 months (by 2027-12-08) · S
+- **What is built.** A form in the Schedule tab: recipients from the roster, subject, body, a one-off time or a cron.
+- **Why.** The operator can create a schedule only through a copilot.
+- **Why here.** Moved from 30 into 34 on 2026-12-07, with the other cockpit work, to keep sprint 30 short. Before: The sponsor's decision of 2026-12-07: small cockpit gaps, done with the current sprint.
+- **Check.** The Schedule tab creates a one-off and a recurring schedule, validated as a copilot's would be.
+- **Otherwise for.** An operator request (product decision Q-03).
+- **Issues.** [#108](https://github.com/arnadu/magi_v3/issues/108) Cockpit: the operator cannot create a schedule by hand
+- **Notes.** Restated from 6 to 12 months on 2026-12-08, when the sponsor ranked governance above editable templates and sprint 31 moved before 34.
 
 ### Sprint 32: The API gateway, built on Gold Digest
 
@@ -924,13 +913,13 @@ Deliverables needed before their sprint's target end: either the order or the ne
 
 | # | Title | Labels | Goes to |
 |---|---|---|---|
-| [#3](https://github.com/arnadu/magi_v3/issues/3) | Background job failures not surfaced to operator UI | enhancement, deferred | 16 Job failures reach you |
-| [#4](https://github.com/arnadu/magi_v3/issues/4) | MongoDB Change Stream reconnect is silent — no operator indicator | enhancement, deferred | 32 Database trouble is visible, and the daemon restarts |
+| [#3](https://github.com/arnadu/magi_v3/issues/3) | Background job failures not surfaced to operator UI | enhancement, deferred | 15 Job failures reach you |
+| [#4](https://github.com/arnadu/magi_v3/issues/4) | MongoDB Change Stream reconnect is silent — no operator indicator | enhancement, deferred | 31 Database trouble is visible, and the daemon restarts |
 | [#31](https://github.com/arnadu/magi_v3/issues/31) | Recurring daemon unclean-restart crashes correlate with scheduled message triggers — possible OOM from concurrent agent wakeups | bug, mission-copilot, investigation-needed | the lead (bug) |
 | [#44](https://github.com/arnadu/magi_v3/issues/44) | Define risk-weighted test coverage thresholds and gate CI | enhancement, deferred | the lead (quality) |
-| [#45](https://github.com/arnadu/magi_v3/issues/45) | Build a real evaluation harness (eval/) for research-quality/citation/agent-collaboration outcomes | enhancement, deferred | 39 Operator stories replayed as tests |
-| [#47](https://github.com/arnadu/magi_v3/issues/47) | Copilot cannot read draft mission config — no tool to inspect draft state before launch | enhancement, ux | 38 Editable templates, designed with the control copilot |
-| [#54](https://github.com/arnadu/magi_v3/issues/54) | conversationMessages grows without bound and is now the main driver of Atlas storage | enhancement, deferred | 30 Old conversation history is deleted |
+| [#45](https://github.com/arnadu/magi_v3/issues/45) | Build a real evaluation harness (eval/) for research-quality/citation/agent-collaboration outcomes | enhancement, deferred | 44 Operator stories replayed as tests |
+| [#47](https://github.com/arnadu/magi_v3/issues/47) | Copilot cannot read draft mission config — no tool to inspect draft state before launch | enhancement, ux | 43 Editable templates, designed with the control copilot |
+| [#54](https://github.com/arnadu/magi_v3/issues/54) | conversationMessages grows without bound and is now the main driver of Atlas storage | enhancement, deferred | 29 Old conversation history is deleted |
 | [#57](https://github.com/arnadu/magi_v3/issues/57) | Cockpit has no responsive/mobile layout — sidebar+main columns overflow at phone width | ux | 66 A phone layout for the cockpit |
 | [#62](https://github.com/arnadu/magi_v3/issues/62) | Live incident: meteo-textbook mission down after resume — mission.volumeId had drifted to a nonexistent volume | bug | the lead (bug) |
 | [#65](https://github.com/arnadu/magi_v3/issues/65) | Quant agent tool executor intermittently fails with "Command was canceled" — specific to one agent's OS user | bug, mission-copilot, investigation-needed | the lead (bug) |
@@ -938,7 +927,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 | [#67](https://github.com/arnadu/magi_v3/issues/67) | Per-mission monitor token has no expiry; rotation of MONITOR_SIGNING_KEY is the only revocation path | deferred, security | the lead (security) |
 | [#68](https://github.com/arnadu/magi_v3/issues/68) | Major dependency upgrades deferred from the audit sprint: Express 5, firebase | enhancement, deferred | the lead (quality) |
 | [#69](https://github.com/arnadu/magi_v3/issues/69) | data-factory Python: dedupe the three adapters, pin requirements, add pip-audit to CI | enhancement, deferred | the lead (quality) |
-| [#70](https://github.com/arnadu/magi_v3/issues/70) | Write and rehearse the MongoDB restore runbook (RTO/RPO) before onboarding paying tenants | enhancement, deferred | 20 A rehearsed database restore |
+| [#70](https://github.com/arnadu/magi_v3/issues/70) | Write and rehearse the MongoDB restore runbook (RTO/RPO) before onboarding paying tenants | enhancement, deferred | 19 A rehearsed database restore |
 | [#71](https://github.com/arnadu/magi_v3/issues/71) | Mission archive path: DELETE /missions/:id stays disabled, nothing reclaims finished missions | enhancement, deferred | 67 Finished missions are archived, and suspended ones hold no machine |
 | [#72](https://github.com/arnadu/magi_v3/issues/72) | Seed golden defects to measure the whole-repo /sprint-audit's recall | enhancement, deferred | the lead (quality) |
 | [#74](https://github.com/arnadu/magi_v3/issues/74) | Shared domain package instead of importing control-plane types from the agent-runtime-worker barrel | enhancement, deferred | the lead (quality) |
@@ -946,10 +935,10 @@ Deliverables needed before their sprint's target end: either the order or the ne
 | [#76](https://github.com/arnadu/magi_v3/issues/76) | Suspended missions each park a stopped Fly machine, which counts against the org machine limit | enhancement, deferred | 67 Finished missions are archived, and suspended ones hold no machine |
 | [#77](https://github.com/arnadu/magi_v3/issues/77) | BrowseWeb (Stagehand) LLM calls are not metered — no usage surface found in Stagehand v3 agent() | deferred | 9 Browsing goes through the gate |
 | [#78](https://github.com/arnadu/magi_v3/issues/78) | Supply-chain remainder (CR-06): npm prune --omit=dev in images, CI image scan, scope the CI Fly token below org level | deferred, security | the lead (security) |
-| [#87](https://github.com/arnadu/magi_v3/issues/87) | ProposeAction confirmations for mission-scoped actions should happen in the mission cockpit, not the control cockpit | enhancement, ux | 44 The decisions inbox |
-| [#88](https://github.com/arnadu/magi_v3/issues/88) | [RES-2] Daemon can hang instead of exiting when MongoDB is unreachable during a dispatch pass | bug, deferred | 32 Database trouble is visible, and the daemon restarts |
-| [#89](https://github.com/arnadu/magi_v3/issues/89) | [RES-4] reconcileSegments is never called: runtime segments are not corrected against live Fly state | bug, deferred | 35 Upgrade records survive a crash |
-| [#90](https://github.com/arnadu/magi_v3/issues/90) | [RES-5] Crash between resize recording and the final upgrade write leaves an upgraded machine running with no expiry | bug, deferred | 35 Upgrade records survive a crash |
+| [#87](https://github.com/arnadu/magi_v3/issues/87) | ProposeAction confirmations for mission-scoped actions should happen in the mission cockpit, not the control cockpit | enhancement, ux | 37 The decisions inbox |
+| [#88](https://github.com/arnadu/magi_v3/issues/88) | [RES-2] Daemon can hang instead of exiting when MongoDB is unreachable during a dispatch pass | bug, deferred | 31 Database trouble is visible, and the daemon restarts |
+| [#89](https://github.com/arnadu/magi_v3/issues/89) | [RES-4] reconcileSegments is never called: runtime segments are not corrected against live Fly state | bug, deferred | 34 Upgrade records survive a crash |
+| [#90](https://github.com/arnadu/magi_v3/issues/90) | [RES-5] Crash between resize recording and the final upgrade write leaves an upgraded machine running with no expiry | bug, deferred | 34 Upgrade records survive a crash |
 | [#91](https://github.com/arnadu/magi_v3/issues/91) | [RES-8] Slow uploads time out at the proxy (30 s) while the daemon keeps processing; a retry pays twice | bug, deferred | the lead (bug) |
 | [#92](https://github.com/arnadu/magi_v3/issues/92) | [SCH-2] Daily report's "chronic upgrade" flag fires every day after a single upgrade | bug, deferred | fixed, to close |
 | [#93](https://github.com/arnadu/magi_v3/issues/93) | [SCH-3] Reflection LLM spend is missing from usage figures built from agentTurnStats | bug, deferred | 4 One gate for every model call |
@@ -957,18 +946,18 @@ Deliverables needed before their sprint's target end: either the order or the ne
 | [#95](https://github.com/arnadu/magi_v3/issues/95) | [CST-4] Team config allows supervisor cycles and self-supervision, causing endless supervisor mail ping-pong | bug, deferred, config-validation | 7 Supervisor's view of the team |
 | [#96](https://github.com/arnadu/magi_v3/issues/96) | Sprint-28f audit: remaining Low-severity findings (65) | deferred | the lead (quality) |
 | [#97](https://github.com/arnadu/magi_v3/issues/97) | [ML1] Delete the legacy objectives-store migration once no mission still needs it | deferred | the lead (quality) |
-| [#104](https://github.com/arnadu/magi_v3/issues/104) | Monitor the mission machine's memory and pressure, not only the daemon's RSS | bug | 33 Machine memory is watched |
-| [#105](https://github.com/arnadu/magi_v3/issues/105) | Limit concurrent browser sessions per mission machine and always close them | bug | 17 Browser sessions are limited |
-| [#106](https://github.com/arnadu/magi_v3/issues/106) | Size the mission machine to the team: guidance and a draft-time check | enhancement | 31 The machine fits the team |
-| [#108](https://github.com/arnadu/magi_v3/issues/108) | Cockpit: the operator cannot create a schedule by hand | enhancement, ux | 43 A form to create a schedule |
+| [#104](https://github.com/arnadu/magi_v3/issues/104) | Monitor the mission machine's memory and pressure, not only the daemon's RSS | bug | 32 Machine memory is watched |
+| [#105](https://github.com/arnadu/magi_v3/issues/105) | Limit concurrent browser sessions per mission machine and always close them | bug | 16 Browser sessions are limited |
+| [#106](https://github.com/arnadu/magi_v3/issues/106) | Size the mission machine to the team: guidance and a draft-time check | enhancement | 30 The machine fits the team |
+| [#108](https://github.com/arnadu/magi_v3/issues/108) | Cockpit: the operator cannot create a schedule by hand | enhancement, ux | 48 A form to create a schedule |
 | [#109](https://github.com/arnadu/magi_v3/issues/109) | A paused agent is resumed by any restart of its mission | bug | fixed, to close |
-| [#110](https://github.com/arnadu/magi_v3/issues/110) | Tell the operator when a schedule wakes a suspended mission | enhancement | 36 Held schedules reported at the resume |
-| [#111](https://github.com/arnadu/magi_v3/issues/111) | Control copilot: recover a mission in error on its own, within a recovery budget | enhancement | 34 The control copilot recovers a mission |
-| [#112](https://github.com/arnadu/magi_v3/issues/112) | Mission status is only reconciled with the machine when someone opens the mission, and an unplanned stop shows as suspended | bug | 18 Mission status is always true |
-| [#113](https://github.com/arnadu/magi_v3/issues/113) | Scheduled message delivery gap: control plane marks "delivered" but message never reaches agent mailbox | bug, mission-copilot | 19 No schedule is lost silently |
-| [#114](https://github.com/arnadu/magi_v3/issues/114) | Mission copilot should be able to edit other agents' mental maps (including protected regions) | enhancement | 29 The mission copilot edits other agents' mental maps |
-| [#115](https://github.com/arnadu/magi_v3/issues/115) | Scheduled job runs lost silently; delivery tick late for all missions | bug | 19 No schedule is lost silently |
-| [#116](https://github.com/arnadu/magi_v3/issues/116) | Mission cockpit Files tab cannot show agents' private folders | enhancement, ux | 42 Agents' private folders in the Files tab |
+| [#110](https://github.com/arnadu/magi_v3/issues/110) | Tell the operator when a schedule wakes a suspended mission | enhancement | 35 Held schedules reported at the resume |
+| [#111](https://github.com/arnadu/magi_v3/issues/111) | Control copilot: recover a mission in error on its own, within a recovery budget | enhancement | 33 The control copilot recovers a mission |
+| [#112](https://github.com/arnadu/magi_v3/issues/112) | Mission status is only reconciled with the machine when someone opens the mission, and an unplanned stop shows as suspended | bug | 17 Mission status is always true |
+| [#113](https://github.com/arnadu/magi_v3/issues/113) | Scheduled message delivery gap: control plane marks "delivered" but message never reaches agent mailbox | bug, mission-copilot | 18 No schedule is lost silently |
+| [#114](https://github.com/arnadu/magi_v3/issues/114) | Mission copilot should be able to edit other agents' mental maps (including protected regions) | enhancement | 28 The mission copilot edits other agents' mental maps |
+| [#115](https://github.com/arnadu/magi_v3/issues/115) | Scheduled job runs lost silently; delivery tick late for all missions | bug | 18 No schedule is lost silently |
+| [#116](https://github.com/arnadu/magi_v3/issues/116) | Mission cockpit Files tab cannot show agents' private folders | enhancement, ux | 47 Agents' private folders in the Files tab |
 | [#117](https://github.com/arnadu/magi_v3/issues/117) | load_reference() in review.py crashes on overlayfs when status.json is briefly absent during magi-task git-mirror update | bug, mission-copilot | fixed, to close |
 | [#118](https://github.com/arnadu/magi_v3/issues/118) | Cockpit: every sub-agent's transcript, down to each LLM call | enhancement, ux | 10 Sub-agents' transcripts in the cockpit |
 | [#119](https://github.com/arnadu/magi_v3/issues/119) | Cockpit: status pill doesn't update on resume (no optimistic update) | bug, ux | fixed, to close |
