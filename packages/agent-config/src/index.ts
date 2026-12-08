@@ -37,6 +37,7 @@ export type {
 } from "./loader.js";
 export {
 	AgentSchema,
+	DEVELOPER_PARTY_ID,
 	LimitsSchema,
 	loadTeamConfig,
 	ManagedRegionSchema,

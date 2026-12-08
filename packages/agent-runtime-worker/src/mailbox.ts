@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+	DEVELOPER_PARTY_ID,
 	type MailboxMessage,
 	storedCollection,
 	type TeamConfig,
@@ -198,10 +199,14 @@ export function createMailboxTools(
 		return { content: [{ type: "text", text: truncate(text) }], isError: true };
 	}
 
-	/** Valid recipient IDs: every agent in the team plus "user" for the operator. */
+	/**
+	 * Valid recipient IDs: every agent in the team, "user" for the operator, and
+	 * "developer" when the mission opts in (`mission.developerMailbox`).
+	 */
 	const validRecipients = new Set([
 		...teamConfig.agents.map((a) => a.id),
 		"user",
+		...(teamConfig.mission.developerMailbox ? [DEVELOPER_PARTY_ID] : []),
 	]);
 	const MAX_BODY_BYTES = MAILBOX_MAX_BODY_BYTES;
 

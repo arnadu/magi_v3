@@ -37,6 +37,7 @@ import {
 	type RouteResult,
 } from "./mission-limits.js";
 import { registerMissionConfigRoutes } from "./mission-routes-config.js";
+import { registerMissionDeveloperRoutes } from "./mission-routes-developer.js";
 import { registerMissionLaunchRoutes } from "./mission-routes-launch.js";
 import { registerMissionLifecycleRoutes } from "./mission-routes-lifecycle.js";
 import { registerMissionLimitsRoutes } from "./mission-routes-limits.js";
@@ -365,6 +366,7 @@ export function createMissionsRouter(db: Db): Router {
 		registerMissionLaunchRoutes,
 		registerMissionLimitsRoutes,
 		registerMissionLifecycleRoutes,
+		registerMissionDeveloperRoutes,
 	]) {
 		register(routes, { db, col });
 	}

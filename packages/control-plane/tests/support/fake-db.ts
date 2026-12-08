@@ -2,7 +2,7 @@
  * Minimal in-memory Mongo fake for control-plane unit tests. Supports only
  * what the resource modules use: dotted paths; equality (Dates and ObjectIds
  * by value); $exists, $in, $nin, $ne, $gt, $gte, $lt, $lte, $or; $set / $unset / $inc /
- * $setOnInsert;
+ * $setOnInsert / $addToSet;
  * find/sort/skip/limit, findOne, findOneAndUpdate and updateOne (with upsert), updateMany, insertOne,
  * deleteOne, distinct; a two-stage `aggregate([{$match}, {$group: {_id, field: {$sum: "$path"}}}])`
  * (exactly resource-monitor.ts's windowed spend query — not a general aggregation engine).
@@ -141,6 +141,10 @@ function applyUpdate(doc: Doc, update: Doc, inserting = false): void {
 	}
 	for (const path of Object.keys((update.$unset ?? {}) as Doc)) {
 		unsetPath(doc, path);
+	}
+	for (const [path, value] of Object.entries((update.$addToSet ?? {}) as Doc)) {
+		const list = (getPath(doc, path) as unknown[] | undefined) ?? [];
+		if (!list.includes(value)) setPath(doc, path, [...list, value]);
 	}
 }
 

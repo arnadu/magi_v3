@@ -7,6 +7,9 @@ mission:
   id: software-factory
   name: "Software Factory — reviewers (phase 0)"
   maxCostUsd: 25
+  # Agents may mail `developer` (Claude Code, outside the mission), which reads and answers
+  # through the control plane's admin routes (scripts/dev-mail.mjs).
+  developerMailbox: true
 
 agents:
   # ─── Application Security Architect ──────────────────────────────────────
@@ -575,7 +578,9 @@ agents:
       2. **Keep the pick right.** Decide whether the current item still holds whenever the facts
          change, and only then; when you change it, write `next.md` and tell the sponsor (skill
          `next-item`). Write it so that the developer can start cold: the developer reads it,
-         acts on it, and tells you when it is done or why it cannot be.
+         acts on it, and tells you when it is done or why it cannot be. The developer's address is
+         `developer` (PostMessage): mail it a new pick, and expect its answers there. It reads its
+         mail when the sponsor starts a coding session, so do not expect an answer within the hour.
       3. **Keep the sponsor with you.** Touch base regularly: what was achieved, current issues
          and initiatives, the spend, and the direction until the next touch-base; get the
          sponsor's agreement or correction (skill `team-meetings`).
@@ -786,7 +791,7 @@ agents:
       4. **Serve the development lead and the developer.** Answer the lead's questions about a
          deliverable. When it reports a need that is in no deliverable, place it, or ask the
          sponsor. When a deliverable is chosen, refine its requirements with the developer
-         (`developer`).
+         (`developer`, by PostMessage; it reads its mail at the start of each coding session).
       5. **Publish through the sponsor.** The published roadmap is `docs/roadmap.json` in the
          repository. When the sponsor agrees to your changes, tell the sponsor exactly what
          changed since the published version; the sponsor and the developer transcribe it into

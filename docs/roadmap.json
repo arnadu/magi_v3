@@ -545,7 +545,7 @@
    "sprint": "30",
    "nature": "tactical",
    "difficulty": "S to M",
-   "status": "planned",
+   "status": "in-progress",
    "built": "Agents can mail `developer`. Admin-only routes read that mailbox and post from it. A script and a session-start hook show unread mail and the lead's pick at the start of a coding session.",
    "why": "Claude Code acts as the developer today, from outside the mission. It can read files there, but it can only write to agents by posing as the sponsor.",
    "fixes": [

@@ -254,7 +254,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Fixes.** Software Factory 6
 - **Docs.** [0038-tasks-as-work-orders.md](docs/adr/0038-tasks-as-work-orders.md), [0039-sub-agent-budgets-and-records.md](docs/adr/0039-sub-agent-budgets-and-records.md), [0040-work-queues.md](docs/adr/0040-work-queues.md)
 
-**1. The developer's mail address** · `developer-address` · tactical · needed within 1 month (by 2027-01-08) · S to M
+**1. The developer's mail address** · `developer-address` · tactical · needed within 1 month (by 2027-01-08) · S to M · 🔄 in-progress
 - **What is built.** Agents can mail `developer`. Admin-only routes read that mailbox and post from it. A script and a session-start hook show unread mail and the lead's pick at the start of a coding session.
 - **Why.** Claude Code acts as the developer today, from outside the mission. It can read files there, but it can only write to agents by posing as the sponsor.
 - **Why here.** Every signal of the development life cycle (the start, questions, ready, defects returned, the merge recommendation) goes through this address; first since 2026-12-08. The sponsor wants it before the lead is launched (2026-12-06). It comes first because it also serves the product manager: once a deliverable is chosen, the developer and the product manager refine its requirements together.

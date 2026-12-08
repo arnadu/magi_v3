@@ -36,6 +36,18 @@
 					}
 				]
 			}
+		],
+		"SessionStart": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && timeout 25 node scripts/dev-mail.mjs summary 2>/dev/null || true",
+						"timeout": 30,
+						"statusMessage": "Software Factory: the developer's mail and the lead's pick"
+					}
+				]
+			}
 		]
 	}
 }

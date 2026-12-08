@@ -51,6 +51,7 @@ export type { MailboxMessage, MailboxRepository } from "./mailbox.js";
 export {
 	createMailboxTools,
 	createMongoMailboxRepository,
+	MAILBOX_MAX_BODY_BYTES,
 } from "./mailbox.js";
 export {
 	addElement,

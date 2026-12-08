@@ -367,7 +367,7 @@ Every tool name is case-sensitive and can appear in `disabledTools` in the agent
 | `Bash` | Shell | Command execution via `sudo -u <linuxUser>`; `AclPolicy.checkPath` validates paths | — |
 | `WriteFile` | Shell | Full file write; path validated before subprocess spawn | — |
 | `EditFile` | Shell | Surgical `old_string → new_string` replacement | — |
-| `PostMessage` | Coordination | Send a message to one or more agents or to `"user"` | — |
+| `PostMessage` | Coordination | Send a message to one or more agents, to `"user"`, or to `"developer"` in a mission with `mission.developerMailbox` (the party outside the mission who builds the platform; it reads and answers through the control plane's admin routes) | — |
 | `ListMessages` | Coordination | List inbox headers | — |
 | `ReadMessage` | Coordination | Read a message body and mark as read | — |
 | `ListTeam` | Coordination | List all agents: id, name, role, supervisor | — |
@@ -639,8 +639,8 @@ The canonical type is `MailboxMessage` in `packages/agent-config/src/stored/mail
 interface MailboxMessage {
   id: string
   missionId: string
-  from: string        // agent id, "user" (the operator), or a system sender such as "scheduler"
-  to: string[]        // every recipient: agent ids and/or "user"
+  from: string        // agent id, "user" (the operator), "developer", or a system sender such as "scheduler"
+  to: string[]        // every recipient: agent ids, "user", and/or "developer" (mission.developerMailbox)
   subject: string
   body: string        // markdown; may reference files in the shared folder
   timestamp: Date

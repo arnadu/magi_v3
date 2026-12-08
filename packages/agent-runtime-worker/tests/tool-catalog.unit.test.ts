@@ -29,7 +29,10 @@ describe("TIER_A_TOOL_NAMES", () => {
 			...createFileTools("/tmp", acl),
 			...createMailboxTools(
 				{} as never,
-				{ agents: [{ id: "a" }] } as unknown as TeamConfig,
+				{
+					mission: { id: "m", name: "m" },
+					agents: [{ id: "a" }],
+				} as unknown as TeamConfig,
 				"a",
 			),
 			...createMentalMapTools(

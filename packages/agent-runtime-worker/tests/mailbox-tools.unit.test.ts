@@ -183,3 +183,31 @@ describe("ListMessages", () => {
 		);
 	});
 });
+
+describe("PostMessage to the developer", () => {
+	const send = (cfg: TeamConfig, repo: MailboxRepository) => {
+		const tool = createMailboxTools(repo, cfg, "analyst").find(
+			(t) => t.name === "PostMessage",
+		);
+		if (!tool) throw new Error("PostMessage tool not registered");
+		return tool.execute("id1", { to: ["developer"], subject: "s", body: "b" });
+	};
+
+	it("is refused in a mission without a developer mailbox", async () => {
+		const repo = fakeRepo();
+		const result = await send(teamConfig, repo);
+		expect(result.isError).toBe(true);
+		expect(repo.posted).toHaveLength(0);
+	});
+
+	it("is delivered in a mission that opts in", async () => {
+		const repo = fakeRepo();
+		const cfg: TeamConfig = {
+			...teamConfig,
+			mission: { ...teamConfig.mission, developerMailbox: true },
+		};
+		const result = await send(cfg, repo);
+		expect(result.isError).toBeFalsy();
+		expect(repo.posted[0].to).toEqual(["developer"]);
+	});
+});

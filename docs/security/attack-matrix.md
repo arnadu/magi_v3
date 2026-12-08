@@ -10,7 +10,7 @@ public, and a cell that fails is in code scanning (maintainers only).
 
 | Surface | Cells | Covered | Open | n/a |
 |---|---|---|---|---|
-| Control plane (internet) | 113 | 84 | 25 | 4 |
+| Control plane (internet) | 121 | 90 | 27 | 4 |
 | Apps host (internet) | 4 | 0 | 3 | 1 |
 | Monitor server (a mission machine's port 4000) | 43 | 35 | 8 | 0 |
 | Tool API (port 4001, background jobs) | 42 | 29 | 13 | 0 |
@@ -19,7 +19,7 @@ public, and a cell that fails is in code scanning (maintainers only).
 | Copilot actions (proposed, then confirmed by the operator) | 13 | 0 | 13 | 0 |
 | Timers and change streams | 18 | 1 | 17 | 0 |
 | Platform (no entry point) | 14 | 14 | 0 | 0 |
-| **All** | **337** | **166** | **166** | **5** |
+| **All** | **345** | **172** | **168** | **5** |
 
 ## By trust boundary
 
@@ -37,7 +37,7 @@ claimed rows may only decrease (ceiling 84).
 | TB-6 | 60 | 0 | 60 | 0 | 5 | 0 | 0 | 0 |
 | TB-7 | 4 | 1 | 3 | 0 | 2 | 1 | 0 | 1 |
 | TB-8 | 0 | 0 | 0 | 0 | 1 | 2 | 0 | 0 |
-| TB-9 | 102 | 77 | 22 | 0 | 7 | 0 | 1 | 0 |
+| TB-9 | 110 | 83 | 24 | 0 | 7 | 0 | 1 | 0 |
 | TB-10 | 0 | 0 | 0 | 0 | 3 | 3 | 0 | 0 |
 | TB-11 | 44 | 37 | 7 | 0 | 2 | 1 | 2 | 0 |
 | TB-12 | 0 | 0 | 0 | 0 | 1 | 3 | 0 | 0 |
@@ -152,6 +152,14 @@ claimed rows may only decrease (ceiling 84).
 | PUT `/api/missions/{id}/config` | TB-9 | `mission.change-config` | `field-injection` | open |  |
 | GET `/api/missions/{id}/conversations` | TB-9 | `agent.history` | `no-credential` | covered | `attack-matrix-http.unit.test.ts` (no-credential) |
 | GET `/api/missions/{id}/conversations` | TB-9 | `agent.history` | `other-tenant` | covered | `attack-matrix-http.unit.test.ts` (other-tenant) |
+| GET `/api/missions/{id}/developer/inbox` | TB-9 | `message.read` | `no-credential` | covered | `attack-matrix-http.unit.test.ts` (no-credential) |
+| GET `/api/missions/{id}/developer/inbox` | TB-9 | `message.read` | `other-tenant` | covered | `attack-matrix-http.unit.test.ts` (other-tenant) |
+| POST `/api/missions/{id}/developer/read` | TB-9 | `message.read` | `no-credential` | covered | `attack-matrix-http.unit.test.ts` (no-credential) |
+| POST `/api/missions/{id}/developer/read` | TB-9 | `message.read` | `other-tenant` | covered | `attack-matrix-http.unit.test.ts` (other-tenant) |
+| POST `/api/missions/{id}/developer/read` | TB-9 | `message.read` | `field-injection` | open |  |
+| POST `/api/missions/{id}/developer/send` | TB-9 | `message.send` | `no-credential` | covered | `attack-matrix-http.unit.test.ts` (no-credential) |
+| POST `/api/missions/{id}/developer/send` | TB-9 | `message.send` | `other-tenant` | covered | `attack-matrix-http.unit.test.ts` (other-tenant) |
+| POST `/api/missions/{id}/developer/send` | TB-9 | `message.send` | `field-injection` | open |  |
 | PUT `/api/missions/{id}/draft` | TB-9 | `mission.edit-draft` | `no-credential` | covered | `attack-matrix-http.unit.test.ts` (no-credential) |
 | PUT `/api/missions/{id}/draft` | TB-9 | `mission.edit-draft` | `other-tenant` | covered | `attack-matrix-http.unit.test.ts` (other-tenant) |
 | PUT `/api/missions/{id}/draft` | TB-9 | `mission.edit-draft` | `field-injection` | open |  |
@@ -440,14 +448,14 @@ claimed rows may only decrease (ceiling 84).
 | `interval (copilot-waker.ts:153)` |  | `agent.dispatch` | `overlap-or-replay` | open |  |
 | `interval (index.ts:119)` |  | `housekeeping` | `overlap-or-replay` | open |  |
 | `cron */5 * * * *: tick (resource-monitor.ts:420)` |  | `oversight.alert` | `overlap-or-replay` | open |  |
-| `cron * * * * *: tick (scheduler.ts:441)` |  | `schedule.deliver` | `overlap-or-replay` | open |  |
-| `cron * * * * * (scheduler.ts:445)` |  | `machine.upgrade` | `overlap-or-replay` | open |  |
-| `cron */30 * * * *: prune (scheduler.ts:451)` |  | `housekeeping` | `overlap-or-replay` | open |  |
+| `cron * * * * *: tick (scheduler.ts:475)` |  | `schedule.deliver` | `overlap-or-replay` | open |  |
+| `cron * * * * * (scheduler.ts:479)` |  | `machine.upgrade` | `overlap-or-replay` | open |  |
+| `cron */30 * * * *: prune (scheduler.ts:485)` |  | `housekeeping` | `overlap-or-replay` | open |  |
 | `change event (cli-tail.ts:82)` |  | `developer` | `overlap-or-replay` | open |  |
 | `interval (apps-start.ts:149)` |  | `app.run` | `overlap-or-replay` | open |  |
 | `interval (apps-start.ts:166)` |  | `app.run` | `overlap-or-replay` | open |  |
+| `interval: tick (job-runner-start.ts:145)` |  | `job.run` | `overlap-or-replay` | open |  |
 | `change event (mail-waiter.ts:60)` |  | `agent.dispatch` | `overlap-or-replay` | open |  |
-| `interval: tick (daemon.ts:232)` |  | `job.run` | `overlap-or-replay` | open |  |
 | `change event (monitor-feeds.ts:38)` |  | `feed` | `overlap-or-replay` | open |  |
 | `interval (monitor-server.ts:455)` |  | `feed` | `overlap-or-replay` | open |  |
 | `createErrorCooldown callback (orchestrator-dispatch.ts:58)` |  | `agent.dispatch` | `overlap-or-replay` | open |  |

@@ -37,12 +37,20 @@ export type ManagedRegion = z.infer<typeof ManagedRegionSchema>;
  */
 export const LINUX_USERNAME_RE = /^[a-z][a-z0-9-]{0,31}$/;
 
-/** Ids an authored config may not use: identities the platform itself speaks as. */
+/**
+ * The party outside the mission who builds the platform (today Claude Code, the coding
+ * assistant). A mission with `mission.developerMailbox` lets its agents mail it; its mailbox is
+ * read and written only through the control plane's admin routes.
+ */
+export const DEVELOPER_PARTY_ID = "developer";
+
+/** Ids an authored config may not use: identities the platform itself speaks as, or mails. */
 export const RESERVED_AGENT_IDS = new Set([
 	"user",
 	"system",
 	"scheduler",
 	"mission-copilot",
+	DEVELOPER_PARTY_ID,
 ]);
 
 export const MAX_AGENTS = 25;
@@ -205,6 +213,12 @@ export const TeamConfigSchema = z.object({
 		 * fresh from the execution-plane machine's env at every boot).
 		 */
 		maxCostUsd: z.number().positive().optional(),
+		/**
+		 * The agents may mail `developer` (DEVELOPER_PARTY_ID), the party outside the mission who
+		 * builds the platform; its mail is read and sent only through the control plane's
+		 * admin-only routes (docs/plans/review-before-merge.md). Unset: no such recipient.
+		 */
+		developerMailbox: z.boolean().optional(),
 		/**
 		 * Fly Machines guest memory in MB for this mission's execution-plane
 		 * machine. Falls back to fly-machines.ts's 1024 MB default when unset.

@@ -922,6 +922,116 @@
 				}
 			}
 		},
+		"/api/missions/{id}/developer/inbox": {
+			"get": {
+				"operationId": "getApiMissionsIdDeveloperInbox",
+				"x-magi-operation": "message.read",
+				"x-magi-auth": "operator",
+				"security": [
+					{
+						"operatorBearer": []
+					},
+					{
+						"operatorSession": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"default": {
+						"description": "See the route's code."
+					}
+				}
+			}
+		},
+		"/api/missions/{id}/developer/read": {
+			"post": {
+				"operationId": "postApiMissionsIdDeveloperRead",
+				"x-magi-operation": "message.read",
+				"x-magi-auth": "operator",
+				"security": [
+					{
+						"operatorBearer": []
+					},
+					{
+						"operatorSession": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object"
+							}
+						}
+					}
+				},
+				"responses": {
+					"default": {
+						"description": "See the route's code."
+					}
+				}
+			}
+		},
+		"/api/missions/{id}/developer/send": {
+			"post": {
+				"operationId": "postApiMissionsIdDeveloperSend",
+				"x-magi-operation": "message.send",
+				"x-magi-auth": "operator",
+				"security": [
+					{
+						"operatorBearer": []
+					},
+					{
+						"operatorSession": []
+					}
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object"
+							}
+						}
+					}
+				},
+				"responses": {
+					"default": {
+						"description": "See the route's code."
+					}
+				}
+			}
+		},
 		"/api/missions/{id}/draft": {
 			"put": {
 				"operationId": "putApiMissionsIdDraft",
