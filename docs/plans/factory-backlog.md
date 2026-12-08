@@ -47,7 +47,7 @@ cycle.** It is recorded once, in one ordered list with one owner of the order.
 
 | Record | Holds | Owner |
 |---|---|---|
-| **The register** (`reports/register/`, private to the mission) | every item: deliverables, findings, issues; their state, parent, place in the order | each item's owner; the order: the product manager |
+| **The register** (`reports/register/events.jsonl`, private to the mission) | every item, as an append-only log of its events: deliverables, findings, issues; their state, parent, place in the order | each item's owner; the order: the product manager |
 | **The roadmap** (`product/roadmap.json`, published as `docs/roadmap.json`) | the product story: vision, strategy, the missions' journeys, the sprints | the product manager, with the sponsor |
 | **Queues** (`status/*.json`, leads by mail) | the review pipeline's working state: alerts and changed pieces waiting, leads waiting for their reviewer | the jobs |
 
@@ -55,45 +55,40 @@ Reports stay as the evidence items cite. Everything else is a view built by code
 current item, the lead's list, the daily brief, the roadmap page (deliverables and public issues
 only: the repository is public, so no finding's detail is published).
 
-## The item
+## The item: an append-only event log
 
-One JSON file per item (`reports/register/<id>.json`), checked against a schema and written only
-through `items.py`. Not Markdown: the register's entries were parsed by a regular expression on
-their title line, and the daily brief needed a "register to correct" group for entries agents had
-formatted wrongly. Every field code acts on is a field; prose is kept only where people need it.
+The register is one file, `reports/register/events.jsonl`: one JSON line per change, only ever
+appended, written only through `items.py`. An item's current state is the replay of its events in
+order. Not Markdown: the register's entries were parsed by a regular expression on their title
+line, and the daily brief needed a "register to correct" group for entries agents had formatted
+wrongly. Not a file per item, nor a snapshot rewritten on each change: the history would be a
+field someone has to keep, and concurrent rewrites lose each other's changes.
 
-```json
-{
-  "id": "CR-017",
-  "kind": "finding",
-  "title": "a pending job over its agent's cap is deleted, not held",
-  "owner": "code-reviewer",
-  "severity": "MEDIUM",
-  "state": "placed",
-  "parent": null,
-  "rank": 3,
-  "lane": "expedite",
-  "due": "2027-01-04",
-  "aliases": [],
-  "where": [{"file": "packages/agent-runtime-worker/src/job-runner.ts", "line": 358}],
-  "evidence": "claimPending moves the spec to running/ ... (prose; Markdown allowed)",
-  "forDeveloper": null,
-  "history": [
-    {"at": "2026-12-05T00:20:37Z", "by": "code-reviewer", "move": "verified", "note": "..."},
-    {"at": "2026-12-07T18:02:11Z", "by": "dev-lead", "move": "placed", "note": "spend; small"}
-  ]
-}
+```jsonl
+{"at":"2026-12-05T00:20:37Z","by":"code-reviewer","id":"CR-017","move":"lead","kind":"finding","title":"a pending job over its agent's cap is deleted, not held","owner":"code-reviewer","severity":"MEDIUM","where":[{"file":"packages/agent-runtime-worker/src/job-runner.ts","line":358}],"evidence":"claimPending moves the spec to running/ ... (prose; Markdown allowed)"}
+{"at":"2026-12-05T09:12:03Z","by":"code-reviewer","id":"CR-017","move":"verified","note":"read job-runner.ts:181-237, 343-357 at 2754eb8"}
+{"at":"2026-12-07T18:02:11Z","by":"dev-lead","id":"CR-017","move":"placed","parent":null,"rank":3,"lane":"expedite","due":"2027-01-04","note":"spend: a job is lost at the cap; small"}
 ```
 
-- **One file per item:** several agents write at once, and each item's changes stay a small diff
-  in the shared folder's version history, which records the agent and turn of every write.
-- **Written only through `items.py`:** it creates, moves and annotates, and refuses what the
-  schema or the policy does not allow; the hourly check reports a file changed any other way.
+- **An event** carries who, when, which item, the move, the fields it sets (any field present
+  overrides the earlier value) and a note. The first event of an item carries its kind, title,
+  owner, severity, location and evidence.
+- **The history is the record itself**, and the moves the policy file governs are the events'
+  `move` values. Time to fix, ageing and reopen rate come straight from the lines.
+- **It is the platform's own model:** the tasks store keeps task events in MongoDB and folds them
+  to current state (ADR-0019; it began as `tasks.jsonl` in the shared folder). Moving the
+  register into the platform later copies events rather than converting records.
+- **Appends take a lock.** Several agents write, and a line carrying long evidence can exceed
+  what the system appends atomically: `items.py` holds a file lock for each append.
+- **A line that fails the schema** is reported and skipped, never trusted; the hourly check also
+  reports any change to the file other than an append (the shared folder's version history
+  records the agent and turn of every write).
 - **One schema definition:** a Zod shape in `packages/agent-config`, generated as a JSON Schema
-  for the Python scripts, and reused by the platform tracker the register moves into later.
-- **Readable views are generated:** the brief, the lead's list, a register page.
-- Not SQLite: transactions and queries, but opaque to the folder's version history (no per-item
-  audit), and every agent's OS user would need write access to one file.
+  for the Python scripts, and reused by the platform tracker.
+- **Reading is through the script and the views:** `items.py show CR-017`, the brief, the lead's
+  list, a register page.
+- Not SQLite: transactions and queries, but opaque to the folder's version history, and every
+  agent's OS user would need write access to one binary file.
 - **Deliverables** carry the roadmap's fields (built, why, check, sprint, journey steps fixed);
   `roadmap.py` checks them and renders the roadmap page from the register plus the product story.
 - **Issues** are imported from GitHub by code when they open and closed when they close; their
@@ -196,7 +191,7 @@ for every mission anyway.
 
 | Store | Now | Target (governance, sprint 31) |
 |---|---|---|
-| Register | JSON per item in the shared folder, through `items.py` | the platform's tasks store, extended into a work tracker with enforced transitions and a cockpit view |
+| Register | one append-only event log (`events.jsonl`) in the shared folder, through `items.py` | the platform's tasks store, extended into a work tracker with enforced transitions and a cockpit view |
 | Roadmap | the product story as JSON in the repository ("roadmap as code") | unchanged |
 | Queues | one private file per job | unchanged at this volume |
 | Spend, sub-agent steps | MongoDB | through the model-call gate |
@@ -204,7 +199,7 @@ for every mission anyway.
 ## Migration
 
 1. **Format and script.** `items.py` (read, validate, move, list) and the policy file, with
-   tests; the 71 register files converted, ids unchanged; `dismissed-*.md` into closed items. A
+   tests; the 71 register files and `dismissed-*.md` converted into opening events (and closing events for the dismissed), ids unchanged. A
    write to the mission's shared folder: dry run, then the sponsor's approval.
 2. **Deliverables and issues.** The roadmap's deliverables and its issue table become items;
    `roadmap.json` keeps the product story; `roadmap.py` checks and renders from both.
