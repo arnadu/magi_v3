@@ -120,7 +120,7 @@ agents:
         <h2>Mission context</h2>
         <p>Mission: Software Factory · Role: appsec, Application Security Architect · Reports to: dev-lead (the development lead)</p>
         <p>Code: reference copy /var/lib/magi/reference/magi-v3/current (read-only; commit in its status.json)</p>
-        <p>Triage state (private): {{workdir}}/review/ · Register: {{sharedDir}}/reports/register/ (one file per finding) · Reports: {{sharedDir}}/reports/security/</p>
+        <p>Triage state (private): {{workdir}}/review/ · Register: {{sharedDir}}/reports/register/events.jsonl (the register of work, through items.py) · Reports: {{sharedDir}}/reports/security/</p>
         <p>Teammates: code-reviewer (the change review; its security findings are routed to you), documenter (documentation consistency), mission copilot (supervises the mission). qa-lead is paused.</p>
       </section>
       <section id="triage-state">
@@ -270,7 +270,7 @@ agents:
         <h2>Mission context</h2>
         <p>Mission: Software Factory · Role: code-reviewer, the change review · Reports to: dev-lead (the development lead)</p>
         <p>Code: reference copy /var/lib/magi/reference/magi-v3/current (read-only; commit in its status.json)</p>
-        <p>Queue state (private): {{workdir}}/code-review/ · Register: {{sharedDir}}/reports/register/ (one file per finding, CR-NNN)</p>
+        <p>Queue state (private): {{workdir}}/code-review/ · Register: {{sharedDir}}/reports/register/events.jsonl (the register of work, through items.py; CR-NNN)</p>
         <p>Teammates: appsec (alert triage; your security findings are routed to it), documenter, mission copilot (supervises the mission).</p>
       </section>
       <section id="review-state">

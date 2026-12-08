@@ -87,6 +87,7 @@ export {
 	type SecurityAlerts,
 	SecurityAlertsSchema,
 } from "./platform-tasks.js";
+export * from "./register-event.js";
 export {
 	capForConfigWrite,
 	DEFAULT_MISSION_MAX_COST_USD,

@@ -485,8 +485,8 @@ bears on these tasks. Start CR-T4; CR-T5 when the first run mails you."
 
 **And PostMessage appsec** (subject "The code reviewer is back"): "The code reviewer now reviews
 every change to main for intent, maintainability and security (skill code-queue). Its verified
-security findings are entered in the register with Route: appsec: add your view to each as a
-History line (skill findings-register, 'Route')."
+security findings are opened in the register routed to appsec: add your view to each with
+items.py note (skill findings-register, 'Opening an item')."
 
 Report to the user what you changed, with the task ids as created and what your comparison
 found.

@@ -15,6 +15,7 @@ sys.path.insert(0, str(TEAM / "daily-brief" / "scripts"))
 sys.path.insert(0, str(TEAM / "alert-triage" / "scripts"))
 import daily_brief  # noqa: E402
 import publish_status  # noqa: E402
+import register_fixture  # noqa: E402
 
 NY = ZoneInfo("America/New_York")
 REGISTER = """### MD-001 · LOW · imported — AnalyzeMemories query has no length cap
@@ -31,12 +32,8 @@ REGISTER = """### MD-001 · LOW · imported — AnalyzeMemories query has no len
 
 
 def write_register(shared, text):
-    """The register folder: one file per entry, as the reviewers write it."""
-    folder = shared / "reports" / "register"
-    for old in folder.glob("*.md"):
-        old.unlink()
-    for block in text.split("### ")[1:]:
-        (folder / f"{block[:6]}.md").write_text("### " + block)
+    """The register of work, from entries in the reviewers' old Markdown (register_fixture)."""
+    register_fixture.write_register(shared / "reports" / "register", text)
 
 
 def utc(*a):
@@ -87,7 +84,7 @@ def test_the_brief_waits_for_six_pm_in_new_york_and_sends_once_a_day(mission):
 def test_the_brief_lists_the_major_issues_and_the_backlog_by_priority(mission):
     (to, subject, body), = run(mission, utc(2026, 11, 28, 23))
     assert to == "user"
-    assert "MD-003 · HIGH · fix proposed — Token kept after exit" in body  # found in the last day
+    assert "MD-003 · HIGH · verified — Token kept after exit" in body  # found in the last day
     assert "MD-002" not in body.split("## Major issues discovered")[1].split("## Verified resolved")[0]  # older: not new
     assert "CR-031 (blocking, issue) lock never released" in body
     assert "CR-032" not in body and "1 in code-review reports" in body
@@ -107,7 +104,7 @@ def test_the_next_brief_reports_what_changed_since_the_last_one(mission):
     major, rest = body.split("## Verified resolved")
     assert "MD-004 · CRITICAL" in major  # new to the register, whatever its date
     assert "CR-031" not in major  # that report was in the last brief
-    assert "- MD-003 · HIGH — Token kept after exit (fixed, verified)" in rest
+    assert "- MD-003 · HIGH — Token kept after exit (done)" in rest
     assert "Also closed: MD-001 (accepted risk)" in rest
     assert "CRITICAL 1" in rest and "HIGH" not in rest.split("**Open findings**")[1].split("\n")[0]
     assert subject.endswith("1 major issue(s), 1 verified resolved")
@@ -195,10 +192,9 @@ def test_the_triage_status_counts_findings_the_register_does_not_name(tmp_path):
 
 def test_register_entries_of_every_area_and_the_gate_s_escalations_are_reported(mission):
     shared, _, _ = mission
-    (shared / "reports" / "register" / "CR-031.md").write_text(
-        "### CR-031 · HIGH · new — lock never released\n- **Found:** 2026-11-28\n")
+    write_register(shared, REGISTER + "\n### CR-031 · HIGH · new — lock never released\n- **Found:** 2026-11-28\n")
     (shared / "reports" / "gate" / "state.json").write_text(json.dumps({"reports": {
-        "register/CR-031.md": {"status": "rejected", "author": "code-reviewer", "rejections": 2,
+        "register/CR-031": {"status": "rejected", "author": "code-reviewer", "rejections": 2,
                                "first_rejected_at": "2026-11-28T10:00Z"},
         "docs/2026-11-27-commits.md": {"status": "accepted", "withdrawn": ["DC-009"]},
         # Gated before the gate recorded first_rejected_at: its check time stands in.
@@ -206,11 +202,11 @@ def test_register_entries_of_every_area_and_the_gate_s_escalations_are_reported(
                                          "escalated": True, "gated_at": "2026-11-23T21:15Z"}}}))
     (_, _, body), = run(mission, utc(2026, 11, 28, 23))
     major = body.split("## Major issues discovered")[1].split("## Verified resolved")[0]
-    assert "**Code** CR-031 · HIGH · new — lock never released" in major
+    assert "**Code** CR-031 · HIGH · verified — lock never released" in major
     assert "rejected by the citation gate" in major
     assert major.count("lock never released") == 1  # the report's Findings line does not repeat it
     assert "code: HIGH 1" in body
     assert "**Rejected and not corrected:** 2:" in body
-    assert "`register/CR-031.md` (code-reviewer, since 2026-11-28T10:00Z)" in body
+    assert "`register/CR-031` (code-reviewer, since 2026-11-28T10:00Z)" in body
     assert "`code-review/2026-11-23-x.md` (code-reviewer, since 2026-11-23T21:15Z)" in body
     assert "**Withdrawn to pass the gate** (read them in the rejected version): DC-009." in body

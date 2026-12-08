@@ -262,7 +262,7 @@ Deliverables needed before their sprint's target end: either the order or the ne
 - **Fixes.** Software Factory 2
 - **Docs.** [software-factory-requirements.md](docs/plans/software-factory-requirements.md)
 
-**1. The register of work: one event log, and every reviewer writing to it** · `work-register` · enabler · needed within 1 month (by 2027-01-08) · M
+**1. The register of work: one event log, and every reviewer writing to it** · `work-register` · enabler · needed within 1 month (by 2027-01-08) · M · 🔄 in-progress
 - **What is built.** The register's core from docs/plans/factory-backlog.md: one append-only event log (reports/register/events.jsonl), its schema (a Zod shape in packages/agent-config, generated as JSON Schema), items.py (append under a lock, replay, show, the moves and who may make them as a policy file), items of kind finding and deliverable with the life cycle's states. Today's findings and dismissals are converted into events, and every writer and reader moves at once: the reviewers' findings-register skill, fix_claims.py, the report gate, the daily brief, backlog.py and publish_status.py.
 - **Why.** The review before merge records each defect as an item and asks the register whether a head may merge; built on today's Markdown entries it would be rebuilt weeks later.
 - **Why here.** Brought forward from one-backlog on 2026-12-08: review-before-merge needs it, and building the review on today's records would do the work twice.

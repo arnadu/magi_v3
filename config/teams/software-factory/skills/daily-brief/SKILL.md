@@ -7,14 +7,16 @@ description: The user's daily brief from Software Factory, built by a script fro
 
 Once a day a background job sends the user one message, built by code from the team's records:
 
-- **Recommended actions**: every open register entry in one group (`scripts/actions.py`): act
-  now (CRITICAL or HIGH, or security of MEDIUM and above), later, discard? (LOW and open 30 days),
-  and register to correct (a title line or status the life-cycle does not know). The sponsor
-  answers through the developer, who acts and mails the entry's owner.
+- **Recommended actions**: every open item of the register of work in one group
+  (`scripts/actions.py`): past its deadline (open longer than its severity allows: CRITICAL 7
+  days, HIGH 30, MEDIUM 90, LOW 180), act now (CRITICAL or HIGH, or security of MEDIUM and above),
+  and later; plus a warning when the register's log holds lines `items.py` refuses. Nothing is
+  offered for discarding: no finding is ignored. The sponsor answers through the developer, who
+  acts and mails the item's owner.
 - **Major issues discovered** since the last brief: new entries of the security register, any
   severity; the blocking code-review findings and the wrong documentation statements named in
   each new report's `**Findings:**` line. A report rejected by the citation gate is marked so.
-- **Verified resolved**: register entries that reached `fixed, verified` since the last brief.
+- **Verified resolved**: register items that reached `done` (their fix confirmed by their owner) since the last brief, and those closed with a reason.
 - **Backlog**: the open register entries by severity, with the oldest's age; the pipeline's
   leads waiting for appsec's verification and the alerts not yet triaged, by band, with the
   oldest's age (from `status/alert-triage.json`, which each triage run publishes); each

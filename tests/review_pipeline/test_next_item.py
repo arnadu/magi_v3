@@ -8,6 +8,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "config" / "teams" / "software-factory" / "skills" / "next-item" / "scripts"))
 import backlog  # noqa: E402
+import register_fixture  # noqa: E402
 
 NOW = dt.datetime(2026, 12, 5, 12, 0, tzinfo=dt.timezone.utc)
 
@@ -33,13 +34,11 @@ def world(tmp_path, next_md=None):
     shared = tmp_path / "shared"
     register = shared / "reports" / "register"
     register.mkdir(parents=True)
-    (register / "MD-002.md").write_text(
-        "### MD-002 · MEDIUM · imported — gate missing\n- **Owner:** appsec\n- **Found:** 2026-11-26\n")
-    (register / "CR-010.md").write_text(
+    register_fixture.write_register(register, (
+        "### MD-002 · MEDIUM · imported — gate missing\n- **Owner:** appsec\n- **Found:** 2026-11-26\n"
         "### CR-010 · HIGH · new — daemon hangs\n- **Owner:** code-reviewer\n"
-        "- **Route:** appsec\n- **Found:** 2026-12-03\n")
-    (register / "CR-011.md").write_text(
-        "### CR-011 · LOW · fixed, verified — done\n- **Owner:** code-reviewer\n- **Found:** 2026-12-03\n")
+        "- **Route:** appsec\n- **Found:** 2026-12-03\n"
+        "### CR-011 · LOW · fixed, verified — done\n- **Owner:** code-reviewer\n- **Found:** 2026-12-03\n"))
     (shared / "team").mkdir()
     (shared / "product").mkdir()
     (shared / "product" / "roadmap.json").write_text(json.dumps({

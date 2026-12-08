@@ -1,4 +1,6 @@
 """fix_claims.py: Fixes-finding trailers and closed alerts reach the entry's owner, once."""
+import contextlib
+import io
 import json
 import subprocess
 import sys
@@ -6,7 +8,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "config" / "teams" / "software-factory" / "skills" / "findings-register" / "scripts"))
+import convert_register  # noqa: E402
 import fix_claims  # noqa: E402
+import items  # noqa: E402
 
 
 def git(cwd, *args):
@@ -40,6 +44,8 @@ def world(tmp_path):
     entry(register, "MD-004", "appsec", extra=" (item: cs-12, run 20261201T000000Z)")
     entry(register, "MD-005", "appsec", heading="LOW · fixed, verified — done", extra=" (item: cs-13)")
     entry(register, "DC-001", "documenter")
+    with contextlib.redirect_stdout(io.StringIO()):
+        assert convert_register.main([str(register), "--write"]) == 0
     return work, ref, register, base
 
 
@@ -83,8 +89,12 @@ def test_cursor_moves_after_sending_and_nothing_is_announced_twice(tmp_path, mon
     calls = []
     monkeypatch.setattr(fix_claims, "send", lambda by_owner, subject, dry: calls.append(by_owner))
     args = ["commits", "--state", str(state), "--register", str(register)]
+    monkeypatch.setattr(items, "actor", lambda: "code-reviewer")
     fix_claims.main(args, reference_root=str(tmp_path / "reference"))
     assert list(calls[0]) == ["code-reviewer"]
+    # The claim is recorded: the item is fixed, naming the commit, until its owner verifies it.
+    fixed = items.replay(str(register))[0]["CR-009"]
+    assert fixed["state"] == "fixed" and fixed["history"][-1]["ref"].startswith("commit ")
     assert json.loads((state / "fix-claims-cursor.json").read_text())["commit"] == head
     fix_claims.main(args, reference_root=str(tmp_path / "reference"))
     assert len(calls) == 1  # same head: nothing to do
@@ -118,9 +128,11 @@ def test_alerts_are_announced_once_and_a_failed_fetch_announces_nothing(tmp_path
     calls = []
     monkeypatch.setattr(fix_claims, "send", lambda by_owner, subject, dry: calls.append(by_owner))
     args = ["alerts", "--state", str(state), "--register", str(register), "--alerts", str(alerts)]
+    monkeypatch.setattr(items, "actor", lambda: "appsec")
     fix_claims.main(args)
     fix_claims.main(args)
     assert [list(c) for c in calls] == [["appsec"], []]
+    assert items.replay(str(register))[0]["MD-004"]["state"] == "fixed"
     alerts.write_text("not json")
     assert fix_claims.main(args) == 0
     assert len(calls) == 2

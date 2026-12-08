@@ -14,8 +14,10 @@ of the defect, because the repository is public.
 when that alert is no longer open on GitHub (fixed, or dismissed there). Each alert is announced
 once. A failed alert fetch announces nothing.
 
-One mail per owner (the entry's `**Owner:**` line), holding entry ids, commits and alert ids
-only. The state stays in the job's private workdir. --dry-run prints the mails instead.
+Each claim is also recorded in the register of work as a `fix` event (items.py) naming the commit
+or the alert, by the job's own identity; an item already fixed, done or closed is left as it is.
+One mail per owner (the item's owner), holding item ids, commits and alert ids only. The state
+stays in the job's private workdir. --dry-run prints the mails and records nothing.
 """
 import argparse
 import json
@@ -25,13 +27,13 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import items  # noqa: E402
+
 REFERENCE_ROOT = "/var/lib/magi/reference"
-ENTRY_FILE = re.compile(r"^(?P<id>[A-Z]{2}-\d{3,})\.md$")
 ENTRY_ID = re.compile(r"\b[A-Z]{2}-\d{3,}\b")
 TRAILER = re.compile(r"^Fixes-finding:\s*(?P<ids>.+)$", re.MULTILINE)
-OWNER = re.compile(r"^\s*-\s*\*\*Owner:\*\*\s*(?P<owner>[a-z0-9-]+)", re.MULTILINE)
 ALERT_ITEM = re.compile(r"\bcs-(?P<number>\d+)\b")
-END_STATES = ("fixed, verified", "false positive", "accepted risk", "duplicate of", "withdrawn")
 POINTER = "Follow skill findings-register, 'A claimed fix'."
 
 
@@ -51,19 +53,23 @@ def write_json(path, data):
 
 
 def register_entries(register_dir):
-    """{entry id: {"owner", "text", "ended"}} for every entry file in the register."""
-    entries = {}
-    for name in sorted(os.listdir(register_dir)):
-        m = ENTRY_FILE.match(name)
-        if not m:
-            continue
-        with open(os.path.join(register_dir, name), encoding="utf-8") as f:
-            text = f.read()
-        owner = OWNER.search(text)
-        heading = text.strip().splitlines()[0] if text.strip() else ""
-        entries[m["id"]] = {"owner": owner["owner"] if owner else None, "text": text,
-                            "ended": any(s in heading for s in END_STATES)}
-    return entries
+    """{item id: {"owner", "text", "ended"}} for every item of the register of work."""
+    found, _ = items.replay(register_dir)
+    return {iid: {"owner": i.get("owner"), "text": items.show(i),
+                  "ended": i["state"] not in items.OPEN_STATES or i["state"] == "fixed"}
+            for iid, i in found.items()}
+
+
+def record_fixes(register_dir, claims, dry_run):
+    """A `fix` event for each (item id, reference) whose item can still be fixed."""
+    if dry_run:
+        return
+    for iid, ref in claims:
+        refused = items.append(register_dir, {
+            "at": items.now(), "by": items.actor(), "id": iid, "move": "fix", "ref": ref,
+            "note": f"Claimed by {ref}; the owner verifies the fix."})
+        if refused:
+            print(f"fix_claims: {iid} not recorded as fixed ({'; '.join(refused)})", file=sys.stderr)
 
 
 def git(git_dir, *args):
@@ -152,6 +158,8 @@ def run_commits(a, reference_root):
     entries = register_entries(a.register)
     lines = [(e, f"- {e}: commit {sha} \"{subject}\" claims to fix it.") for e, sha, subject in claims]
     send(mails(lines, entries), "Fix claimed", a.dry_run)
+    record_fixes(a.register, [(e, f"commit {sha}") for e, sha, _ in claims
+                              if e in entries and not entries[e]["ended"]], a.dry_run)
     if not a.dry_run:
         # Moves only after the mails went: a failed run is redone over the same range.
         write_json(cursor_path, {"commit": head, "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
@@ -185,6 +193,7 @@ def run_alerts(a):
     lines = [(e, f"- {e}: alert {item} is no longer open on GitHub (fixed, or dismissed there).")
              for e, item in claims]
     send(mails(lines, entries), "Fix claimed", a.dry_run)
+    record_fixes(a.register, [(e, f"alert {item} closed on GitHub") for e, item in claims], a.dry_run)
     if not a.dry_run:
         write_json(state_path, sorted(announced | {item for _, item in claims}))
     return 0

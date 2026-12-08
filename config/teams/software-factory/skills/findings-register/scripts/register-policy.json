@@ -1,0 +1,67 @@
+{
+	"about": "Who may make each move in the register of work (ADR-0043). Read by items.py; shaped like a mission policy (action, who decides, what it needs) so the governance engine can take it over. Roles: owner (the item's owner), lead (dev-lead), copilot (mission-copilot), any (any agent of the mission).",
+	"owners": {
+		"MD": "appsec",
+		"CR": "code-reviewer",
+		"DC": "documenter",
+		"QA": "qa-lead"
+	},
+	"moves": {
+		"open": {
+			"from": [],
+			"to": "verified",
+			"who": ["owner", "copilot"],
+			"needs": ["kind", "title", "owner", "area", "severity"]
+		},
+		"note": { "from": "*", "to": null, "who": ["any"], "needs": ["note"] },
+		"update": {
+			"from": ["verified", "placed", "in progress", "fixed"],
+			"to": null,
+			"who": ["owner", "copilot"],
+			"needs": []
+		},
+		"reclassify": {
+			"from": ["verified", "placed", "in progress", "fixed"],
+			"to": null,
+			"who": ["owner", "copilot"],
+			"needs": ["note"]
+		},
+		"place": {
+			"from": ["verified", "placed"],
+			"to": "placed",
+			"who": ["lead", "copilot"],
+			"needs": ["note"]
+		},
+		"start": {
+			"from": ["placed"],
+			"to": "in progress",
+			"who": ["lead", "copilot"],
+			"needs": ["note"]
+		},
+		"fix": {
+			"from": ["verified", "placed", "in progress"],
+			"to": "fixed",
+			"who": ["any"],
+			"needs": ["ref"]
+		},
+		"confirm": {
+			"from": ["fixed"],
+			"to": "done",
+			"who": ["owner", "copilot"],
+			"needs": ["note"]
+		},
+		"reopen": {
+			"from": ["fixed"],
+			"to": "placed",
+			"who": ["owner", "copilot"],
+			"needs": ["note"]
+		},
+		"close": {
+			"from": ["verified", "placed", "in progress", "fixed"],
+			"to": "closed",
+			"who": ["owner", "copilot"],
+			"needs": ["reason", "note"]
+		}
+	},
+	"closeNeedsRef": ["accepted risk", "duplicate"]
+}

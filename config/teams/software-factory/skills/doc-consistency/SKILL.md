@@ -107,9 +107,9 @@ section you propose to add.
 `working-agreements` applies: in particular, every fact in your proposed replacement text is
 verified like any claim you review.
 
-**Record each inconsistency in the findings register** (`findings-register`): one entry per
-`DC-NNN`, status `new`, pointing at the report that holds its exact edit. When a later check
-finds the document corrected, read the change and mark the entry `fixed, verified` with the
+**Record each inconsistency in the register of work** (`findings-register`): one item per
+`DC-NNN`, opened with `items.py`, its `--found` naming the report that holds the exact edit. When
+a later check finds the document corrected, read the change and `confirm` the item, naming the
 commit; the daily brief reports it as resolved.
 
 Move your cursor past the commits checked, update your mental map and KPIs. The weekly sweep's

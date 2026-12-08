@@ -28,10 +28,11 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "findings-register", "scripts"))
+import items  # noqa: E402
 AREA_OWNER = {"security": "appsec", "code-review": "code-reviewer", "docs": "documenter", "qa": "qa-lead"}
 # A register entry's id prefix names the reviewer that owns it.
 REGISTER_OWNER = {"MD": "appsec", "CR": "code-reviewer", "DC": "documenter", "QA": "qa-lead"}
-REGISTER_ENTRY = re.compile(r"^(MD|CR|DC|QA)-\d{3}\.md$")
 FINDING_ID = re.compile(r"\b(?:MD|CR|DC|QA)-\d{3}\b")
 DATED = re.compile(r"^(\d{4}-\d{2}-\d{2})")
 MAX_LISTED = 30
@@ -62,7 +63,8 @@ def post(shared, to, subject, body):
 
 
 def documents(shared, since):
-    """(key, author, path) of every dated report since `since` and every register entry."""
+    """(key, author, text) of every dated report since `since` and every item of the register
+    of work (its fields and history as items.py shows them; the owner is its author)."""
     root = os.path.join(shared, "reports")
     for area in sorted(AREA_OWNER):
         d = os.path.join(root, area)
@@ -71,13 +73,13 @@ def documents(shared, since):
         for name in sorted(os.listdir(d)):
             m = DATED.match(name)
             if name.endswith(".md") and m and m.group(1) >= since:
-                yield f"{area}/{name}", AREA_OWNER[area], os.path.join(d, name)
-    reg = os.path.join(root, "register")
-    if os.path.isdir(reg):
-        for name in sorted(os.listdir(reg)):
-            m = REGISTER_ENTRY.match(name)
-            if m:
-                yield f"register/{name}", REGISTER_OWNER[m.group(1)], os.path.join(reg, name)
+                with open(os.path.join(d, name), encoding="utf-8") as f:
+                    yield f"{area}/{name}", AREA_OWNER[area], f.read()
+    found, _ = items.replay(os.path.join(root, "register"))
+    for iid, item in sorted(found.items()):
+        owner = item.get("owner") or REGISTER_OWNER.get(iid[:2])
+        if owner:
+            yield f"register/{iid}", owner, items.show(item)
 
 
 def gate_one(checker, clone, author, text, prior, now):
@@ -184,9 +186,7 @@ def escalation_mail(keys, state):
 
 def run(shared, clone, state, checker, now, send):
     gated = 0
-    for key, author, path in documents(shared, state["since"]):
-        with open(path, encoding="utf-8") as f:
-            text = f.read()
+    for key, author, text in documents(shared, state["since"]):
         prior = state["reports"].get(key, {})
         if prior.get("sha") == hashlib.sha256(text.encode()).hexdigest():
             continue

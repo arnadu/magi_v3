@@ -1,0 +1,106 @@
+"""items.py: the register of work as one append-only event log (ADR-0043)."""
+import json
+import multiprocessing
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "config" / "teams" / "software-factory" / "skills" / "findings-register" / "scripts"))
+import items  # noqa: E402
+
+
+def run(reg, who, monkeypatch, *args):
+    monkeypatch.setattr(items, "actor", lambda: who)
+    return items.main([str(reg), *args])
+
+
+def opened(reg, monkeypatch, iid="CR-018", who="code-reviewer", **extra):
+    args = ["open", iid, "--title", "a defect", "--area", "code", "--severity", "MEDIUM",
+            "--where", "packages/x.ts:12", "--note", "read x.ts at abc123"]
+    for k, v in extra.items():
+        args += [f"--{k}", v]
+    return run(reg, who, monkeypatch, *args)
+
+
+def test_the_life_cycle_from_open_to_done(tmp_path, monkeypatch):
+    assert opened(tmp_path, monkeypatch) == 0
+    assert run(tmp_path, "dev-lead", monkeypatch, "place", "CR-018", "--note", "in model-call-gate",
+               "--parent", "model-call-gate") == 0
+    assert run(tmp_path, "dev-lead", monkeypatch, "start", "CR-018", "--note", "next") == 0
+    assert run(tmp_path, "code-reviewer", monkeypatch, "fix", "CR-018", "--ref", "abc1234") == 0
+    assert run(tmp_path, "code-reviewer", monkeypatch, "confirm", "CR-018", "--note", "read the fix") == 0
+    got, problems = items.replay(str(tmp_path))
+    assert problems == []
+    item = got["CR-018"]
+    assert item["state"] == "done"
+    assert item["owner"] == "code-reviewer" and item["parent"] == "model-call-gate"
+    assert [h["move"] for h in item["history"]] == ["open", "place", "start", "fix", "confirm"]
+    assert item["foundOn"] == item["history"][0]["at"][:10]
+
+
+def test_moves_the_policy_refuses(tmp_path, monkeypatch, capsys):
+    assert opened(tmp_path, monkeypatch, who="appsec") == 1, "only its owner opens a CR- item"
+    assert opened(tmp_path, monkeypatch, owner="appsec") == 1, "a CR- item is owned by the code reviewer"
+    assert opened(tmp_path, monkeypatch) == 0
+    assert opened(tmp_path, monkeypatch) == 1, "an id is opened once"
+    assert run(tmp_path, "appsec", monkeypatch, "place", "CR-018", "--note", "x") == 1, "the lead places"
+    assert run(tmp_path, "code-reviewer", monkeypatch, "confirm", "CR-018", "--note", "x") == 1, "not fixed"
+    assert run(tmp_path, "code-reviewer", monkeypatch, "close", "CR-018", "--note", "x") == 1, "needs a reason"
+    assert run(tmp_path, "code-reviewer", monkeypatch, "close", "CR-018", "--reason", "accepted risk",
+               "--note", "the sponsor accepts") == 1, "an accepted risk names the decision"
+    assert run(tmp_path, "code-reviewer", monkeypatch, "update", "CR-018", "--severity", "high") == 1
+    err = capsys.readouterr().err
+    assert "may not" in err and "needs --reason" in err and "needs --ref" in err
+    assert run(tmp_path, "code-reviewer", monkeypatch, "close", "CR-018", "--reason", "not worth fixing",
+               "--note", "x") == 1, "no finding is closed as not worth fixing"
+    assert "is not one of" in capsys.readouterr().err
+    assert items.replay(str(tmp_path))[0]["CR-018"]["state"] == "verified"
+    assert run(tmp_path, "code-reviewer", monkeypatch, "close", "CR-018", "--reason", "mistake",
+               "--note", "x.ts:12 already checks it") == 0
+    assert run(tmp_path, "code-reviewer", monkeypatch, "update", "CR-018", "--title", "y") == 1, "closed"
+
+
+def test_a_line_written_by_hand_is_reported_and_left_out(tmp_path, monkeypatch, capsys):
+    assert opened(tmp_path, monkeypatch) == 0
+    with open(tmp_path / "events.jsonl", "a", encoding="utf-8") as f:
+        f.write("not json\n")
+        f.write(json.dumps({"at": "2026-12-08T10:00:00Z", "by": "appsec", "id": "CR-018",
+                            "move": "confirm", "note": "x"}) + "\n")
+        f.write(json.dumps({"at": "2026-12-08T10:00:00Z", "by": "appsec", "id": "CR-018",
+                            "move": "note", "note": "x", "colour": "red"}) + "\n")
+    got, problems = items.replay(str(tmp_path))
+    assert got["CR-018"]["state"] == "verified"
+    assert len(problems) == 4, "the confirm line breaks two rules"
+    assert run(tmp_path, "appsec", monkeypatch, "check") == 1
+    out = capsys.readouterr().out
+    assert "line 2: not JSON" in out and "not from state verified" in out and "unknown field colour" in out
+
+
+def _notes(reg, who, n):
+    items.actor = lambda: who
+    for i in range(n):
+        assert items.main([reg, "note", "CR-018", "--note", f"{who} {i}"]) == 0
+
+
+def test_concurrent_writers_never_interleave(tmp_path, monkeypatch):
+    assert opened(tmp_path, monkeypatch) == 0
+    procs = [multiprocessing.Process(target=_notes, args=(str(tmp_path), who, 25))
+             for who in ("appsec", "documenter", "code-reviewer", "mission-copilot")]
+    for p in procs:
+        p.start()
+    for p in procs:
+        p.join()
+    lines = (tmp_path / "events.jsonl").read_text().splitlines()
+    assert len(lines) == 1 + 4 * 25
+    assert all(json.loads(line) for line in lines)
+    got, problems = items.replay(str(tmp_path))
+    assert problems == [] and len(got["CR-018"]["history"]) == 101
+
+
+def test_the_policy_covers_every_move_and_only_known_states():
+    assert sorted(items.SCHEMA["properties"]["move"]["enum"]) == sorted(items.POLICY["moves"])
+    states = {"verified", "placed", "in progress", "fixed", "done", "closed"}
+    for rule in items.POLICY["moves"].values():
+        assert rule["to"] in states | {None}
+        assert rule["from"] == "*" or set(rule["from"]) <= states
+    assert set(items.OPEN_STATES) == states - {"done", "closed"}

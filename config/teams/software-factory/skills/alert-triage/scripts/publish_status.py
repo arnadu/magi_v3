@@ -109,12 +109,13 @@ def write_atomic(path, data):
 
 
 def register_text(folder):
-    """Every file of the register folder, entries and dismissed lists, as one text."""
+    """The register of work's event log and the reviewers' dismissed lists, as one text: a lead
+    is handled once its item id appears in either."""
     if not os.path.isdir(folder):
         return ""
     parts = []
     for name in sorted(os.listdir(folder)):
-        if name.endswith(".md"):
+        if name == "events.jsonl" or (name.startswith("dismissed-") and name.endswith(".md")):
             with open(os.path.join(folder, name), encoding="utf-8") as f:
                 parts.append(f.read())
     return "\n".join(parts)

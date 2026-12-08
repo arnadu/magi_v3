@@ -36,7 +36,10 @@ import sys
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                                "findings-register", "scripts"))
 import actions  # noqa: E402
+import items  # noqa: E402
 
 AREAS = ("security", "code-review", "docs")
 SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
@@ -45,7 +48,6 @@ MAJOR_TAGS = {"blocking", "wrong"}
 STALE_HOURS = 3
 REFERENCE_STATUS = "/var/lib/magi/reference/magi-v3/status.json"
 
-DATE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 FINDINGS_LINE = re.compile(r"^\*\*Findings:\*\*\s*(.*)$", re.IGNORECASE | re.MULTILINE)
 FINDING = re.compile(r"^([A-Z]{2,4}-\d{2,4})\s*\(([^)]*)\)\s*(.*)$")
 
@@ -70,55 +72,35 @@ def read_text(path):
 
 
 def is_resolved(status):
-    return re.match(r"fixed,?\s*verified", status, re.IGNORECASE) is not None
+    return status == "done"
 
 
 AREA_OF = {"MD": "Security", "CR": "Code", "DC": "Docs", "QA": "Journeys"}
 REGISTER_DIR = os.path.join("reports", "register")
-ENTRY_FILE = re.compile(r"^(?:MD|CR|DC|QA)-\d{3}\.md$")
 
 
 def area_of(entry_id):
     return AREA_OF.get(entry_id[:2], "Other")
 
 
-def read_register(shared):
-    """Every entry of the register folder, one file per finding."""
-    folder = os.path.join(shared, REGISTER_DIR)
-    names = sorted(n for n in os.listdir(folder) if ENTRY_FILE.match(n)) if os.path.isdir(folder) else []
-    entries = []
-    for name in names:
-        entries += parse_register(read_text(os.path.join(folder, name)))
-    return entries
+def status_of(item):
+    return f"closed ({item.get('reason', '?')})" if item["state"] == "closed" else item["state"]
+
+
+def read_register(shared, problems=None):
+    """Every finding of the register of work (items.py replays its event log) as the brief's
+    entries: id, severity, status, title, found (the day it was verified), route. Log lines
+    items.py refuses are appended to `problems` when a list is given."""
+    found, refused = items.replay(os.path.join(shared, REGISTER_DIR))
+    if problems is not None:
+        problems += refused
+    return [{"id": i["id"], "severity": i.get("severity", "?"), "status": status_of(i),
+             "title": i.get("title", ""), "found": i.get("foundOn"), "route": i.get("route")}
+            for i in sorted(found.values(), key=lambda i: i["id"]) if i.get("kind") == "finding"]
 
 
 def is_closed_otherwise(status):
-    s = status.lower()
-    return s.startswith(("accepted risk", "false positive", "duplicate"))
-
-
-def parse_register(text):
-    """One entry per `### XX-NNN · SEVERITY · status — title` section (actions.parse_heading:
-    another shape is kept and marked malformed); `found` is the first date of its Found line,
-    else of its History line; `route` its Route line."""
-    entries, current = [], None
-    for line in text.splitlines():
-        heading = actions.parse_heading(line)
-        if heading:
-            current = {**heading, "found": None, "_history": None, "route": None}
-            entries.append(current)
-        elif current and line.startswith("- **Route:**"):
-            current["route"] = line.split("**Route:**", 1)[1].strip()
-        elif current and line.startswith("- **Found:**"):
-            d = DATE.search(line)
-            current["found"] = current["found"] or (d[1] if d else None)
-        elif current and line.startswith("- **History:**"):
-            d = DATE.search(line)
-            current["_history"] = d[1] if d else None
-    for e in entries:
-        e["found"] = e["found"] or e.pop("_history")
-        e.pop("_history", None)
-    return entries
+    return status.startswith("closed")
 
 
 def parse_findings(text):
@@ -225,10 +207,10 @@ def major_section(new, fresh, gate, known_ids=frozenset()):
     lines, minor = [], {}
     rank = {s: i for i, s in enumerate(SEVERITIES)}
     for e in sorted(new, key=lambda e: rank.get(e["severity"], len(rank))):
-        rel = f"register/{e['id']}.md"
+        rel = f"register/{e['id']}"
         note = REJECTED_NOTE if gate.get(rel, {}).get("status") == "rejected" else ""
         lines.append(f"- **{area_of(e['id'])}** {e['id']} · {e['severity']} · {e['status']} — "
-                     f"{e['title']} (`reports/{rel}`){note}")
+                     f"{e['title']} (`items.py show {e['id']}`){note}")
     for r in fresh:
         if r["area"] == "security":
             continue
@@ -259,7 +241,8 @@ def resolved_section(resolved, closed, first):
     if not lines:
         lines.append("- None.")
     if closed:
-        lines.append("- Also closed: " + ", ".join(f"{e['id']} ({e['status']})" for e in closed))
+        lines.append("- Also closed: " + ", ".join(
+            f"{e['id']} ({e['status'].removeprefix('closed (').removesuffix(')')})" for e in closed))
     return lines
 
 
@@ -407,7 +390,7 @@ def build(inputs, prev, now_utc, tz):
     n_major = sum(1 for ln in major if ln.startswith("- **"))
     body = [f"**Software Factory — {local:%A %d %B %Y, %H:%M} {tz.key}** · {since_text}", "",
             "## Next for the developer", *actions.next_lines(inputs.get("next")), "",
-            "## Recommended actions", *actions.section(register, now_utc), "",
+            "## Recommended actions", *actions.section(register, now_utc, inputs.get("registerProblems", [])), "",
             "## Major issues discovered", *major, "",
             "## Verified resolved", *resolved_section(resolved, closed, prev is None), "",
             "## Backlog", open_findings_line(register, now_utc), "",
@@ -428,8 +411,10 @@ def build(inputs, prev, now_utc, tz):
 
 
 def gather(shared, reference_status):
+    problems = []
     return {
-        "register": read_register(shared),
+        "register": read_register(shared, problems),
+        "registerProblems": problems,
         "next": read_text(os.path.join(shared, "reports", "next", "next.md")),
         "reports": list_reports(shared),
         "gate": read_json(os.path.join(shared, "reports", "gate", "state.json"), {}).get("reports", {}),

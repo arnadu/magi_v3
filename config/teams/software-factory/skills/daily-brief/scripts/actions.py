@@ -1,53 +1,28 @@
 """actions.py — the register read as one list of recommended actions for the sponsor, by code.
 
-Every open entry of the findings register lands in exactly one group:
-- **Act now**: CRITICAL or HIGH, or a security finding (an `MD-` entry, or one routed to appsec)
+Every open item of the register of work (the findings-register skill's items.py replays its
+event log) lands in exactly one group:
+- **Past its deadline**: open longer than its severity allows (ADR-0043: CRITICAL 7 days, HIGH 30,
+  MEDIUM 90, LOW 180, from the day it was verified); only the sponsor moves a deadline;
+- **Act now**: CRITICAL or HIGH, or a security finding (an `MD-` item, or one routed to appsec)
   of MEDIUM or above;
-- **Later**: the other open entries, newest last;
-- **Discard?**: LOW entries open DISCARD_AFTER_DAYS or more, which the sponsor may close as not
-  worth fixing (or keep, by saying so);
-- **Register to correct**: entries whose title line does not read as
-  `### <ID> · <SEVERITY> · <status> — <title>`, or whose status is not one of the life-cycle's,
-  so their severity or status cannot be trusted.
+- **Later**: the other open items.
 
-An entry is open unless its status is an end state (fixed, verified; false positive; accepted
-risk; duplicate; withdrawn). The sponsor decides by telling the developer (Claude Code), who
-acts and answers the entry's owner by mail; nothing here changes the register.
+An item is open until it is done (its fix verified) or closed with a reason (a mistake, no longer
+a finding, a duplicate, an accepted risk, withdrawn): no finding is set aside as not worth fixing
+(the sponsor, 2026-12-07). The sponsor decides by telling the developer (Claude Code), who acts
+and answers the item's owner by mail; nothing here changes the register.
 """
 import datetime as dt
-import re
 
 SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "LOW")
-END_STATES = ("fixed, verified", "fixed verified", "false positive", "accepted risk",
-              "duplicate", "withdrawn")
-# The life-cycle's open statuses (skill findings-register); `imported` and `open` are the
-# official tracker's, carried over by appsec.
-OPEN_STATES = ("new", "reported", "accepted", "fix proposed", "imported", "open")
-DISCARD_AFTER_DAYS = 30
+DEADLINE_DAYS = {"CRITICAL": 7, "HIGH": 30, "MEDIUM": 90, "LOW": 180}
+OPEN_STATES = ("verified", "placed", "in progress", "fixed")
 SHOWN_PER_GROUP = 10
-
-ENTRY_HEADING = re.compile(r"^###\s+((?:MD|CR|DC|QA)-\d{3})\s*·\s*(.+?)\s+—\s+(.+?)\s*$")
-
-
-def parse_heading(line):
-    """{id, severity, status, title, malformed} for a title line, or None if it is not one.
-    The well-formed line is `### <ID> · <SEVERITY> · <status> — <title>`; any other shape is
-    kept, with the severity found anywhere in it, and marked malformed."""
-    m = ENTRY_HEADING.match(line)
-    if not m:
-        return None
-    parts = [p.strip() for p in m[2].split("·")]
-    well_formed = (len(parts) == 2 and parts[0].upper() in SEVERITIES
-                   and parts[1].lower().startswith(OPEN_STATES + END_STATES))
-    severity = next((p.upper() for p in parts if p.upper() in SEVERITIES), "?")
-    status = parts[1] if well_formed else " · ".join(p for p in parts if p.upper() != severity)
-    return {"id": m[1], "severity": severity, "status": status, "title": m[3],
-            "malformed": not well_formed}
 
 
 def is_open(entry):
-    s = entry["status"].lower()
-    return not any(s.startswith(end) for end in END_STATES)
+    return entry["status"] in OPEN_STATES
 
 
 def is_security(entry):
@@ -60,25 +35,30 @@ def _days(found, now_utc):
     return (now_utc - dt.datetime.fromisoformat(f"{found}T00:00:00+00:00")).days
 
 
+def due(entry):
+    """The day an open item must be fixed by, from its severity and the day it was verified."""
+    days = DEADLINE_DAYS.get(entry["severity"])
+    if not entry.get("found") or days is None:
+        return None
+    return (dt.date.fromisoformat(entry["found"]) + dt.timedelta(days=days)).isoformat()
+
+
 def group(entries, now_utc):
     """{group name: [entries]} for the open entries, each in one group."""
-    groups = {"Act now": [], "Later": [], "Discard?": [], "Register to correct": []}
+    groups = {"Past its deadline": [], "Act now": [], "Later": []}
+    today = now_utc.date().isoformat()
     for e in entries:
-        if e.get("malformed"):
-            groups["Register to correct"].append(e)
-            continue
         if not is_open(e):
             continue
         sev = e["severity"]
-        days = _days(e.get("found"), now_utc)
-        if sev in ("CRITICAL", "HIGH") or (is_security(e) and sev == "MEDIUM"):
+        if (due(e) or "9999") < today:
+            groups["Past its deadline"].append(e)
+        elif sev in ("CRITICAL", "HIGH") or (is_security(e) and sev == "MEDIUM"):
             groups["Act now"].append(e)
-        elif sev == "LOW" and days is not None and days >= DISCARD_AFTER_DAYS:
-            groups["Discard?"].append(e)
         else:
             groups["Later"].append(e)
     rank = {s: i for i, s in enumerate(SEVERITIES)}
-    for name, items in groups.items():
+    for items in groups.values():
         items.sort(key=lambda e: (rank.get(e["severity"], len(rank)), e.get("found") or "", e["id"]))
     return groups
 
@@ -86,17 +66,21 @@ def group(entries, now_utc):
 def line(e, now_utc):
     days = _days(e.get("found"), now_utc)
     age = "age unknown" if days is None else f"{days} d"
-    what = (f"title line unreadable ({e['status']})" if e.get("malformed") else e["status"])
-    return f"- {e['id']} · {e['severity']} · {what} · {age} — {e['title']} (`reports/register/{e['id']}.md`)"
+    deadline = f" · due {due(e)}" if due(e) else ""
+    return f"- {e['id']} · {e['severity']} · {e['status']} · {age}{deadline} — {e['title']} (`items.py show {e['id']}`)"
 
 
-def section(entries, now_utc):
-    """The brief's "Recommended actions" lines."""
+def section(entries, now_utc, problems=()):
+    """The brief's "Recommended actions" lines; `problems` are log lines items.py refused."""
     groups = group(entries, now_utc)
+    out = []
+    if problems:
+        out.append(f"**The register's log has {len(problems)} line(s) items.py refuses** (written "
+                   f"around it): `items.py <register> check` lists them; the first: {problems[0]}")
     if not any(groups.values()):
-        return ["- Nothing open in the register."]
-    out = ["Tell the developer (Claude Code) what to do with each: fix now, later, discard, or "
-           "keep; nothing is closed without your word or a verified fix."]
+        return out + ["- Nothing open in the register."]
+    out.append("Tell the developer (Claude Code) what to do with each: fix now, later, or keep; "
+               "nothing is closed without a verified fix, a shown mistake, or your word.")
     for name, items in groups.items():
         if not items:
             continue

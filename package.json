@@ -31,7 +31,8 @@
 		"trace": "npm run build -w packages/agent-config && node scripts/trace/trace.mjs",
 		"trace:entry-points": "node scripts/trace/entry-points.mjs",
 		"trace:writes": "node scripts/trace/writes.mjs",
-		"docs:baseline": "UPDATE_BASELINE_DOC=1 vitest run packages/agent-config/tests/baseline.unit.test.ts"
+		"docs:baseline": "UPDATE_BASELINE_DOC=1 vitest run packages/agent-config/tests/baseline.unit.test.ts",
+		"docs:register-schema": "UPDATE_REGISTER_SCHEMA=1 vitest run packages/agent-config/tests/register-event.unit.test.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.4.4",
