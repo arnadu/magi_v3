@@ -1,6 +1,6 @@
 # ADR-0044: Shared access by team membership; privileged repairs as approved, typed operations
 
-**Status:** Proposed (2026-12-08), for the sponsor's decision. To be built as roadmap deliverable
+**Status:** Accepted (2026-12-08) by the sponsor. To be built as roadmap deliverable
 `agents-join-running-mission` (issue #121, sprint 30).
 **Relates to:** ADR-0011 (pool users and the sudo boundary), ADR-0041 (pinned agent uids),
 ADR-0031 (resizes requested by a copilot, confirmed by the operator), the governance deliverables
