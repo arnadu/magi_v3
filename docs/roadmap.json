@@ -596,9 +596,9 @@
    "nature": "bug-fix",
    "neededWithin": "1 month",
    "judged": "2026-12-08",
-   "difficulty": "M",
+   "difficulty": "M to L",
    "status": "planned",
-   "built": "Shared access granted to the agents' group rather than to each agent by name, so an agent that joins later needs nothing; a one-time repair of existing missions' shared trees that never follows a link an agent planted and never touches the read-only skill tiers; a boot check that reports any agent lacking access to a shared folder. Security review, threat model (TB-7) and resilience doc in the same change.",
+   "built": "ADR-0044 (proposed): the shared tree granted to the team's group (magi-shared) instead of to each agent by name, membership kept equal to the mission's configuration by the daemon at boot; one narrow root helper (magi-admin: convert an existing mission once, restore withdrawn access, adopt a removed agent's files, report unreachable folders), confined to shared/ and never following a link; restore and adopt as pending actions the operator confirms; a drift check at boot. Security review, threat model (TB-3, TB-7), resilience doc and the operations catalog in the same change.",
    "why": "Adding an agent to a running mission is an ordinary operator action; today it yields an agent that cannot write the folders that existed before it joined, silently, and only each folder's owner can repair it (issue #121).",
    "whyHere": "Placed after work-register on 2026-12-08 by the sponsor: the development lead, added at a resume, cannot record its moves in the register, and the review before merge starts with those moves.",
    "check": "In a mission whose shared folders already exist, an agent added at a resume reads and writes them (the register included); a link planted in shared/ is never followed by the repair; skills/_platform and skills/_team stay read-only; the boot check reports a missing grant.",
@@ -608,7 +608,9 @@
      "step": 3
     }
    ],
-   "docs": [],
+   "docs": [
+    "docs/adr/0044-shared-access-by-membership.md"
+   ],
    "dependsOn": [],
    "harmSoFar": "Software Factory, 2026-12-08: the development lead, added at a resume, could not create reports/next/ or write the register; the mission copilot created reports/next/ by hand and each owning reviewer had to grant the lead access to what it owns."
   },
