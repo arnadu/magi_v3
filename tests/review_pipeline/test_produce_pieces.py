@@ -293,15 +293,15 @@ def callers_repo(tmp_path, files):
     return produce_pieces.Git(str(work / ".git")), git(work, "rev-parse", "HEAD").strip()
 
 
-def test_callers_are_searched_in_the_pieces_own_language_without_definitions(tmp_path):
+def test_callers_are_calls_in_the_pieces_own_language_its_own_file_included(tmp_path):
     g, head = callers_repo(tmp_path, {
         "a/run.mjs": "async function startAll() {}\nstartAll();\n",
-        "b/use.ts": "import { startAll } from './x';\nawait startAll();\n",
+        "b/use.ts": "import { startAll } from './x';\nawait startAll();\n// startAll is documented\n",
         "c/other.ts": "export function startAll() {}\n",
         "d/script.py": "def startAll():\n    pass\nstartAll()\n",
     })
-    got = produce_pieces.callers(g, head, "startAll", "a/run.mjs")
-    assert got == ["b/use.ts:1:import { startAll } from './x';", "b/use.ts:2:await startAll();"]
+    got = produce_pieces.callers(g, head, "startAll", "a/run.mjs", (1, 1))
+    assert got == ["a/run.mjs:2:startAll();", "b/use.ts:2:await startAll();"]
 
 
 def test_a_name_too_common_for_a_word_match_gives_no_list(tmp_path):

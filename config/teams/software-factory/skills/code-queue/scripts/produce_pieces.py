@@ -140,22 +140,27 @@ def usual_test(path, tree_paths):
 DEFINITION = re.compile(r"\b(def|function|class|async function)\s+\w+\s*\(|^\s*\w+\s*\([^)]*\)\s*(:|\{)")
 
 
-def callers(git, head, symbol, path):
-    """Lines that name the piece's function, by word, in other files of its own language,
-    definitions of the same name left out. None when there are more than MAX_CALLERS: the name is
-    too common for a word match to say who calls it, and a list of strangers sends the reader
-    looking."""
+def callers(git, head, symbol, path, span=(0, 0)):
+    """The lines that call the piece's function (`name(`, a text search), in files of its own
+    language, its own file included but not the piece's own lines (`span`), definitions of the same
+    name left out. None when there are more than MAX_CALLERS: the name is too common for a text
+    search to say who calls it, and a list of strangers sends the reader looking."""
     name = symbol.split(".")[-1]
     if len(name) < 4 or name.startswith("("):
         return []
     globs = ("*.py",) if path.endswith(".py") else ("*.ts", "*.tsx", "*.mts", "*.cts", "*.mjs",
                                                     "*.cjs", "*.js", "*.jsx")
-    out = git.run("grep", "-w", "-n", "-I", "-F", "-e", name, head, "--", *globs,
-                  check=False) or ""
-    lines = [ln.split(":", 1)[1] for ln in out.splitlines() if ":" in ln]
-    lines = [ln for ln in lines if not ln.startswith(f"{path}:")
-             and not DEFINITION.search(ln.split(":", 2)[-1])]
-    return lines if len(lines) <= MAX_CALLERS else None
+    out = git.run("grep", "-n", "-I", "-E", "-e", rf"\b{re.escape(name)}\s*\(", head, "--",
+                  *globs, check=False) or ""
+    found = []
+    for ln in out.splitlines():
+        parts = ln.split(":", 3)  # <head>:<path>:<line>:<text>
+        if len(parts) < 4 or DEFINITION.search(parts[3]):
+            continue
+        if parts[1] == path and span[0] <= int(parts[2]) <= span[1]:
+            continue
+        found.append(f"{parts[1]}:{parts[2]}:{parts[3]}")
+    return found if len(found) <= MAX_CALLERS else None
 
 
 def numbered(text, start, end):
@@ -185,12 +190,13 @@ def briefing(p, ctx):
         lines.append("Commits in the range that touched this file:\n" + "\n".join(
             f"- {c}" for c in ctx["commits"]))
     if "callers" in p and p["callers"] is None:
-        lines.append(f"`{p['symbol'].split('.')[-1]}` is too common a name for a word match to find "
+        lines.append(f"`{p['symbol'].split('.')[-1]}` is too common a name for a text search to find "
                      "its callers: search for them if you need them.")
     elif p.get("callers") is not None:
-        lines.append(("Lines elsewhere that name it (a word match, not a call graph):\n```\n"
+        lines.append(("The lines that call it (a text search for its name and a parenthesis, not a "
+                      "call graph):\n```\n"
                       + "\n".join(p["callers"]) + "\n```") if p["callers"]
-                     else "No other file names it (a word match).")
+                     else "Nothing else calls it (a text search).")
     if p.get("expects"):
         lines.append(p["expects"])
     if p.get("alerts"):
@@ -354,7 +360,7 @@ def produce_range(git, base, head, tree_paths, boundary, units_cmd, expect_of=la
                 facts["usual test"] = test or "none found by name"
                 facts["usual test changed in the range"] = (
                     "yes" if test and test in changed_set else "no")
-                p["callers"] = callers(git, head, p["symbol"], path)
+                p["callers"] = callers(git, head, p["symbol"], path, (p["start"], p["end"]))
             p["facts_code"] = {k: v for k, v in facts.items() if v is not None}
             out.append(p)
     return out, report

@@ -1,6 +1,6 @@
 {
 	"kind": "changed-piece",
-	"question": "What would go wrong with `{symbol}` in `{path}` ({change}): does it do what MAGI expects, stay easy to change, and stay secure?",
+	"question": "Is this change to `{symbol}` in `{path}` ({change}) accepted?",
 	"skill": "../investigate-piece.md",
 	"recheck_skill": "../recheck-piece.md",
 	"risk": "ordinary",
