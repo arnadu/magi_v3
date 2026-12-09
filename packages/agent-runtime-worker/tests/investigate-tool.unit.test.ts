@@ -122,7 +122,10 @@ describe("Investigate", () => {
 			cost_usd: expect.any(Number),
 		});
 		const ctx = contexts[0];
-		expect(ctx.systemPrompt).toContain("Check whether the alert is real.");
+		expect(
+			ctx.systemPrompt?.startsWith("Check whether the alert is real."),
+		).toBe(true);
+		expect(ctx.systemPrompt).toContain("You have 15 turns and 5 minutes");
 		const task = JSON.stringify(ctx.messages);
 		expect(task).toContain("Alert 12: semgrep path-from-request");
 		expect(task).toContain(

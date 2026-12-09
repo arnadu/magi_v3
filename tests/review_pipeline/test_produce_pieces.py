@@ -174,6 +174,7 @@ def test_since_must_name_a_commit(world, capsys):
     ("fly.control-dev.toml", ("config", "")),
     ("config/teams/software-factory.yaml", ("config", "")),
     ("Makefile", ("unclassified", "")),
+    ("scripts/factory-bench/bench-code.mjs", ("skip", "a developer benchmark, run by hand: not part of the product")),
 ])
 def test_classification(path, want):
     assert pieces.classify(path, "") == want
@@ -277,3 +278,33 @@ def test_the_component_rule_matches_the_catalogs_own():
     assert catalog.component_of(cat, "tests/review_pipeline/test_review.py") is None
     assert catalog.glob_matches("job-*", "job-runner.ts")
     assert not catalog.glob_matches("job-*", "jobs/runner.ts")
+
+
+def callers_repo(tmp_path, files):
+    work = tmp_path / "callers"
+    work.mkdir()
+    git(work, "init", "-q", "-b", "main")
+    git(work, "config", "user.email", "t@t")
+    git(work, "config", "user.name", "t")
+    for path, text in files.items():
+        write(work, path, text)
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "x")
+    return produce_pieces.Git(str(work / ".git")), git(work, "rev-parse", "HEAD").strip()
+
+
+def test_callers_are_searched_in_the_pieces_own_language_without_definitions(tmp_path):
+    g, head = callers_repo(tmp_path, {
+        "a/run.mjs": "async function startAll() {}\nstartAll();\n",
+        "b/use.ts": "import { startAll } from './x';\nawait startAll();\n",
+        "c/other.ts": "export function startAll() {}\n",
+        "d/script.py": "def startAll():\n    pass\nstartAll()\n",
+    })
+    got = produce_pieces.callers(g, head, "startAll", "a/run.mjs")
+    assert got == ["b/use.ts:1:import { startAll } from './x';", "b/use.ts:2:await startAll();"]
+
+
+def test_a_name_too_common_for_a_word_match_gives_no_list(tmp_path):
+    files = {f"m{i}/x.ts": "handleAll();\n" for i in range(produce_pieces.MAX_CALLERS + 1)}
+    g, head = callers_repo(tmp_path, {"a/h.ts": "function handleAll() {}\n", **files})
+    assert produce_pieces.callers(g, head, "handleAll", "a/h.ts") is None

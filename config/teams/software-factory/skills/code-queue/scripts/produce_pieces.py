@@ -21,6 +21,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -136,15 +137,25 @@ def usual_test(path, tree_paths):
     return sorted(hits)[0] if hits else None
 
 
+DEFINITION = re.compile(r"\b(def|function|class|async function)\s+\w+\s*\(|^\s*\w+\s*\([^)]*\)\s*(:|\{)")
+
+
 def callers(git, head, symbol, path):
-    """Lines that name the piece's function, by word, outside its own file: at most MAX_CALLERS."""
+    """Lines that name the piece's function, by word, in other files of its own language,
+    definitions of the same name left out. None when there are more than MAX_CALLERS: the name is
+    too common for a word match to say who calls it, and a list of strangers sends the reader
+    looking."""
     name = symbol.split(".")[-1]
     if len(name) < 4 or name.startswith("("):
         return []
-    out = git.run("grep", "-w", "-n", "-I", "-F", "-e", name, head, "--",
-                  "*.ts", "*.tsx", "*.mjs", "*.js", "*.py", "*.sh", check=False) or ""
+    globs = ("*.py",) if path.endswith(".py") else ("*.ts", "*.tsx", "*.mts", "*.cts", "*.mjs",
+                                                    "*.cjs", "*.js", "*.jsx")
+    out = git.run("grep", "-w", "-n", "-I", "-F", "-e", name, head, "--", *globs,
+                  check=False) or ""
     lines = [ln.split(":", 1)[1] for ln in out.splitlines() if ":" in ln]
-    return [ln for ln in lines if not ln.startswith(f"{path}:")][:MAX_CALLERS]
+    lines = [ln for ln in lines if not ln.startswith(f"{path}:")
+             and not DEFINITION.search(ln.split(":", 2)[-1])]
+    return lines if len(lines) <= MAX_CALLERS else None
 
 
 def numbered(text, start, end):
@@ -159,7 +170,9 @@ def numbered(text, start, end):
 
 def briefing(p, ctx):
     lines = [f"Piece: `{p['symbol']}` in `{p['path']}` ({p['category']}), {p['kind']} between "
-             f"`{ctx['base'][:12]}` and `{ctx['head'][:12]}`."]
+             f"`{ctx['base'][:12]}` and `{ctx['head'][:12]}`. The reference copy may be at a later "
+             f"commit, where a file may have moved: `git show {ctx['head'][:12]}:<path>` reads a file "
+             "as it was at this range's head."]
     if p["kind"] == "removed":
         lines.append("It no longer exists at the head. As it was at the base:\n\n```\n"
                      + numbered(p["base_text"], p["start"], p["end"]) + "\n```")
@@ -171,7 +184,10 @@ def briefing(p, ctx):
     if ctx["commits"]:
         lines.append("Commits in the range that touched this file:\n" + "\n".join(
             f"- {c}" for c in ctx["commits"]))
-    if p.get("callers") is not None:
+    if "callers" in p and p["callers"] is None:
+        lines.append(f"`{p['symbol'].split('.')[-1]}` is too common a name for a word match to find "
+                     "its callers: search for them if you need them.")
+    elif p.get("callers") is not None:
         lines.append(("Lines elsewhere that name it (a word match, not a call graph):\n```\n"
                       + "\n".join(p["callers"]) + "\n```") if p["callers"]
                      else "No other file names it (a word match).")

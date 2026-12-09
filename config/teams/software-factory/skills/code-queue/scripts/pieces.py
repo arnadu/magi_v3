@@ -19,6 +19,7 @@ SKIP = [  # (pattern, reason): nobody reviews these
     ("*.png", "binary"), ("*.jpg", "binary"), ("*.jpeg", "binary"), ("*.gif", "binary"),
     ("*.ico", "binary"), ("*.pdf", "binary"), ("*.woff2", "binary"), ("*.svg", "image"),
     ("patches/*", "a patch to a dependency: reviewed when written, applied by patch-package"),
+    ("scripts/*-bench/*", "a developer benchmark, run by hand: not part of the product"),
 ]
 ROUTED = [  # (pattern, reviewer): reviewed by another agent
     (".github/*", "appsec"),

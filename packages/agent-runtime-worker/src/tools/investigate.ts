@@ -43,6 +43,9 @@ export const INVESTIGATE_MAX_USD = 2;
 const INVESTIGATE_MAX_RUNTIME_MS = 10 * 60_000;
 /** Longest explanation of what was not finished that is returned. */
 const MAX_INCOMPLETE_NOTE = 1_000;
+/** The opening of the prompt when the caller gives no skill: the skill is who the sub-agent is. */
+const NO_SKILL =
+	"You are an engineer who reads code carefully. Answer the question below, with evidence.";
 /** Caps on what the caller hands the sub-agent: the context stays small on purpose. */
 const MAX_SKILL_BYTES = 40_000;
 const MAX_BRIEFING_BYTES = 60_000;
@@ -439,8 +442,12 @@ export function createInvestigateTool(
 			const args = rawArgs as Args;
 			const p = await prepare(args, acl, ajv, shell, signal);
 			if ("error" in p) return err(`Investigate: ${p.error}`);
+			const maxTurns = args.max_turns ?? INVESTIGATE_DEFAULT_TURNS;
+			const timeBudgetMs = opts.timeBudgetMs ?? INVESTIGATE_TIME_BUDGET_MS;
 			const systemPrompt = loadPrompt("investigate.md", {
-				skill: p.skill ? `## Skill\n\n${p.skill}` : "",
+				skill: p.skill || NO_SKILL,
+				turns: String(maxTurns),
+				minutes: String(Math.max(1, Math.round(timeBudgetMs / 60_000))),
 			});
 			const { hooks } = opts;
 			const spend = spendCounter(hooks);
@@ -457,8 +464,8 @@ export function createInvestigateTool(
 				buildTask(p, args.answer_schema),
 				shell,
 				{
-					maxTurns: args.max_turns ?? INVESTIGATE_DEFAULT_TURNS,
-					timeBudgetMs: opts.timeBudgetMs ?? INVESTIGATE_TIME_BUDGET_MS,
+					maxTurns,
+					timeBudgetMs,
 					maxUsd: args.max_usd ?? INVESTIGATE_DEFAULT_MAX_USD,
 					spentUsd: spend.total,
 				},
