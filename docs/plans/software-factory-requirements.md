@@ -1257,7 +1257,7 @@ new platform capability:
      machine: today `CONTROL_API_KEY`, which the Ops API design reduces to break-glass, so this
      option is a convenience for phase 0, not the long-term path.
 - **Closing the loop.** The next scheduled review sees the fix in the new commits and marks the
-  finding *fixed, verified* in the register. The user can also tell the agent directly, by a
+  finding *done* in the register. The user can also tell the agent directly, by a
   message from the cockpit ("MD-012 fixed in abc1234"), and it verifies at its next turn.
 - **Not through public issues.** The repository is public, so a security finding filed as an
   issue would disclose it before it is fixed. Later, G's GitHub connector files findings as
@@ -2164,7 +2164,7 @@ pace (S half a day, M two days, L five; four days a week; 30 % for incidents). T
 showed 20 deliverables needed before their sprint ended; the sponsor accepted a few days late and
 had everything over a month late reprioritised: the model-call gate moved to second place, a new
 sprint 28j took the six-month reliability items, and small live-mission fixes moved earlier. The
-plan to sprint 37 still ends in late October 2027.
+plan to sprint 37 ended in late October 2027 (since moved to mid-November 2027).
 
 **No finding is ignored.** The developer had proposed letting the lead close a LOW as not worth
 fixing; the sponsor: no LOW finding can be ignored while it is still a finding. It may be shown a
@@ -2443,7 +2443,7 @@ same model varies from run to run, so a later candidate is judged on at least tw
 
 ### Closing the loop on each entry (2026-12-04)
 
-The register's life-cycle ends at `fixed, verified`, but nothing told an entry's owner that a fix
+The register's life-cycle ended at `fixed, verified` (now the state `done`), but nothing told an entry's owner that a fix
 had landed: a fix commit reached the code queue as one more change, an alert fixed on GitHub just
 dropped out of the open list, and the developer's verdicts (a false positive, a test gap the
 cockpit's convention covers another way) stayed in the developer's conversation with the sponsor. Entries

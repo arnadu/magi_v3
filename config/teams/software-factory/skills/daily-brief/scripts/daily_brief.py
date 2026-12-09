@@ -13,11 +13,11 @@ Every line comes from a record, by code; no model writes any of it:
   (`reports/next/next.md`), the one part a model wrote;
 - recommended actions: every open register entry in one group, act now, later, discard? or
   register to correct (actions.py);
-- major issues: new entries of the shared findings register (`reports/register/`, one file per
-  finding: `MD-` security, `CR-` code, `DC-` documentation, `QA-` journeys), and the blocking
+- major issues: new items of the register of work (`reports/register/events.jsonl`, replayed by
+  `items.py`: `MD-` security, `CR-` code, `DC-` documentation, `QA-` journeys), and the blocking
   code-review findings and wrong documentation statements in each new report's `**Findings:**`
   line that the register does not hold yet;
-- resolved: register entries that reached `fixed, verified` since the last brief;
+- resolved: register items that reached `done` since the last brief;
 - backlog: open register entries by area and severity with the oldest's age; the pipeline's leads waiting
   for appsec's verification and the alerts not yet triaged, by band, with the oldest's age
   (`status/alert-triage.json`); each reviewer's cursor against the reference copy; the citation
