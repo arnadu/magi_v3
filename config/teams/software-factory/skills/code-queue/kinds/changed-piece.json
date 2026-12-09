@@ -4,7 +4,7 @@
 	"skill": "../investigate-piece.md",
 	"recheck_skill": "../recheck-piece.md",
 	"risk": "ordinary",
-	"max_turns": 40,
+	"max_turns": 20,
 	"positive": {
 		"field": "verdict",
 		"values": [
