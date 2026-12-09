@@ -102,9 +102,21 @@ other ordinary team changes impossible or unsafe after launch:
 - The control plane gains two pending actions (`restore_shared_access`, `adopt_agent_files`) and
   the catalog of operations two entries, proposed to the sponsor with the change.
 
-## Open questions for the build
+## Settled before the build
 
-- Confirm that `magi-shared` holds only agent users on every image (no platform account), since
-  membership becomes access to every mission file.
-- Removal and rename: whether the daemon removes a former agent from the group at boot, or the
-  operator confirms it (it ends that identity's access to everything it wrote).
+- **Who is in `magi-shared`.** On the mission image the group holds agent users only: the agents
+  the daemon creates, the mission copilot and the unused pool users `magi-w1..5`; the daemon
+  (`magi-operator`) and `magi-platform` are deliberately outside it. Membership already means
+  "an agent": the daemon's sudo rule runs commands only as members (CR-01). The build adds a
+  test that fails if a non-agent account joins the group on the mission image. (On the control
+  plane's image the same group name is a different, unrelated group.)
+- **Removing an agent** (sponsor, 2026-12-08): its private workdir is kept on the volume; it
+  leaves the group. Agent users are recreated at every boot from the configuration, so a removed
+  agent is simply not recreated: it leaves the group, and the daemon's sudo can no longer run
+  anything as it, with no step from anyone. Its uid stays reserved (ADR-0041), so its workdir
+  keeps its owner, and the agent gets it back if it rejoins under the same id. What it wrote in
+  `shared/` stays usable by the team through the group; `adopt` is needed only for files whose
+  group access it had withdrawn.
+- **Renaming an agent** is a removal plus an addition: the new id starts with an empty workdir,
+  and its past private work stays under the old uid. Carrying it over is not in this
+  deliverable.
