@@ -339,7 +339,7 @@ def _review_item(item, kind, ref, investigate, budget, recheck: bool) -> tuple:
     if not budget.take():
         return Outcome(iid, "deferred", f"budget: {budget.stopped}"), None
     try:
-        first = ask(item.get("briefing", ""))
+        first = ask(briefing_of(item, ref))
     except Incomplete as e:
         lead = kept_lead(kind, ref, e)
         if lead is None:
@@ -362,6 +362,17 @@ def _review_item(item, kind, ref, investigate, budget, recheck: bool) -> tuple:
     return _recheck(item, kind, ref, budget, ask, first)
 
 
+def briefing_of(item: dict, ref) -> str:
+    """The item's briefing; when it was written at another commit than the reference copy's
+    (`commit`, set by the producer), a line saying how to read the code as the briefing shows it."""
+    text = item.get("briefing", "")
+    at = item.get("commit")
+    if at and at != ref.commit:
+        text = (f"The repository is at a later commit than this briefing (`{at[:12]}`): read a file as "
+                f"the briefing shows it with `git show {at[:12]}:<path>`.\n\n{text}")
+    return text
+
+
 def _recheck(item, kind, ref, budget, ask, first) -> tuple:
     """A second investigation of a negative answer, told to look for what the first missed. The
     negative stands unless the re-check finds a positive that code accepts."""
@@ -373,7 +384,7 @@ def _recheck(item, kind, ref, budget, ask, first) -> tuple:
     if kind.recheck_skill and os.path.exists(kind.recheck_skill):
         with open(kind.recheck_skill, encoding="utf-8") as f:
             instruction = f.read().strip()
-    briefing = (f"{item.get('briefing', '')}\n\n## A re-check\n\n{instruction}\n\n"
+    briefing = (f"{briefing_of(item, ref)}\n\n## A re-check\n\n{instruction}\n\n"
                 f"The earlier investigation's answer:\n\n```json\n{json.dumps(first, indent=2)}\n```")
     try:
         second = ask(briefing, stage="re-check")

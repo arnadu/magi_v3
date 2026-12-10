@@ -422,3 +422,13 @@ def test_a_reference_still_missing_after_the_wait_is_reported_not_a_crash(tmp_pa
                      investigate=w.investigate, reference_root=str(w.refroot))
     assert rc == 3 and w.calls == []
     assert "no status.json" in capsys.readouterr().err
+
+
+def test_a_briefing_written_at_an_older_commit_says_how_to_read_the_code_it_shows(w):
+    w.answers = [FP, FP]
+    ref = review.load_reference("repo", str(w.refroot))
+    w.run([{**ITEM, "commit": ref.commit}])
+    assert w.calls[0]["briefing"] == ITEM["briefing"]
+    w.run([{**ITEM, "id": "cs-2", "commit": "a" * 40}])
+    assert w.calls[1]["briefing"].startswith("The repository is at a later commit than this briefing")
+    assert "git show aaaaaaaaaaaa:<path>" in w.calls[1]["briefing"]

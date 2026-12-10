@@ -26,17 +26,16 @@ record the result in the findings register. The pipeline narrows; it does not de
   trace's entry points: the file's component, the operations that component is the home of with
   their rules, the operations its entry points serve, the data it writes and its invariants. Also
   the scanner alerts on the piece's lines.
-- **Asks one question: what would go wrong?** Does the piece do what MAGI expects, stay easy to
-  change, and stay secure? The investigator holds it to the catalog's rules, finds its callers
-  and what they pass, walks each input through it, follows each way it can fail, judges each alert
-  listed, and checks a test asserts the change. It reports up to four defects, each with its kind
-  (intent, correctness, security, failure handling, stored data, tests, types, operability,
-  growth, debt accretion), a failure scenario, a fix and citations as file, line and exact text;
-  and what it tried. A piece that grew over the range is also asked whether the change bolted a
-  special case onto it. Code checks the citations; an answer with a defect whose citations check
-  out is a lead for you.
+- **Asks one question: is the change accepted?** The investigator, briefed as a senior engineer
+  reviewing a colleague's change, answers `accepted` or `changes needed`, with up to four
+  defects, each with a failure scenario, a fix, its urgency (`now`: certain to break or open a
+  breach once deployed; `soon`: will show within weeks or months; `later`: raises the cost of
+  ownership), whether it is a security defect, and citations as file, line and exact text; and
+  what it checked. A piece that grew over the range is also asked whether the change fits its
+  design or works around it. Code checks the citations; an answer with a defect whose citations
+  check out is a lead for you.
 - **Re-checks a share of the "no defect" answers** (the share and bands are the user's decision):
-  a second investigator checks what the first one tried: the callers, the failure paths, the
+  a second investigator checks what the first one checked: the callers, the failure paths, the
   tests. A defect it finds and cites makes the piece `disputed`.
 - **Keeps a piece queued 14 days after its last change.** The queue is worked highest priority
   first (trust-boundary files, larger changes, a source file changed without its usual test,
@@ -83,13 +82,15 @@ Each run has a folder `$WORKDIR/code-review/state/runs/<stamp>/`.
    - open every cited line; if the reference copy has moved past the run's commit, check the code
      is still the same;
    - check the claim, not only the quotes: can the input it names really reach the piece (find
-     the caller)? For `security`, who really controls it? For `intent`, does the rule apply here? Would the scenario really happen? Is the test it says is missing really
+     the caller)? For a security defect, who really controls it? For a broken catalog rule, does
+     the rule apply here? Would the scenario really happen? Is the test it says is missing really
      missing (search the tests)?
    - judge it with `review-judgement` (label, blocking, failure scenario).
-   - **It holds:** add a register entry (`CR-NNN`, skill `findings-register`) with your severity,
+   - **It holds:** add a register entry (`CR-NNN`, skill `findings-register`) with your severity
+     (the investigator's urgency is a starting point: `now` HIGH, `soon` MEDIUM, `later` LOW),
      the citations, the item id and run stamp, "verified by reading at <commit>", and the fix.
-     A `security` defect also gets **Route:** appsec, which adds its view; an `intent` defect
-     quotes the catalog rule it breaks.
+     A security defect also gets **Route:** appsec, which adds its view; a defect against a
+     catalog rule quotes the rule it breaks.
    - **It does not:** add it to your dismissed list (`reports/register/dismissed-code-reviewer.md`)
      with its item id and run stamp, the reason, and the file and line that show it; note it under
      "Pipeline calibration".

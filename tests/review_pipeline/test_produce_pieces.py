@@ -118,7 +118,8 @@ def test_the_briefing_carries_the_code_the_diff_and_the_facts_computed_by_code(w
     assert "    4  def f(x):" in b and "+        return x + 2" in b
     assert "fix: f handles zero" in b
     assert "- length now: 4" in b and "- length at the base: 2" in b
-    assert "- branches now: 1" in b and "- branches at the base: 0" in b
+    assert "branches" not in b
+    assert items["piece:pkg/src/calc.py#f"]["commit"] == world["head"]
     assert "- usual test: tests/test_calc.py" in b
     assert "- usual test changed in the range: no" in b
     keep = items["piece:pkg/src/mod.ts#keep"]["briefing"]
@@ -205,7 +206,7 @@ def test_the_kind_loads_and_its_question_fills_from_every_produced_item(world):
     kind = kinds["changed-piece"]
     assert Path(kind.skill).is_file() and Path(kind.recheck_skill).is_file()
     assert kind.positive_field in kind.schema["properties"]
-    assert kind.severity_field in kind.schema["properties"]
+    assert set(kind.positive_values) <= set(kind.schema["properties"][kind.positive_field]["enum"])
     assert kind.evidence_field in kind.schema["properties"]
     items, _ = run(world, "--since", world["base"])
     for item in items.values():
@@ -233,7 +234,12 @@ def test_the_debt_question_is_asked_only_of_a_piece_that_grew():
 
 def test_a_piece_that_grew_carries_the_debt_question_in_its_briefing(world):
     items, _ = run(world, "--since", world["base"])
-    assert "Also asked: debt accretion" not in items["piece:pkg/src/calc.py#f"]["briefing"]
+    assert "This piece grew" not in items["piece:pkg/src/calc.py#f"]["briefing"]
+
+
+def test_the_growth_section_says_how_much_the_piece_grew():
+    p = {"unit": {"start": 1, "end": 40, "branches": 7}, "base": {"start": 1, "end": 20, "branches": 2}}
+    assert "from 20 to 40 lines and from 2 to 7 decision points" in produce_pieces.growth_section(p)
 
 
 CATALOG = {

@@ -175,9 +175,7 @@ def numbered(text, start, end):
 
 def briefing(p, ctx):
     lines = [f"Piece: `{p['symbol']}` in `{p['path']}` ({p['category']}), {p['kind']} between "
-             f"`{ctx['base'][:12]}` and `{ctx['head'][:12]}`. The reference copy may be at a later "
-             f"commit, where a file may have moved: `git show {ctx['head'][:12]}:<path>` reads a file "
-             "as it was at this range's head."]
+             f"`{ctx['base'][:12]}` and `{ctx['head'][:12]}`."]
     if p["kind"] == "removed":
         lines.append("It no longer exists at the head. As it was at the base:\n\n```\n"
                      + numbered(p["base_text"], p["start"], p["end"]) + "\n```")
@@ -208,20 +206,25 @@ def briefing(p, ctx):
                          for a in p["alerts"]))
     lines.append("## Facts (computed by code)\n" + "\n".join(f"- {k}: {v}" for k, v in p["facts_code"].items()))
     if grew(p):
-        lines.append(DEBT_QUESTION)
+        lines.append(growth_section(p))
     return "\n\n".join(lines)
 
 
-# Growth that makes the debt question worth asking: a third longer and 15 lines more, or three
+# Growth that makes the growth section worth adding: a third longer and 15 lines more, or three
 # more branches, than at the start of the range.
 GROWTH_RATIO, GROWTH_LINES, GROWTH_BRANCHES = 1.3, 15, 3
-DEBT_QUESTION = (
-    "## Also asked: debt accretion\n\nThis piece grew over the range (see the facts). Did the "
-    "change fit into its structure, or bolt a special case onto it: a new flag or mode parameter, "
-    "a test on which caller or which kind of thing this is, a near-copy of a neighbouring branch, "
-    "one more addition to a function grown by additions? If so, report it as a `debt accretion` "
-    "defect: quote the new code and the structure it goes around, and say what change to that "
-    "structure would absorb it.")
+def growth_section(p):
+    unit, base = p["unit"], p["base"]
+    return ("## This piece grew\n\n"
+            f"In this range it went from {base['end'] - base['start'] + 1} to "
+            f"{unit['end'] - unit['start'] + 1} lines and from {base['branches']} to "
+            f"{unit['branches']} decision points (each `if`, loop, `except`, case and `and`/`or`). "
+            "Code that grows by additions tends to become a patchwork: each change adds a case "
+            "beside the existing logic instead of reshaping it, and the next person has to "
+            "understand every case to change any of them. Judge whether this change fits the "
+            "function's design or works around it. If it works around it, and reshaping the "
+            "function would make it clearly simpler, report that (urgency `later`) and describe the "
+            "reshaping.")
 
 
 def grew(p):
@@ -254,7 +257,8 @@ def item_of(p):
              "hash": hashlib.sha256(piece_text.encode()).hexdigest()[:16]}
     prio, band = priority(p)
     return {"id": f"piece:{p['path']}#{p['symbol']}", "kind": "changed-piece", "priority": prio,
-            "band": band, "facts": facts, "briefing": briefing(p, p["ctx"]), "deps": {"files": []}}
+            "band": band, "facts": facts, "briefing": briefing(p, p["ctx"]), "deps": {"files": []},
+            "commit": p["ctx"]["head"]}
 
 
 # ── One range ───────────────────────────────────────────────────────────────
@@ -352,8 +356,6 @@ def produce_range(git, base, head, tree_paths, boundary, units_cmd, expect_of=la
             unit, b = p.get("unit"), p.get("base")
             facts = {"length now": (unit["end"] - unit["start"] + 1) if unit else None,
                      "length at the base": (b["end"] - b["start"] + 1) if b else None,
-                     "branches now": unit["branches"] if unit else None,
-                     "branches at the base": b["branches"] if b else None,
                      "lines changed": len(p["lines"]),
                      "fix commits to this file in 90 days": ctx["fixes"]}
             if cat in ("ts", "python"):

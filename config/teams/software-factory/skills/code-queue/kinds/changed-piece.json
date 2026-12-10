@@ -8,45 +8,35 @@
 	"positive": {
 		"field": "verdict",
 		"values": [
-			"defect"
+			"changes needed"
 		]
 	},
 	"unresolved": [
 		"could-not-establish"
 	],
-	"severity_field": "severity",
 	"schema": {
 		"type": "object",
 		"additionalProperties": false,
 		"required": [
 			"verdict",
-			"severity",
 			"summary",
-			"tried",
+			"checked",
 			"defects",
 			"evidence"
 		],
 		"properties": {
 			"verdict": {
 				"enum": [
-					"defect",
-					"no-defect",
+					"accepted",
+					"changes needed",
 					"could-not-establish"
-				]
-			},
-			"severity": {
-				"enum": [
-					"info",
-					"low",
-					"medium",
-					"high"
 				]
 			},
 			"summary": {
 				"type": "string",
 				"maxLength": 2000
 			},
-			"tried": {
+			"checked": {
 				"type": "array",
 				"maxItems": 12,
 				"items": {
@@ -61,26 +51,13 @@
 					"type": "object",
 					"additionalProperties": false,
 					"required": [
-						"kind",
 						"claim",
 						"scenario",
+						"urgency",
+						"security",
 						"evidence"
 					],
 					"properties": {
-						"kind": {
-							"enum": [
-								"intent",
-								"correctness",
-								"security",
-								"failure handling",
-								"stored data",
-								"tests",
-								"types",
-								"operability",
-								"growth",
-								"debt accretion"
-							]
-						},
 						"claim": {
 							"type": "string",
 							"maxLength": 1200
@@ -92,6 +69,16 @@
 						"fix": {
 							"type": "string",
 							"maxLength": 1200
+						},
+						"urgency": {
+							"enum": [
+								"now",
+								"soon",
+								"later"
+							]
+						},
+						"security": {
+							"type": "boolean"
 						},
 						"evidence": {
 							"type": "array",
