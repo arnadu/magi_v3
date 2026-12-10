@@ -14,10 +14,10 @@
 	"devDependencies": {
 		"@mariozechner/pi-ai": "npm:@earendil-works/pi-ai@0.82.1",
 		"@types/node": "^22.0.0",
-		"mongodb": "^6.0.0",
+		"mongodb": "^7.10.0",
 		"typescript": "^6.0.0"
 	},
 	"peerDependencies": {
-		"mongodb": "^6.0.0"
+		"mongodb": "^7.10.0"
 	}
 }
