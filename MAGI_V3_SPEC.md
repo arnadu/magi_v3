@@ -412,7 +412,7 @@ turn/lifetime accumulators (no DB query in the hot path). Two severities:
 - **Soft** (`warn*`) — **advisory, defaulted**. A breach is recorded as a soft `limit-breach`
   anomaly and pushed to the monitor dashboard (deduped per rule per turn) without interrupting the
   turn; the copilot sees it in its next soft-anomaly digest (below).
-  Conservative built-in defaults (`warnLlmCallsPerTurn: 40`, `warnPeakContextTokens: 160000`,
+  Conservative built-in defaults (`warnLlmCallsPerTurn: 40`, `warnPeakContextTokens: 100000`,
   `warnToolErrorsPerTurn: 8`, `warnConsecutiveZeroOutputTurns: 3`) fire only on genuinely
   anomalous turns; set a field to `0` to disable that default.
 
@@ -426,8 +426,11 @@ agents:
       warnLlmCallsPerTurn: 25      # soft: override the default (40) warning threshold
 ```
 
-Hard limits complement the mission cost cap: the per-agent caps end a single runaway turn, while
-the mission cap pauses the whole mission. Reaching it blocks the next dispatch (`waitForBudget`),
+Hard limits complement the mission cost cap. The per-turn caps (`maxLlmCallsPerTurn`,
+`maxCostPerTurnUsd`) end a single runaway turn. The per-agent lifetime cap (`maxLifetimeCostUsd`)
+stops everything charged to the agent while it is over (`agent-spend-limit.ts`): the dispatcher
+starts no turn for it, the job runner leaves its jobs queued (they start once the cap is raised),
+and the Tool API refuses its jobs' model calls. The mission cap pauses the whole mission. Reaching it blocks the next dispatch (`waitForBudget`),
 and every running turn and Research sub-loop waits before its next LLM call (`beforeLlmCall`)
 until the cap is raised. Background jobs' LLM calls through the Tool API are charged to their
 agent and refused while paused (see `docs/spend-limits.md`). The copilot assesses soft alerts and
