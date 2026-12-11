@@ -70,8 +70,9 @@ turn is a good pace for sweeps; note where you stopped in your mental map.
 
 ## Two modes
 
-**After commits** (scheduled): `repo-workspace` with `--lens docs`. For each commit, apply the
-method to:
+**After commits** (scheduled): `repo-workspace` with `--lens docs`. For each commit, first read
+what it changed, `git -C <clone> show --stat <sha>` and then its diff: your report describes each
+commit from that output, never from its subject line or from memory. Then apply the method to:
 - the documents that describe the code it changed (search the docs for the changed files,
   functions, tools, routes, environment variables, commands); the working rules say which
   documents must change with which code (environment variables → `docs/env.md`, new failure
