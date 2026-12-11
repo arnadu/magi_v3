@@ -27,6 +27,13 @@ _url = os.environ.get("MAGI_TOOL_URL", "http://localhost:4001")
 _token = os.environ.get("MAGI_TOOL_TOKEN", "")
 
 
+class Refused(ValueError):
+    """The Tool API refused the call before running it: the agent or the mission is over its
+    spend cap. Nothing was spent; the same call is refused until the cap is raised."""
+
+    refused = True
+
+
 class ToolError(Exception):
     """Raised when the tool API returns an error field."""
 
@@ -65,6 +72,8 @@ def call_tool_timeout(name: str, timeout_s: float, params: dict) -> dict:
             data = json.loads(resp.read())
     except urllib.error.HTTPError as e:
         body_text = e.read().decode("utf-8", errors="replace")
+        if e.code == 503:
+            raise Refused(f"Tool API HTTP {e.code}: {body_text}") from e
         raise ValueError(f"Tool API HTTP {e.code}: {body_text}") from e
 
     if "error" in data:

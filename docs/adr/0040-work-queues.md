@@ -22,8 +22,11 @@ in the data factory's news digests and, without the LLM step, in the report gate
 A loop over many items is a **work queue** (`review-pipeline/scripts/work_queue.py`), built once
 and domain-neutral; the processing step is passed in.
 
-1. **The to-do list** is the items whose verdict is missing, out of date (a file it depends on
-   changed) or old (rotation). New items join it when the producer lists them; items no longer
+1. **The to-do list** is the items whose verdict is missing or out of date (a file it depends on
+   changed). *Amended 2026-12-11:* no rotation by age, and a change to the review's own
+   instructions (a kind, its skill), to the producer's facts or to the pipeline no longer brings
+   a verdict back: unchanged code is not reviewed twice (the sponsor's decision, after reviews
+   re-ran across the board each time the review prompts were edited). New items join it when the producer lists them; items no longer
    listed leave it. When each item was first seen is kept, so its wait is known.
 2. **The order is computed by code**, from what the producer knows: each item's `priority`
    (alert triage: severity, a bonus when the file implements a trust boundary according to the

@@ -5,11 +5,13 @@ Security assurance plan, step 6b. Generic: what to review is in the items and th
 descriptors the mission supplies; this script only orchestrates and checks.
 
     python3 review.py --items items.jsonl --kinds <dir> --state <dir> --reference <name>
-                      [--max-calls 40] [--max-age boundary=14 --max-age platform=30 ...]
+                      [--max-calls 40]
 
 For each item, in order:
-  1. Due?     skipped when a stored verdict exists, nothing it depended on has changed at the
-              reference copy's commit, and it is younger than its risk class's maximum age.
+  1. Due?     skipped when a stored verdict exists and no file it depends on (the item's own and
+              those its answer cited) has changed at the reference copy's commit. A change to
+              the review's instructions, the producer's facts or this script never brings a
+              verdict back, nor does its age: unchanged code is not reviewed twice.
   2. One Investigate run with the kind's skill, schema and question, and the item's briefing.
   3. A positive answer (the kind's `positive` rule) is accepted by code: every cited file and
      line exists at the commit and every quote is found within three lines of its line; above
@@ -26,7 +28,8 @@ For each item, in order:
 
 Writes, under --state: verdicts.json (the store), ledger.jsonl (every item examined, appended),
 runs/<stamp>/findings.json and summary.json. Prints the summary. Stops starting new
-investigations once --max-calls is reached; the items left are recorded as deferred.
+investigations once --max-calls, the time or the day's budget is reached, or the Tool API
+refuses one for a spend cap; the items left are recorded as deferred.
 """
 import argparse
 import hashlib
@@ -41,8 +44,7 @@ from dataclasses import dataclass, field
 from evidence import (REFERENCE_ROOT, Reference, ReferenceNotReady, accept, file_hash,  # noqa: F401
                       load_reference, text_hash)
 
-PIPELINE_VERSION = "1"
-DEFAULT_MAX_AGE_DAYS = {"boundary": 14, "platform": 30, "ordinary": 60}
+RISKS = ("boundary", "platform", "ordinary")
 # How long to wait for the reference copy after a machine restart, as the producers do.
 REFERENCE_WAIT_SECONDS = 300
 
@@ -69,15 +71,6 @@ class Kind:
     max_turns: int | None = None  # the investigation's turn budget; Investigate's default if unset
     max_usd: float | None = None  # what one investigation may spend; Investigate's default if unset
 
-    @property
-    def version(self) -> str:
-        """Changes when the descriptor or its skill change. Not the re-check instruction: its
-        wording decides how a negative is re-checked, not whether a stored verdict stands."""
-        parts = [json.dumps(self.__dict__, sort_keys=True)]
-        if self.skill and os.path.exists(self.skill):
-            with open(self.skill, encoding="utf-8") as f:
-                parts.append(f.read())
-        return text_hash("\n".join(parts))
 
 
 KIND_KEYS = {"kind", "question", "skill", "schema", "risk", "positive", "unresolved",
@@ -95,8 +88,8 @@ def load_kinds(directory: str) -> dict:
         unknown = sorted(set(d) - KIND_KEYS)
         if unknown:
             raise ValueError(f"{name}: unknown fields {unknown}")
-        if d.get("risk") not in DEFAULT_MAX_AGE_DAYS:
-            raise ValueError(f"{name}: risk must be one of {sorted(DEFAULT_MAX_AGE_DAYS)}")
+        if d.get("risk") not in RISKS:
+            raise ValueError(f"{name}: risk must be one of {sorted(RISKS)}")
         pos = d["positive"]
         # A skill path may be relative to the descriptor's folder (a team skill's own files).
         for key in ("skill", "recheck_skill"):
@@ -121,47 +114,38 @@ def load_items(path: str) -> list:
 # ── Fingerprints ─────────────────────────────────────────────────────────────
 
 
-def dependencies(ref: Reference, kind: Kind, item: dict, cited: list) -> list:
-    """Everything a verdict depends on, each with its hash at the commit."""
-    deps = [
-        {"dep": "pipeline", "hash": PIPELINE_VERSION},
-        {"dep": "kind", "hash": kind.version},
-        {"dep": "facts", "hash": text_hash(item.get("facts", {}))},
-    ]
+def dependencies(ref: Reference, item: dict, cited: list) -> list:
+    """The files a verdict depends on (the item's own and those its answer cites), each with its
+    hash at the commit. Only the code and configuration under review count: a change to the
+    review's own instructions, to the producer's facts or to the pipeline never brings a verdict
+    back."""
     files = sorted(set(item.get("deps", {}).get("files", [])) | set(cited))
-    deps += [{"dep": f"file:{p}", "hash": file_hash(ref, p)} for p in files]
-    return deps
+    return [{"dep": f"file:{p}", "hash": file_hash(ref, p)} for p in files]
 
 
-def changed(ref: Reference, kind: Kind, item: dict, stored: dict) -> str | None:
-    """The first recorded dependency whose hash differs now, or None."""
+def changed(ref: Reference, item: dict, stored: dict) -> str | None:
+    """The first file the stored verdict depends on whose content differs now, or a file the item
+    now depends on that the verdict did not; None when the code under review is unchanged.
+    Entries of other kinds in older stores are ignored."""
+    recorded = set()
     for d in stored.get("deps", []):
         name = d["dep"]
-        if name == "pipeline":
-            now = PIPELINE_VERSION
-        elif name == "kind":
-            now = kind.version
-        elif name == "facts":
-            now = text_hash(item.get("facts", {}))
-        elif name.startswith("file:"):
-            now = file_hash(ref, name[5:])
-        else:
+        if not name.startswith("file:"):
             continue
-        if now != d["hash"]:
+        recorded.add(name[5:])
+        if file_hash(ref, name[5:]) != d["hash"]:
             return name
+    for p in sorted(set(item.get("deps", {}).get("files", [])) - recorded):
+        return f"file:{p}"
     return None
 
 
-def due(ref, kind, item, stored, max_age_days, now) -> str | None:
+def due(ref, item, stored) -> str | None:
     """Why the item must be reviewed now, or None to skip it."""
     if not stored:
         return "new"
-    what = changed(ref, kind, item, stored)
-    if what:
-        return f"changed: {what}"
-    if now - stored.get("reviewedAt", 0) > max_age_days[kind.risk] * 86400:
-        return "rotation"
-    return None
+    what = changed(ref, item, stored)
+    return f"changed: {what}" if what else None
 
 
 # ── The pipeline ─────────────────────────────────────────────────────────────
@@ -176,12 +160,16 @@ class Budget:
     # Money: the day's spend against its budget (work_queue.DaySpend), and this run's.
     day: "work_queue.DaySpend | None" = None
     spent_usd: float = 0.0
-    stopped: str = ""  # which limit refused the last take: calls | time | daily budget
+    stopped: str = ""  # which limit refused the last take: calls | time | daily budget | spend cap
+    # Set when the Tool API refuses an investigation for a spend cap: no further one is started.
+    halted: str = ""
     # What all of one item's investigations together may cost; None = no item limit.
     item_usd: float | None = None
 
     def take(self, n: int = 1) -> bool:
-        if self.used + n > self.max_calls:
+        if self.halted:
+            self.stopped = self.halted
+        elif self.used + n > self.max_calls:
             self.stopped = "calls"
         elif self.deadline is not None and time.monotonic() >= self.deadline:
             self.stopped = "time"
@@ -348,6 +336,8 @@ def _review_item(item, kind, ref, investigate, budget, recheck: bool) -> tuple:
     except OverBudget:
         raise
     except Exception as e:  # an investigation that fails is recorded, never fatal to the run
+        if refused(e, budget):
+            return Outcome(iid, "deferred", f"budget: {budget.stopped}"), None
         return Outcome(iid, "failed", str(e)[:300]), None
     if is_unresolved(kind, first):
         return Outcome(iid, "unresolved", f"{kind.positive_field}: {first.get(kind.positive_field)}",
@@ -360,6 +350,16 @@ def _review_item(item, kind, ref, investigate, budget, recheck: bool) -> tuple:
     if not recheck:
         return Outcome(iid, "negative", answer=first), first
     return _recheck(item, kind, ref, budget, ask, first)
+
+
+def refused(e: Exception, budget: Budget) -> bool:
+    """A spend-cap refusal from the Tool API (magi_tool.Refused): the investigation was never
+    started, and none will be until the cap is raised, so the run stops starting them."""
+    if not getattr(e, "refused", False):
+        return False
+    budget.halted = "spend cap"
+    budget.stopped = budget.halted
+    return True
 
 
 def briefing_of(item: dict, ref) -> str:
@@ -400,6 +400,9 @@ def _recheck(item, kind, ref, budget, ask, first) -> tuple:
         return Outcome(iid, "negative", f"re-check stopped: {str(e)[:300]}", answer=first,
                        recheck="incomplete"), first
     except Exception as e:
+        if refused(e, budget):
+            return Outcome(iid, "negative", f"re-check not run: budget: {budget.stopped}",
+                           answer=first, recheck="deferred"), first
         return Outcome(iid, "negative", f"re-check failed: {str(e)[:300]}", answer=first,
                        recheck="failed"), first
     if is_unresolved(kind, second):
@@ -449,13 +452,13 @@ def _why_again(stored, pinned: bool) -> str | None:
 
 def _marker(ref, kind, item, now, status, why, attempts=None) -> dict:
     m = {"kind": kind.kind, "status": status, "answer": None, "commit": ref.commit,
-         "reviewedAt": now, "why": why, "deps": dependencies(ref, kind, item, [])}
+         "reviewedAt": now, "why": why, "deps": dependencies(ref, item, [])}
     if attempts is not None:
         m["attempts"] = attempts
     return m
 
 
-def run(items, kinds, ref, store, investigate, budget, max_age_days, now, save=None,
+def run(items, kinds, ref, store, investigate, budget, now, save=None,
         overrides=None, seen=None, recheck=None) -> list:
     """Reviews the due items in the queue's order (work_queue.order); `save(store)` after each
     new verdict, so a run cut short keeps them."""
@@ -466,7 +469,7 @@ def run(items, kinds, ref, store, investigate, budget, max_age_days, now, save=N
             outcomes.append(Outcome(item.get("id", "?"), "failed", f"unknown kind {item.get('kind')!r}"))
             continue
         stored = store.get(item["id"])
-        why = due(ref, kind, item, stored, max_age_days, now)
+        why = due(ref, item, stored)
         if why is None:
             pinned = (overrides or {}).get(item["id"], {}).get("pin") == "top"
             why = _why_again(stored, pinned)
@@ -502,7 +505,7 @@ def run(items, kinds, ref, store, investigate, budget, max_age_days, now, save=N
             store[item["id"]] = {
                 "kind": kind.kind, "status": outcome.status, "answer": answer,
                 "commit": ref.commit, "reviewedAt": now, "why": why,
-                "deps": dependencies(ref, kind, item, cited_files(kind, answer)),
+                "deps": dependencies(ref, item, cited_files(kind, answer)),
                 **({"recheck": outcome.recheck} if outcome.recheck else {}),
                 **({"firstAnswer": outcome.first_answer} if outcome.first_answer else {}),
                 **({"incomplete": outcome.incomplete} if outcome.incomplete else {}),
@@ -546,7 +549,6 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
                     help="start no investigation once today's spend (UTC) reaches this; the rest is deferred")
     ap.add_argument("--max-usd-per-item", type=float, default=None,
                     help="what all of one item's investigations may cost; past it the item is over-budget")
-    ap.add_argument("--max-age", action="append", default=[], help="risk=days")
     ap.add_argument("--recheck-negatives", type=int, default=0, metavar="PERCENT",
                     help="share of negative answers investigated a second time (0-100)")
     ap.add_argument("--recheck-bands", default="",
@@ -560,12 +562,6 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
     recheck = Recheck(a.recheck_negatives,
                       frozenset(b.strip() for b in a.recheck_bands.split(",") if b.strip()))
 
-    max_age = dict(DEFAULT_MAX_AGE_DAYS)
-    for spec in a.max_age:
-        risk, days = spec.split("=", 1)
-        if risk not in max_age:
-            raise SystemExit(f"--max-age: unknown risk class {risk!r}")
-        max_age[risk] = float(days)
     if investigate is None:
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
                                         "run-background", "scripts"))
@@ -591,7 +587,7 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
     seen = work_queue.first_seen(a.state, items, now)
     overrides, override_notes = work_queue.load_overrides(a.state)
     outcomes = run(items, load_kinds(a.kinds), ref, store, investigate,
-                   budget, max_age, now, save=lambda s: _write_json(store_path, s),
+                   budget, now, save=lambda s: _write_json(store_path, s),
                    overrides=overrides, seen=seen, recheck=recheck)
     _write_json(store_path, store)
     by_id = {i["id"]: i for i in items}

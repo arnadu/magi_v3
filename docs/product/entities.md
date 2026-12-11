@@ -290,7 +290,7 @@ Invariants:
 - `work-item.not-a-verdict`: An incomplete, unresolved, set-aside, failed or over-budget outcome is recorded with its reason and never stored as a verdict. An investigation cut short whose answer is positive and passes the citation check is not incomplete: it is a lead (work-item.lead-checked), stored with what it did not finish. *(enforced by a test; decided in ADR-0040)*
 - `work-item.lead-checked`: A positive answer reaches the owning agent only once code has checked that every file, line and quote it cites exists at the reviewed commit; it is a lead the agent verifies by reading the code, not a verdict on the defect. *(enforced by a test; decided in ADR-0040)*
 - `work-item.negative-sampled`: A share of the negative answers set by the operator (0 to 100 percent, chosen reproducibly), and every one in the bands the operator lists, is investigated a second time by an investigator shown the first answer; a re-check that finds a problem with checked citations makes the item a lead, with both answers kept. The share of re-checks that disagree is reported as the false-negative rate. *(enforced by a test; decided in ADR-0040; **open decision:** Who may set the share: today the job's arguments, like the budgets (work-item.within-budget))*
-- `work-item.verdict-stands`: A verdict changes only when something it depends on changes or it reaches its maximum age; never by hand. *(enforced by a test)*
+- `work-item.verdict-stands`: A verdict changes only when a file it depends on (the item's own, or one its answer cites) changes; never by hand, by age, or because the review's instructions, the producer's facts or the pipeline changed. *(enforced by a test)*
 
 ## Template (planned: editable templates, on the roadmap) (`template`)
 

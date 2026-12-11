@@ -22,9 +22,9 @@ def ids(entries):
     return [e[0]["id"] for e in entries]
 
 
-def test_order_by_priority_then_age_with_rechecks_last():
-    """work-item.ordered: new and changed before re-checks, then priority, then the longest waiting."""
-    due = [(item(1, 10), "new"), (item(2, 40), "rotation"), (item(3, 40), "new"),
+def test_order_by_priority_then_age_with_retries_last():
+    """work-item.ordered: new and changed before retries, then priority, then the longest waiting."""
+    due = [(item(1, 10), "new"), (item(2, 40), "retry after incomplete"), (item(3, 40), "new"),
            (item(4, 10), "changed: src/a.ts")]
     seen = {"cs-1": NOW - 100, "cs-4": NOW - 900}
     work, held = work_queue.order(due, {}, seen, NOW)
@@ -81,7 +81,7 @@ def test_review_stops_starting_investigations_once_the_day_is_spent(tmp_path):
     budget = review.Budget(40, day=day)
     w.answers = [FP, FP, FP, FP]
     out = review.run(items, review.load_kinds(str(w.kinds)), ref, {}, investigate, budget,
-                     review.DEFAULT_MAX_AGE_DAYS, time.time())
+                     time.time())
     assert [o.status for o in out] == ["negative", "negative", "deferred", "deferred"]
     assert out[2].reason == "budget: daily budget"
     assert [o.cost_usd for o in out] == [0.3, 0.3, 0, 0] and budget.spent_usd == 0.6
@@ -94,7 +94,7 @@ def test_the_cost_of_a_failed_investigation_is_charged_too(tmp_path):
     budget = review.Budget(40)
     ref = review.load_reference("repo", str(w.refroot))
     out = review.run([ITEM], review.load_kinds(str(w.kinds)), ref, {}, w.investigate, budget,
-                     review.DEFAULT_MAX_AGE_DAYS, time.time())
+                     time.time())
     assert out[0].status == "failed" and out[0].cost_usd == 0.042
 
 
@@ -135,22 +135,22 @@ def test_an_items_budget_caps_each_investigation_and_sets_it_aside_when_spent(tm
     kinds = review.load_kinds(str(w.kinds))
     w.answers = [FP, FP]
     out = review.run([ITEM], kinds, ref, {}, investigate, review.Budget(40, item_usd=0.5),
-                     review.DEFAULT_MAX_AGE_DAYS, time.time(), recheck=review.Recheck(100))
+                     time.time(), recheck=review.Recheck(100))
     assert out[0].status == "negative" and out[0].recheck == "done"
     assert caps == [0.5, 0.2] and out[0].cost_usd == 0.6
 
     store = {}
     out = review.run([ITEM], kinds, ref, store, investigate, review.Budget(40, item_usd=0.04),
-                     review.DEFAULT_MAX_AGE_DAYS, time.time())
+                     time.time())
     assert out[0].status == "over-budget" and "before the investigation" in out[0].reason
     assert store["cs-1"]["status"] == "over-budget" and store["cs-1"]["answer"] is None
     again = review.run([ITEM], kinds, ref, store, investigate, review.Budget(40, item_usd=0.5),
-                       review.DEFAULT_MAX_AGE_DAYS, time.time())
+                       time.time())
     assert again[0].status == "skipped" and len(caps) == 2
     pinned = {"cs-1": {"pin": "top", "reason": "worth more"}}
     w.answers = [FP]
     third = review.run([ITEM], kinds, ref, store, investigate, review.Budget(40, item_usd=0.5),
-                       review.DEFAULT_MAX_AGE_DAYS, time.time(), overrides=pinned)
+                       time.time(), overrides=pinned)
     assert third[0].status == "negative" and third[0].reason == "pinned after over-budget"
 
 
@@ -163,7 +163,7 @@ def test_a_recheck_the_item_budget_cannot_afford_leaves_the_negative(tmp_path):
     ref = review.load_reference("repo", str(w.refroot))
     w.answers = [FP]
     out = review.run([ITEM], review.load_kinds(str(w.kinds)), ref, {}, investigate,
-                     review.Budget(40, item_usd=0.5), review.DEFAULT_MAX_AGE_DAYS, time.time(),
+                     review.Budget(40, item_usd=0.5), time.time(),
                      recheck=review.Recheck(100))
     assert out[0].status == "negative" and out[0].recheck == "incomplete"
     assert "budget was spent before the re-check" in out[0].reason
@@ -181,7 +181,7 @@ def test_an_item_incomplete_twice_in_a_row_is_set_aside_until_pinned(tmp_path):
     def once(answers, overrides=None):
         w.answers = answers
         return review.run([ITEM], kinds, ref, store, w.investigate, review.Budget(40),
-                          review.DEFAULT_MAX_AGE_DAYS, time.time(), overrides=overrides)[0]
+                          time.time(), overrides=overrides)[0]
 
     first = once([stuck])
     assert first.status == "incomplete" and store["cs-1"]["attempts"] == 1

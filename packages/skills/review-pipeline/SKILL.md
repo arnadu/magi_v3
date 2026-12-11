@@ -71,7 +71,7 @@ python3 $SHARED_DIR/skills/_platform/review-pipeline/scripts/review.py \
   --items $WORKDIR/review/items.jsonl --kinds $WORKDIR/review/kinds \
   --state $WORKDIR/review/state --reference magi-v3 \
   --max-usd-per-day 2 --max-usd-per-item 1 --max-minutes 12 --max-calls 40 \
-  --recheck-negatives 20 --recheck-bands guard,high
+  --recheck-negatives 0
 ```
 
 `--recheck-negatives` (0 to 100, default 0) is the share of negative answers investigated a
@@ -82,7 +82,7 @@ the user's decision.
 Keep `--state` in your workdir: verdicts about security questions are private to you.
 
 The items not yet reviewed are a to-do list (`scripts/work_queue.py`): a run takes the due items
-in order (anything you pinned, then new and changed before re-checks, then priority, then the
+in order (anything you pinned, then new and changed before retries, then priority, then the
 longest waiting) and starts no investigation once a budget is reached: today's money
 (`--max-usd-per-day`, per UTC day), the run's minutes (`--max-minutes`, under the job's
 30-minute limit) or its calls. Schedule the job often (hourly) and let the daily budget set the
@@ -100,7 +100,7 @@ pace. To change the order with a reason, write `state/priorities.json`:
 - `state/runs/<stamp>/findings.json`: the leads (`finding` and `disputed`). Verify each by
   reading the code, then file it or dismiss it; a `disputed` lead also carries the first
   investigation's negative answer (`first_answer`).
-- `state/ledger.jsonl`: every item examined and why (new, changed, rotation), with the problems
+- `state/ledger.jsonl`: every item examined and why (new, changed, retry), with the problems
   acceptance found and what it cost.
 - `state/verdicts.json`: the store; do not edit it.
 

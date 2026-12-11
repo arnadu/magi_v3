@@ -286,7 +286,7 @@ export const WORK_ITEM = defineEntity({
 		},
 		{
 			id: "work-item.verdict-stands",
-			text: "A verdict changes only when something it depends on changes or it reaches its maximum age; never by hand.",
+			text: "A verdict changes only when a file it depends on (the item's own, or one its answer cites) changes; never by hand, by age, or because the review's instructions, the producer's facts or the pipeline changed.",
 			enforcedBy: [{ kind: "test" }],
 		},
 	],

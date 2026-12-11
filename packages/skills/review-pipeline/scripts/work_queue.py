@@ -96,15 +96,16 @@ def first_seen(state_dir: str, items: list, now: float) -> dict:
     return seen
 
 
-def is_rotation(why: str) -> bool:
-    return why == "rotation"
+def is_retry(why: str) -> bool:
+    """A second attempt at an item whose last answer settled nothing (review._why_again)."""
+    return why.startswith("retry after ")
 
 
 def order(due: list, overrides: dict, seen: dict, now: float) -> tuple[list, list]:
     """(the due items in working order, the items held by a skip_until override).
 
-    `due` is a list of (item, why). Order: pinned first; then new or changed before re-checks of
-    an old verdict; then priority, highest first; then the longest waiting.
+    `due` is a list of (item, why). Order: pinned first; then new or changed before retries of an
+    answer that settled nothing; then priority, highest first; then the longest waiting.
     """
     today = utc_day(now)
     work, held = [], []
@@ -118,7 +119,7 @@ def order(due: list, overrides: dict, seen: dict, now: float) -> tuple[list, lis
     def key(entry):
         item, why = entry
         pinned = overrides.get(item["id"], {}).get("pin") == "top"
-        return (0 if pinned else 1, 1 if is_rotation(why) else 0,
+        return (0 if pinned else 1, 1 if is_retry(why) else 0,
                 -float(item.get("priority", 0)), seen.get(item["id"], now))
 
     return sorted(work, key=key), held

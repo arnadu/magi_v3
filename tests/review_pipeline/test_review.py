@@ -90,7 +90,7 @@ class World:
         store = {} if store is None else store
         ref = review.load_reference("repo", str(self.refroot))
         out = review.run(items, review.load_kinds(str(self.kinds)), ref, store, self.investigate,
-                         review.Budget(max_calls), review.DEFAULT_MAX_AGE_DAYS, now,
+                         review.Budget(max_calls), now,
                          recheck=recheck)
         return out, store
 
@@ -129,13 +129,31 @@ def test_a_change_to_a_cited_file_brings_it_back(w):
     assert out[0].status == "negative" and out[0].reason == "changed: file:src/a.ts"
 
 
-def test_a_changed_skill_brings_it_back(w):
+def test_a_changed_skill_or_kind_keeps_the_verdicts(w):
+    """work-item.verdict-stands: rewording the review does not review unchanged code again."""
     w.answers = [FP]
     _, store = w.run([ITEM])
     (w.tmp / "SKILL.md").write_text("Triage the alert, better.")
-    w.answers = [FP]
+    w.kind("alert", question="Is alert {number} a real defect?", max_turns=12)
     out, _ = w.run([ITEM], store=store)
-    assert out[0].reason == "changed: kind"
+    assert out[0].status == "skipped" and len(w.calls) == 1
+
+
+def test_changed_facts_keep_the_verdicts(w):
+    """work-item.verdict-stands: what the producer says about an item is not the code."""
+    w.answers = [FP]
+    _, store = w.run([ITEM])
+    out, _ = w.run([{**ITEM, "facts": {"number": 1, "rule": "renamed"}}], store=store)
+    assert out[0].status == "skipped" and len(w.calls) == 1
+
+
+def test_a_file_the_item_now_depends_on_brings_it_back(w):
+    """work-item.verdict-stands: a verdict covers only the files it was given."""
+    w.answers = [FP]
+    _, store = w.run([ITEM])
+    w.answers = [FP]
+    out, _ = w.run([{**ITEM, "deps": {"files": ["src/b.ts"]}}], store=store)
+    assert out[0].status == "negative" and out[0].reason == "changed: file:src/b.ts"
 
 
 def test_a_changed_recheck_instruction_keeps_the_verdicts(w):
@@ -146,14 +164,23 @@ def test_a_changed_recheck_instruction_keeps_the_verdicts(w):
     assert out[0].status == "skipped"
 
 
-def test_rotation_after_the_risk_class_maximum_age(w):
+def test_an_old_verdict_on_unchanged_code_is_never_reviewed_again(w):
+    """work-item.verdict-stands: no rotation by age."""
     w.answers = [FP]
     _, store = w.run([ITEM], now=0)
-    out, _ = w.run([ITEM], now=13 * 86400, store=store)
-    assert out[0].status == "skipped"
-    w.answers = [FP]
-    out, _ = w.run([ITEM], now=15 * 86400, store=store)
-    assert out[0].reason == "rotation"
+    out, _ = w.run([ITEM], now=400 * 86400, store=store)
+    assert out[0].status == "skipped" and len(w.calls) == 1
+
+
+def test_a_spend_cap_refusal_stops_the_run_and_fails_nothing(w):
+    """A refused investigation never started: the run starts no other, the items wait."""
+    class Refused(ValueError):
+        refused = True
+    w.answers = [Refused("Tool API HTTP 503: refused: the mission's spend cap is reached")]
+    items = [{**ITEM, "id": f"cs-{i}"} for i in range(3)]
+    out, store = w.run(items)
+    assert [o.status for o in out] == ["deferred"] * 3 and len(w.calls) == 1
+    assert all(o.reason == "budget: spend cap" for o in out) and store == {}
 
 
 def test_a_positive_that_passes_acceptance_is_a_lead_after_one_investigation(w):
@@ -288,7 +315,7 @@ def test_past_the_deadline_nothing_starts_and_the_rest_is_deferred(w):
     ref = review.load_reference("repo", str(w.refroot))
     budget = review.Budget(40, deadline=review.time.monotonic() - 1)
     out = review.run([ITEM], review.load_kinds(str(w.kinds)), ref, {}, w.investigate, budget,
-                     review.DEFAULT_MAX_AGE_DAYS, 1_000_000.0)
+                     1_000_000.0)
     assert [o.status for o in out] == ["deferred"] and w.calls == []
 
 
@@ -303,7 +330,7 @@ def test_each_verdict_is_saved_as_it_is_reached(w):
         return w.investigate(**kw)
 
     review.run(items, review.load_kinds(str(w.kinds)), ref, {}, investigate, review.Budget(40),
-               review.DEFAULT_MAX_AGE_DAYS, 1_000_000.0, save=lambda s: saved.append(dict(s)))
+               1_000_000.0, save=lambda s: saved.append(dict(s)))
     assert [sorted(s) for s in saved] == [["cs-0"], ["cs-0", "cs-1"]]
 
 
