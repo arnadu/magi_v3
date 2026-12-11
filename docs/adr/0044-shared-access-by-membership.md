@@ -105,7 +105,9 @@ other ordinary team changes impossible or unsafe after launch:
 ## Settled before the build
 
 - **Who is in `magi-shared`.** On the mission image the group holds agent users only: the agents
-  the daemon creates, the mission copilot and the unused pool users `magi-w1..5`; the daemon
+  the daemon creates and the mission copilot. (Amended 2026-12-11 by the sponsor: the pool users
+  `magi-w1..5` are for the developer's machine only and leave the mission image; one exists on a
+  mission machine only when an agent of that mission names it.) The daemon
   (`magi-operator`) and `magi-platform` are deliberately outside it. Membership already means
   "an agent": the daemon's sudo rule runs commands only as members (CR-01). The build adds a
   test that fails if a non-agent account joins the group on the mission image. (On the control
