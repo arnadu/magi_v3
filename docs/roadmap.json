@@ -615,6 +615,24 @@
    "harmSoFar": "Software Factory, 2026-12-08: the development lead, added at a resume, could not create reports/next/ or write the register; the mission copilot created reports/next/ by hand and each owning reviewer had to grant the lead access to what it owns."
   },
   {
+   "id": "catalog-scopes",
+   "title": "The catalog covers platform skills and the missions kept in the repository, each in its own scope",
+   "sprint": "30",
+   "nature": "enabler",
+   "difficulty": "M",
+   "status": "planned",
+   "built": "ADR-0045: every catalog entry has a scope (platform, skill:<name>, mission:<template>) taken from where it is written; skill and mission catalogs are YAML files (packages/skills/<name>/baseline.yaml, config/teams/<template>/baseline.yaml) validated by Zod shapes matching the platform's types; one loader, ids unique across scopes, references only from mission to skill to platform (tests); a component per mission configuration (team-<template>); one rendered page per skill and per mission. First moves: work-item and A-11 to skill:review-pipeline; Software Factory's catalog with its register item (from register-policy.json), its development life cycle as a journey, its roles and the sponsor's rules as invariants.",
+   "why": "The catalog describes only the platform. A platform skill's rules (the work queue) are filed as platform entities, and Software Factory's rules (the register, the life cycle, who approves a merge) are in no catalog: no reviewer reads them as intent and no test names them.",
+   "whyHere": "The sponsor decided it on 2026-12-11 after reviewing the factory's spend and changing two work-item invariants; it comes before review-before-merge, whose first commit writes the life cycle down, so that it is written into the factory's catalog.",
+   "check": "docs/product has a page for skill:review-pipeline holding work-item and A-11, and one for mission:software-factory holding the register item, the life cycle and the sponsor's rules; a duplicate id or a reference from the platform to a mission fails a test.",
+   "otherwiseFor": "The sponsor's decision of 2026-12-11 (ADR-0045).",
+   "neededWithin": "1 month",
+   "judged": "2026-12-11",
+   "docs": [
+    "docs/adr/0045-catalog-scopes.md"
+   ]
+  },
+  {
    "id": "review-before-merge",
    "title": "Every change reviewed before it reaches main",
    "sprint": "30",
@@ -635,7 +653,8 @@
    "dependsOn": [
     "developer-address",
     "work-register",
-    "agents-join-running-mission"
+    "agents-join-running-mission",
+    "catalog-scopes"
    ],
    "neededWithin": "1 month",
    "judged": "2026-12-07",
