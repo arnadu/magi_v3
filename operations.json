@@ -4254,7 +4254,7 @@
     "kind": "file-request",
     "actor": "AG",
     "name": "files in dirs.pending",
-    "where": "packages/agent-runtime-worker/src/job-runner.ts:274",
+    "where": "packages/agent-runtime-worker/src/job-runner.ts:188",
     "reachesHome": true,
     "components": [
      "config",
@@ -4295,7 +4295,7 @@
     "kind": "trigger",
     "actor": "PLT",
     "name": "interval: tick",
-    "where": "packages/agent-runtime-worker/src/daemon-boot/job-runner-start.ts:145",
+    "where": "packages/agent-runtime-worker/src/daemon-boot/job-runner-start.ts:150",
     "reachesHome": true,
     "components": [
      "config",
