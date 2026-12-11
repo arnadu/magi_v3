@@ -39,6 +39,12 @@ Accepted as design trade-offs. Re-evaluate before production deployment.
 
 ## Fixed Findings
 
+### 2026-12-11 fixed in the mailbox repository
+
+| ID | Severity | Location | Description | Fix applied |
+|----|----------|----------|-------------|-------------|
+| F-087 | MEDIUM | `packages/agent-runtime-worker/src/mailbox.ts` (`get`, `markRead`) | **An agent could read any message of its mission by id, and mark others' mail read.** `ReadMessage` fetched by id filtered only by mission; ids are random, but they appear in shared files and reports, so any teammate that saw one could open mail addressed to someone else. `markRead` likewise accepted any id. Found by Software Factory (MD-008, CR-028, CR-029). | The repository's `get` takes the reading agent and returns a message only to one of its recipients (the catalog's rule for `message.read`); `markRead` marks only messages addressed to the reader. The rule is in the query, so every caller gets it. Unit tests on both filters and on `ReadMessage` asking as the calling agent. |
+
 ### 2026-12-01 fixed in the secret scan's configuration
 
 | ID | Severity | Location | Description | Fix applied |

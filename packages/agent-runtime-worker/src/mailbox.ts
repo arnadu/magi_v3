@@ -45,7 +45,7 @@ export interface MailboxRepository {
 	/** Return all messages addressed to agentId that have not been read by agentId. */
 	listUnread(agentId: string): Promise<MailboxMessage[]>;
 
-	/** Mark messages as read by agentId. */
+	/** Mark messages as read by agentId; only messages addressed to agentId are marked. */
 	markRead(messageIds: string[], agentId: string): Promise<void>;
 
 	/** True if agentId has any unread messages. */
@@ -57,8 +57,11 @@ export interface MailboxRepository {
 		opts?: { limit?: number; since?: Date; search?: string },
 	): Promise<MailboxMessage[]>;
 
-	/** Fetch a single message by id (for ReadMessage tool). */
-	get(messageId: string): Promise<MailboxMessage | null>;
+	/**
+	 * Fetch a single message by id for agentId (ReadMessage): null unless it is addressed to
+	 * agentId, so a message id seen elsewhere does not open someone else's mail.
+	 */
+	get(messageId: string, agentId: string): Promise<MailboxMessage | null>;
 }
 
 // ---------------------------------------------------------------------------
@@ -130,7 +133,7 @@ export function createMongoMailboxRepository(
 
 		async markRead(messageIds, agentId) {
 			await col.updateMany(
-				{ missionId, id: { $in: messageIds } },
+				{ missionId, id: { $in: messageIds }, to: agentId },
 				{ $addToSet: { readBy: agentId } },
 			);
 		},
@@ -165,8 +168,8 @@ export function createMongoMailboxRepository(
 				.toArray();
 		},
 
-		async get(messageId) {
-			return col.findOne({ missionId, id: messageId });
+		async get(messageId, agentId) {
+			return col.findOne({ missionId, id: messageId, to: agentId });
 		},
 	};
 }
@@ -337,7 +340,7 @@ export function createMailboxTools(
 			id: Type.String({ description: "Message id from ListMessages" }),
 		}),
 		async execute(_callId, args) {
-			const msg = await repo.get(args.id as string);
+			const msg = await repo.get(args.id as string, fromAgentId);
 			if (!msg) return err(`Message ${args.id} not found`);
 			await repo.markRead([msg.id], fromAgentId);
 			return ok(

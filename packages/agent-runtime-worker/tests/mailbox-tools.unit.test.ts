@@ -1,7 +1,9 @@
 import type { TeamConfig } from "@magi/agent-config";
+import type { Db } from "mongodb";
 import { describe, expect, it } from "vitest";
 import {
 	createMailboxTools,
+	createMongoMailboxRepository,
 	type MailboxMessage,
 	type MailboxRepository,
 } from "../src/mailbox.js";
@@ -209,5 +211,65 @@ describe("PostMessage to the developer", () => {
 		const result = await send(cfg, repo);
 		expect(result.isError).toBeFalsy();
 		expect(repo.posted[0].to).toEqual(["developer"]);
+	});
+});
+
+describe("reading another agent's mail (MD-008)", () => {
+	/** A database whose mailbox collection records the filters it is queried with. */
+	function recordingDb() {
+		const filters: { findOne: unknown[]; updateMany: unknown[] } = {
+			findOne: [],
+			updateMany: [],
+		};
+		const col = {
+			createIndex: async () => "",
+			findOne: async (filter: unknown) => {
+				filters.findOne.push(filter);
+				return null;
+			},
+			updateMany: async (filter: unknown) => {
+				filters.updateMany.push(filter);
+				return {};
+			},
+		};
+		const db = { collection: () => col } as unknown as Db;
+		return { db, filters };
+	}
+
+	it("fetches a message only for one of its recipients", async () => {
+		const { db, filters } = recordingDb();
+		await createMongoMailboxRepository(db, "m1").get("msg-1", "analyst");
+		expect(filters.findOne).toEqual([
+			{ missionId: "m1", id: "msg-1", to: "analyst" },
+		]);
+	});
+
+	it("marks read only the messages addressed to the reader", async () => {
+		const { db, filters } = recordingDb();
+		await createMongoMailboxRepository(db, "m1").markRead(
+			["a", "b"],
+			"analyst",
+		);
+		expect(filters.updateMany).toEqual([
+			{ missionId: "m1", id: { $in: ["a", "b"] }, to: "analyst" },
+		]);
+	});
+
+	it("ReadMessage asks the repository as the calling agent", async () => {
+		const asked: Array<[string, string]> = [];
+		const repo = {
+			...fakeRepo(),
+			async get(id: string, agentId: string) {
+				asked.push([id, agentId]);
+				return null;
+			},
+		};
+		const tool = createMailboxTools(repo, teamConfig, "analyst").find(
+			(t) => t.name === "ReadMessage",
+		);
+		if (!tool) throw new Error("ReadMessage tool not registered");
+		const out = await validatedCall(tool, { id: "msg-1" });
+		expect(asked).toEqual([["msg-1", "analyst"]]);
+		expect(JSON.stringify(out)).toContain("not found");
 	});
 });
