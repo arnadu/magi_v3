@@ -145,23 +145,23 @@
  },
  {
   "file": "packages/agent-runtime-worker/src/mailbox.ts",
-  "line": 120,
+  "line": 123,
   "function": "post",
   "method": "insertOne",
   "collection": "mailbox",
   "docType": "MailboxMessage",
-  "fn": "packages/agent-runtime-worker/src/mailbox.ts:113:3",
+  "fn": "packages/agent-runtime-worker/src/mailbox.ts:116:3",
   "component": "mm-state",
   "ownerOk": true
  },
  {
   "file": "packages/agent-runtime-worker/src/mailbox.ts",
-  "line": 132,
+  "line": 135,
   "function": "markRead",
   "method": "updateMany",
   "collection": "mailbox",
   "docType": "MailboxMessage",
-  "fn": "packages/agent-runtime-worker/src/mailbox.ts:131:3",
+  "fn": "packages/agent-runtime-worker/src/mailbox.ts:134:3",
   "component": "mm-state",
   "ownerOk": true
  },
