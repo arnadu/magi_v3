@@ -172,6 +172,25 @@ def test_an_old_verdict_on_unchanged_code_is_never_reviewed_again(w):
     assert out[0].status == "skipped" and len(w.calls) == 1
 
 
+def test_three_failures_in_a_row_stop_the_run(w):
+    """A provider out of credit or down fails every item alike: after three in a row the run
+    starts no other investigation, and the rest wait."""
+    down = RuntimeError("Investigate: the model call failed (error): 402: out of credits")
+    w.answers = [down, down, down]
+    items = [{**ITEM, "id": f"cs-{i}"} for i in range(6)]
+    out, _ = w.run(items)
+    assert [o.status for o in out] == ["failed"] * 3 + ["deferred"] * 3 and len(w.calls) == 3
+    assert out[3].reason.startswith("budget: 3 investigations failed in a row")
+
+
+def test_a_failure_between_answers_does_not_stop_the_run(w):
+    down = RuntimeError("Investigate: the answer did not match the schema")
+    w.answers = [down, down, FP, down, down, FP]
+    items = [{**ITEM, "id": f"cs-{i}"} for i in range(6)]
+    out, _ = w.run(items)
+    assert [o.status for o in out] == ["failed", "failed", "negative", "failed", "failed", "negative"]
+
+
 def test_a_spend_cap_refusal_stops_the_run_and_fails_nothing(w):
     """A refused investigation never started: the run starts no other, the items wait."""
     class Refused(ValueError):

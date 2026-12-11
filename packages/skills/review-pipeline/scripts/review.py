@@ -31,8 +31,9 @@ For each item, in order:
 
 Writes, under --state: verdicts.json (the store), ledger.jsonl (every item examined, appended),
 runs/<stamp>/findings.json and summary.json. Prints the summary. Stops starting new
-investigations once --max-calls, the time or the day's budget is reached, or the Tool API
-refuses one for a spend cap; the items left are recorded as deferred.
+investigations once --max-calls, the time or the day's budget is reached, the Tool API
+refuses one for a spend cap, or three in a row have failed (the provider down or out of credit);
+the items left are recorded as deferred.
 """
 import argparse
 import hashlib
@@ -168,6 +169,10 @@ class Budget:
     halted: str = ""
     # What all of one item's investigations together may cost; None = no item limit.
     item_usd: float | None = None
+    # Investigations that failed one after another: past MAX_FAILURES_IN_A_ROW the cause is not the
+    # item (the model provider is down or out of credit, the Tool API unreachable), so the run
+    # stops starting them.
+    failures_in_a_row: int = 0
 
     def take(self, n: int = 1) -> bool:
         if self.halted:
@@ -333,6 +338,7 @@ def _review_item(item, kind, ref, investigate, budget, recheck: bool) -> tuple:
     try:
         first = ask(briefing_of(item, ref))
     except Incomplete as e:
+        budget.failures_in_a_row = 0
         kept = kept_answer(kind, ref, e)
         if kept is None:
             raise
@@ -343,7 +349,8 @@ def _review_item(item, kind, ref, investigate, budget, recheck: bool) -> tuple:
     except Exception as e:  # an investigation that fails is recorded, never fatal to the run
         if refused(e, budget):
             return Outcome(iid, "deferred", f"budget: {budget.stopped}"), None
-        return Outcome(iid, "failed", str(e)[:300]), None
+        return failed(iid, e, budget), None
+    budget.failures_in_a_row = 0
     if is_unresolved(kind, first):
         return Outcome(iid, "unresolved", f"{kind.positive_field}: {first.get(kind.positive_field)}",
                        answer=first), None
@@ -355,6 +362,23 @@ def _review_item(item, kind, ref, investigate, budget, recheck: bool) -> tuple:
     if not recheck:
         return Outcome(iid, "negative", answer=first), first
     return _recheck(item, kind, ref, budget, ask, first)
+
+
+# Failed investigations in a row after which a run starts no other.
+MAX_FAILURES_IN_A_ROW = 3
+
+
+def note_failure(e: Exception, budget: Budget) -> None:
+    """One more investigation failed; the third in a row halts the run."""
+    budget.failures_in_a_row += 1
+    if budget.failures_in_a_row >= MAX_FAILURES_IN_A_ROW and not budget.halted:
+        budget.halted = (f"{MAX_FAILURES_IN_A_ROW} investigations failed in a row, "
+                         f"the last: {str(e)[:200]}")
+
+
+def failed(iid: str, e: Exception, budget: Budget) -> "Outcome":
+    note_failure(e, budget)
+    return Outcome(iid, "failed", str(e)[:300])
 
 
 def refused(e: Exception, budget: Budget) -> bool:
@@ -408,6 +432,7 @@ def _recheck(item, kind, ref, budget, ask, first) -> tuple:
         if refused(e, budget):
             return Outcome(iid, "negative", f"re-check not run: budget: {budget.stopped}",
                            answer=first, recheck="deferred"), first
+        note_failure(e, budget)
         return Outcome(iid, "negative", f"re-check failed: {str(e)[:300]}", answer=first,
                        recheck="failed"), first
     if is_unresolved(kind, second):
