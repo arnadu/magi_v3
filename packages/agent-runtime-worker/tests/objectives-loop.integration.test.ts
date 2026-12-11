@@ -30,12 +30,12 @@ import {
 import { createMongoConversationRepository } from "../src/conversation-repository.js";
 import { resolveLinuxUsers } from "../src/linux-user.js";
 import { createMongoMailboxRepository } from "../src/mailbox.js";
-import { CLAUDE_SONNET } from "../src/models.js";
 import { connectMongo } from "../src/mongo.js";
 import { migrateLegacyObjectivesStore } from "../src/objectives/migrate-legacy-store.js";
 import { createMongoObjectivesRepository } from "../src/objectives/repository.js";
 import { runOrchestrationLoop } from "../src/orchestrator.js";
 import { WorkspaceManager } from "../src/workspace-manager.js";
+import { TEST_MODEL } from "./test-models.js";
 
 const MONGODB_URI = process.env.MONGODB_URI;
 if (!MONGODB_URI) throw new Error("MONGODB_URI required for integration tests");
@@ -113,7 +113,7 @@ describe("integration: objectives spine end-to-end (template path)", () => {
 					conversationRepo,
 					statsCollector,
 					objectivesRepo,
-					model: CLAUDE_SONNET,
+					model: TEST_MODEL,
 					workdir: tmpDir,
 					workspaceManager,
 					maxCycles: 8,

@@ -28,8 +28,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { createMongoMailboxRepository } from "../../agent-runtime-worker/src/mailbox.js";
-import { CLAUDE_SONNET } from "../../agent-runtime-worker/src/models.js";
 import { connectMongo } from "../../agent-runtime-worker/src/mongo.js";
+import { TEST_MODEL } from "../../agent-runtime-worker/tests/test-models.js";
 import { startCopilotDaemon } from "../src/copilot-daemon.js";
 import { MongoPendingActionsStore } from "../src/pending-actions.js";
 import { loadTemplates } from "../src/templates.js";
@@ -68,7 +68,7 @@ describe("copilot daemon — template selection + mission launch", () => {
 		const missionId = `copilot-test-${randomUUID()}`;
 		// biome-ignore lint/style/noNonNullAssertion: required env var; vitest.setup.ts validates presence
 		const MONGODB_URI = process.env.MONGODB_URI!;
-		const modelId = process.env.MODEL ?? CLAUDE_SONNET.id;
+		const modelId = TEST_MODEL.id;
 
 		const { client, db } = await connectMongo(MONGODB_URI, "magi-test");
 		const mailboxRepo = createMongoMailboxRepository(db, missionId);

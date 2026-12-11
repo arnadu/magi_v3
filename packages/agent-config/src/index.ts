@@ -56,6 +56,8 @@ export {
 	DEFAULT_VISION_MODEL_ID,
 	IMAGE_KINDS,
 	type ImageKind,
+	TEST_MODEL_ID,
+	TEST_VISION_MODEL_ID,
 } from "./models.js";
 export {
 	MAX_TASK_CHECK_ARG_CHARS,

@@ -33,10 +33,10 @@ import * as http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { CLAUDE_HAIKU, CLAUDE_SONNET } from "../src/models.js";
 import { ToolApiServer } from "../src/tool-api-server.js";
 import type { AclPolicy } from "../src/tools.js";
 import type { AgentIdentity } from "../src/workspace-manager.js";
+import { TEST_MODEL, TEST_VISION_MODEL } from "./test-models.js";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -142,8 +142,8 @@ describe("Tool API: research with news digest (Sprint 12)", () => {
 		writeFileSync(digestPath, JSON.stringify(digest, null, 2), "utf-8");
 
 		// Build model instances.
-		const model = CLAUDE_SONNET;
-		const visionModel = CLAUDE_HAIKU;
+		const model = TEST_MODEL;
+		const visionModel = TEST_VISION_MODEL;
 
 		// Create a minimal MailboxRepository stub (PostMessage not needed for this test).
 		const mailboxRepoStub = {

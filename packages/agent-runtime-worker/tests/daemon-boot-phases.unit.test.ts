@@ -1,4 +1,9 @@
-import { DEFAULT_MISSION_MAX_COST_USD } from "@magi/agent-config";
+import {
+	DEFAULT_MISSION_MAX_COST_USD,
+	DEFAULT_MODEL_ID,
+	DEFAULT_VISION_MODEL_ID,
+} from "@magi/agent-config";
+
 /**
  * daemon.ts::main() bootstrap phases, extracted one at a time as part of the
  * Sprint 28c decomposition (issue #33). One describe block per phase, added
@@ -191,9 +196,9 @@ describe("resolveModelsAndPricing", () => {
 
 		const result = await resolveModelsAndPricing({ teamConfig });
 
-		expect(result.modelId).toBe("claude-sonnet-4-6");
-		expect(result.model.id).toBe("claude-sonnet-4-6");
-		expect(result.visionModel.id).toBe("claude-haiku-4-5-20251001");
+		expect(result.modelId).toBe(DEFAULT_MODEL_ID);
+		expect(result.model.id).toBe(DEFAULT_MODEL_ID);
+		expect(result.visionModel.id).toBe(DEFAULT_VISION_MODEL_ID);
 	});
 
 	it("prefers teamConfig.mission.model/visionModel over the built-in default", async () => {

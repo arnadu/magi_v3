@@ -47,12 +47,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createMongoConversationRepository } from "../src/conversation-repository.js";
 import type { MailboxMessage } from "../src/mailbox.js";
 import { createMongoMailboxRepository } from "../src/mailbox.js";
-import { CLAUDE_SONNET } from "../src/models.js";
 import { connectMongo } from "../src/mongo.js";
 import { runOrchestrationLoop } from "../src/orchestrator.js";
 import { runGit } from "../src/safe-git.js";
 import type { AgentIdentity } from "../src/workspace-manager.js";
 import { WorkspaceManager } from "../src/workspace-manager.js";
+import { TEST_MODEL } from "./test-models.js";
 
 const MONGODB_URI = process.env.MONGODB_URI;
 if (!MONGODB_URI)
@@ -215,7 +215,7 @@ describe("integration: agent skills — skill creation and discovery", () => {
 					teamConfig,
 					mailboxRepo,
 					conversationRepo,
-					model: CLAUDE_SONNET,
+					model: TEST_MODEL,
 					workdir: tmpDir,
 					workspaceManager,
 					maxCycles: 40,

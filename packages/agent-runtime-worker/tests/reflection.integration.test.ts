@@ -44,9 +44,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createMongoConversationRepository } from "../src/conversation-repository.js";
 import type { MailboxMessage } from "../src/mailbox.js";
 import { createMongoMailboxRepository } from "../src/mailbox.js";
-import { CLAUDE_SONNET, parseModel } from "../src/models.js";
+import { TEST_MODEL } from "./test-models.js";
 
-const model = process.env.MODEL ? parseModel(process.env.MODEL) : CLAUDE_SONNET;
+const model = TEST_MODEL;
 
 import { connectMongo } from "../src/mongo.js";
 import { runOrchestrationLoop } from "../src/orchestrator.js";

@@ -19,10 +19,10 @@ import type {
 } from "@mariozechner/pi-ai";
 import { describe, expect, it } from "vitest";
 import { runInnerLoop } from "../src/loop.js";
-import { CLAUDE_SONNET, parseModel } from "../src/models.js";
 import { createFileTools } from "../src/tools.js";
+import { TEST_MODEL } from "./test-models.js";
 
-const model = process.env.MODEL ? parseModel(process.env.MODEL) : CLAUDE_SONNET;
+const model = TEST_MODEL;
 
 const POOL_USER = "magi-w1";
 

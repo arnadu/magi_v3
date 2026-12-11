@@ -31,12 +31,12 @@ import type { LimitAlert } from "../src/limits.js";
 import type { MailboxMessage } from "../src/mailbox.js";
 import { createMongoMailboxRepository } from "../src/mailbox.js";
 import { createMongoMissionConfigRepository } from "../src/mission-config.js";
-import { CLAUDE_SONNET, parseModel } from "../src/models.js";
 import { connectMongo } from "../src/mongo.js";
 import { runOrchestrationLoop } from "../src/orchestrator.js";
 import { WorkspaceManager } from "../src/workspace-manager.js";
+import { TEST_MODEL } from "./test-models.js";
 
-const model = process.env.MODEL ? parseModel(process.env.MODEL) : CLAUDE_SONNET;
+const model = TEST_MODEL;
 
 const MONGODB_URI = process.env.MONGODB_URI;
 if (!MONGODB_URI)

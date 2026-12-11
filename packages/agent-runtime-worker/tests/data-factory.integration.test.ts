@@ -49,10 +49,10 @@ import { createMongoConversationRepository } from "../src/conversation-repositor
 import { createMongoLlmCallLogRepository } from "../src/llm-call-log.js";
 import type { MailboxMessage } from "../src/mailbox.js";
 import { createMongoMailboxRepository } from "../src/mailbox.js";
-import { CLAUDE_HAIKU, CLAUDE_SONNET } from "../src/models.js";
 import { connectMongo } from "../src/mongo.js";
 import { runOrchestrationLoop } from "../src/orchestrator.js";
 import { WorkspaceManager } from "../src/workspace-manager.js";
+import { TEST_MODEL, TEST_VISION_MODEL } from "./test-models.js";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -376,8 +376,8 @@ describe("integration: data factory end-to-end (Sprint 12)", () => {
 						mailboxRepo,
 						conversationRepo,
 						llmCallLog,
-						model: CLAUDE_SONNET,
-						visionModel: CLAUDE_HAIKU,
+						model: TEST_MODEL,
+						visionModel: TEST_VISION_MODEL,
 						workdir: tmpDir,
 						workspaceManager,
 						maxCycles: 10,

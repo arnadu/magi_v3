@@ -28,12 +28,12 @@ import {
 } from "../src/agent-stats.js";
 import { createMongoMailboxRepository } from "../src/mailbox.js";
 import { createMongoMissionConfigRepository } from "../src/mission-config.js";
-import { CLAUDE_SONNET } from "../src/models.js";
 import { connectMongo } from "../src/mongo.js";
 import { type AgentInfo, MonitorServer } from "../src/monitor-server.js";
 import { ensureSharedGitDir, runGit } from "../src/safe-git.js";
 import { UsageAccumulator } from "../src/usage.js";
 import { WorkspaceGit } from "../src/workspace-git.js";
+import { TEST_MODEL } from "./test-models.js";
 
 const MONGODB_URI = process.env.MONGODB_URI;
 if (!MONGODB_URI)
@@ -74,7 +74,7 @@ beforeAll(async () => {
 		conn.db,
 		missionId,
 		"Test",
-		CLAUDE_SONNET,
+		TEST_MODEL,
 		new UsageAccumulator(),
 		statsCollector,
 		missionConfigRepo,

@@ -49,7 +49,7 @@ Secrets are never logged and never reach agent tool or job subprocesses (those g
 | `MAX_COST_USD` | mission daemon, CLI | — | — | Fallback spend cap when the mission config sets none (every control-plane mission has one, ADR-0034). The CLI stops the run when it is reached. |
 | `MISSION_COPILOT_ENABLED` | mission daemon | `true` | — | `false` opts a mission out of the mission copilot (ADR-0016). |
 | `MISSION_ID` | mission daemon, CLI | — | — | Control-plane-provisioned missions: the daemon reads its structured config from MongoDB (ADR-0021). One of MISSION_ID or TEAM_CONFIG is required. |
-| `MODEL` | mission daemon, CLI | `claude-sonnet-4-6` | — | Default agent model when the mission config names none. |
+| `MODEL` | mission daemon, CLI | `z-ai/glm-5.2` | — | Default agent model when the mission config names none. |
 | `MONGODB_URI` | control plane, mission daemon, CLI | — | required, secret | MongoDB connection string; the database name comes from the URI path. One shared Atlas cluster (M10 since 2026-10-17), one database per environment. |
 | `MONITOR_PORT` | mission daemon | `4000` | — | MonitorServer port (1–65535). |
 | `MONITOR_SIGNING_KEY` | control plane | — | required, secret | HMAC key for per-mission MonitorServer tokens (`openssl rand -hex 32`). Never forwarded to mission machines. |
@@ -67,4 +67,4 @@ Secrets are never logged and never reach agent tool or job subprocesses (those g
 | `TEAM_SKILLS_PATH` | mission daemon | `<team config dir>/skills` | — | Override for the team-tier skills directory. |
 | `TEMPLATE_ALLOWLIST` | control plane | — | — | Comma-separated template ids this deployment offers. Unset: every template on disk. |
 | `TOOL_PORT` | mission daemon | `4001` | — | Loopback Tool API server port for background jobs (1–65535). |
-| `VISION_MODEL` | mission daemon, CLI | `claude-haiku-4-5-20251001` | — | Model for FetchUrl image captioning, InspectImage, OCR and BrowseWeb page understanding. Anthropic or OpenRouter id. |
+| `VISION_MODEL` | mission daemon, CLI | `mistralai/ministral-14b-2512` | — | Model for FetchUrl image captioning, InspectImage, OCR and BrowseWeb page understanding. Anthropic or OpenRouter id. |

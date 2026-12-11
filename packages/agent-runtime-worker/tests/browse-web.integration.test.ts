@@ -28,9 +28,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { CLAUDE_SONNET } from "../src/models.js";
 import type { BrowseWebHandle } from "../src/tools/browse-web.js";
 import { tryCreateBrowseWebTool } from "../src/tools/browse-web.js";
+import { TEST_VISION_MODEL } from "./test-models.js";
 
 // ---------------------------------------------------------------------------
 // Local test server
@@ -198,7 +198,7 @@ describe("BrowseWeb integration", () => {
 
 		// Allow 127.0.0.1 so the test can reach its own local HTTP server.
 		// 127.0.0.2 (privateTargetUrl) is deliberately NOT allowlisted.
-		handle = tryCreateBrowseWebTool(CLAUDE_SONNET, tmpDir, ["127.0.0.1"]);
+		handle = tryCreateBrowseWebTool(TEST_VISION_MODEL, tmpDir, ["127.0.0.1"]);
 		if (!handle) {
 			console.log(
 				"[browse-web] BrowseWeb skipped: Playwright Chromium not installed. " +

@@ -34,7 +34,7 @@ ADR-0021) or from `TEAM_CONFIG` (local).
 
 Full list: [`docs/env.md`](../../docs/env.md). The ones that change behaviour:
 
-- `MODEL` (default `claude-sonnet-4-6`), `VISION_MODEL` (default `claude-haiku-4-5-20251001`;
+- `MODEL` (default `z-ai/glm-5.2`), `VISION_MODEL` (default `mistralai/ministral-14b-2512`;
   FetchUrl, InspectImage, BrowseWeb — Anthropic or OpenRouter ids).
 - `MAX_COST_USD` — local spending cap (pauses when reached); provisioned missions use the
   stored cap instead. `MAX_AGENT_RUN_SECONDS` — per-dispatch wall clock, default 4 h.

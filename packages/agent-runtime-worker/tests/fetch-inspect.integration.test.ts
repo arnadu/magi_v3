@@ -26,15 +26,13 @@ import type {
 } from "@mariozechner/pi-ai";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runInnerLoop } from "../src/loop.js";
-import { CLAUDE_HAIKU, CLAUDE_SONNET, parseModel } from "../src/models.js";
 import { createFetchUrlTool } from "../src/tools/fetch-url.js";
 import { createInspectImageTool } from "../src/tools/inspect-image.js";
 import { createFileTools } from "../src/tools.js";
+import { TEST_MODEL, TEST_VISION_MODEL } from "./test-models.js";
 
-const model = process.env.MODEL ? parseModel(process.env.MODEL) : CLAUDE_SONNET;
-const visionModel = process.env.VISION_MODEL
-	? parseModel(process.env.VISION_MODEL)
-	: CLAUDE_HAIKU;
+const model = TEST_MODEL;
+const visionModel = TEST_VISION_MODEL;
 
 const POOL_USER = "magi-w1";
 

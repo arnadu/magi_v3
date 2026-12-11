@@ -295,7 +295,7 @@ images ship the folder, and the mission copilot can read it under `/opt/magi-src
 ### Image handling — description-first
 
 Images fetched via `FetchUrl` or `BrowseWeb` are processed description-first:
-1. **On fetch**: a vision LLM call (`VISION_MODEL`, default: `claude-haiku-4-5-20251001`) generates a short description and stores it in the artifact's `meta.json`.
+1. **On fetch**: a vision LLM call (`VISION_MODEL`, default: `mistralai/ministral-14b-2512`) generates a short description and stores it in the artifact's `meta.json`.
 2. **In conversation history**: images appear as text descriptions — no raw image bytes in history.
 3. **On-demand analysis**: the agent calls `InspectImage(path, prompt?)` for detailed analysis of a specific image within its workdir.
 
