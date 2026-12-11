@@ -63,7 +63,7 @@ export async function startBackgroundJobs(
  *
  * Returns a cleanup function that stops the interval.
  */
-function startJobRunner(
+export function startJobRunner(
 	ctx: JobRunnerContext,
 	missionCopilotEnabled: boolean,
 ): () => void {
@@ -136,6 +136,11 @@ function startJobRunner(
 					daemonUid,
 					spendRefusal: (agentId) => spendLimit.refusal(agentId),
 				}),
+			)
+			.catch((e) =>
+				console.error(
+					`[daemon:jobs] Job tick failed { missionId: "${missionId}", error: "${(e as Error).message}" } — pending jobs are tried again next minute`,
+				),
 			);
 	}
 

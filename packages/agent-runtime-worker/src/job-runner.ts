@@ -28,12 +28,19 @@ import {
 	readdirSync,
 	readFileSync,
 	realpathSync,
-	unlinkSync,
 	type WriteStream,
 	writeFileSync,
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { entryFile, type TeamConfig } from "@magi/agent-config";
+import {
+	type Claimed,
+	type Found,
+	findPending,
+	findQueued,
+	hold,
+	released,
+} from "./job-claim.js";
 import {
 	killJobGroup,
 	registerRunningJob,
@@ -45,8 +52,7 @@ import type { MailboxRepository } from "./mailbox.js";
 import { MISSION_COPILOT_AGENT_ID } from "./mission-copilot.js";
 import { removeIfExists } from "./remove-if-exists.js";
 import { ensureDropDir } from "./safe-drop-dir.js";
-import { ownerOfRequestFile } from "./safe-owned-file.js";
-import { openAppendInside, readInside, writeFileInside } from "./safe-path.js";
+import { openAppendInside, writeFileInside } from "./safe-path.js";
 import type { ToolApiServer } from "./tool-api-server.js";
 import type { AclPolicy } from "./tools.js";
 import type { AgentIdentity } from "./workspace-manager.js";
@@ -56,7 +62,6 @@ export { cancelBackgroundJob, killJobGroup } from "./job-processes.js";
 export const DEFAULT_JOB_TIMEOUT_MS = 30 * 60_000;
 export const MAX_CONCURRENT_JOBS = 3;
 /** A job spec file larger than this is not a spec. */
-const MAX_SPEC_BYTES = 64 * 1024;
 
 export interface JobDirs {
 	/** Agent-writable submission queue (`shared/jobs/pending`). */
@@ -166,97 +171,6 @@ export interface JobRunnerDeps {
 	onRejected?: (file: string, reason: string) => void;
 }
 
-type Claimed = {
-	spec: JobSpec;
-	source: "pending" | "queue";
-	runningPath: string;
-};
-
-/**
- * Validate and claim one agent-submitted spec: ownership → agentId, name →
- * id, then move it into the private running set. Returns null (and reports)
- * when anything about it cannot be trusted. The file in pending/ is removed
- * either way so a bad spec cannot be retried forever.
- */
-function claimPending(
-	file: string,
-	deps: JobRunnerDeps,
-	dirs: JobDirs,
-): Claimed | null {
-	const reject = (reason: string): null => {
-		(
-			deps.onRejected ??
-			((f, r) => console.error(`[daemon:jobs] Refused ${f}: ${r}`))
-		)(file, reason);
-		removeIfExists(
-			join(dirs.pending, file),
-			"the refused spec stays in pending and is refused again next tick",
-		);
-		return null;
-	};
-	const stem = file.replace(/\.json$/, "");
-	if (!JOB_ID_RE.test(stem)) return reject("file name is not a job id");
-	const path = join(dirs.pending, file);
-	const owned = ownerOfRequestFile(path, MAX_SPEC_BYTES, deps);
-	if (owned.kind === "gone") return null;
-	if (owned.kind === "refused") return reject(owned.reason);
-	const owner = owned.owner;
-
-	let spec: JobSpec;
-	try {
-		spec = JSON.parse(
-			readInside(dirs.pending, file, {
-				maxBytes: MAX_SPEC_BYTES,
-			}).bytes.toString("utf8"),
-		);
-	} catch (e) {
-		return reject(`unreadable or malformed: ${(e as Error).message}`);
-	}
-	if (spec.id !== stem)
-		return reject(`spec.id "${spec.id}" does not match the file name`);
-	if (spec.agentId !== owner) {
-		return reject(
-			`spec.agentId "${spec.agentId}" but the file is owned by "${owner}" — jobs run as their submitter`,
-		);
-	}
-	if (!Array.isArray(spec.args) || typeof spec.scriptPath !== "string")
-		return reject("spec shape");
-	const runningPath = join(dirs.running, file);
-	try {
-		writeFileInside(
-			dirs.privateRoot,
-			`running/${file}`,
-			JSON.stringify(spec, null, 2),
-			{ exclusive: true },
-		);
-		unlinkSync(path);
-	} catch (e) {
-		return reject(`could not claim: ${(e as Error).message}`);
-	}
-	return { spec, source: "pending", runningPath };
-}
-
-/** Claim one daemon-authored spec from the private queue (trusted as written, id still checked). */
-function claimQueued(file: string, dirs: JobDirs): Claimed | null {
-	const stem = file.replace(/\.json$/, "");
-	if (!JOB_ID_RE.test(stem)) return null;
-	let spec: JobSpec;
-	try {
-		spec = JSON.parse(readFileSync(join(dirs.queue, file), "utf8")) as JobSpec;
-	} catch {
-		return null;
-	}
-	if (spec.id !== stem) return null;
-	const runningPath = join(dirs.running, file);
-	try {
-		writeFileSync(runningPath, JSON.stringify(spec, null, 2), { flag: "wx" });
-		unlinkSync(join(dirs.queue, file));
-	} catch {
-		return null;
-	}
-	return { spec, source: "queue", runningPath };
-}
-
 /**
  * Run every claimable job (up to MAX_CONCURRENT_JOBS at a time): the agent
  * queue with ownership attribution, then the private queue. Called from the
@@ -269,30 +183,50 @@ export async function runPendingJobs(deps: JobRunnerDeps): Promise<void> {
 	mkdirSync(dirs.statusMirror, { recursive: true });
 	mkdirSync(dirs.logs, { recursive: true });
 
-	const candidates: Array<() => Claimed | null> = [];
+	const candidates: Array<() => Found | null> = [];
 	try {
 		for (const f of readdirSync(entryFile("job.submit", dirs.pending)).filter(
 			(f) => f.endsWith(".json"),
 		)) {
-			candidates.push(() => claimPending(f, deps, dirs));
+			candidates.push(() => findPending(f, deps, dirs));
 		}
 	} catch {
 		// pending dir does not exist yet
 	}
 	for (const f of readdirSync(dirs.queue).filter((f) => f.endsWith(".json"))) {
-		candidates.push(() => claimQueued(f, dirs));
+		candidates.push(() => findQueued(f, dirs));
 	}
 
-	for (const claim of candidates) {
+	// The spend check comes before the claim: a job of an agent over its cap,
+	// or whose check failed, stays where it was submitted and is tried again
+	// next tick, so raising the cap resumes it. One check per agent per tick.
+	const refusals = new Map<string, Promise<string | null>>();
+	for (const find of candidates) {
 		if (runningJobs >= MAX_CONCURRENT_JOBS) break;
-		const claimed = claim();
-		if (claimed)
-			startJob(
-				claimed,
-				deps,
-				dirs,
-				await deps.spendRefusal(claimed.spec.agentId),
+		const found = find();
+		if (!found) continue;
+		const { agentId } = found.spec;
+		let refusal = refusals.get(agentId);
+		if (!refusal) {
+			refusal = deps.spendRefusal(agentId);
+			refusals.set(agentId, refusal);
+		}
+		let reason: string | null;
+		try {
+			reason = await refusal;
+		} catch (e) {
+			console.error(
+				`[daemon:jobs] Could not check ${agentId}'s spend cap { jobId: "${found.spec.id}", error: "${(e as Error).message}" }: the job stays queued and is tried again next tick`,
 			);
+			continue;
+		}
+		if (reason) {
+			hold(found.spec, reason);
+			continue;
+		}
+		released(found.spec.id);
+		const claimed = found.claim();
+		if (claimed) startJob(claimed, deps, dirs);
 	}
 }
 
@@ -344,7 +278,6 @@ function startJob(
 	claimed: Claimed,
 	deps: JobRunnerDeps,
 	dirs: JobDirs,
-	spendRefusal: string | null,
 ): undefined {
 	const { spec, runningPath } = claimed;
 	const drop = (reason: string): undefined => {
@@ -355,7 +288,6 @@ function startJob(
 		);
 		return undefined;
 	};
-	if (spendRefusal) return drop(spendRefusal);
 	const who = resolveJobIdentity(spec, deps);
 	if ("refused" in who) return drop(who.refused);
 	const { linuxUser, agentWorkdir, permittedPaths, resolvedScript } = who;

@@ -187,6 +187,58 @@ describe("runPendingJobs — agent-submitted specs", () => {
 		expect(readdirSync(jobDirs(sharedDir).running)).toEqual([]);
 	});
 
+	it("agent.spend-limit: holds the job of an agent over its cap in pending/ and starts it once the cap is raised (CR-017)", async () => {
+		let overCap = true;
+		const d = deps({
+			spendRefusal: async () =>
+				overCap ? "agent a1 has spent $31.00 of its $30 lifetime cap" : null,
+		});
+		pending(d, spec({ scriptPath: script() }), UID_A1);
+		await runPendingJobs(d);
+		await runPendingJobs(d);
+		expect(d.spawned).toEqual([]);
+		expect(readdirSync(jobDirs(sharedDir).pending)).toEqual(["job-1.json"]);
+		expect(d.rejected).toEqual([]);
+		overCap = false;
+		await runPendingJobs(d);
+		expect(d.spawned).toHaveLength(1);
+		expect(readdirSync(jobDirs(sharedDir).pending)).toEqual([]);
+		d.children[0].emit("close", 0);
+	});
+
+	it("leaves the job in pending/ when the spend check itself fails, and runs it once the check works (CR-043)", async () => {
+		let failing = true;
+		const d = deps({
+			spendRefusal: async () => {
+				if (failing) throw new Error("MongoServerSelectionError");
+				return null;
+			},
+		});
+		pending(d, spec({ scriptPath: script() }), UID_A1);
+		await expect(runPendingJobs(d)).resolves.toBeUndefined();
+		expect(d.spawned).toEqual([]);
+		expect(readdirSync(jobDirs(sharedDir).pending)).toEqual(["job-1.json"]);
+		expect(readdirSync(jobDirs(sharedDir).running)).toEqual([]);
+		failing = false;
+		await runPendingJobs(d);
+		expect(d.spawned).toHaveLength(1);
+		d.children[0].emit("close", 0);
+	});
+
+	it("checks each agent's cap once per tick, however many jobs it has queued", async () => {
+		const checked: string[] = [];
+		const d = deps({
+			spendRefusal: async (agentId) => {
+				checked.push(agentId);
+				return "over its cap";
+			},
+		});
+		for (const id of ["job-1", "job-2", "job-3"])
+			pending(d, spec({ id, scriptPath: script() }), UID_A1);
+		await runPendingJobs(d);
+		expect(checked).toEqual(["a1"]);
+	});
+
 	it("refuses a spec whose agentId is not the file's owner — it would run as the other agent", async () => {
 		const d = deps();
 		pending(d, spec({ scriptPath: script(), agentId: "a2" }), UID_A1);
@@ -282,6 +334,27 @@ describe("runPendingJobs — daemon-authored queue", () => {
 		expect(d.spawned).toHaveLength(1);
 		expect(d.spawned[0].slice(0, 3)).toEqual(["sudo", "-u", "magi-w2"]);
 		expect(readdirSync(dirs.queue)).toEqual([]);
+	});
+
+	it("agent.spend-limit: holds a queued job of an agent over its cap instead of deleting it (CR-043)", async () => {
+		let overCap = true;
+		const d = deps({
+			spendRefusal: async () => (overCap ? "agent a2 is over its cap" : null),
+		});
+		const dirs = jobDirs(sharedDir);
+		enqueuePrivateJob(
+			dirs,
+			spec({ id: "retry-1", agentId: "a2", scriptPath: script() }),
+		);
+		await runPendingJobs(d);
+		expect(d.spawned).toEqual([]);
+		expect(readdirSync(dirs.queue)).toEqual(["retry-1.json"]);
+		expect(readdirSync(dirs.running)).toEqual([]);
+		overCap = false;
+		await runPendingJobs(d);
+		expect(d.spawned).toHaveLength(1);
+		expect(readdirSync(dirs.queue)).toEqual([]);
+		d.children[0].emit("close", 0);
 	});
 
 	it("enqueuePrivateJob refuses a non-slug id and a duplicate", () => {
