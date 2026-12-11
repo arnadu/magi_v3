@@ -39,6 +39,12 @@ Accepted as design trade-offs. Re-evaluate before production deployment.
 
 ## Fixed Findings
 
+### 2026-12-11 fixed in the shared folder's access (ADR-0044, slice 1)
+
+| ID | Severity | Location | Description | Fix applied |
+|----|----------|----------|-------------|-------------|
+| F-088 | HIGH | `packages/agent-runtime-worker/src/safe-drop-dir.ts`, `workspace-manager.ts` (`applySharedAcl`) | **An agent could rewrite a teammate's background job or schedule, which the daemon then ran as the teammate.** The drop folders (`jobs/pending`, `schedules`, `apps/requests`) are made inside `shared/` and inherited its default access list, which gave every agent rwx; each request file inherited it in turn. The daemon runs a request as its file's owner and checks the owner, links and size, not who else can write it. Reproduced on a developer machine with two pool users: `magi-w2` opened `magi-w1`'s schedule file for writing and replaced its script path, the owner staying `magi-w1`. `schedules/` was the wider window, its files staying and being re-read on change. Found while designing ADR-0044's group grant, which would have carried the same inheritance over. | Drop folders carry no access list: `ensureDropDir` removes both lists through the open directory (`setfacl -b`, never following a link) before setting 1777, once per process and again after a reclaim; a failure is reported once and retried. Request files already there lose every named entry when the mission is converted (`magi-admin convert`, root, through each file's own descriptor), in any daemon-owned 1777 folder whatever its name, since an agent can rename one (found by the security review of this change). Shown after the fix: the teammate is refused, the author can still change its file. Tests: `safe-drop-dir.unit.test.ts`, `tests/magi_admin` (request files closed, never given to the group). |
+
 ### 2026-12-11 fixed in the mailbox repository
 
 | ID | Severity | Location | Description | Fix applied |

@@ -444,7 +444,11 @@ function findTestFile(name) {
 	return null;
 }
 
-/** The proofs a STRIDE row's notes cite: named test files, and sandbox cell ids (PLAT-1..4 is four). */
+/**
+ * The proofs a STRIDE row's notes cite: named test files (a package's TypeScript tests by file
+ * name; a Python test, which CI runs from `tests/`, by its path from the repository root), and
+ * sandbox cell ids (PLAT-1..4 is four).
+ */
 function proofsIn(notes) {
 	const proofs = [];
 	for (const m of notes.matchAll(
@@ -452,6 +456,9 @@ function proofsIn(notes) {
 	)) {
 		const path = findTestFile(m[1]);
 		proofs.push({ test: path ?? m[1], name: null, missing: !path });
+	}
+	for (const m of notes.matchAll(/\b(tests\/[\w-]+\/test_\w+\.py)\b/g)) {
+		proofs.push({ test: m[1], name: null, missing: !existsSync(join(ROOT, m[1])) });
 	}
 	for (const m of notes.matchAll(/sandbox ([A-Z]+)-(\d+)(?:\.\.(\d+))?/g)) {
 		const last = Number(m[3] ?? m[2]);

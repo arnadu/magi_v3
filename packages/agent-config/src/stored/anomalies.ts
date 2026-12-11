@@ -36,6 +36,9 @@ export type AnomalyCategory =
 	// The machine firewall (`magi-net init`) could not be set at boot
 	// (ADR-0037): inbound private-network traffic is unfiltered, apps disabled.
 	| "firewall-failure"
+	// `magi-admin convert` failed at boot, or left entries the team's group
+	// could not be given (ADR-0044, shared-access.ts).
+	| "shared-access"
 	// An agent got the same error from one tool several times in a row
 	// (repeated-tool-failure.ts): likely misreading the error.
 	| "tool-repeated-failure"

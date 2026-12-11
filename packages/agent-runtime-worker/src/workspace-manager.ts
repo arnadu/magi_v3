@@ -131,7 +131,7 @@ export class WorkspaceManager {
 
 		mkdirSync(sharedDir, { recursive: true });
 		const linuxUsers = Array.from(identities.values()).map((i) => i.linuxUser);
-		applySharedAcl(sharedDir, linuxUsers, userInfo().username);
+		applySharedAcl(sharedDir, userInfo().username);
 
 		// Copy platform/team skills, create per-agent skill dirs, init git repo.
 		provisionSkills(
@@ -203,15 +203,9 @@ function applyWorkdirAcl(
 	orchestratorUser: string,
 ): void {
 	removeStaleWorkdirGrants(dir, [uidOf(agentUser), uidOf(orchestratorUser)]);
-	execFileSync("setfacl", ["-m", `u:${agentUser}:rwx`, dir], {
-		stdio: "ignore",
-	});
-	execFileSync("setfacl", ["-d", "-m", `u:${agentUser}:rwx`, dir], {
-		stdio: "ignore",
-	});
-	execFileSync("setfacl", ["-d", "-m", `u:${orchestratorUser}:rwx`, dir], {
-		stdio: "ignore",
-	});
+	setfacl(["-m", `u:${agentUser}:rwx`, dir]);
+	setfacl(["-d", "-m", `u:${agentUser}:rwx`, dir]);
+	setfacl(["-d", "-m", `u:${orchestratorUser}:rwx`, dir]);
 }
 
 /**
@@ -244,47 +238,46 @@ function removeStaleWorkdirGrants(dir: string, allowed: number[]): void {
 		stdio: ["ignore", "pipe", "ignore"],
 	});
 	for (const uid of staleUserGrants(listing, allowed)) {
-		execFileSync("setfacl", ["-x", `u:${uid},d:u:${uid}`, dir], {
-			env: { PATH: "/usr/bin:/bin" },
-			stdio: "ignore",
-		});
+		setfacl(["-x", `u:${uid},d:u:${uid}`, dir]);
 		console.warn(
 			`[workspace] removed a stale grant to uid ${uid} from ${dir}: it is not this workdir's agent or the daemon`,
 		);
 	}
 }
 
+/** setfacl, without a shell and with a minimal environment. */
+function setfacl(args: string[]): void {
+	execFileSync("setfacl", args, {
+		stdio: "ignore",
+		env: { PATH: "/usr/sbin:/usr/bin:/sbin:/bin" },
+	});
+}
+
 /**
- * Apply ACL entries so the given linux users have rwx on the shared dir,
- * including default ACL so new files inherit the same permissions.
- *
- * The orchestrator user is also added to the default ACL so it can always
- * read and delete files created by pool users (git objects, reports, etc.)
- * without requiring sudo. Mirrors what applyWorkdirAcl does for workdirs.
- *
- * Uses execFileSync (no shell) to prevent injection via user values.
- * Throws if setfacl is not installed — OS-level isolation requires it.
+ * The group every agent user of a mission belongs to (the image puts each one
+ * in it when it creates the user). Shared access is granted to the group, not
+ * to each agent, so an agent added to a running mission can use what was made
+ * before it joined (ADR-0044).
  */
-function applySharedAcl(
-	dir: string,
-	linuxUsers: string[],
-	orchestratorUser: string,
-): void {
-	for (const user of linuxUsers) {
-		execFileSync("setfacl", ["-m", `u:${user}:rwx`, dir], { stdio: "ignore" });
-		execFileSync("setfacl", ["-d", "-m", `u:${user}:rwx`, dir], {
-			stdio: "ignore",
-		});
-	}
-	// Orchestrator needs default ACL so subdirs created by pool users (e.g.
-	// git object directories committed by magi-wN) remain deletable by the
-	// orchestrator during teardown without sudo.
-	execFileSync("setfacl", ["-m", `u:${orchestratorUser}:rwx`, dir], {
-		stdio: "ignore",
-	});
-	execFileSync("setfacl", ["-d", "-m", `u:${orchestratorUser}:rwx`, dir], {
-		stdio: "ignore",
-	});
+export const SHARED_GROUP = "magi-shared";
+
+/**
+ * The team's group gets rwx on the shared dir, and the same as a default entry
+ * so what is made in it later is the group's too. The orchestrator user gets a
+ * named entry: it is not in the group, and it must be able to read and delete
+ * what agents create (git objects, reports) without sudo.
+ *
+ * Earlier boots granted each agent by name; those entries stay where they are
+ * and are harmless. Folders made before this grant are given to the group by
+ * `magi-admin convert` at boot.
+ *
+ * Uses execFileSync (no shell). Throws if setfacl is not installed — OS-level
+ * isolation requires it.
+ */
+function applySharedAcl(dir: string, orchestratorUser: string): void {
+	const entries = `g:${SHARED_GROUP}:rwx,u:${orchestratorUser}:rwx`;
+	setfacl(["-m", entries, dir]);
+	setfacl(["-d", "-m", entries, dir]);
 }
 
 /**
@@ -333,35 +326,33 @@ function provisionSkills(
 		cpSync(teamSkillsPath, teamDest, { recursive: true });
 	}
 
+	// The group's entries are what an agent added later gets: read-only tiers
+	// r-x, the mission tier rwx. The per-agent entries below override, for each
+	// current agent, a named rwx entry an older shared/ default may have left.
+	const group = `g:${SHARED_GROUP}`;
+	setfacl(["-m", `${group}:r-x`, skillsRoot]);
+	for (const tier of [platformDest, teamDest]) {
+		setfacl(["-R", "-m", `${group}:r-x`, tier]);
+		setfacl(["-d", "-m", `${group}:r-x`, tier]);
+	}
+	setfacl(["-m", `${group}:rwx`, missionDest]);
+	setfacl(["-d", "-m", `${group}:rwx`, missionDest]);
+
 	for (const user of linuxUsers) {
 		// skills/ itself: traverse and list only. Agents inherit rwx on it from
 		// sharedDir's default ACL, which would let them rename or replace
 		// _platform/_team wholesale even though the files inside are r-x
 		// (unlink/rename needs write on the parent). An explicit r-x entry
 		// on the directory overrides the inherited one for this user.
-		execFileSync("setfacl", ["-m", `u:${user}:r-x`, skillsRoot], {
-			stdio: "ignore",
-		});
+		setfacl(["-m", `u:${user}:r-x`, skillsRoot]);
 		// _platform and _team: read-only; apply recursively to cover copied files.
-		execFileSync("setfacl", ["-R", "-m", `u:${user}:r-x`, platformDest], {
-			stdio: "ignore",
-		});
-		execFileSync("setfacl", ["-d", "-m", `u:${user}:r-x`, platformDest], {
-			stdio: "ignore",
-		});
-		execFileSync("setfacl", ["-R", "-m", `u:${user}:r-x`, teamDest], {
-			stdio: "ignore",
-		});
-		execFileSync("setfacl", ["-d", "-m", `u:${user}:r-x`, teamDest], {
-			stdio: "ignore",
-		});
+		setfacl(["-R", "-m", `u:${user}:r-x`, platformDest]);
+		setfacl(["-d", "-m", `u:${user}:r-x`, platformDest]);
+		setfacl(["-R", "-m", `u:${user}:r-x`, teamDest]);
+		setfacl(["-d", "-m", `u:${user}:r-x`, teamDest]);
 		// mission: read-write so agents can create team skills here.
-		execFileSync("setfacl", ["-m", `u:${user}:rwx`, missionDest], {
-			stdio: "ignore",
-		});
-		execFileSync("setfacl", ["-d", "-m", `u:${user}:rwx`, missionDest], {
-			stdio: "ignore",
-		});
+		setfacl(["-m", `u:${user}:rwx`, missionDest]);
+		setfacl(["-d", "-m", `u:${user}:rwx`, missionDest]);
 	}
 }
 
@@ -402,6 +393,7 @@ export function copyTeamFilesToSharedDir(
 			fsc.O_RDONLY | fsc.O_NOFOLLOW | (dir ? fsc.O_DIRECTORY : 0),
 		);
 		try {
+			setAclOnFd(fd, `g:${SHARED_GROUP}:${perms}`);
 			for (const user of linuxUsers) setAclOnFd(fd, `u:${user}:${perms}`);
 		} finally {
 			closeSync(fd);
@@ -456,7 +448,5 @@ export function copyTeamFilesToSharedDir(
  * agent swaps in after the O_NOFOLLOW open cannot redirect the grant.
  */
 function setAclOnFd(fd: number, entry: string): void {
-	execFileSync("setfacl", ["-m", entry, `/proc/${process.pid}/fd/${fd}`], {
-		stdio: "ignore",
-	});
+	setfacl(["-m", entry, `/proc/${process.pid}/fd/${fd}`]);
 }

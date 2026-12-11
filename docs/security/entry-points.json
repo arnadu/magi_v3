@@ -562,6 +562,30 @@
 	{
 		"kind": "route",
 		"actor": "OP",
+		"file": "packages/control-plane/src/mission-routes-developer.ts",
+		"line": 142,
+		"name": "GET /:id/developer/inbox",
+		"tag": "message.read"
+	},
+	{
+		"kind": "route",
+		"actor": "OP",
+		"file": "packages/control-plane/src/mission-routes-developer.ts",
+		"line": 143,
+		"name": "POST /:id/developer/read",
+		"tag": "message.read"
+	},
+	{
+		"kind": "route",
+		"actor": "OP",
+		"file": "packages/control-plane/src/mission-routes-developer.ts",
+		"line": 144,
+		"name": "POST /:id/developer/send",
+		"tag": "message.send"
+	},
+	{
+		"kind": "route",
+		"actor": "OP",
 		"file": "packages/control-plane/src/mission-routes-launch.ts",
 		"line": 98,
 		"name": "POST /:id/launch",
@@ -963,7 +987,7 @@
 		"kind": "tool",
 		"actor": "AG",
 		"file": "packages/agent-runtime-worker/src/mailbox.ts",
-		"line": 210,
+		"line": 218,
 		"name": "PostMessage",
 		"tag": "message.send"
 	},
@@ -971,7 +995,7 @@
 		"kind": "tool",
 		"actor": "AG",
 		"file": "packages/agent-runtime-worker/src/mailbox.ts",
-		"line": 274,
+		"line": 282,
 		"name": "ListTeam",
 		"tag": "mission.status"
 	},
@@ -979,7 +1003,7 @@
 		"kind": "tool",
 		"actor": "AG",
 		"file": "packages/agent-runtime-worker/src/mailbox.ts",
-		"line": 291,
+		"line": 299,
 		"name": "ListMessages",
 		"tag": "message.read"
 	},
@@ -987,7 +1011,7 @@
 		"kind": "tool",
 		"actor": "AG",
 		"file": "packages/agent-runtime-worker/src/mailbox.ts",
-		"line": 327,
+		"line": 335,
 		"name": "ReadMessage",
 		"tag": "message.read"
 	},
@@ -1755,7 +1779,7 @@
 		"kind": "tool",
 		"actor": "AG",
 		"file": "packages/agent-runtime-worker/src/tools/investigate.ts",
-		"line": 427,
+		"line": 430,
 		"name": "Investigate",
 		"tag": "agent.investigate"
 	},

@@ -1,0 +1,303 @@
+#!/usr/bin/python3 -IS
+"""magi-admin — repairs to a mission's shared folder that only root can make (ADR-0044).
+
+Installed root-owned at /usr/local/sbin/magi-admin. Only the daemon (magi-operator) may run it,
+through one sudo rule; sudo resets the environment, and nothing here reads it. Standard library
+only, run isolated (-I -S): no module is loaded from the current directory or a user site.
+
+    magi-admin convert <mission-id>   give the team's group (magi-shared) its access, everywhere
+    magi-admin report <mission-id>    list what the group cannot reach; changes nothing
+
+Both work on /missions/missions/<mission-id>/shared and nothing else, and print one JSON object.
+
+What `convert` changes, and only on what an agent owns (uid 1000 and above; the daemon, root and
+system accounts are left alone, so read-only team files and the daemon's own folders keep their
+rules):
+- a directory: the group gets rwx, as an access entry and as a default entry, so what is made in
+  it later is the group's too;
+- a regular file: the group gets rw (and x where its owner has x);
+- a file in a drop folder: every named entry is removed, so a request can be changed only by the
+  agent that wrote it, whose identity the daemon runs it under (F-088). A drop folder is known by
+  what it is, not by its name: owned by the daemon or root and mode 1777 (an agent can rename
+  one, since its parent is the team's), or at one of the drop paths (jobs/pending, schedules,
+  apps/requests). Drop folders belong to the daemon, which keeps them free of defaults.
+
+It never follows a link: each entry is opened relative to its parent's descriptor with
+O_NOFOLLOW, compared with what the listing saw, and changed through its own descriptor. A
+symbolic link, a file with more than one link, a device, a socket or a pipe is skipped and
+reported. The read-only skill tiers (skills/_platform, skills/_team) are not entered.
+"""
+
+import errno
+import grp
+import json
+import os
+import re
+import stat
+import struct
+import sys
+
+MISSIONS_ROOT = "/missions/missions"
+MISSION_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
+GROUP = "magi-shared"
+FIRST_AGENT_UID = 1000
+SKIP_SUBTREES = {"skills/_platform", "skills/_team"}
+DROP_DIRS = {"jobs/pending", "schedules", "apps/requests"}
+MAX_ENTRIES = 500_000
+MAX_PROBLEMS = 200
+
+ACCESS = "system.posix_acl_access"
+DEFAULT = "system.posix_acl_default"
+# The kernel's POSIX ACL extended-attribute format: a version, then (tag, perm, id) entries.
+VERSION = 2
+USER_OBJ, USER, GROUP_OBJ, GROUP_ENTRY, MASK, OTHER = 0x01, 0x02, 0x04, 0x08, 0x10, 0x20
+NO_ID = 0xFFFFFFFF
+NAMED = (USER, GROUP_ENTRY)
+OPEN_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
+
+
+class Usage(Exception):
+    pass
+
+
+# ── Access lists ─────────────────────────────────────────────────────────────
+
+
+def decode(raw):
+    version = struct.unpack_from("<I", raw, 0)[0]
+    if version != VERSION:
+        raise ValueError(f"access list version {version}")
+    return [struct.unpack_from("<HHI", raw, off) for off in range(4, len(raw), 8)]
+
+
+def encode(entries):
+    order = {USER_OBJ: 0, USER: 1, GROUP_OBJ: 2, GROUP_ENTRY: 3, MASK: 4, OTHER: 5}
+    entries = sorted(entries, key=lambda e: (order[e[0]], e[2] if e[0] in NAMED else 0))
+    return struct.pack("<I", VERSION) + b"".join(struct.pack("<HHI", *e) for e in entries)
+
+
+def from_mode(mode):
+    """The access list a file without one has: its owner, group and other bits."""
+    return [(USER_OBJ, (mode >> 6) & 7, NO_ID), (GROUP_OBJ, (mode >> 3) & 7, NO_ID),
+            (OTHER, mode & 7, NO_ID)]
+
+
+def read_acl(fd, name, mode):
+    try:
+        return decode(os.getxattr(fd, name))
+    except OSError as e:
+        if e.errno != errno.ENODATA:
+            raise
+        return from_mode(mode) if name == ACCESS else None
+
+
+def with_mask(entries):
+    """A mask equal to the union of the group class, as setfacl computes it; none when no entry
+    is named (the minimal list)."""
+    rest = [e for e in entries if e[0] != MASK]
+    if not any(e[0] in NAMED for e in rest):
+        return rest
+    union = 0
+    for tag, perm, _ in rest:
+        if tag in (USER, GROUP_OBJ, GROUP_ENTRY):
+            union |= perm
+    return rest + [(MASK, union, NO_ID)]
+
+
+def grant_group(entries, gid, perm):
+    """The list with the group's named entry at `perm` or more; None when nothing changes."""
+    current = next((e for e in entries if e[0] == GROUP_ENTRY and e[2] == gid), None)
+    mask = next((e[1] for e in entries if e[0] == MASK), 7)
+    if current and current[1] & perm == perm and mask & perm == perm:
+        return None
+    kept = [e for e in entries if not (e[0] == GROUP_ENTRY and e[2] == gid)]
+    granted = (current[1] if current else 0) | perm
+    return with_mask(kept + [(GROUP_ENTRY, granted, gid)])
+
+
+def effective_group(entries, gid):
+    current = next((e[1] for e in entries if e[0] == GROUP_ENTRY and e[2] == gid), 0)
+    mask = next((e[1] for e in entries if e[0] == MASK), 7)
+    return current & mask
+
+
+def strip_named(entries):
+    """The minimal list: owner, owning group (at the mask, as the kernel shows it) and other."""
+    mask = next((e[1] for e in entries if e[0] == MASK), None)
+    out = []
+    for tag, perm, ident in entries:
+        if tag == GROUP_OBJ and mask is not None:
+            out.append((tag, perm & mask, ident))
+        elif tag in (USER_OBJ, GROUP_OBJ, OTHER):
+            out.append((tag, perm, ident))
+    return out
+
+
+# ── The walk ─────────────────────────────────────────────────────────────────
+
+
+def is_drop_folder(st):
+    """Not an agent's, and writable by anyone with the sticky bit: what the daemon makes for
+    requests, wherever an agent has moved it."""
+    return st.st_uid < FIRST_AGENT_UID and stat.S_IMODE(st.st_mode) == 0o1777
+
+
+class Walk:
+    def __init__(self, gid, change):
+        self.gid = gid
+        self.change = change
+        self.counts = {"directories": 0, "files": 0, "granted": 0, "requestsClosed": 0,
+                       "skipped": 0}
+        self.problems = []
+        self.seen = 0
+
+    def problem(self, rel, what):
+        if len(self.problems) < MAX_PROBLEMS:
+            self.problems.append({"path": rel, "problem": what})
+
+    def run(self, root_fd):
+        self.directory(root_fd, "", os.fstat(root_fd))
+
+    def directory(self, fd, rel, st):
+        self.counts["directories"] += 1
+        if rel and st.st_uid >= FIRST_AGENT_UID:
+            self.grant_directory(fd, rel, st)
+        try:
+            names = sorted(os.listdir(fd))
+        except OSError as e:
+            self.problem(rel or ".", f"cannot list: {e.strerror}")
+            return
+        drop = rel in DROP_DIRS or is_drop_folder(st)
+        for name in names:
+            self.seen += 1
+            if self.seen > MAX_ENTRIES:
+                raise RuntimeError(f"more than {MAX_ENTRIES} entries under shared/; stopped")
+            child = f"{rel}/{name}" if rel else name
+            if child in SKIP_SUBTREES:
+                continue
+            self.entry(fd, name, child, drop)
+
+    def entry(self, parent, name, rel, in_drop):
+        try:
+            seen = os.stat(name, dir_fd=parent, follow_symlinks=False)
+        except FileNotFoundError:
+            return
+        if stat.S_ISLNK(seen.st_mode):
+            self.counts["skipped"] += 1
+            self.problem(rel, "a symbolic link: not followed")
+            return
+        if not (stat.S_ISDIR(seen.st_mode) or stat.S_ISREG(seen.st_mode)):
+            self.counts["skipped"] += 1
+            self.problem(rel, "not a file or a directory")
+            return
+        flags = OPEN_FLAGS | (os.O_DIRECTORY if stat.S_ISDIR(seen.st_mode) else 0)
+        try:
+            fd = os.open(name, flags, dir_fd=parent)
+        except OSError as e:
+            self.counts["skipped"] += 1
+            self.problem(rel, f"changed while being read ({e.strerror}): not followed")
+            return
+        try:
+            st = os.fstat(fd)
+            if (st.st_dev, st.st_ino) != (seen.st_dev, seen.st_ino):
+                self.counts["skipped"] += 1
+                self.problem(rel, "replaced while being read: not followed")
+            elif stat.S_ISDIR(st.st_mode):
+                if in_drop:
+                    self.problem(rel, "a folder inside a drop folder: left as it is")
+                else:
+                    self.directory(fd, rel, st)
+            else:
+                self.file(fd, rel, st, in_drop)
+        finally:
+            os.close(fd)
+
+    def file(self, fd, rel, st, in_drop):
+        self.counts["files"] += 1
+        if st.st_uid < FIRST_AGENT_UID:
+            return
+        if st.st_nlink > 1:
+            self.counts["skipped"] += 1
+            self.problem(rel, "a file with more than one link: left as it is")
+            return
+        entries = read_acl(fd, ACCESS, st.st_mode)
+        if in_drop:
+            if any(e[0] in NAMED for e in entries):
+                if self.change:
+                    os.setxattr(fd, ACCESS, encode(strip_named(entries)))
+                    self.counts["requestsClosed"] += 1
+                else:
+                    self.problem(rel, "a request other agents can change")
+            return
+        perm = 6 | (1 if st.st_mode & stat.S_IXUSR else 0)
+        updated = grant_group(entries, self.gid, perm)
+        if updated is None:
+            return
+        if self.change:
+            os.setxattr(fd, ACCESS, encode(updated))
+            self.counts["granted"] += 1
+        else:
+            self.problem(rel, "the team's group cannot write it")
+
+    def grant_directory(self, fd, rel, st):
+        access = read_acl(fd, ACCESS, st.st_mode)
+        default = read_acl(fd, DEFAULT, st.st_mode)
+        new_access = grant_group(access, self.gid, 7)
+        base = default if default is not None else [e for e in access if e[0] not in NAMED]
+        new_default = grant_group(base, self.gid, 7) if default is not None else with_mask(
+            [e for e in base if e[0] != MASK] + [(GROUP_ENTRY, 7, self.gid)])
+        if new_access is None and new_default is None:
+            return
+        if not self.change:
+            self.problem(rel, "the team's group cannot use this folder, or what is made in it")
+            return
+        if new_access is not None:
+            os.setxattr(fd, ACCESS, encode(new_access))
+        if new_default is not None:
+            os.setxattr(fd, DEFAULT, encode(new_default))
+        self.counts["granted"] += 1
+
+
+# ── Entry point ──────────────────────────────────────────────────────────────
+
+
+def open_shared(mission_id):
+    """The mission's shared folder, opened one component at a time without following a link."""
+    if not MISSION_ID.match(mission_id):
+        raise Usage("invalid mission id")
+    fd = os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    for part in MISSIONS_ROOT.strip("/").split("/") + [mission_id, "shared"]:
+        try:
+            nxt = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                          dir_fd=fd)
+        finally:
+            os.close(fd)
+        fd = nxt
+    return fd
+
+
+def main(argv):
+    if len(argv) != 2 or argv[0] not in ("convert", "report"):
+        raise Usage("usage: magi-admin convert|report <mission-id>")
+    verb, mission_id = argv
+    gid = grp.getgrnam(GROUP).gr_gid
+    root = open_shared(mission_id)
+    try:
+        walk = Walk(gid, change=(verb == "convert"))
+        walk.run(root)
+    finally:
+        os.close(root)
+    print(json.dumps({"verb": verb, "missionId": mission_id, **walk.counts,
+                      "problems": walk.problems}))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Usage as e:
+        print(f"magi-admin: {e}", file=sys.stderr)
+        sys.exit(2)
+    except (OSError, RuntimeError, KeyError, ValueError) as e:
+        print(f"magi-admin: {type(e).__name__}: {e}", file=sys.stderr)
+        sys.exit(1)

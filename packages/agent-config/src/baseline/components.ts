@@ -341,6 +341,7 @@ export const COMPONENTS: readonly Component<ComponentId>[] = [
 			"safe-*",
 			"ssrf.ts",
 			"machine-firewall.ts",
+			"shared-access.ts",
 			"remove-if-exists.ts",
 		],
 	},

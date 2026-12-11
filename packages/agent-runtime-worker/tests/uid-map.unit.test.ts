@@ -152,6 +152,16 @@ describe("seedFromVolume", () => {
 		expect(plan.create).toEqual([{ user: "newcomer", uid: 1002 }]);
 	});
 
+	it("keeps a developer-pool user on its pool uid, now that the image no longer creates it", () => {
+		const { home, ownerOf } = volume({
+			"magi-w1": { chapters: 60001, notes: 60001 },
+		});
+		const { seed } = seedFromVolume(home, ["magi-w1"], ownerOf);
+		expect(seed).toEqual({ "magi-w1": 60001 });
+		const plan = planUids(seed, ["magi-w1"], none, () => false);
+		expect(plan.create).toEqual([{ user: "magi-w1", uid: 60001 }]);
+	});
+
 	it("refuses to guess on a tie or when two agents' files name one uid", () => {
 		const tie = volume({ a: { x: 1001, y: 1002 } });
 		expect(() => seedFromVolume(tie.home, ["a"], tie.ownerOf)).toThrow(

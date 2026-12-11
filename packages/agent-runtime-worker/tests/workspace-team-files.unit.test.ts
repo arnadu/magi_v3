@@ -1,8 +1,7 @@
 /**
  * copyTeamFilesToSharedDir — runs at every boot and writes into shared/,
  * which agents can write, so a link an agent planted there must not redirect
- * the daemon's write (BND-2, sprint-28f audit). No ACL users are passed, so
- * no setfacl runs.
+ * the daemon's write (BND-2, sprint-28f audit). setfacl is recorded, not run.
  */
 
 import {
@@ -18,7 +17,16 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { copyTeamFilesToSharedDir } from "../src/workspace-manager.js";
+import {
+	copyTeamFilesToSharedDir,
+	SHARED_GROUP,
+} from "../src/workspace-manager.js";
+
+const setfacl = vi.hoisted(() => vi.fn());
+vi.mock("node:child_process", async (importOriginal) => ({
+	...(await importOriginal<typeof import("node:child_process")>()),
+	execFileSync: setfacl,
+}));
 
 let base: string;
 let team: string;
@@ -36,6 +44,7 @@ beforeEach(() => {
 	writeFileSync(join(team, "docs", "ref.md"), "REF");
 	writeFileSync(join(outside, "victim.conf"), "ORIGINAL");
 	vi.spyOn(console, "warn").mockImplementation(() => {});
+	setfacl.mockReset();
 });
 
 afterEach(() => {
@@ -62,5 +71,18 @@ describe("copyTeamFilesToSharedDir", () => {
 		copyTeamFilesToSharedDir(shared, team, []);
 		expect(() => lstatSync(join(outside, "ref.md"))).toThrow(/ENOENT/);
 		expect(readFileSync(join(shared, "playbook.md"), "utf8")).toBe("PLAYBOOK");
+	});
+
+	it("gives the team's group read-only access, and each current agent too (ADR-0044)", () => {
+		copyTeamFilesToSharedDir(shared, team, ["analyst"]);
+		const entries = setfacl.mock.calls.map((c) => (c[1] as string[])[1]);
+		expect(entries.filter((e) => e === `g:${SHARED_GROUP}:r--`)).toHaveLength(
+			2,
+		);
+		expect(entries.filter((e) => e === `g:${SHARED_GROUP}:r-x`)).toHaveLength(
+			1,
+		);
+		expect(entries.filter((e) => e === "u:analyst:r--")).toHaveLength(2);
+		expect(entries.some((e) => e.includes("rw"))).toBe(false);
 	});
 });

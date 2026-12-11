@@ -416,6 +416,7 @@ async function runAndShutdown(ctx: RunningMission): Promise<void> {
 						mailboxRepo,
 						sharedDir: ctx.sharedDir,
 						objectivesRepo: ctx.objectivesRepo,
+						workdir: ctx.workdir,
 					},
 					missionCopilotEnabled,
 				),

@@ -24,6 +24,26 @@
 			"boundary": "TB-1",
 			"why": "FetchUrl's client: vets and pins every redirect hop, caps size and time.",
 			"tests": ["packages/agent-runtime-worker/tests/safe-http.unit.test.ts"]
+		},
+		{
+			"path": "packages/agent-runtime-worker/scripts/magi-admin",
+			"invariant": "sec.least-privilege",
+			"boundary": "TB-28",
+			"why": "Runs as root over a folder every agent writes: it must never follow a link, touch what it does not own the right to change, or leave a request writable by another agent (ADR-0044, F-088).",
+			"tests": [
+				"tests/magi_admin/test_magi_admin.py",
+				"packages/agent-runtime-worker/tests/dockerfile-users.unit.test.ts"
+			]
+		},
+		{
+			"path": "packages/agent-runtime-worker/src/safe-drop-dir.ts",
+			"invariant": "sec.least-privilege",
+			"boundary": "TB-7",
+			"why": "The daemon runs a request as its file's owner: a drop folder that passed an access list down would let one agent rewrite another's job or schedule (F-088).",
+			"tests": [
+				"packages/agent-runtime-worker/tests/safe-drop-dir.unit.test.ts",
+				"tests/magi_admin/test_magi_admin.py"
+			]
 		}
 	]
 }

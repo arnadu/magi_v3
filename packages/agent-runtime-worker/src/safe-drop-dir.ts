@@ -11,11 +11,21 @@
  * not the world's. Such a directory is reclaimed: renamed aside, made again by
  * the daemon (so it carries the daemon's group), its entries moved back by
  * rename, which keeps each file's owner, and the old one removed.
+ *
+ * A drop directory carries no access list. It is made inside `shared/`, whose
+ * default list gives the team's group read and write, and a request file would
+ * inherit that: another agent could then rewrite a teammate's request, which
+ * the daemon runs as the file's owner. Without a list, a request file
+ * gets only the mode its author gives it.
  */
+import { execFileSync } from "node:child_process";
 import {
 	chmodSync,
+	closeSync,
+	constants as fsc,
 	lstatSync,
 	mkdirSync,
+	openSync,
 	readdirSync,
 	renameSync,
 	rmdirSync,
@@ -29,12 +39,29 @@ export interface DropDirDeps {
 	uid?: number;
 	now?: () => number;
 	log?: (message: string) => void;
+	/** Removes every access list, default included, from the open directory. */
+	clearAccessLists?: (fd: number) => void;
 }
 
 export type DropDirResult = "ready" | "reclaimed" | "failed";
 
 /** Failures already logged, by directory: a tick that fails again stays quiet. */
 const reported = new Set<string>();
+
+/**
+ * Directories whose lists this process has cleared. Only the daemon owns a
+ * drop directory, and only an owner can set its list, so once is enough until
+ * the directory is made again.
+ */
+const cleared = new Set<string>();
+
+function setfaclRemoveAll(fd: number): void {
+	execFileSync("setfacl", ["-b", `/proc/${process.pid}/fd/${fd}`], {
+		stdio: "ignore",
+		timeout: 15_000,
+		env: { PATH: "/usr/sbin:/usr/bin:/sbin:/bin" },
+	});
+}
 
 function report(
 	dir: string,
@@ -51,6 +78,20 @@ function report(
 function moveEntries(from: string, to: string): void {
 	for (const name of readdirSync(from)) {
 		renameSync(join(from, name), join(to, name));
+	}
+}
+
+/**
+ * Opened without following a link. A directory an agent swapped in is its own,
+ * and only an owner may change a list, so clearing one fails rather than
+ * touching it.
+ */
+function clearLists(dir: string, clear: (fd: number) => void): void {
+	const fd = openSync(dir, fsc.O_RDONLY | fsc.O_DIRECTORY | fsc.O_NOFOLLOW);
+	try {
+		clear(fd);
+	} finally {
+		closeSync(fd);
 	}
 }
 
@@ -96,6 +137,23 @@ export function ensureDropDir(
 			`[${label}] Reclaimed ${dir} from owner uid ${st.uid}: recreated by the daemon, entries kept with their owners`,
 		);
 		result = "reclaimed";
+		cleared.delete(dir);
+	}
+	// A failure here still leaves the directory usable below; it is retried on
+	// the next call and reported once.
+	let listsFailed = false;
+	if (!cleared.has(dir)) {
+		try {
+			clearLists(dir, deps.clearAccessLists ?? setfaclRemoveAll);
+			cleared.add(dir);
+		} catch (e) {
+			listsFailed = true;
+			report(
+				dir,
+				`[${label}] Could not remove the access lists of ${dir}: ${(e as Error).message}; requests written there may be writable by other agents (F-088)`,
+				log,
+			);
+		}
 	}
 	if ((lstatSync(dir).mode & 0o7777) !== DROP_MODE) {
 		try {
@@ -108,6 +166,7 @@ export function ensureDropDir(
 			);
 		}
 	}
+	if (listsFailed) return "failed";
 	reported.delete(dir);
 	return result;
 }

@@ -27,29 +27,36 @@ reports a missing grant.
 ### Slice 1: the team's group gets the tree (fixes #121)
 
 1. **The grant at boot.** `applySharedAcl` grants the group instead of each agent: on the `shared/`
-   root, `g:magi-shared:rwx` as an access entry and as a default entry, group `magi-shared` and
-   the setgid bit. The daemon's own entries stay. New folders then inherit the group entry, and
-   new files and folders belong to the group; adding an agent needs nothing more.
+   root, `g:magi-shared:rwx` as an access entry and as a default entry. The daemon's own entries
+   stay. New folders then inherit the group entry; adding an agent needs nothing more. *As built:*
+   no change of owning group and no setgid bit. The daemon is not in `magi-shared`, so it cannot
+   give a folder that group, and the named group entry already gives the group its access; who
+   owns a file's group does not change who can use it. The read-only places (skill tiers, team
+   files) get the group's `r-x`/`r--` and keep each current agent's: a named-user entry an older
+   default left on a new file would otherwise outrank the group's.
 2. **`magi-admin convert`, for the folders that already exist.** They belong to the agents that
    made them, so only root can change them. `magi-admin` is root-owned at
    `/usr/local/sbin/magi-admin`, run by the daemon through one new sudo rule
    (`magi-operator ALL=(root) NOPASSWD: /usr/local/sbin/magi-admin`). `convert` walks the
-   mission's `shared/` and gives every directory the group's access and default entries, its
-   group and setgid, and every file the group's access entry. It leaves `skills/_platform` and
+   mission's `shared/` and gives every directory the group's access and default entries, and
+   every file the group's access entry (rw, and x where its owner has x), on entries an agent
+   owns (uid 1000 and above). It leaves `skills/_platform` and
    `skills/_team` as they are (read-only tiers), and adds nothing for the agents by name; the old
    per-agent entries stay and are harmless. Idempotent: it runs at every boot, and a run cut
    short is finished by the next.
-3. **`magi-admin report`, the drift check.** At boot, after `convert`, it lists the directories
-   under `shared/` the group cannot read or write (an owner withdrew the access after
-   conversion). The daemon records one anomaly for each (`missionAnomalies`), so the operator
-   sees it in the cockpit instead of an agent failing quietly.
+3. **`magi-admin report`, the drift check.** It lists what the group cannot reach, changing
+   nothing. *As built:* `convert` runs once per mission (a record in the daemon's own folder says
+   it ran), and every later boot runs `report`; what either finds becomes one soft
+   `shared-access` anomaly, a failure a hard one. The security review of this change found that
+   running `convert` at every boot would give back access an owner deliberately withdrew, which
+   ADR-0044 leaves to the operator (`restore`, slice 2).
 4. **No link is followed.** The walk opens each directory with `O_DIRECTORY | O_NOFOLLOW`
    relative to its parent's descriptor (`openat`), and changes access through the descriptor,
    never through a path. A link an agent plants between a listing and a change is skipped and
    reported, never followed. The helper takes a mission id, never a path; the `shared/` root is
    derived from a fixed prefix. It reads no environment.
-5. **Tests.** Unit tests of the helper on a temporary tree (in CI as root where available,
-   skipped with a note otherwise): a folder made by one agent is writable by an agent added
+5. **Tests.** Unit tests of the helper on a temporary tree (`tests/magi_admin`, in CI; as the
+   tree's owner, who may set its lists, so no root is needed): a folder made by one agent is writable by an agent added
    later; a symlink, a hard link and a link swapped in mid-walk are not followed; the skill tiers
    are untouched; `report` finds a withdrawn grant; a second `convert` changes nothing. A test
    that fails if the image puts any account but `mission-copilot` in `magi-shared` (agent users
@@ -57,7 +64,16 @@ reports a missing grant.
    Software Factory at the next resume, dev-lead writes `reports/register/` and `reports/next/`
    with no grant from their owners.
 6. **Pool users leave the image** (below), and `magi-create-user` accepts their former uids.
-7. **In the same change:** the threat model (TB-3: a new root helper and sudo rule; TB-7: the
+7. **Found while building: request files (F-088).** The drop folders (`jobs/pending`,
+   `schedules`, `apps/requests`) inherited `shared/`'s default list, and every request file with
+   it, so one agent could rewrite a teammate's job or schedule, which the daemon runs as its
+   file's owner. Reproduced with two pool users before the fix and refused after it. Drop folders
+   now carry no access list (`ensureDropDir`), and `convert` removes every named entry from the
+   request files already there; a request file is never given to the group. A drop folder is
+   recognised by what it is (owned by the daemon, mode 1777), not by its name: the security review
+   showed an agent could rename one, its parent being the team's, so that `convert` would give a
+   teammate's request in it to the group.
+8. **In the same change:** the threat model (TB-28: a new root helper and sudo rule; TB-7: the
    shared write surface now granted by group), `docs/operational-resilience.md` (the helper fails
    or is cut short at boot: the daemon starts anyway, records an anomaly, and the next boot
    finishes), the watched-guards entry for the helper and its sudo rule, `/security-review`.
@@ -90,7 +106,9 @@ this change the image creates none: a pool user exists on a mission machine only
 mission's agents names it (`linuxUser`), created at boot by the daemon like any agent user. The
 uid it already owns its files with is pinned on the volume (60001 for `magi-w1`), so
 `magi-create-user` accepts the former pool range 60001–60010 as well as 1001–59999, and still
-refuses a uid held by another account. One live mission uses a pool user, `meteo-textbook-20260730`
+refuses a uid held by another account. A volume written before uids were pinned (no
+`.agent-uids.json`) has its uids read from the agents' files; the pool uids now count there as
+agent uids, so `magi-w1` keeps 60001 either way. One live mission uses a pool user, `meteo-textbook-20260730`
 (agent `assistant` as `magi-w1`); it must boot unchanged on the new image. A test fails if a pool
 user is created by the mission image.
 

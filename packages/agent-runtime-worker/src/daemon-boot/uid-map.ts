@@ -27,8 +27,21 @@ import { join } from "node:path";
  */
 export const UID_MAP_FILE = ".agent-uids.json";
 export const FIRST_AGENT_UID = 1001;
-/** Below the image's fixed users (pool users 60001+, mission-copilot 60011). */
+/** Below the image's fixed user (mission-copilot, 60011). */
 export const LAST_AGENT_UID = 59999;
+/**
+ * The developer pool's uids (magi-w1..). Older images created those users, so a
+ * mission whose agent names one has its files owned by one of these uids; it is
+ * an agent uid like the range above, but never allocated to a new agent.
+ */
+export const POOL_UIDS = { first: 60001, last: 60010 } as const;
+
+function isAgentUid(uid: number): boolean {
+	return (
+		(uid >= FIRST_AGENT_UID && uid <= LAST_AGENT_UID) ||
+		(uid >= POOL_UIDS.first && uid <= POOL_UIDS.last)
+	);
+}
 
 export type UidMap = Record<string, number>;
 
@@ -157,7 +170,7 @@ const SEED_MAX_ENTRIES = 5000;
  * then read from their own files: the uid owning most entries in
  * `<homeBase>/<user>/missions/<id>/`, down to four levels and at most 5,000
  * entries per agent (the daemon's own and the image's users fall outside the
- * agent range and are ignored). The top level alone can mislead: a few files
+ * agent uids and are ignored). The top level alone can mislead: a few files
  * written there under a drifted uid outnumber an agent's own top-level folders,
  * while the folders hold most of its work. A user without files gets
  * none, and the caller allocates one that no file is owned by. A tie, or two
@@ -181,7 +194,7 @@ export function seedFromVolume(
 				if (budget-- <= 0) return;
 				const path = join(dir, entry);
 				const uid = ownerOf(path);
-				if (uid >= FIRST_AGENT_UID && uid <= LAST_AGENT_UID) {
+				if (isAgentUid(uid)) {
 					observed.add(uid);
 					perUser.set(uid, (perUser.get(uid) ?? 0) + 1);
 				}

@@ -89,14 +89,13 @@ RUN npx --yes playwright@1.58.2 install chromium --with-deps && \
 COPY packages/agent-runtime-worker/chromium-policy.json /etc/opt/chrome_for_testing/policies/managed/magi.json
 RUN chmod 644 /etc/opt/chrome_for_testing/policies/managed/magi.json
 
-# magi-shared group — all agent users belong to this group for sharedDir access.
+# magi-shared group — every agent user of the mission belongs to it, and the
+# shared folder is granted to it (ADR-0044). Agent users are created at daemon
+# startup by ensureAgentUsers(); the image creates none but mission-copilot
+# (tests/dockerfile-users.unit.test.ts holds it to that). The developer
+# machine's pool users (magi-w1..magi-wN, setup-dev.sh) are not created here: a
+# mission whose agent names one gets it at boot like any other agent user.
 RUN groupadd -g 60100 magi-shared
-
-# Pool users for dev/test (uid 60001–60005). Production agents are created at
-# daemon startup via ensureAgentUsers(), which derives the username from agent.id.
-RUN for i in 1 2 3 4 5; do \
-    useradd -m -u "6000$i" -s /bin/bash -G magi-shared "magi-w$i"; \
-    done
 
 # Non-root daemon user (uid 999). Owns the daemon process; never runs as root.
 RUN useradd -m -u 999 -s /bin/bash magi-operator
@@ -109,8 +108,8 @@ RUN useradd -m -u 999 -s /bin/bash magi-operator
 RUN useradd -m -u 60011 -s /bin/bash -G magi-shared mission-copilot
 
 # Allow all users to access git repos under /missions and /app without "dubious
-# ownership" errors. Pool users (uid 60001+) differ from magi-operator (uid 999)
-# which owns the files written to the Fly Volume.
+# ownership" errors. Agent users differ from magi-operator (uid 999), which owns
+# the files the daemon writes to the Fly Volume.
 RUN git config --system safe.directory /missions && \
     git config --system safe.directory /app
 
@@ -129,7 +128,9 @@ RUN useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/
 # to create per-agent OS users at daemon startup, each with the uid the
 # mission volume pins for it (daemon-boot/uid-map.ts): users are recreated on
 # every boot, and a uid that changed would own another agent's files. The uid
-# must be in 1001-59999 and held by no other account. Validates the username format;
+# must be in 1001-59999, or 60001-60010 (the developer pool's uids, which older
+# missions pinned when the image still created those users), and held by no
+# other account. Validates the username format;
 # idempotent for a user it (or this image) created. An existing name is only
 # accepted if it is a real agent-class user — uid >= 1000 and a member of
 # magi-shared — so an agent id that collides with a system account (root,
@@ -145,8 +146,8 @@ RUN printf '%s\n' \
       'if [[ ! "$1" =~ ^[a-z][a-z0-9-]{0,31}$ ]]; then' \
       '  echo "magi-create-user: invalid username" >&2; exit 1' \
       'fi' \
-      'if [[ ! "$2" =~ ^[1-9][0-9]{3,4}$ ]] || (( $2 < 1001 || $2 > 59999 )); then' \
-      '  echo "magi-create-user: uid must be 1001-59999" >&2; exit 1' \
+      'if [[ ! "$2" =~ ^[1-9][0-9]{3,4}$ ]] || ! (( ($2 >= 1001 && $2 <= 59999) || ($2 >= 60001 && $2 <= 60010) )); then' \
+      '  echo "magi-create-user: uid must be 1001-59999 or 60001-60010" >&2; exit 1' \
       'fi' \
       'if id "$1" >/dev/null 2>&1; then' \
       '  if [[ "$(id -u "$1")" != "$2" ]]; then' \
@@ -188,6 +189,7 @@ RUN echo "Defaults!/usr/local/bin/magi-job env_keep += \"MAGI_TOOL_URL MAGI_TOOL
     echo "magi-operator ALL=(%magi-shared) NOPASSWD: /usr/local/bin/magi-node" >> /etc/sudoers.d/magi && \
     echo "magi-operator ALL=(%magi-shared) NOPASSWD: /usr/local/bin/magi-job" >> /etc/sudoers.d/magi && \
     echo "magi-operator ALL=(root) NOPASSWD: /usr/local/sbin/magi-net" >> /etc/sudoers.d/magi && \
+    echo "magi-operator ALL=(root) NOPASSWD: /usr/local/sbin/magi-admin" >> /etc/sudoers.d/magi && \
     echo "Defaults!/usr/local/bin/magi-app env_keep += \"PORT BASE_PATH JUPYTER_TOKEN GRADIO_SERVER_NAME GRADIO_SERVER_PORT GRADIO_ROOT_PATH GRADIO_ANALYTICS_ENABLED GRADIO_RUN_HISTORY JUPYTER_PATH JUPYTER_CONFIG_PATH JUPYTERLAB_DIR PYTHONSAFEPATH\"" >> /etc/sudoers.d/magi && \
     echo "magi-operator ALL=(%magi-shared) NOPASSWD: /usr/local/bin/magi-app" >> /etc/sudoers.d/magi && \
     echo "magi-operator ALL=(magi-platform) NOPASSWD: /usr/local/sbin/magi-task" >> /etc/sudoers.d/magi && \
@@ -199,6 +201,14 @@ RUN echo "Defaults!/usr/local/bin/magi-job env_keep += \"MAGI_TOOL_URL MAGI_TOOL
 # above; it validates its own arguments and reads no environment.
 COPY packages/agent-runtime-worker/scripts/magi-net /usr/local/sbin/magi-net
 RUN chown root:root /usr/local/sbin/magi-net && chmod 755 /usr/local/sbin/magi-net
+
+# magi-admin — the team's access to the mission's shared folder (ADR-0044,
+# F-088): gives the magi-shared group what earlier boots granted agent by agent,
+# and closes request files to everyone but their author. Root-owned, run by the
+# daemon through the sudo rule above; Python run isolated (-IS), standard
+# library only; it validates its own arguments and reads no environment.
+COPY packages/agent-runtime-worker/scripts/magi-admin /usr/local/sbin/magi-admin
+RUN chown root:root /usr/local/sbin/magi-admin && chmod 755 /usr/local/sbin/magi-admin
 
 # magi-task — platform tasks: the only code magi-platform runs (sudo rule above). Root-owned,
 # checks its own arguments, sets its own environment.

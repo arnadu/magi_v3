@@ -490,6 +490,27 @@ reference copy of a repository.
 
 ---
 
+## Layer 14 — The shared folder's access (ADR-0044)
+
+Implemented 2026-12-11 (slice 1). Once per mission, at a boot on Fly, the daemon runs
+`magi-admin convert` (root, through sudo) to give the team's group the folders earlier boots
+granted by name, and to close older request files to everyone but their author (F-088); a record
+in the daemon's folder says it ran. Every later boot runs `report`, which changes nothing. Drop
+folders carry no access list.
+
+| Failure | Effect | Severity | Current mitigation | Gap |
+|---------|--------|----------|--------------------|-----|
+| The helper is missing (an old image), the sudo rule broken, or it errors | Folders made before an agent joined stay out of its reach; older request files may stay writable by other agents | 🟠 | Hard `shared-access` anomaly with the helper's error; no record is written, so the next boot converts again; the boot does not wait for it and the mission runs; new folders and new requests are right without it (the group's default entry, drop folders without a list) | Retried only at the next boot |
+| An owner withdraws the group's access after the conversion | Teammates lose access to that entry | 🟡 | `report` at every boot lists it in a soft `shared-access` anomaly; nothing is given back without the operator | The `restore` repair (slice 2) is not built yet |
+| The record of the conversion is lost (volume restored from an old snapshot) | The mission converts again | 🟢 | Converting is idempotent | It gives back access an owner withdrew since, once |
+| The helper hangs or the tree is huge | One walk never ends | 🟡 | Not awaited by the boot; 10-minute timeout, then a failure (row above); the helper stops itself at 500,000 entries | None |
+| The machine restarts mid-walk | Part of the tree converted | 🟢 | Each change is one attribute write on one entry; the record is written only after a complete run, so the next boot converts again and finishes | None |
+| Entries the helper will not touch (links, hard-linked files, special files) | Those entries keep their old access | 🟢 | Listed in a soft `shared-access` anomaly (first ten, and how many more) | The operator decides; slice 2's repairs are not built yet |
+| `setfacl -b` on a drop folder fails | Requests written there inherit `shared/`'s default list: other agents could change them | 🟠 | Logged once (F-088 named), the folder still made usable (1777), retried at the next call; `convert` closes such request files at the next boot | None between those two points |
+| A pool-user mission (agent `linuxUser: magi-wN`) boots on the new image | Its user is no longer in the image | 🟢 | Created at boot like any agent user, with the uid its files are owned by (pinned in the volume's map, or read from its files: pool uids 60001–60010 count as agent uids) | None |
+
+---
+
 ## Gap summary
 
 | ID | Gap | Severity if triggered | Fix complexity |

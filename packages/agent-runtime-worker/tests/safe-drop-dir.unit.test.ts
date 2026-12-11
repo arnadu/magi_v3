@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
 	chmodSync,
 	lstatSync,
@@ -19,16 +20,77 @@ const mode = (p: string) => lstatSync(p).mode & 0o7777;
 describe("drop directories", () => {
 	let root: string;
 	let logs: string[];
+	let clears: number;
 	const log = (m: string) => logs.push(m);
+	const clearAccessLists = () => {
+		clears++;
+	};
 
 	beforeEach(() => {
 		root = mkdtempSync(join(tmpdir(), "drop-dir-"));
 		logs = [];
+		clears = 0;
 	});
+
+	it("removes the directory's access lists once, and again after a reclaim (F-088)", () => {
+		const dir = join(root, "schedules");
+		ensureDropDir(dir, "t", { uid: me, log, clearAccessLists });
+		ensureDropDir(dir, "t", { uid: me, log, clearAccessLists });
+		expect(clears).toBe(1);
+		ensureDropDir(dir, "t", {
+			uid: me + 1,
+			log,
+			now: () => 7,
+			clearAccessLists,
+		});
+		expect(clears).toBe(2);
+	});
+
+	it("still makes the directory usable when its lists cannot be removed, and says so once", () => {
+		const dir = join(root, "apps", "requests");
+		const failing = () => {
+			throw new Error("setfacl: Operation not permitted");
+		};
+		const deps = { uid: me, log, clearAccessLists: failing };
+		expect(ensureDropDir(dir, "t", deps)).toBe("failed");
+		expect(ensureDropDir(dir, "t", deps)).toBe("failed");
+		expect(mode(dir)).toBe(0o1777);
+		expect(logs).toHaveLength(1);
+		expect(logs[0]).toContain("may be writable by other agents (F-088)");
+	});
+
+	const hasSetfacl = (() => {
+		try {
+			execFileSync("setfacl", ["--version"], { stdio: "ignore" });
+			return true;
+		} catch {
+			return false;
+		}
+	})();
+
+	it.skipIf(!hasSetfacl)(
+		"leaves no default list for a request file to inherit",
+		() => {
+			const dir = join(root, "jobs", "pending");
+			mkdirSync(dir, { recursive: true });
+			execFileSync("setfacl", [
+				"-m",
+				`d:u:${me}:rwx,d:g:${process.getgid?.()}:rwx`,
+				dir,
+			]);
+			expect(ensureDropDir(dir, "t", { uid: me, log })).toBe("ready");
+			expect(
+				execFileSync("getfacl", ["-p", "-d", dir]).toString(),
+			).not.toContain("default:");
+			expect(mode(dir)).toBe(0o1777);
+		},
+	);
 
 	it("creates a missing one world-writable with the sticky bit", () => {
 		const dir = join(root, "jobs", "pending");
-		expect(ensureDropDir(dir, "t", { uid: me, log })).toBe("ready");
+		expect(ensureDropDir(dir, "t", { uid: me, log, clearAccessLists })).toBe(
+			"ready",
+		);
 		expect(mode(dir)).toBe(0o1777);
 		expect(logs).toEqual([]);
 	});
@@ -37,7 +99,9 @@ describe("drop directories", () => {
 		const dir = join(root, "schedules");
 		mkdirSync(dir, { mode: 0o755 });
 		chmodSync(dir, 0o755);
-		expect(ensureDropDir(dir, "t", { uid: me, log })).toBe("ready");
+		expect(ensureDropDir(dir, "t", { uid: me, log, clearAccessLists })).toBe(
+			"ready",
+		);
 		expect(mode(dir)).toBe(0o1777);
 	});
 
@@ -49,9 +113,14 @@ describe("drop directories", () => {
 		chmodSync(dir, 0o775);
 		// The directory belongs to `me`; telling the helper the daemon is someone
 		// else makes it the foreign-owned case the helper must reclaim.
-		expect(ensureDropDir(dir, "t", { uid: me + 1, log, now: () => 42 })).toBe(
-			"reclaimed",
-		);
+		expect(
+			ensureDropDir(dir, "t", {
+				uid: me + 1,
+				log,
+				now: () => 42,
+				clearAccessLists,
+			}),
+		).toBe("reclaimed");
 		expect(readdirSync(dir).sort()).toEqual([
 			"daily.json",
 			"planted.json",
@@ -71,8 +140,12 @@ describe("drop directories", () => {
 		chmodSync(target, 0o700);
 		const dir = join(root, "pending");
 		symlinkSync(target, dir);
-		expect(ensureDropDir(dir, "t", { uid: me, log })).toBe("failed");
-		expect(ensureDropDir(dir, "t", { uid: me, log })).toBe("failed");
+		expect(ensureDropDir(dir, "t", { uid: me, log, clearAccessLists })).toBe(
+			"failed",
+		);
+		expect(ensureDropDir(dir, "t", { uid: me, log, clearAccessLists })).toBe(
+			"failed",
+		);
 		expect(mode(target)).toBe(0o700);
 		expect(logs).toHaveLength(1);
 		expect(logs[0]).toContain("is not a directory");
@@ -87,7 +160,9 @@ describe("drop directories", () => {
 			chmodSync(parent, 0o555);
 			try {
 				for (let i = 0; i < 3; i++) {
-					expect(ensureDropDir(dir, "t", { uid: me + 1, log })).toBe("failed");
+					expect(
+						ensureDropDir(dir, "t", { uid: me + 1, log, clearAccessLists }),
+					).toBe("failed");
 				}
 			} finally {
 				chmodSync(parent, 0o755);

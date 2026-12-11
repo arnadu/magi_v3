@@ -11,6 +11,7 @@ import {
 	seedMissionCopilotObjectives,
 } from "../mission-copilot.js";
 import { migrateLegacyObjectivesStore } from "../objectives/migrate-legacy-store.js";
+import { convertSharedAccess } from "../shared-access.js";
 import type { BootContext } from "./context.js";
 
 function logMessage(msg: Message, agentId?: string): void {
@@ -286,6 +287,7 @@ export function createRemainingOrchestrationCallbacks(
 		| "mailboxRepo"
 		| "sharedDir"
 		| "objectivesRepo"
+		| "workdir"
 	>,
 	missionCopilotEnabled: boolean,
 ): RemainingOrchestrationCallbacks {
@@ -344,6 +346,18 @@ export function createRemainingOrchestrationCallbacks(
 		onAgentStart: (agentId) => ctx.monitor.notifyAgentStart(agentId),
 		onWorkspaceReady: (workdirs) => {
 			ctx.monitor.setAgentWorkdirs(workdirs);
+			// Not awaited: the walk can take minutes on a large shared folder,
+			// and the mission works meanwhile; failures become anomalies.
+			convertSharedAccess({
+				missionId: ctx.missionId,
+				daemonDir: ctx.workdir,
+				onFly: Boolean(process.env.FLY_APP_NAME),
+				anomalyRecorder: ctx.anomalyRecorder,
+			}).catch((e: Error) =>
+				console.error(
+					`[daemon] failed to record the shared-access result: ${e.message}`,
+				),
+			);
 			// Migrate any legacy file-based objectives (ADR-0019) after
 			// provisioning, not at injection time — provision() is what
 			// creates sharedDir/objectives/ on disk for a fresh-from-template
