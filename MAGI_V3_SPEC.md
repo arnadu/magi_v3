@@ -619,7 +619,9 @@ interface AgentIdentity {
 
 `linuxUser` comes from the team YAML (`linuxUser` field, optional; defaults to `agent.id` in
 production Docker). In dev, pre-existing pool users `magi-w1..magi-w5` are assigned. In
-production, dedicated OS users are created per-agent at machine startup.
+production, dedicated OS users are created per-agent at machine startup; the mission image
+creates none of the pool users, and a mission whose agent names one gets it at boot like any
+other agent user.
 
 **ACL enforcement:**
 1. **Application layer**: `AclPolicy.checkPath()` runs inside every tool factory before any
@@ -747,8 +749,18 @@ $AGENT_WORKDIR/
 3. Creates `shared.git` beside `sharedDir` (`ensureSharedGitDir`); every git call goes through
    `safe-git.ts` with explicit `--git-dir`/`--work-tree`, and the daemon commits the shared folder
    at the end of every turn (agents never commit; see the `git-provenance` skill).
-4. Runs `setfacl` to grant each agent's `linuxUser` read/write access to `sharedDir` and read/write
-   access to their own `workdir` only.
+4. Runs `setfacl`: each agent's `linuxUser` gets read/write access to its own `workdir` only; the
+   team's group, `magi-shared`, gets read/write access to `sharedDir`, as an access and a default
+   entry, so what is made there is the group's and an agent added to a running mission can use it
+   (ADR-0044). Every agent user is created in that group. The read-only skill tiers and team files
+   are the group's read-only. Drop folders (`jobs/pending`, `schedules`, `apps/requests`) carry no
+   access list, so a request can be changed only by its author, whose identity runs it.
+
+Folders made before the group grant belong to the agents that made them, and only root can change
+their access lists. Once per mission, the daemon runs the root helper `magi-admin convert` (one sudo
+rule) to give the group those folders and close older request files to everyone but their author;
+later boots run `magi-admin report`, which changes nothing and lists what the group cannot reach as
+an anomaly. The helper never follows a link.
 
 ### Reference copies (platform tasks)
 
