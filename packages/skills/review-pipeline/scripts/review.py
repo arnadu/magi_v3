@@ -13,7 +13,10 @@ For each item, in order:
               the review's instructions, the producer's facts or this script never brings a
               verdict back, nor does its age: unchanged code is not reviewed twice.
   2. One Investigate run with the kind's skill, schema and question, and the item's briefing.
-  3. A positive answer (the kind's `positive` rule) is accepted by code: every cited file and
+  3. An investigation cut short answers from what it had: that answer is kept, marked with what
+     it did not finish, when it settles the question and code accepts its citations (below);
+     otherwise it is incomplete, asked once more on the next run, then set aside.
+     A positive answer (the kind's `positive` rule) is accepted by code: every cited file and
      line exists at the commit and every quote is found within three lines of its line; above
      low severity a reproduction is required. Accepted, it is a finding: a lead for the agent,
      who verifies it by reading the code. An unresolved answer (the kind's `unresolved` values)
@@ -226,21 +229,22 @@ class Recheck:
 
 
 class Incomplete(Exception):
-    """An investigation that ran out of time, turns or money: its answer is not a verdict. It still
-    carries the answer written from what it had: a positive one whose citations check out is a
-    lead (`kept_lead`)."""
+    """An investigation that ran out of time, turns or money. It still carries the answer written
+    from what it had: when that answer settles the question and its citations check out, it is
+    kept (`kept_answer`), with what it did not finish."""
 
     def __init__(self, message: str, answer: dict | None = None):
         super().__init__(message)
         self.answer = answer
 
 
-def kept_lead(kind, ref, e: Incomplete) -> dict | None:
-    """The answer of an investigation cut short, when it is positive and code accepts every
-    citation: the defect it found is cited, only the rest of its checks were not finished. A
-    negative or unresolved answer cut short settles nothing."""
+def kept_answer(kind, ref, e: Incomplete) -> dict | None:
+    """The answer of an investigation cut short, when it settles the question (positive or
+    negative, not unresolved) and code accepts every citation, at least one: told to answer from
+    what it had, the investigator answered and showed where it looked; only the rest of its
+    checks were not finished. An unresolved or uncited answer cut short settles nothing."""
     a = e.answer
-    if isinstance(a, dict) and is_positive(kind, a) and not accept(ref, kind, a):
+    if isinstance(a, dict) and not is_unresolved(kind, a) and not accept(ref, kind, a):
         return a
     return None
 
@@ -329,10 +333,11 @@ def _review_item(item, kind, ref, investigate, budget, recheck: bool) -> tuple:
     try:
         first = ask(briefing_of(item, ref))
     except Incomplete as e:
-        lead = kept_lead(kind, ref, e)
-        if lead is None:
+        kept = kept_answer(kind, ref, e)
+        if kept is None:
             raise
-        return Outcome(iid, "finding", answer=lead, incomplete=str(e)[:500]), lead
+        status = "finding" if is_positive(kind, kept) else "negative"
+        return Outcome(iid, status, answer=kept, incomplete=str(e)[:500]), kept
     except OverBudget:
         raise
     except Exception as e:  # an investigation that fails is recorded, never fatal to the run
@@ -389,8 +394,8 @@ def _recheck(item, kind, ref, budget, ask, first) -> tuple:
     try:
         second = ask(briefing, stage="re-check")
     except Incomplete as e:
-        lead = kept_lead(kind, ref, e)
-        if lead is None:
+        lead = kept_answer(kind, ref, e)
+        if lead is None or not is_positive(kind, lead):
             return Outcome(iid, "negative", f"re-check stopped: {str(e)[:300]}", answer=first,
                            recheck="incomplete"), first
         return Outcome(iid, "disputed", "the re-check, cut short, found what the first did not",

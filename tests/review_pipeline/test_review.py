@@ -335,12 +335,31 @@ def test_each_verdict_is_saved_as_it_is_reached(w):
 
 
 def test_an_incomplete_investigation_is_recorded_with_its_reason_and_not_stored(w):
-    """work-item.not-a-verdict: an incomplete investigation is recorded, never stored as a verdict."""
-    w.answers = [{**FP, "incomplete": {"reason": "time", "note": "could not read b.ts"}}]
+    """work-item.not-a-verdict: a cut-short answer that cites nothing settles nothing."""
+    w.answers = [{"verdict": "false-positive", "evidence": [],
+                  "incomplete": {"reason": "time", "note": "could not read b.ts"}}]
     out, store = w.run([ITEM])
     assert out[0].status == "incomplete" and store["cs-1"]["answer"] is None
     assert store["cs-1"]["status"] == "incomplete" and store["cs-1"]["attempts"] == 1
     assert "investigation ran out of time: could not read b.ts" in out[0].reason
+
+
+def test_a_cut_short_negative_with_checked_citations_is_kept(w):
+    """work-item.not-a-verdict: told to answer from what it had, the investigator settled the
+    question and showed where it looked: the answer is kept with what it did not finish."""
+    w.answers = [{**FP, "incomplete": {"reason": "turns", "note": "did not read the tests"}}]
+    out, store = w.run([ITEM])
+    assert out[0].status == "negative" and out[0].answer == FP
+    assert store["cs-1"]["status"] == "negative" and "did not read the tests" in store["cs-1"]["incomplete"]
+    out, _ = w.run([ITEM], store=store)
+    assert out[0].status == "skipped"
+
+
+def test_a_cut_short_unresolved_answer_settles_nothing(w):
+    w.answers = [{"verdict": "could-not-establish", "evidence": FP["evidence"],
+                  "incomplete": {"reason": "turns", "note": "unfinished"}}]
+    out, store = w.run([ITEM])
+    assert out[0].status == "incomplete" and store["cs-1"]["answer"] is None
 
 
 def test_an_investigation_cut_short_that_cites_a_defect_is_a_lead(w):

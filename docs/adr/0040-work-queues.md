@@ -26,7 +26,10 @@ and domain-neutral; the processing step is passed in.
    changed). *Amended 2026-12-11:* no rotation by age, and a change to the review's own
    instructions (a kind, its skill), to the producer's facts or to the pipeline no longer brings
    a verdict back: unchanged code is not reviewed twice (the sponsor's decision, after reviews
-   re-ran across the board each time the review prompts were edited). New items join it when the producer lists them; items no longer
+   re-ran across the board each time the review prompts were edited). *Also 2026-12-11:* an
+   investigation cut short whose answer settles the question and whose citations check out is
+   kept, negative as well as positive, marked with what it did not finish; before, a cut-short
+   negative was discarded, retried and set aside, a third of all investigations. New items join it when the producer lists them; items no longer
    listed leave it. When each item was first seen is kept, so its wait is known.
 2. **The order is computed by code**, from what the producer knows: each item's `priority`
    (alert triage: severity, a bonus when the file implements a trust boundary according to the

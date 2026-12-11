@@ -176,7 +176,7 @@ def test_an_item_incomplete_twice_in_a_row_is_set_aside_until_pinned(tmp_path):
     ref = review.load_reference("repo", str(w.refroot))
     kinds = review.load_kinds(str(w.kinds))
     store = {}
-    stuck = {**FP, "incomplete": {"reason": "turns", "note": "ran out"}}
+    stuck = {"verdict": "false-positive", "evidence": [], "incomplete": {"reason": "turns", "note": "ran out"}}
 
     def once(answers, overrides=None):
         w.answers = answers

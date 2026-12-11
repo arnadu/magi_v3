@@ -1802,7 +1802,7 @@
 				},
 				{
 					"id": "work-item.not-a-verdict",
-					"text": "An incomplete, unresolved, set-aside, failed or over-budget outcome is recorded with its reason and never stored as a verdict. An investigation cut short whose answer is positive and passes the citation check is not incomplete: it is a lead (work-item.lead-checked), stored with what it did not finish.",
+					"text": "An incomplete, unresolved, set-aside, failed or over-budget outcome is recorded with its reason and never stored as a verdict. An investigation cut short answers from what it had: when that answer settles the question (positive or negative) and passes the citation check, with at least one citation, it is not incomplete; it is stored with what it did not finish, a positive one as a lead (work-item.lead-checked).",
 					"enforced": true
 				},
 				{
