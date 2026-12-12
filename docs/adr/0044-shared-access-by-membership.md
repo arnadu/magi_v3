@@ -1,7 +1,8 @@
 # ADR-0044: Shared access by team membership; privileged repairs as approved, typed operations
 
 **Status:** Accepted (2026-12-08) by the sponsor. To be built as roadmap deliverable
-`agents-join-running-mission` (issue #121, sprint 30).
+`agents-join-running-mission` (issue #121, sprint 30). Amended 2026-12-11 by the sponsor: the
+`restore` and `adopt` repairs are not built (see "Amended" below).
 **Relates to:** ADR-0011 (pool users and the sudo boundary), ADR-0041 (pinned agent uids),
 ADR-0031 (resizes requested by a copilot, confirmed by the operator), the governance deliverables
 of sprint 31 (tollgates). Threat model: TB-3 (sudo), TB-7 (the shared write surface).
@@ -122,3 +123,14 @@ other ordinary team changes impossible or unsafe after launch:
 - **Renaming an agent** is a removal plus an addition: the new id starts with an empty workdir,
   and its past private work stays under the old uid. Carrying it over is not in this
   deliverable.
+
+## Amended (sponsor, 2026-12-11): the repairs are not built
+
+Decisions 3 and 4 named two repairs, `restore` and `adopt`. Neither is built. Neither case has
+happened: the incident behind this ADR came from the grant by name and is fixed by (1) and
+`convert`, and no agent has withdrawn the group's access or left a mission. An owner can undo its
+own withdrawal; only a departed or uncooperative agent's files would need root. A root repair
+reachable from the control plane would add attack surface for that edge case, so the helper keeps
+two actions, `convert` and `report`, and the drift check of (5) shows the case if it ever
+arises. Should it, the repair is designed then, for the case seen. No pending action and no
+catalog entry are added.

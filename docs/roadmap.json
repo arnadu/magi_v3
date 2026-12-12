@@ -597,11 +597,11 @@
    "neededWithin": "1 month",
    "judged": "2026-12-08",
    "difficulty": "M to L",
-   "status": "planned",
-   "built": "ADR-0044 (proposed): the shared tree granted to the team's group (magi-shared) instead of to each agent by name, membership kept equal to the mission's configuration by the daemon at boot; one narrow root helper (magi-admin: convert an existing mission once, restore withdrawn access, adopt a removed agent's files, report unreachable folders), confined to shared/ and never following a link; restore and adopt as pending actions the operator confirms; a drift check at boot. Security review, threat model (TB-3, TB-7), resilience doc and the operations catalog in the same change.",
+   "status": "done",
+   "built": "ADR-0044, slice 1: the shared tree granted to the team's group (magi-shared) instead of to each agent by name, membership kept equal to the mission's configuration by the daemon at boot; one narrow root helper (magi-admin) that converts an existing mission once and reports, at every later boot, what the team cannot reach (an anomaly), confined to shared/ and never following a link. Drop folders carry no access list (F-088). Pool users left the mission image. The two repairs (restore withdrawn access, adopt a removed agent's files) were dropped by the sponsor on 2026-12-11: neither case has happened, an owner can undo its own withdrawal, and a root repair reachable from the control plane would add attack surface for an edge case; the boot report shows the case if it ever arises.",
    "why": "Adding an agent to a running mission is an ordinary operator action; today it yields an agent that cannot write the folders that existed before it joined, silently, and only each folder's owner can repair it (issue #121).",
    "whyHere": "Placed after work-register on 2026-12-08 by the sponsor: the development lead, added at a resume, cannot record its moves in the register, and the review before merge starts with those moves.",
-   "check": "In a mission whose shared folders already exist, an agent added at a resume reads and writes them (the register included); a link planted in shared/ is never followed by the repair; skills/_platform and skills/_team stay read-only; the boot check reports a missing grant.",
+   "check": "In a mission whose shared folders already exist, an agent added at a resume reads and writes them (the register included); a link planted in shared/ is never followed by the helper; skills/_platform and skills/_team stay read-only; the boot report lists what the team cannot reach. Verified live 2026-12-11 on magi-dev-1 and meteo-textbook.",
    "fixes": [
     {
      "mission": "software-factory",

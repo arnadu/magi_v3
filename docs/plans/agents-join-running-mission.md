@@ -78,7 +78,7 @@ reports a missing grant.
    or is cut short at boot: the daemon starts anyway, records an anomaly, and the next boot
    finishes), the watched-guards entry for the helper and its sudo rule, `/security-review`.
 
-### Slice 2: the two repairs, approved by the operator
+### Slice 2: the two repairs, approved by the operator (dropped 2026-12-11)
 
 `magi-admin restore <path>` (give the group back its access on a path an agent withdrew it from)
 and `magi-admin adopt <agent>` (give a removed agent's files to the group), each a pending action
@@ -90,6 +90,10 @@ added to the operations catalog, proposed to the sponsor with the change.
 
 Nothing needs these today: the only incident so far (dev-lead) is fixed by slice 1, and no agent
 has withdrawn access or been removed with files to adopt.
+
+**Dropped by the sponsor on 2026-12-11** (ADR-0044, "Amended"): a root repair reachable from the
+control plane adds attack surface for a case that has not happened; the boot `report` shows it if
+it does, and the repair is designed then.
 
 ## MD-008 alongside
 
@@ -117,6 +121,7 @@ user is created by the mission image.
 1. **The helper is written in Python**, run as `python3 -I -S` with the standard library only. It
    opens by descriptor and sets access lists by descriptor (`os.setxattr` on the
    `system.posix_acl_*` attributes), which the `setfacl` command cannot.
-2. **Slice 2 follows once slice 1 works**, within this deliverable.
+2. **Slice 2 follows once slice 1 works**, within this deliverable. (Superseded the same day:
+   slice 2 is dropped, see above.)
 3. **Pool users leave the mission image** (above). The other missions that pinned a pool user are
    to be destroyed by the sponsor; `meteo-textbook` is kept.
