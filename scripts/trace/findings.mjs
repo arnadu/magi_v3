@@ -97,6 +97,8 @@ export const FINDING_KINDS = [
  * @param {object[]} entries entry points with `reach` attached
  * @param {object[]} writes MongoDB writes from writes.mjs, with `fn` (function id) attached
  * @param {object|null} sarif the security suite's SARIF, or null when it was not run
+ * @param {object} options `scopes`: the skills' and missions' catalogs (ADR-0045). Only their
+ *   invariants are joined: their code is Python and shell, which the scans do not read.
  */
 export function computeFindings(
 	b,
@@ -104,7 +106,7 @@ export function computeFindings(
 	writes,
 	sarif,
 	layering = [],
-	{ copilotDisabledTools = [] } = {},
+	{ copilotDisabledTools = [], scopes = [] } = {},
 ) {
 	const copilotLacks = new Set(copilotDisabledTools);
 	const findings = [];
@@ -405,6 +407,11 @@ export function computeFindings(
 		),
 		...b.PLATFORM_INVARIANTS.map((i) => ({ ...i, scope: "platform" })),
 		...b.SECURITY_INVARIANTS.map((i) => ({ ...i, scope: "security" })),
+		...scopes.flatMap((c) =>
+			[...c.entities.flatMap((e) => e.invariants), ...c.invariants].map(
+				(i) => ({ ...i, scope: c.scope }),
+			),
+		),
 	].map((i) => ({
 		id: i.id,
 		scope: i.scope,

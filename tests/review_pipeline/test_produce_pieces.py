@@ -282,8 +282,23 @@ def test_the_component_rule_matches_the_catalogs_own():
     assert catalog.component_of(cat, "packages/agent-runtime-worker/src/job-runner.ts") == "mm-jobs"
     assert catalog.component_of(cat, "packages/agent-runtime-worker/src/safe-drop-dir.ts") == "mm-isolation"
     assert catalog.component_of(cat, "tests/review_pipeline/test_review.py") is None
+    assert catalog.component_of(cat, "config/teams/software-factory/team/bootstrap.md") == "team-software-factory"
     assert catalog.glob_matches("job-*", "job-runner.ts")
     assert not catalog.glob_matches("job-*", "jobs/runner.ts")
+
+
+def test_a_file_of_a_skill_or_a_mission_is_briefed_with_what_must_hold_there():
+    sys.path.insert(0, str(REPO / "config" / "teams" / "software-factory" / "skills" / "code-queue" / "scripts"))
+    import catalog  # noqa: E402
+
+    cat, entries = catalog.load(str(REPO))
+    skill = catalog.expectations(cat, entries, "packages/skills/review-pipeline/scripts/review.py")
+    assert "`work-item.lead-checked`" in skill and "register-item" not in skill
+    mission = catalog.expectations(
+        cat, entries, "config/teams/software-factory/skills/findings-register/scripts/items.py")
+    assert "`register-item.moves-by-policy`" in mission and "`factory.every-defect-blocks`" in mission
+    other = catalog.expectations(cat, entries, "packages/skills/data-factory/scripts/catalog.py")
+    assert "work-item" not in other
 
 
 def callers_repo(tmp_path, files):

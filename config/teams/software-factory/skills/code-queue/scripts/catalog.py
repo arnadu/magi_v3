@@ -2,7 +2,9 @@
 trace's entry points (docs/security/entry-points.json) at the reviewed commit: the component the
 file belongs to, the operations that component is the home of and their rules, the operations
 the file's entry points serve, and the stores the component writes with their entity's
-invariants. It is what a piece is judged against for "does it do what is intended".
+invariants. A file of a platform skill or of a mission's configuration is also given what must
+hold in that scope (ADR-0045). It is what a piece is judged against for "does it do what is
+intended".
 
 The component rule mirrors `componentsOwning` in packages/agent-config/src/baseline/components.ts:
 the component's root must prefix the path; then `**` owns everything under it, a pattern ending
@@ -47,6 +49,24 @@ def component_of(catalog, path):
     return None
 
 
+def invariant_line(i, indent=""):
+    return (f"{indent}- `{i['id']}`: {i['text']}"
+            + ("" if i.get("enforced") else " (not yet enforced)"))
+
+
+def scope_lines(catalog, path):
+    """What must hold in the skill or the mission `path` belongs to, as briefing lines."""
+    scope = next((s for s in catalog.get("scopes", []) if path.startswith(s["root"] + "/")), None)
+    if scope is None:
+        return []
+    rules = [i for e in catalog.get("entities", []) if e.get("scope") == scope["id"]
+             for i in e["invariants"]] + scope["invariants"]
+    if not rules:
+        return []
+    return [f"\nWhat must hold in {scope['title']} (`{scope['id']}`), which this file is part of:",
+            *(invariant_line(i) for i in rules)]
+
+
 def load(tree):
     """(catalog, entry points) from the reviewed tree; empty when the commit predates them."""
     def read(*parts, default):
@@ -65,7 +85,8 @@ def expectations(catalog, entries, path):
     comp = component_of(catalog, path)
     ops = {o["id"]: o for o in catalog.get("operations", [])}
     served = sorted({e.get("tag") for e in entries if e.get("file") == path} & set(ops))
-    if comp is None and not served:
+    of_scope = scope_lines(catalog, path)
+    if comp is None and not served and not of_scope:
         return None
     lines = ["## What MAGI expects of this code (the catalog)", ""]
     if comp:
@@ -93,7 +114,5 @@ def expectations(catalog, entries, path):
             e = entities.get(s.get("entity") or "")
             lines.append(f"- `{s['collection']}`: {role}"
                          + (f"; entity `{e['id']}`, states {', '.join(e['states'])}" if e else ""))
-            for i in (e or {}).get("invariants", []):
-                lines.append(f"  - `{i['id']}`: {i['text']}"
-                             + ("" if i.get("enforced") else " (not yet enforced)"))
-    return "\n".join(lines)
+            lines += [invariant_line(i, "  ") for i in (e or {}).get("invariants", [])]
+    return "\n".join(lines + of_scope)

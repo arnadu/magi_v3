@@ -39,6 +39,7 @@ def test_the_life_cycle_from_open_to_done(tmp_path, monkeypatch):
 
 
 def test_moves_the_policy_refuses(tmp_path, monkeypatch, capsys):
+    """register-item.moves-by-policy: a move the policy does not allow is refused and changes nothing."""
     assert opened(tmp_path, monkeypatch, who="appsec") == 1, "only its owner opens a CR- item"
     assert opened(tmp_path, monkeypatch, owner="appsec") == 1, "a CR- item is owned by the code reviewer"
     assert opened(tmp_path, monkeypatch) == 0
@@ -51,16 +52,35 @@ def test_moves_the_policy_refuses(tmp_path, monkeypatch, capsys):
     assert run(tmp_path, "code-reviewer", monkeypatch, "update", "CR-018", "--severity", "high") == 1
     err = capsys.readouterr().err
     assert "may not" in err and "needs --reason" in err and "needs --ref" in err
-    assert run(tmp_path, "code-reviewer", monkeypatch, "close", "CR-018", "--reason", "not worth fixing",
-               "--note", "x") == 1, "no finding is closed as not worth fixing"
-    assert "is not one of" in capsys.readouterr().err
     assert items.replay(str(tmp_path))[0]["CR-018"]["state"] == "verified"
     assert run(tmp_path, "code-reviewer", monkeypatch, "close", "CR-018", "--reason", "mistake",
                "--note", "x.ts:12 already checks it") == 0
     assert run(tmp_path, "code-reviewer", monkeypatch, "update", "CR-018", "--title", "y") == 1, "closed"
 
 
+def test_an_item_is_closed_only_for_an_allowed_reason(tmp_path, monkeypatch, capsys):
+    """register-item.none-ignored: "not worth fixing" closes nothing; an accepted risk names its decision."""
+    assert opened(tmp_path, monkeypatch) == 0
+    close = ("close", "CR-018", "--note", "x", "--reason")
+    assert run(tmp_path, "code-reviewer", monkeypatch, *close, "not worth fixing") == 1
+    assert "is not one of" in capsys.readouterr().err
+    assert run(tmp_path, "code-reviewer", monkeypatch, *close, "accepted risk") == 1
+    assert items.replay(str(tmp_path))[0]["CR-018"]["state"] == "verified"
+    assert run(tmp_path, "code-reviewer", monkeypatch, *close, "accepted risk", "--ref", "mail 12") == 0
+
+
+def test_a_fix_ends_an_item_only_when_its_owner_confirms_it(tmp_path, monkeypatch):
+    """register-item.owner-confirms: whoever made the fix, and the lead, cannot end the item."""
+    assert opened(tmp_path, monkeypatch) == 0
+    assert run(tmp_path, "documenter", monkeypatch, "fix", "CR-018", "--ref", "abc1234") == 0
+    assert items.replay(str(tmp_path))[0]["CR-018"]["state"] == "fixed"
+    for who in ("documenter", "dev-lead"):
+        assert run(tmp_path, who, monkeypatch, "confirm", "CR-018", "--note", "x") == 1
+    assert run(tmp_path, "code-reviewer", monkeypatch, "confirm", "CR-018", "--note", "read it") == 0
+
+
 def test_a_line_written_by_hand_is_reported_and_left_out(tmp_path, monkeypatch, capsys):
+    """register-item.history-kept: a line that breaks the schema or the policy does not count."""
     assert opened(tmp_path, monkeypatch) == 0
     with open(tmp_path / "events.jsonl", "a", encoding="utf-8") as f:
         f.write("not json\n")

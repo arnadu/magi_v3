@@ -43,6 +43,7 @@ def test_open_items_are_grouped_and_ended_ones_left_out():
 
 
 def test_an_item_past_its_deadline_is_shown_first_with_its_due_date():
+    """register-item.deadline: each severity's deadline, counted from the day it was verified."""
     old_low = entry("DC-040", "LOW", found="2026-05-01")  # due 2026-10-28
     old_high = entry("CR-030", "HIGH", found="2026-11-01")  # due 2026-12-01
     fresh_high = entry("CR-031", "HIGH", found="2026-11-20")  # due 2026-12-20

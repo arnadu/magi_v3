@@ -5,10 +5,10 @@
  * of and their rules, the stores it writes and their entities' invariants. The Markdown documents
  * are for people; this one is for code, so it carries ids rather than prose layout.
  */
-import { COMPONENTS } from "./components.js";
 import { ENTITIES } from "./entities.js";
-import { OPERATIONS } from "./operations.js";
 import { PLATFORM_INVARIANTS } from "./platform-invariants.js";
+import type { ScopedCatalog } from "./scope-shapes.js";
+import { PLATFORM_CATALOG } from "./scopes.js";
 import { SECURITY_INVARIANTS } from "./security-invariants.js";
 import { DATA_STORES } from "./stores.js";
 import type { Invariant } from "./types.js";
@@ -19,25 +19,32 @@ const invariant = (i: Invariant) => ({
 	enforced: i.enforcedBy.length > 0,
 });
 
-export function renderCatalogJson(): string {
+export function renderCatalogJson(scopes: readonly ScopedCatalog[]): string {
+	const all = [PLATFORM_CATALOG, ...scopes];
 	const catalog = {
 		about:
-			"Generated from packages/agent-config/src/baseline/ by `npm run docs:baseline`; edit the catalog, not this file. A file belongs to the component whose root contains it and one of whose paths matches the rest of its path: `dir/` a directory, `**` the whole root, anything else a glob.",
-		components: COMPONENTS.map((c) => ({
-			id: c.id,
-			name: c.name,
-			layer: c.layer,
-			root: c.root,
-			paths: c.paths,
-		})),
-		operations: OPERATIONS.map((o) => ({
-			id: o.id,
-			intent: o.intent,
-			actors: o.actors,
-			home: o.home,
-			rules: o.rules,
-			...(o.planned ? { planned: true } : {}),
-		})),
+			"Generated from packages/agent-config/src/baseline/ by `npm run docs:baseline`; edit the catalog, not this file. A file belongs to the component whose root contains it and one of whose paths matches the rest of its path: `dir/` a directory, `**` the whole root, anything else a glob. Each component, operation and entity carries its scope (ADR-0045); `scopes` lists those beside the platform, and what must always hold in each.",
+		components: all.flatMap((k) =>
+			k.components.map((c) => ({
+				id: c.id,
+				scope: k.scope,
+				name: c.name,
+				layer: c.layer,
+				root: c.root,
+				paths: c.paths,
+			})),
+		),
+		operations: all.flatMap((k) =>
+			k.operations.map((o) => ({
+				id: o.id,
+				scope: k.scope,
+				intent: o.intent,
+				actors: o.actors,
+				home: o.home,
+				rules: o.rules,
+				...(o.planned ? { planned: true } : {}),
+			})),
+		),
 		stores: DATA_STORES.map((s) => ({
 			collection: s.collection,
 			owner: s.owner,
@@ -49,11 +56,20 @@ export function renderCatalogJson(): string {
 						e.store.collection === s.collection,
 				)?.id ?? null,
 		})),
-		entities: ENTITIES.map((e) => ({
-			id: e.id,
-			name: e.name,
-			states: e.states.map((s) => s.id),
-			invariants: e.invariants.map(invariant),
+		entities: all.flatMap((k) =>
+			k.entities.map((e) => ({
+				id: e.id,
+				scope: k.scope,
+				name: e.name,
+				states: e.states.map((s) => s.id),
+				invariants: e.invariants.map(invariant),
+			})),
+		),
+		scopes: scopes.map((c) => ({
+			id: c.scope,
+			title: c.title,
+			root: c.root,
+			invariants: c.invariants.map(invariant),
 		})),
 		platformInvariants: PLATFORM_INVARIANTS.map(invariant),
 		securityInvariants: SECURITY_INVARIANTS.map(invariant),

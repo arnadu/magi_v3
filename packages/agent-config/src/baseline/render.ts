@@ -12,74 +12,30 @@ import { JOURNEYS } from "./journeys.js";
 import { OPERATIONS } from "./operations.js";
 import { PLATFORM_INVARIANTS } from "./platform-invariants.js";
 import { renderCatalogJson } from "./render-json.js";
+import {
+	actorsTable,
+	BASELINE_STATUS,
+	code,
+	entitySection,
+	invariantLine,
+	journeysTable,
+	operationsTable,
+	header as statusHeader,
+	table,
+} from "./render-parts.js";
+import { renderScopePages } from "./render-scopes.js";
+import type { ScopedCatalog } from "./scope-shapes.js";
 import { SECURITY_INVARIANTS } from "./security-invariants.js";
 import { DATA_STORES, EXTERNAL_SYSTEMS } from "./stores.js";
-import type {
-	BaselineStatus,
-	Enforcement,
-	Invariant,
-	OperationGroup,
-	Plane,
-} from "./types.js";
+import type { OperationGroup, Plane } from "./types.js";
 
-export const BASELINE_STATUS: { status: BaselineStatus; since: string } = {
-	status: "approved",
-	since: "2026-11-19",
-};
-
-function cell(text: string): string {
-	return text.replace(/\|/g, "\\|").replace(/\n/g, " ");
-}
-
-function table(head: string[], rows: string[][]): string {
-	return [
-		`| ${head.join(" | ")} |`,
-		`|${head.map(() => "---").join("|")}|`,
-		...rows.map((r) => `| ${r.map(cell).join(" | ")} |`),
-	].join("\n");
-}
-
-const code = (s: string) => `\`${s}\``;
-const list = (xs: readonly string[]) => xs.join(", ");
-
-function header(title: string, intro: string): string {
-	const status =
-		BASELINE_STATUS.status === "draft"
-			? `**Draft since ${BASELINE_STATUS.since}, awaiting the product owner's approval.**`
-			: `**Approved ${BASELINE_STATUS.since}.**`;
-	return [
-		"<!-- Generated from packages/agent-config/src/baseline/ by `npm run docs:baseline`. Edit the catalog, not this file. -->",
-		"",
-		`# ${title}`,
-		"",
-		`${status} ${intro}`,
-		"",
-	].join("\n");
-}
-
-function enforcement(e: Enforcement): string {
-	switch (e.kind) {
-		case "test":
-			return "a test";
-		case "scan":
-			return `scan ${code(e.query)}`;
-		case "runtime":
-			return `runtime check in ${e.where}`;
-		case "review":
-			return "review";
-	}
-}
-
-function invariantLine(i: Invariant): string {
-	const facts = [
-		i.enforcedBy.length > 0
-			? `enforced by ${i.enforcedBy.map(enforcement).join(", ")}`
-			: "not yet enforced",
-		...(i.decidedBy ? [`decided in ${i.decidedBy}`] : []),
-		...(i.open ? [`**open decision:** ${i.open}`] : []),
-	];
-	return `- ${code(i.id)}: ${i.text} *(${facts.join("; ")})*`;
-}
+const header = (title: string, intro: string) =>
+	statusHeader(
+		title,
+		intro,
+		BASELINE_STATUS,
+		"packages/agent-config/src/baseline/",
+	);
 
 function renderActors(): string {
 	return [
@@ -87,10 +43,7 @@ function renderActors(): string {
 			"Actors",
 			"Who can ask MAGI for something. The last column is how the code is reached; scans use it to say which actor an entry point serves. Other baselines: [README](README.md).",
 		),
-		table(
-			["Id", "Actor", "Authority", "Reaches MAGI through"],
-			ACTORS.map((a) => [code(a.id), a.name, a.authority, a.reachesThrough]),
-		),
+		actorsTable(ACTORS),
 		"",
 		ACTORS_NOTE,
 		"",
@@ -104,49 +57,7 @@ function renderEntities(): string {
 			'What actors work with, each one\'s states, and the transitions the product intends. "Stored as" is the join with the code. A status write the code makes that is not a transition below is a finding, and so is a transition below that no code makes.',
 		),
 	];
-	for (const e of ENTITIES) {
-		const store =
-			e.store.kind === "collection"
-				? `Stored as ${code(e.store.collection)} (${code(e.store.type)}${e.store.statusField ? `, field ${code(e.store.statusField)}` : ""}).`
-				: `Stored in: ${e.store.where}.`;
-		parts.push(`## ${e.name} (${code(e.id)})`, "", store);
-		if (e.notes) parts.push("", e.notes);
-		parts.push(
-			"",
-			table(
-				["State", "Meaning"],
-				e.states.map((s) => [
-					code(s.id) +
-						(s.planned ? " (planned)" : "") +
-						(s.stored === null
-							? " (not stored distinctly)"
-							: s.stored
-								? ` (stored as ${code(s.stored)})`
-								: ""),
-					s.meaning,
-				]),
-			),
-			"",
-		);
-		if (e.transitions.length > 0) {
-			parts.push(
-				table(
-					["From", "Event", "To", "Who", "Note"],
-					e.transitions.map((t) => [
-						t.from === null ? "—" : code(t.from),
-						t.event,
-						code(t.to),
-						list(t.actors),
-						t.note ?? "",
-					]),
-				),
-				"",
-			);
-		}
-		if (e.invariants.length > 0) {
-			parts.push("Invariants:", ...e.invariants.map(invariantLine), "");
-		}
-	}
+	for (const e of ENTITIES) parts.push(...entitySection(e));
 	parts.push(
 		"## Platform-wide invariants",
 		"",
@@ -190,11 +101,8 @@ const DEFINITIONS = [
 	"**D7. Entry point.** Every place a request enters MAGI: a route, a tool, a copilot action, a Tool API name, a timer or event, and a file the daemon reads as a request (a job in `shared/jobs/pending/`, a schedule in `shared/schedules/`). Each declares the operation it serves, or an entry class; for a file request, the code that reads the file declares it.",
 	"**D8. A step started only by another operation** names it (started by) and needs no entry point of its own; the trace checks that the parent's entry points reach it.",
 	"**D9. Planned.** An operation the product needs and the code does not provide yet; the deviations the trace reports for it are expected until it is built.",
-	"**D10. Journeys** are an actor's goals end to end, the operator's and the agents' ([journeys.md](journeys.md)). Every operation an operator, a copilot or an agent asks for appears in at least one; only the platform's own may have none.",
+	"**D10. Journeys** are an actor's goals end to end, the operator's and the agents' ([journeys.md](journeys.md)). Every operation an operator, a copilot or an agent asks for appears in at least one; only the platform's own may have none. The journey may be a platform skill's or a mission's ([README](README.md#platform-skills-and-missions)).",
 ];
-
-const READ_RULE =
-	"The same figure wherever it is shown; reading never changes it";
 
 function renderOperations(): string {
 	const parts = [
@@ -208,23 +116,7 @@ function renderOperations(): string {
 	];
 	for (const group of Object.keys(GROUP_TITLES) as OperationGroup[]) {
 		const ops = OPERATIONS.filter((o) => o.group === group);
-		parts.push(
-			`## ${GROUP_TITLES[group]}`,
-			"",
-			table(
-				["Id", "Intent", "Actors", "Home", "Rules that hold for every actor"],
-				ops.map((o) => [
-					code(o.id) +
-						(o.read ? " (read)" : "") +
-						(o.planned ? " (planned)" : ""),
-					o.intent + (o.startedBy ? ` Started by ${code(o.startedBy)}.` : ""),
-					list(o.actors),
-					code(o.home),
-					[...(o.read ? [READ_RULE] : []), ...o.rules].join("; "),
-				]),
-			),
-			"",
-		);
+		parts.push(`## ${GROUP_TITLES[group]}`, "", operationsTable(ops), "");
 	}
 	parts.push(
 		"## Entry classes",
@@ -246,16 +138,7 @@ function renderJourneys(): string {
 			"Journeys",
 			"The journeys MAGI must support: the operator's (`J-`), with the copilots, and the agents' (`A-`); the actors expected to complete each one, and the operations they use. A journey is verified by walking it for every expected actor: each step reachable, each hand-off reported back, the same result whoever asks. Each journey should have an end-to-end test or scenario that names its id.",
 		),
-		table(
-			["Id", "Journey", "Actors", "Operations", "Note"],
-			JOURNEYS.map((j) => [
-				j.id,
-				j.title,
-				list(j.actors),
-				j.operations.map(code).join(", "),
-				j.note ?? "",
-			]),
-		),
+		journeysTable(JOURNEYS),
 		"",
 	].join("\n");
 }
@@ -334,14 +217,17 @@ function renderComponents(): string {
 	return parts.join("\n");
 }
 
-/** Every rendered document, keyed by its path from the repository root. */
-export function renderBaselineDocs(): Record<string, string> {
+/** Every generated document, keyed by its path from the repository root. */
+export function renderBaselineDocs(
+	scopes: readonly ScopedCatalog[],
+): Record<string, string> {
 	return {
 		"docs/product/actors.md": renderActors(),
 		"docs/product/entities.md": renderEntities(),
 		"docs/product/operations.md": renderOperations(),
 		"docs/product/journeys.md": renderJourneys(),
 		"docs/architecture/components.md": renderComponents(),
-		"docs/product/catalog.json": renderCatalogJson(),
+		"docs/product/catalog.json": renderCatalogJson(scopes),
+		...renderScopePages(scopes),
 	};
 }

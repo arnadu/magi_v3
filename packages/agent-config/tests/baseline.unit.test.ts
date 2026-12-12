@@ -6,8 +6,15 @@
  * References between baselines (an operation's actors and home, a journey's
  * operations, a transition's states) are checked by `tsc`.
  */
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	statSync,
+	writeFileSync,
+} from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FINDING_KINDS } from "../../../scripts/trace/findings.mjs";
 import {
@@ -16,8 +23,9 @@ import {
 	componentsOwning,
 	DATA_STORES,
 	ENTITIES,
-	ENTRY_CLASSES,
+	fillScopeIndex,
 	JOURNEYS,
+	loadScopedCatalogs,
 	OPERATIONS,
 	PLATFORM_INVARIANTS,
 	patternOwns,
@@ -48,10 +56,17 @@ function statSafe(p: string): boolean {
 const ROOTS = [...new Set(COMPONENTS.map((c) => c.root))];
 const SOURCES = ROOTS.flatMap((r) => [...files(join(ROOT, r))]);
 
+/** The platform skills' and the missions' catalogs (ADR-0045). */
+const SCOPES = loadScopedCatalogs(ROOT);
+
 const INVARIANTS = [
 	...ENTITIES.flatMap((e) => e.invariants),
 	...PLATFORM_INVARIANTS,
 	...SECURITY_INVARIANTS,
+	...SCOPES.flatMap((c) => [
+		...c.entities.flatMap((e) => e.invariants),
+		...c.invariants,
+	]),
 ];
 
 /** Every test title in the repository's unit and integration tests. */
@@ -140,22 +155,10 @@ function duplicates(ids: readonly string[]): string[] {
 }
 
 describe("baseline catalog", () => {
-	it("has unique ids", () => {
-		expect(duplicates(ACTORS.map((a) => a.id))).toEqual([]);
-		expect(duplicates(COMPONENTS.map((c) => c.id))).toEqual([]);
-		expect(duplicates(ENTITIES.map((e) => e.id))).toEqual([]);
-		expect(duplicates(OPERATIONS.map((o) => o.id))).toEqual([]);
-		expect(duplicates(JOURNEYS.map((j) => j.id))).toEqual([]);
-		expect(
-			duplicates([
-				...OPERATIONS.map((o) => o.id),
-				...ENTRY_CLASSES.map((c) => c.id),
-			]),
-		).toEqual([]);
-		expect(duplicates(INVARIANTS.map((i) => i.id))).toEqual([]);
-		for (const e of ENTITIES) {
+	it("has unique state ids in each entity", () => {
+		// Ids of entries are unique across every scope: catalog-scopes.unit.test.ts.
+		for (const e of [...ENTITIES, ...SCOPES.flatMap((c) => c.entities)])
 			expect(duplicates(e.states.map((s) => s.id)), e.id).toEqual([]);
-		}
 	});
 
 	it("places every source file in exactly one component", () => {
@@ -184,10 +187,13 @@ describe("baseline catalog", () => {
 	it("puts every operation an actor asks for in a journey (D10)", () => {
 		// Only the platform's own operations (timers, events, steps another
 		// operation starts) may have no journey; their rules check them.
-		const inJourney = new Set<string>(JOURNEYS.flatMap((j) => j.operations));
-		const without = OPERATIONS.filter(
-			(o) => o.actors.some((a) => a !== "PLT") && !inJourney.has(o.id),
-		).map((o) => o.id);
+		// A journey may be a skill's or a mission's.
+		const journeys = [...JOURNEYS, ...SCOPES.flatMap((c) => c.journeys)];
+		const inJourney = new Set<string>(journeys.flatMap((j) => j.operations));
+		const operations = [...OPERATIONS, ...SCOPES.flatMap((c) => c.operations)];
+		const without = operations
+			.filter((o) => o.actors.some((a) => a !== "PLT") && !inJourney.has(o.id))
+			.map((o) => o.id);
 		expect(without).toEqual([]);
 	});
 
@@ -240,11 +246,28 @@ describe("baseline catalog", () => {
 	});
 
 	it("renders docs/product and docs/architecture from the catalog", () => {
-		for (const [path, rendered] of Object.entries(renderBaselineDocs())) {
+		const readme = "docs/product/README.md";
+		const docs = {
+			...renderBaselineDocs(SCOPES),
+			[readme]: fillScopeIndex(
+				readFileSync(join(ROOT, readme), "utf8"),
+				SCOPES,
+			),
+		};
+		for (const [path, rendered] of Object.entries(docs)) {
 			const abs = join(ROOT, path);
-			if (process.env.UPDATE_BASELINE_DOC === "1") writeFileSync(abs, rendered);
+			if (process.env.UPDATE_BASELINE_DOC === "1") {
+				mkdirSync(dirname(abs), { recursive: true });
+				writeFileSync(abs, rendered);
+			}
+			expect(existsSync(abs), `${path} exists`).toBe(true);
 			expect(readFileSync(abs, "utf8"), path).toBe(rendered);
 		}
+		// A page whose catalog is gone is stale too.
+		const pages = ["skills", "missions"].flatMap((d) => [
+			...files(join(ROOT, "docs/product", d)),
+		]);
+		expect(pages.filter((p) => !(p in docs))).toEqual([]);
 	});
 });
 
@@ -255,9 +278,15 @@ describe("catalog ids used outside the catalog", () => {
 	];
 
 	it("names only journeys that exist in Software Factory's template", () => {
-		const journeys = new Set(JOURNEYS.map((j) => j.id));
+		const journeys = new Set<string>(
+			[...JOURNEYS, ...SCOPES.flatMap((c) => c.journeys)].map((j) => j.id),
+		);
 		const unknown = MAGI_DEV.flatMap((f) =>
-			[...readFileSync(join(ROOT, f), "utf8").matchAll(/\b[JA]-\d{2}[a-z]?\b/g)]
+			[
+				...readFileSync(join(ROOT, f), "utf8").matchAll(
+					/\b(?:J|A|SF)-\d{2}[a-z]?\b/g,
+				),
+			]
 				.map((m) => m[0])
 				.filter((id) => !journeys.has(id))
 				.map((id) => `${f}: ${id}`),
@@ -278,6 +307,12 @@ describe("catalog ids used outside the catalog", () => {
 			...ENTITIES.map((e) => e.id),
 			...OPERATIONS.map((o) => o.id),
 			...INVARIANTS.map((i) => i.id),
+			...SCOPES.flatMap((c) => [
+				...c.actors,
+				...c.components,
+				...c.entities,
+				...c.operations,
+			]).map((e) => e.id),
 		];
 		const problems = Object.entries(coverage.agents).flatMap(
 			([agent, selectors]) =>

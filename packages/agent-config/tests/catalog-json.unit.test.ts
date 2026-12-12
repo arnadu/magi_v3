@@ -1,7 +1,10 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderCatalogJson } from "../src/baseline/render-json.js";
+import { loadScopedCatalogs } from "../src/baseline/scopes.js";
 
-const catalog = JSON.parse(renderCatalogJson()) as {
+const scopes = loadScopedCatalogs(join(__dirname, "..", "..", ".."));
+const catalog = JSON.parse(renderCatalogJson(scopes)) as {
 	components: { id: string; root: string; paths: string[] }[];
 	operations: { id: string; home: string; rules: string[] }[];
 	stores: {
@@ -10,7 +13,8 @@ const catalog = JSON.parse(renderCatalogJson()) as {
 		alsoWrittenBy: string[];
 		entity: string | null;
 	}[];
-	entities: { id: string; invariants: { id: string }[] }[];
+	entities: { id: string; scope: string; invariants: { id: string }[] }[];
+	scopes: { id: string; root: string; invariants: { id: string }[] }[];
 };
 
 describe("docs/product/catalog.json", () => {
@@ -32,6 +36,21 @@ describe("docs/product/catalog.json", () => {
 		expect(schedules?.entity).toBe("schedule");
 		for (const s of catalog.stores)
 			if (s.entity) expect(entities).toContain(s.entity);
+	});
+
+	it("says whose each entry is, and what must hold in each scope", () => {
+		const scopeOf = (id: string) =>
+			catalog.entities.find((e) => e.id === id)?.scope;
+		expect(scopeOf("mission")).toBe("platform");
+		expect(scopeOf("work-item")).toBe("skill:review-pipeline");
+		expect(scopeOf("register-item")).toBe("mission:software-factory");
+		const factory = catalog.scopes.find(
+			(s) => s.id === "mission:software-factory",
+		);
+		expect(factory?.root).toBe("config/teams/software-factory");
+		expect(factory?.invariants.map((i) => i.id)).toContain(
+			"factory.every-defect-blocks",
+		);
 	});
 
 	it("carries each operation's rules", () => {

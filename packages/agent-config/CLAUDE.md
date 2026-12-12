@@ -21,6 +21,8 @@ architecture baselines (`src/baseline/`). Loaded on top of the root
   are rendered from it by `npm run docs:baseline`. A new source file must fall in exactly one
   component's path patterns (`tests/baseline.unit.test.ts`). The product owner approves every
   change to the catalog's content.
+- A platform skill's and a mission's own entries are not here but in their `baseline.yaml`
+  (ADR-0045); `src/baseline/scopes.ts` loads and checks them. Nothing here may name them.
 
 ## Storage (MongoDB collections)
 

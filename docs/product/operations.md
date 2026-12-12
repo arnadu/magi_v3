@@ -24,7 +24,7 @@
 
 **D9. Planned.** An operation the product needs and the code does not provide yet; the deviations the trace reports for it are expected until it is built.
 
-**D10. Journeys** are an actor's goals end to end, the operator's and the agents' ([journeys.md](journeys.md)). Every operation an operator, a copilot or an agent asks for appears in at least one; only the platform's own may have none.
+**D10. Journeys** are an actor's goals end to end, the operator's and the agents' ([journeys.md](journeys.md)). Every operation an operator, a copilot or an agent asks for appears in at least one; only the platform's own may have none. The journey may be a platform skill's or a mission's ([README](README.md#platform-skills-and-missions)).
 
 ## Missions
 

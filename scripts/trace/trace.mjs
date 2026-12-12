@@ -144,7 +144,10 @@ const result = computeFindings(
 	writes,
 	sarif,
 	againstLayering(b, imports.edges),
-	{ copilotDisabledTools: copilotConfig.agents?.[0]?.disabledTools ?? [] },
+	{
+		copilotDisabledTools: copilotConfig.agents?.[0]?.disabledTools ?? [],
+		scopes: b.loadScopedCatalogs(ROOT),
+	},
 );
 markNew(result.findings, previous);
 

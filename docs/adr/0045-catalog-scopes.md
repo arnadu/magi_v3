@@ -1,7 +1,7 @@
 # ADR-0045: One catalog in scopes: the platform, each platform skill, each mission kept in the repository
 
-**Status:** Accepted (2026-12-11) by the sponsor. To be built as roadmap deliverable
-`catalog-scopes` (sprint 30, before `review-before-merge`).
+**Status:** Accepted (2026-12-11) by the sponsor. Built 2026-12-12 (roadmap deliverable
+`catalog-scopes`); see "As built".
 **Relates to:** ADR-0036 (product and architecture baselines), ADR-0040 (work queues),
 ADR-0043 (the factory's register of work).
 
@@ -89,3 +89,21 @@ invariants.
   `tests/review_pipeline/` keep naming ids as they do.
 - One more check in CI (scopes, unique ids, direction), and one YAML file per skill or mission
   that has requirements; a skill with none needs no file.
+
+## As built (2026-12-12)
+
+- The loader and the checks are `scopes.ts`, the Zod shapes `scope-shapes.ts`, both in
+  `packages/agent-config/src/baseline/`. The direction is checked on the references between
+  entries and on ids named in an entry's wording.
+- A mission's component (decision 6) comes with its `baseline.yaml`: a mission without a catalog
+  has no component yet, since nothing would name it.
+- An entity's transitions can be read from the policy its code enforces (`transitionsFrom`).
+  What each state means is written in the catalog; the loader refuses a state the policy does not
+  use, or one it uses that the catalog does not describe.
+- Each catalog says whether the product owner has approved it (`approval`), since each is
+  approved on its own.
+- The trace joins the invariants of every scope (which ones nothing enforces). It does not join
+  their operations: their code is Python and shell, which the scans do not read and where no entry
+  point declares an operation.
+- `docs/product/catalog.json` carries every scope, so the code queue briefs an investigator
+  reading a skill's or a mission's file with what must hold there.

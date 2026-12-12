@@ -10,6 +10,13 @@ actors, entities and their states, operations, journeys. The code says what it d
 are joined by ids, put in by hand at a few places and checked by machine; everything else
 (what each entry point reaches, which code writes a status) is computed by scans.
 
+The catalog has scopes ([ADR-0045](../adr/0045-catalog-scopes.md)), given by where an entry is
+written: the platform's in `packages/agent-config/src/baseline/`, a platform skill's in
+`packages/skills/<name>/baseline.yaml`, a mission's in `config/teams/<template>/baseline.yaml`.
+Put a requirement with what it is about: a rule that holds for one skill or one mission is not
+the platform's. A test refuses an id used twice, and a reference against the direction mission →
+skill → platform.
+
 ## Every entry point declares what it serves
 
 An entry point is anything an actor or the platform starts work through: a route, a tool, a
@@ -159,6 +166,8 @@ approves it.
 | New status value or transition | Add the state and the transition to the entity | trace (`status.*`) |
 | Function the catalog names renamed or moved | Update the invariant's `runtime` location | baseline test |
 | Journey or operation id renamed | Also in Software Factory's template (`config/teams/software-factory/`) | baseline test (journeys, coverage) |
+| A skill's or a mission's rule, role or life cycle changed | Its `baseline.yaml`, in the same commit; a first rule creates the file | review (the file's shape, ids and references: the baseline tests) |
+| Agent added to a mission that has a catalog | An actor in its `baseline.yaml` | scope test |
 | Catalog gap closed | Update or remove its entry in `catalogGaps` in `docs/roadmap.json` (shown in the roadmap's "Backlog: catalog gaps") | `roadmap.py check` (each gap names a known deliverable) |
 | Planned operation built | Remove `planned` | nothing: by hand |
 | New invariant enforced | Name the test, scan or runtime check in `enforcedBy` | baseline test (that it exists) |

@@ -1,0 +1,246 @@
+# The catalog of Software Factory: what this mission is meant to do (scope
+# mission:software-factory, ADR-0045). Rendered to docs/product/missions/software-factory.md by
+# `npm run docs:baseline`. The sponsor approves every change. May name the platform's and the
+# platform skills' entries. `planned` marks what is decided and not built yet.
+title: Software Factory
+about: >-
+  Reviews and steers the development of MAGI: its reviewers verify defects, its lead orders the
+  work, the developer builds it, and the sponsor decides what is merged. The reasoning is in
+  ADR-0043 and docs/plans/review-before-merge.md.
+approval: { status: draft, since: "2026-12-12" }
+
+actors:
+  - id: sponsor
+    name: The sponsor, owner of the mission and of MAGI
+    authority: >-
+      Decides scope, dates and the order of the roadmap; approves every merge, every sprint closure
+      and every change to the catalog; alone accepts a risk or moves a deadline
+    reachesThrough: The cockpit, as the platform's operator (`OP`); conversation with the developer
+  - id: developer
+    name: "The developer: the coding assistant that builds MAGI, outside the mission"
+    authority: >-
+      Builds the item the lead hands over; challenges an item with facts; recommends a merge with the
+      lead; merges once the sponsor has approved
+    reachesThrough: Mail to and from the address `developer`; commits to the repository
+  - id: dev-lead
+    name: Development lead
+    authority: >-
+      Places every verified item, picks the developer's next one, uses the expedite lane under its
+      rule; recommends a merge; supervises the reviewers
+    reachesThrough: Agent tools; `items.py`
+  - id: product-manager
+    name: Product manager
+    authority: >-
+      Keeps the roadmap and its order with the sponsor; answers questions of scope and acceptance;
+      checks a deliverable against its acceptance check
+    reachesThrough: Agent tools; `roadmap.py`
+  - id: code-reviewer
+    name: Code reviewer
+    authority: >-
+      Verifies leads about the code and owns their items (`CR-`); approves the review of a change;
+      judges a disputed defect
+    reachesThrough: Agent tools; `items.py`; the code queue
+  - id: appsec
+    name: Application security architect
+    authority: Verifies security leads and owns their items (`MD-`); reviews the security-relevant part of a change
+    reachesThrough: Agent tools; `items.py`; alert triage
+  - id: documenter
+    name: Documenter
+    authority: Verifies that the documentation agrees with the code and owns its items (`DC-`)
+    reachesThrough: Agent tools; `items.py`
+  - id: qa-lead
+    name: QA lead
+    authority: Verifies that the journeys work as intended and owns its items (`QA-`)
+    reachesThrough: Agent tools; `items.py`
+
+entities:
+  - id: register-item
+    name: Register item (one piece of work)
+    store:
+      kind: other
+      where: >-
+        `reports/register/events.jsonl` in the mission's shared folder, one event per change, written
+        through `items.py`; the state is the replay of the item's events
+    states:
+      - id: verified
+        meaning: Its owner has confirmed it by reading the code; its deadline runs from here
+      - id: placed
+        meaning: The lead has decided when it is worked, with the reason
+      - id: in progress
+        meaning: Handed to the developer
+      - id: fixed
+        meaning: A commit claims to fix it; not yet confirmed
+      - id: done
+        meaning: Its owner has read the fix and confirmed it
+      - id: closed
+        meaning: Left the list without a fix, for one of the allowed reasons
+    # The moves, who may make them and what each needs have one home, the policy items.py enforces.
+    transitionsFrom:
+      policy: skills/findings-register/scripts/register-policy.json
+      roles:
+        lead: [dev-lead]
+        copilot: [MC]
+        any: [AG, JOB]
+    invariants:
+      - id: register-item.verified
+        text: >-
+          An item enters the register verified: its owner has read the code and says what it read, at
+          which commit. A lead nobody has verified is not an item.
+        enforcedBy: [{ kind: review }]
+        decidedBy: ADR-0043
+      - id: register-item.moves-by-policy
+        text: >-
+          Only the moves of the policy are made, each from the states it allows, by the roles it names,
+          with what it needs; the actor is the OS user, never an argument. A refused move changes
+          nothing.
+        enforcedBy: [{ kind: test }]
+        decidedBy: ADR-0043
+      - id: register-item.history-kept
+        text: >-
+          Every change is an event appended to the log, never an edit of an earlier one; a line that
+          breaks the schema or the policy is reported and does not count.
+        enforcedBy: [{ kind: test }]
+        decidedBy: ADR-0043
+      - id: register-item.none-ignored
+        text: >-
+          No finding is ignored. An item leaves the list only when its fix is confirmed, or closed as a
+          mistake, no longer a finding, a duplicate, withdrawn, or a risk the sponsor accepts for a
+          stated period, the last naming the sponsor's decision. "Not worth fixing" is not a reason.
+        enforcedBy: [{ kind: test }]
+        decidedBy: ADR-0043
+      - id: register-item.owner-confirms
+        text: >-
+          A fix is a claim until the item's owner has read it and confirmed it; whoever made the fix does
+          not end the item.
+        enforcedBy: [{ kind: test }]
+        decidedBy: ADR-0043
+      - id: register-item.deadline
+        text: >-
+          A finding's severity is a deadline from the day it was verified: CRITICAL 7 days, HIGH 30,
+          MEDIUM 90, LOW 180. Only the sponsor moves one; an item past its deadline heads the daily brief.
+        enforcedBy: [{ kind: test }]
+        decidedBy: ADR-0043
+
+operations:
+  - id: register.record
+    intent: Open an item of work, or move it through its life
+    actors: [appsec, code-reviewer, documenter, qa-lead, dev-lead, MC]
+    home: team-software-factory
+    rules:
+      - Written only through `items.py`, under a lock, so that writers never interleave
+      - A refused move says which rule refused it
+      - A commit's `Fixes-finding` trailer records the fix and mails the item's owner
+  - id: deliverable.hand-over
+    intent: Give the developer the one item to work on next
+    actors: [dev-lead]
+    home: team-software-factory
+    rules:
+      - The next deliverable in the roadmap's order, unless an item in the expedite lane or a need the lead can justify comes first
+      - One item at a time, written so that the developer can start cold
+      - The developer may challenge it with facts; the lead answers, and the sponsor settles a disagreement
+  - id: deliverable.submit
+    intent: Say that a deliverable's branch is ready for review
+    actors: [developer]
+    home: team-software-factory
+    rules:
+      - The branch is `work/<item-id>`, from `main`, with its code, tests and documentation, and CI is green
+      - Recorded in the register with the head commit it speaks of
+    planned: true
+  - id: change.review
+    intent: Review a change before it is merged, and approve it or return its defects
+    actors: [code-reviewer, appsec, documenter, product-manager]
+    home: team-software-factory
+    rules:
+      - "The code reviewer: every changed piece; appsec: the security-relevant ones; the documenter: the documentation against the code; the product manager: the acceptance check, where it can be shown before the merge"
+      - Each defect is a register item linked to the deliverable and the head commit; each approval is recorded for that head
+      - After a return, only the pieces that changed are reviewed again
+    planned: true
+  - id: merge.approve
+    intent: Decide that a reviewed change is merged to `main`
+    actors: [sponsor]
+    home: team-software-factory
+    rules:
+      - On the recommendation of both the lead and the developer
+      - The approval names the head commit, and is recorded
+      - A push to `main` is refused without it, and refused when the register cannot be read
+      - "A live incident: the sponsor's override, recorded and named in the commit"
+    planned: true
+  - id: deliverable.accept
+    intent: Check a merged deliverable on the dev installation against its acceptance check
+    actors: [product-manager]
+    home: team-software-factory
+    rules:
+      - The deliverable is done only when its check has been performed
+      - The items fixed on the way are confirmed by their owners
+    planned: true
+  - id: sprint.close
+    intent: Close a sprint
+    actors: [sponsor]
+    home: team-software-factory
+    rules:
+      - On the recommendation of the product manager, the lead and the developer, saying what was delivered against the aim, what moved and why
+    planned: true
+
+journeys:
+  - id: SF-01
+    title: Take a deliverable from pick to done
+    actors: [dev-lead, developer, product-manager, code-reviewer, appsec, documenter, sponsor]
+    operations:
+      - deliverable.hand-over
+      - message.send
+      - deliverable.submit
+      - change.review
+      - register.record
+      - merge.approve
+      - deliverable.accept
+    note: >-
+      The development life cycle (ADR-0043). 1 Start: the lead hands it over. 2 Branch. 3 Build: the
+      developer asks the product manager about scope, the lead about priority, the sponsor about
+      decisions above them. 4 Ready. 5 Verify. 6 Return: open defects go back to the developer, then 4
+      again. 7 Merge: recommended, approved, merged. 8 Done: accepted on dev. An expedited item takes the
+      same steps on its own branch and merges first; the deliverable's branch is then rebased
+  - id: SF-02
+    title: Close a sprint when its scope is done
+    actors: [product-manager, dev-lead, developer, sponsor]
+    operations: [message.send, sprint.close]
+
+invariants:
+  - id: factory.every-defect-blocks
+    text: >-
+      No change is merged while a defect found in it is open, whatever its kind: debt, a missing test
+      and poor quality as much as a wrong result. A disputed defect is judged by its reviewer, then by the
+      sponsor; withdrawn defects are counted.
+    enforcedBy: []
+    decidedBy: ADR-0043
+  - id: factory.reviewer-approves
+    text: >-
+      The code reviewer approves the review of a change; no verdict on a change is computed by code
+      alone.
+    enforcedBy: []
+    decidedBy: ADR-0043
+  - id: factory.sponsor-approves-merge
+    text: >-
+      Nothing reaches `main` without the sponsor's approval of that exact head, or the sponsor's recorded
+      override in a live incident.
+    enforcedBy: []
+    decidedBy: ADR-0043
+  - id: factory.two-branches
+    text: "At most two branches are open: the deliverable's, and one for an expedited item."
+    enforcedBy: []
+    decidedBy: ADR-0043
+  - id: factory.expedite-by-rule
+    text: >-
+      An item takes the expedite lane only when it is a verified CRITICAL or HIGH security finding, money
+      leaking or a spend limit broken, or a live incident; the lead reports every use.
+    enforcedBy: [{ kind: review }]
+    decidedBy: ADR-0043
+  - id: factory.sponsor-decides-scope
+    text: >-
+      A change of a deliverable's scope, sprint or date is a change of the roadmap, and only the sponsor
+      approves one.
+    enforcedBy: [{ kind: review }]
+    decidedBy: ADR-0043
+  - id: factory.sprint-ends-on-scope
+    text: A sprint ends when its scope is done, not on a date, and only the sponsor closes it.
+    enforcedBy: [{ kind: review }]
+    decidedBy: ADR-0043

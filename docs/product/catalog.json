@@ -1,8 +1,9 @@
 {
-	"about": "Generated from packages/agent-config/src/baseline/ by `npm run docs:baseline`; edit the catalog, not this file. A file belongs to the component whose root contains it and one of whose paths matches the rest of its path: `dir/` a directory, `**` the whole root, anything else a glob.",
+	"about": "Generated from packages/agent-config/src/baseline/ by `npm run docs:baseline`; edit the catalog, not this file. A file belongs to the component whose root contains it and one of whose paths matches the rest of its path: `dir/` a directory, `**` the whole root, anything else a glob. Each component, operation and entity carries its scope (ADR-0045); `scopes` lists those beside the platform, and what must always hold in each.",
 	"components": [
 		{
 			"id": "cp-api",
+			"scope": "platform",
 			"name": "Mission API",
 			"layer": 3,
 			"root": "packages/control-plane/src",
@@ -25,6 +26,7 @@
 		},
 		{
 			"id": "cp-mission-ops",
+			"scope": "platform",
 			"name": "Mission operations",
 			"layer": 2,
 			"root": "packages/control-plane/src",
@@ -39,6 +41,7 @@
 		},
 		{
 			"id": "cp-machines",
+			"scope": "platform",
 			"name": "Machine lifecycle",
 			"layer": 1,
 			"root": "packages/control-plane/src",
@@ -50,6 +53,7 @@
 		},
 		{
 			"id": "cp-scheduler",
+			"scope": "platform",
 			"name": "Scheduler",
 			"layer": 2,
 			"root": "packages/control-plane/src",
@@ -59,6 +63,7 @@
 		},
 		{
 			"id": "cp-oversight",
+			"scope": "platform",
 			"name": "Resource oversight",
 			"layer": 1,
 			"root": "packages/control-plane/src",
@@ -75,6 +80,7 @@
 		},
 		{
 			"id": "cp-records",
+			"scope": "platform",
 			"name": "Mission records",
 			"layer": 1,
 			"root": "packages/control-plane/src",
@@ -84,6 +90,7 @@
 		},
 		{
 			"id": "cp-copilot",
+			"scope": "platform",
 			"name": "Control copilot",
 			"layer": 4,
 			"root": "packages/control-plane/src",
@@ -95,6 +102,7 @@
 		},
 		{
 			"id": "cp-mc-gateway",
+			"scope": "platform",
 			"name": "Mission-copilot gateway",
 			"layer": 5,
 			"root": "packages/control-plane/src",
@@ -104,6 +112,7 @@
 		},
 		{
 			"id": "cp-edge",
+			"scope": "platform",
 			"name": "Edge and identity",
 			"layer": 2,
 			"root": "packages/control-plane/src",
@@ -119,6 +128,7 @@
 		},
 		{
 			"id": "cp-apps",
+			"scope": "platform",
 			"name": "Apps host",
 			"layer": 2,
 			"root": "packages/control-plane/src",
@@ -128,6 +138,7 @@
 		},
 		{
 			"id": "cp-host",
+			"scope": "platform",
 			"name": "Process host",
 			"layer": 6,
 			"root": "packages/control-plane/src",
@@ -141,6 +152,7 @@
 		},
 		{
 			"id": "mm-daemon",
+			"scope": "platform",
 			"name": "Daemon",
 			"layer": 5,
 			"root": "packages/agent-runtime-worker/src",
@@ -154,6 +166,7 @@
 		},
 		{
 			"id": "mm-agent-loop",
+			"scope": "platform",
 			"name": "Agent loop",
 			"layer": 3,
 			"root": "packages/agent-runtime-worker/src",
@@ -179,6 +192,7 @@
 		},
 		{
 			"id": "mm-tools",
+			"scope": "platform",
 			"name": "Agent tools",
 			"layer": 2,
 			"root": "packages/agent-runtime-worker/src",
@@ -198,6 +212,7 @@
 		},
 		{
 			"id": "mm-mission-copilot",
+			"scope": "platform",
 			"name": "Mission copilot",
 			"layer": 4,
 			"root": "packages/agent-runtime-worker/src",
@@ -208,6 +223,7 @@
 		},
 		{
 			"id": "mm-monitor",
+			"scope": "platform",
 			"name": "Monitor server",
 			"layer": 4,
 			"root": "packages/agent-runtime-worker/src",
@@ -218,6 +234,7 @@
 		},
 		{
 			"id": "mm-jobs",
+			"scope": "platform",
 			"name": "Jobs and schedules",
 			"layer": 4,
 			"root": "packages/agent-runtime-worker/src",
@@ -230,6 +247,7 @@
 		},
 		{
 			"id": "mm-apps",
+			"scope": "platform",
 			"name": "Interactive apps",
 			"layer": 4,
 			"root": "packages/agent-runtime-worker/src",
@@ -239,6 +257,7 @@
 		},
 		{
 			"id": "mm-state",
+			"scope": "platform",
 			"name": "Mission state",
 			"layer": 1,
 			"root": "packages/agent-runtime-worker/src",
@@ -258,6 +277,7 @@
 		},
 		{
 			"id": "mm-isolation",
+			"scope": "platform",
 			"name": "Isolation and mission files",
 			"layer": 1,
 			"root": "packages/agent-runtime-worker/src",
@@ -273,6 +293,7 @@
 		},
 		{
 			"id": "mm-cli",
+			"scope": "platform",
 			"name": "Developer CLI",
 			"layer": 6,
 			"root": "packages/agent-runtime-worker/src",
@@ -284,6 +305,7 @@
 		},
 		{
 			"id": "ui-shell",
+			"scope": "platform",
 			"name": "Cockpit shell",
 			"layer": 3,
 			"root": "packages/cockpit/src",
@@ -304,6 +326,7 @@
 		},
 		{
 			"id": "ui-api",
+			"scope": "platform",
 			"name": "Cockpit API client",
 			"layer": 1,
 			"root": "packages/cockpit/src",
@@ -316,6 +339,7 @@
 		},
 		{
 			"id": "ui-missions",
+			"scope": "platform",
 			"name": "Missions and drafts",
 			"layer": 2,
 			"root": "packages/cockpit/src",
@@ -330,6 +354,7 @@
 		},
 		{
 			"id": "ui-config",
+			"scope": "platform",
 			"name": "Mission configuration",
 			"layer": 2,
 			"root": "packages/cockpit/src",
@@ -347,6 +372,7 @@
 		},
 		{
 			"id": "ui-activity",
+			"scope": "platform",
 			"name": "Mission activity",
 			"layer": 2,
 			"root": "packages/cockpit/src",
@@ -365,6 +391,7 @@
 		},
 		{
 			"id": "ui-files",
+			"scope": "platform",
 			"name": "Mission files",
 			"layer": 2,
 			"root": "packages/cockpit/src",
@@ -375,6 +402,7 @@
 		},
 		{
 			"id": "ui-objectives",
+			"scope": "platform",
 			"name": "Objectives",
 			"layer": 2,
 			"root": "packages/cockpit/src",
@@ -385,6 +413,7 @@
 		},
 		{
 			"id": "ui-limits",
+			"scope": "platform",
 			"name": "Spend, limits and schedules",
 			"layer": 2,
 			"root": "packages/cockpit/src",
@@ -398,6 +427,7 @@
 		},
 		{
 			"id": "ui-copilot",
+			"scope": "platform",
 			"name": "Copilot panel",
 			"layer": 2,
 			"root": "packages/cockpit/src",
@@ -408,6 +438,7 @@
 		},
 		{
 			"id": "ui-apps",
+			"scope": "platform",
 			"name": "Apps",
 			"layer": 2,
 			"root": "packages/cockpit/src",
@@ -419,6 +450,7 @@
 		},
 		{
 			"id": "ui-kit",
+			"scope": "platform",
 			"name": "Cockpit building blocks",
 			"layer": 1,
 			"root": "packages/cockpit/src",
@@ -434,6 +466,7 @@
 		},
 		{
 			"id": "config",
+			"scope": "platform",
 			"name": "Configuration and stored types",
 			"layer": 0,
 			"root": "packages/agent-config/src",
@@ -443,9 +476,20 @@
 		},
 		{
 			"id": "skills",
+			"scope": "platform",
 			"name": "Platform skills",
 			"layer": 0,
 			"root": "packages/skills",
+			"paths": [
+				"**"
+			]
+		},
+		{
+			"id": "team-software-factory",
+			"scope": "mission:software-factory",
+			"name": "Software Factory: configuration",
+			"layer": 0,
+			"root": "config/teams/software-factory",
 			"paths": [
 				"**"
 			]
@@ -454,6 +498,7 @@
 	"operations": [
 		{
 			"id": "mission.create-draft",
+			"scope": "platform",
 			"intent": "Start a mission as an editable draft",
 			"actors": [
 				"OP",
@@ -468,6 +513,7 @@
 		},
 		{
 			"id": "mission.edit-draft",
+			"scope": "platform",
 			"intent": "Change a draft before launch",
 			"actors": [
 				"OP",
@@ -482,6 +528,7 @@
 		},
 		{
 			"id": "mission.launch",
+			"scope": "platform",
 			"intent": "Start a mission from a draft or a template",
 			"actors": [
 				"OP",
@@ -498,6 +545,7 @@
 		},
 		{
 			"id": "mission.suspend",
+			"scope": "platform",
 			"intent": "Stop a mission's machine, keeping its work",
 			"actors": [
 				"OP",
@@ -511,6 +559,7 @@
 		},
 		{
 			"id": "mission.resume",
+			"scope": "platform",
 			"intent": "Bring a suspended or failed mission back",
 			"actors": [
 				"OP",
@@ -527,6 +576,7 @@
 		},
 		{
 			"id": "mission.reconcile",
+			"scope": "platform",
 			"intent": "Keep the stored status in step with the machine's actual state",
 			"actors": [
 				"PLT"
@@ -542,6 +592,7 @@
 		},
 		{
 			"id": "mission.wake",
+			"scope": "platform",
 			"intent": "Start a stopped machine so due work is delivered",
 			"actors": [
 				"PLT"
@@ -555,6 +606,7 @@
 		},
 		{
 			"id": "mission.change-config",
+			"scope": "platform",
 			"intent": "Change a mission's agents, prompts, models, settings, files or limits; or the control copilot's model and limits",
 			"actors": [
 				"OP",
@@ -573,6 +625,7 @@
 		},
 		{
 			"id": "mission.repair",
+			"scope": "platform",
 			"intent": "Correct the mission's record of its machine and volume from the provider's actual state",
 			"actors": [
 				"CC"
@@ -586,6 +639,7 @@
 		},
 		{
 			"id": "mission.archive",
+			"scope": "platform",
 			"intent": "End a mission: stop all its costs, keep its results readable",
 			"actors": [
 				"OP"
@@ -599,6 +653,7 @@
 		},
 		{
 			"id": "mission.status",
+			"scope": "platform",
 			"intent": "A mission's state, machine and roster, and the reason for an error",
 			"actors": [
 				"OP",
@@ -613,6 +668,7 @@
 		},
 		{
 			"id": "mission.read-config",
+			"scope": "platform",
 			"intent": "A mission's stored configuration",
 			"actors": [
 				"OP",
@@ -626,6 +682,7 @@
 		},
 		{
 			"id": "mission.log",
+			"scope": "platform",
 			"intent": "The daemon's log, for diagnosis",
 			"actors": [
 				"OP",
@@ -640,6 +697,7 @@
 		},
 		{
 			"id": "template.browse",
+			"scope": "platform",
 			"intent": "The templates on offer and everything each holds",
 			"actors": [
 				"OP",
@@ -653,6 +711,7 @@
 		},
 		{
 			"id": "template.create",
+			"scope": "platform",
 			"intent": "A new template: blank, cloned from a template, or from a mission",
 			"actors": [
 				"OP",
@@ -668,6 +727,7 @@
 		},
 		{
 			"id": "template.edit",
+			"scope": "platform",
 			"intent": "Change any part of a template, including copying skills from any template or mission",
 			"actors": [
 				"OP",
@@ -683,6 +743,7 @@
 		},
 		{
 			"id": "mission.set-spend-cap",
+			"scope": "platform",
 			"intent": "Set the most a mission may spend",
 			"actors": [
 				"OP",
@@ -699,6 +760,7 @@
 		},
 		{
 			"id": "mission.set-ceiling",
+			"scope": "platform",
 			"intent": "Set the most anyone may set the cap to",
 			"actors": [
 				"OP"
@@ -711,6 +773,7 @@
 		},
 		{
 			"id": "spend.report",
+			"scope": "platform",
 			"intent": "Spend against cap and ceiling: in total, per agent, over time, and runtime by machine shape; for one mission or all of one's missions",
 			"actors": [
 				"OP",
@@ -726,6 +789,7 @@
 		},
 		{
 			"id": "machine.upgrade",
+			"scope": "platform",
 			"intent": "Run on a bigger machine for a while, then go back",
 			"actors": [
 				"MC",
@@ -741,6 +805,7 @@
 		},
 		{
 			"id": "machine.reset-upgrade-allowance",
+			"scope": "platform",
 			"intent": "Reset the cumulative upgrade cap",
 			"actors": [
 				"OP"
@@ -752,6 +817,7 @@
 		},
 		{
 			"id": "mission.platform-task",
+			"scope": "platform",
 			"intent": "Run a platform task on the mission machine: housekeeping the mission's agents must not be able to do, such as keeping a read-only copy of a repository",
 			"actors": [
 				"PLT"
@@ -768,6 +834,7 @@
 		},
 		{
 			"id": "agent.dispatch",
+			"scope": "platform",
 			"intent": "Decide which agent or copilot runs next, and start its turn when it has news",
 			"actors": [
 				"PLT"
@@ -784,6 +851,7 @@
 		},
 		{
 			"id": "agent.turn",
+			"scope": "platform",
 			"intent": "Run one turn: build the prompt, call the model, run the tools, record cost",
 			"actors": [
 				"PLT"
@@ -799,6 +867,7 @@
 		},
 		{
 			"id": "agent.reflect",
+			"scope": "platform",
 			"intent": "Compact an agent's memory when its context grows too large or its turns stop producing output",
 			"actors": [
 				"PLT"
@@ -811,6 +880,7 @@
 		},
 		{
 			"id": "agent.remember",
+			"scope": "platform",
 			"intent": "Edit one's own mental map",
 			"actors": [
 				"AG"
@@ -823,6 +893,7 @@
 		},
 		{
 			"id": "agent.shell",
+			"scope": "platform",
 			"intent": "Run a command in one's own workspace",
 			"actors": [
 				"AG",
@@ -840,6 +911,7 @@
 		},
 		{
 			"id": "web.search",
+			"scope": "platform",
 			"intent": "Search the web",
 			"actors": [
 				"AG",
@@ -854,6 +926,7 @@
 		},
 		{
 			"id": "web.fetch",
+			"scope": "platform",
 			"intent": "Fetch a page or a document, or inspect an image",
 			"actors": [
 				"AG",
@@ -869,6 +942,7 @@
 		},
 		{
 			"id": "web.browse",
+			"scope": "platform",
 			"intent": "Drive a browser through a site",
 			"actors": [
 				"AG",
@@ -883,6 +957,7 @@
 		},
 		{
 			"id": "web.research",
+			"scope": "platform",
 			"intent": "Research a question with a sub-agent",
 			"actors": [
 				"AG",
@@ -896,6 +971,7 @@
 		},
 		{
 			"id": "agent.investigate",
+			"scope": "platform",
 			"intent": "Investigate one question with a sub-agent in a clean context",
 			"actors": [
 				"AG",
@@ -913,6 +989,7 @@
 		},
 		{
 			"id": "data.query",
+			"scope": "platform",
 			"intent": "Query a data provider",
 			"actors": [
 				"JOB"
@@ -924,6 +1001,7 @@
 		},
 		{
 			"id": "agent.pause",
+			"scope": "platform",
 			"intent": "Stop one agent's dispatch",
 			"actors": [
 				"OP",
@@ -939,6 +1017,7 @@
 		},
 		{
 			"id": "agent.resume",
+			"scope": "platform",
 			"intent": "Restart one agent's dispatch",
 			"actors": [
 				"OP",
@@ -952,6 +1031,7 @@
 		},
 		{
 			"id": "agent.history",
+			"scope": "platform",
 			"intent": "What an agent did and why: its turns, transcripts, model calls, mental map and memories",
 			"actors": [
 				"OP",
@@ -967,6 +1047,7 @@
 		},
 		{
 			"id": "message.send",
+			"scope": "platform",
 			"intent": "Give an agent work or information",
 			"actors": [
 				"OP",
@@ -984,6 +1065,7 @@
 		},
 		{
 			"id": "message.read",
+			"scope": "platform",
 			"intent": "Read messages and mark them read; who talked to whom",
 			"actors": [
 				"OP",
@@ -999,6 +1081,7 @@
 		},
 		{
 			"id": "file.write",
+			"scope": "platform",
 			"intent": "Write or edit a file in the mission's shared folder, or in an agent's workdir",
 			"actors": [
 				"OP",
@@ -1013,6 +1096,7 @@
 		},
 		{
 			"id": "file.read",
+			"scope": "platform",
 			"intent": "Browse and read the mission's shared files and their history, or an agent's workdir",
 			"actors": [
 				"OP",
@@ -1027,6 +1111,7 @@
 		},
 		{
 			"id": "file.upload",
+			"scope": "platform",
 			"intent": "Put a file into the mission for the agents",
 			"actors": [
 				"OP"
@@ -1039,6 +1124,7 @@
 		},
 		{
 			"id": "file.download",
+			"scope": "platform",
 			"intent": "Download a file or a folder from the mission",
 			"actors": [
 				"OP"
@@ -1051,6 +1137,7 @@
 		},
 		{
 			"id": "schedule.create",
+			"scope": "platform",
 			"intent": "Have a message or job delivered later or repeatedly",
 			"actors": [
 				"CC",
@@ -1066,6 +1153,7 @@
 		},
 		{
 			"id": "schedule.cancel",
+			"scope": "platform",
 			"intent": "Stop a schedule",
 			"actors": [
 				"OP",
@@ -1081,6 +1169,7 @@
 		},
 		{
 			"id": "schedule.deliver",
+			"scope": "platform",
 			"intent": "Deliver what is due, waking the mission if needed",
 			"actors": [
 				"PLT"
@@ -1094,6 +1183,7 @@
 		},
 		{
 			"id": "schedule.list",
+			"scope": "platform",
 			"intent": "A mission's schedules",
 			"actors": [
 				"OP",
@@ -1105,6 +1195,7 @@
 		},
 		{
 			"id": "job.submit",
+			"scope": "platform",
 			"intent": "Run a script in the background",
 			"actors": [
 				"AG"
@@ -1116,6 +1207,7 @@
 		},
 		{
 			"id": "job.run",
+			"scope": "platform",
 			"intent": "Start submitted jobs, and import file-backed schedules",
 			"actors": [
 				"PLT"
@@ -1129,6 +1221,7 @@
 		},
 		{
 			"id": "job.control",
+			"scope": "platform",
 			"intent": "Cancel a running job, or restart a failed or cancelled one",
 			"actors": [
 				"MC"
@@ -1141,6 +1234,7 @@
 		},
 		{
 			"id": "job.status",
+			"scope": "platform",
 			"intent": "A mission's jobs and their state",
 			"actors": [
 				"MC"
@@ -1150,6 +1244,7 @@
 		},
 		{
 			"id": "objectives.edit",
+			"scope": "platform",
 			"intent": "Change the objective tree",
 			"actors": [
 				"CC",
@@ -1162,6 +1257,7 @@
 		},
 		{
 			"id": "task.create",
+			"scope": "platform",
 			"intent": "Add a task under an objective",
 			"actors": [
 				"AG",
@@ -1174,6 +1270,7 @@
 		},
 		{
 			"id": "task.update",
+			"scope": "platform",
 			"intent": "Record progress on a task",
 			"actors": [
 				"AG",
@@ -1186,6 +1283,7 @@
 		},
 		{
 			"id": "kpi.record",
+			"scope": "platform",
 			"intent": "Record a KPI's value",
 			"actors": [
 				"AG",
@@ -1199,6 +1297,7 @@
 		},
 		{
 			"id": "cost.allocate",
+			"scope": "platform",
 			"intent": "Attribute one's spend to objectives",
 			"actors": [
 				"AG"
@@ -1211,6 +1310,7 @@
 		},
 		{
 			"id": "objectives.progress",
+			"scope": "platform",
 			"intent": "Objectives, tasks and KPIs, and their progress",
 			"actors": [
 				"OP",
@@ -1222,6 +1322,7 @@
 		},
 		{
 			"id": "image.create",
+			"scope": "platform",
 			"intent": "Make images for the mission's work",
 			"actors": [
 				"AG",
@@ -1235,6 +1336,7 @@
 		},
 		{
 			"id": "app.declare",
+			"scope": "platform",
 			"intent": "Serve a program for the operator to use in a browser: its name, its kind (a notebook, a Gradio app, a site) and its files",
 			"actors": [
 				"AG"
@@ -1248,6 +1350,7 @@
 		},
 		{
 			"id": "app.run",
+			"scope": "platform",
 			"intent": "Start declared apps, watch them, and stop them",
 			"actors": [
 				"PLT"
@@ -1263,6 +1366,7 @@
 		},
 		{
 			"id": "app.control",
+			"scope": "platform",
 			"intent": "Start or stop an app",
 			"actors": [
 				"OP",
@@ -1278,6 +1382,7 @@
 		},
 		{
 			"id": "app.status",
+			"scope": "platform",
 			"intent": "A mission's apps: their state, owner, when each was last opened, its memory",
 			"actors": [
 				"OP",
@@ -1289,6 +1394,7 @@
 		},
 		{
 			"id": "app.open",
+			"scope": "platform",
 			"intent": "Use an app in the browser",
 			"actors": [
 				"OP"
@@ -1303,6 +1409,7 @@
 		},
 		{
 			"id": "copilot.ask",
+			"scope": "platform",
 			"intent": "Talk to one's copilot",
 			"actors": [
 				"OP"
@@ -1315,6 +1422,7 @@
 		},
 		{
 			"id": "copilot.confirm",
+			"scope": "platform",
 			"intent": "Accept a copilot's proposal",
 			"actors": [
 				"OP"
@@ -1329,6 +1437,7 @@
 		},
 		{
 			"id": "copilot.dismiss",
+			"scope": "platform",
 			"intent": "Refuse a copilot's proposal",
 			"actors": [
 				"OP"
@@ -1340,6 +1449,7 @@
 		},
 		{
 			"id": "issue.track",
+			"scope": "platform",
 			"intent": "Report and follow bugs and ideas about MAGI",
 			"actors": [
 				"CC",
@@ -1353,6 +1463,7 @@
 		},
 		{
 			"id": "security.read-alerts",
+			"scope": "platform",
 			"intent": "Read the repository's open security alerts (code scanning, Dependabot) to triage them",
 			"actors": [
 				"AG",
@@ -1368,6 +1479,7 @@
 		},
 		{
 			"id": "oversight.alert",
+			"scope": "platform",
 			"intent": "Sample resources, raise alerts, send the daily report",
 			"actors": [
 				"PLT"
@@ -1381,6 +1493,7 @@
 		},
 		{
 			"id": "platform.offerings",
+			"scope": "platform",
 			"intent": "Templates, models and tools on offer",
 			"actors": [
 				"OP",
@@ -1391,6 +1504,7 @@
 		},
 		{
 			"id": "session.sign-in",
+			"scope": "platform",
 			"intent": "Start using the cockpit",
 			"actors": [
 				"OP"
@@ -1400,12 +1514,121 @@
 		},
 		{
 			"id": "session.sign-out",
+			"scope": "platform",
 			"intent": "Stop using the cockpit",
 			"actors": [
 				"OP"
 			],
 			"home": "cp-edge",
 			"rules": []
+		},
+		{
+			"id": "register.record",
+			"scope": "mission:software-factory",
+			"intent": "Open an item of work, or move it through its life",
+			"actors": [
+				"appsec",
+				"code-reviewer",
+				"documenter",
+				"qa-lead",
+				"dev-lead",
+				"MC"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"Written only through `items.py`, under a lock, so that writers never interleave",
+				"A refused move says which rule refused it",
+				"A commit's `Fixes-finding` trailer records the fix and mails the item's owner"
+			]
+		},
+		{
+			"id": "deliverable.hand-over",
+			"scope": "mission:software-factory",
+			"intent": "Give the developer the one item to work on next",
+			"actors": [
+				"dev-lead"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"The next deliverable in the roadmap's order, unless an item in the expedite lane or a need the lead can justify comes first",
+				"One item at a time, written so that the developer can start cold",
+				"The developer may challenge it with facts; the lead answers, and the sponsor settles a disagreement"
+			]
+		},
+		{
+			"id": "deliverable.submit",
+			"scope": "mission:software-factory",
+			"intent": "Say that a deliverable's branch is ready for review",
+			"actors": [
+				"developer"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"The branch is `work/<item-id>`, from `main`, with its code, tests and documentation, and CI is green",
+				"Recorded in the register with the head commit it speaks of"
+			],
+			"planned": true
+		},
+		{
+			"id": "change.review",
+			"scope": "mission:software-factory",
+			"intent": "Review a change before it is merged, and approve it or return its defects",
+			"actors": [
+				"code-reviewer",
+				"appsec",
+				"documenter",
+				"product-manager"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"The code reviewer: every changed piece; appsec: the security-relevant ones; the documenter: the documentation against the code; the product manager: the acceptance check, where it can be shown before the merge",
+				"Each defect is a register item linked to the deliverable and the head commit; each approval is recorded for that head",
+				"After a return, only the pieces that changed are reviewed again"
+			],
+			"planned": true
+		},
+		{
+			"id": "merge.approve",
+			"scope": "mission:software-factory",
+			"intent": "Decide that a reviewed change is merged to `main`",
+			"actors": [
+				"sponsor"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"On the recommendation of both the lead and the developer",
+				"The approval names the head commit, and is recorded",
+				"A push to `main` is refused without it, and refused when the register cannot be read",
+				"A live incident: the sponsor's override, recorded and named in the commit"
+			],
+			"planned": true
+		},
+		{
+			"id": "deliverable.accept",
+			"scope": "mission:software-factory",
+			"intent": "Check a merged deliverable on the dev installation against its acceptance check",
+			"actors": [
+				"product-manager"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"The deliverable is done only when its check has been performed",
+				"The items fixed on the way are confirmed by their owners"
+			],
+			"planned": true
+		},
+		{
+			"id": "sprint.close",
+			"scope": "mission:software-factory",
+			"intent": "Close a sprint",
+			"actors": [
+				"sponsor"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"On the recommendation of the product manager, the lead and the developer, saying what was delivered against the aim, what moved and why"
+			],
+			"planned": true
 		}
 	],
 	"stores": [
@@ -1535,6 +1758,7 @@
 	"entities": [
 		{
 			"id": "mission",
+			"scope": "platform",
 			"name": "Mission",
 			"states": [
 				"draft",
@@ -1574,6 +1798,7 @@
 		},
 		{
 			"id": "agent",
+			"scope": "platform",
 			"name": "Agent (within a mission), and the copilots",
 			"states": [
 				"idle",
@@ -1617,6 +1842,7 @@
 		},
 		{
 			"id": "schedule",
+			"scope": "platform",
 			"name": "Schedule",
 			"states": [
 				"pending",
@@ -1640,6 +1866,7 @@
 		},
 		{
 			"id": "pending-action",
+			"scope": "platform",
 			"name": "Pending action (a copilot's proposal)",
 			"states": [
 				"proposed",
@@ -1651,6 +1878,7 @@
 		},
 		{
 			"id": "job",
+			"scope": "platform",
 			"name": "Background job",
 			"states": [
 				"pending",
@@ -1669,6 +1897,7 @@
 		},
 		{
 			"id": "objective",
+			"scope": "platform",
 			"name": "Objective",
 			"states": [
 				"proposed",
@@ -1686,6 +1915,7 @@
 		},
 		{
 			"id": "task",
+			"scope": "platform",
 			"name": "Task",
 			"states": [
 				"open",
@@ -1710,6 +1940,7 @@
 		},
 		{
 			"id": "message",
+			"scope": "platform",
 			"name": "Message",
 			"states": [
 				"unread",
@@ -1725,6 +1956,7 @@
 		},
 		{
 			"id": "turn",
+			"scope": "platform",
 			"name": "Turn (one agent's run from dispatch to its end)",
 			"states": [
 				"running",
@@ -1757,6 +1989,7 @@
 		},
 		{
 			"id": "llm-call",
+			"scope": "platform",
 			"name": "Model call",
 			"states": [
 				"recorded",
@@ -1776,54 +2009,8 @@
 			]
 		},
 		{
-			"id": "work-item",
-			"name": "Work item (one entry of a review's backlog)",
-			"states": [
-				"due",
-				"deferred",
-				"held",
-				"incomplete",
-				"unresolved",
-				"set-aside",
-				"failed",
-				"over-budget",
-				"judged"
-			],
-			"invariants": [
-				{
-					"id": "work-item.within-budget",
-					"text": "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that comes back incomplete or unresolved twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too.",
-					"enforced": true
-				},
-				{
-					"id": "work-item.ordered",
-					"text": "Due items are worked pinned first, then new and changed before re-checks, then by the producer's priority, then the longest waiting; the agent changes the order only with a recorded reason.",
-					"enforced": true
-				},
-				{
-					"id": "work-item.not-a-verdict",
-					"text": "An incomplete, unresolved, set-aside, failed or over-budget outcome is recorded with its reason and never stored as a verdict. An investigation cut short answers from what it had: when that answer settles the question (positive or negative) and passes the citation check, with at least one citation, it is not incomplete; it is stored with what it did not finish, a positive one as a lead (work-item.lead-checked).",
-					"enforced": true
-				},
-				{
-					"id": "work-item.lead-checked",
-					"text": "A positive answer reaches the owning agent only once code has checked that every file, line and quote it cites exists at the reviewed commit; it is a lead the agent verifies by reading the code, not a verdict on the defect.",
-					"enforced": true
-				},
-				{
-					"id": "work-item.negative-sampled",
-					"text": "A share of the negative answers set by the operator (0 to 100 percent, chosen reproducibly), and every one in the bands the operator lists, is investigated a second time by an investigator shown the first answer; a re-check that finds a problem with checked citations makes the item a lead, with both answers kept. The share of re-checks that disagree is reported as the false-negative rate.",
-					"enforced": true
-				},
-				{
-					"id": "work-item.verdict-stands",
-					"text": "A verdict changes only when a file it depends on (the item's own, or one its answer cites) changes; never by hand, by age, or because the review's instructions, the producer's facts or the pipeline changed.",
-					"enforced": true
-				}
-			]
-		},
-		{
 			"id": "template",
+			"scope": "platform",
 			"name": "Template (planned: editable templates, on the roadmap)",
 			"states": [],
 			"invariants": [
@@ -1836,6 +2023,7 @@
 		},
 		{
 			"id": "machine",
+			"scope": "platform",
 			"name": "Mission machine",
 			"states": [
 				"default",
@@ -1851,6 +2039,7 @@
 		},
 		{
 			"id": "mental-map",
+			"scope": "platform",
 			"name": "Mental map",
 			"states": [],
 			"invariants": [
@@ -1868,12 +2057,14 @@
 		},
 		{
 			"id": "file",
+			"scope": "platform",
 			"name": "Mission file",
 			"states": [],
 			"invariants": []
 		},
 		{
 			"id": "app",
+			"scope": "platform",
 			"name": "Interactive app",
 			"states": [
 				"starting",
@@ -1901,6 +2092,7 @@
 		},
 		{
 			"id": "alert",
+			"scope": "platform",
 			"name": "Resource alert",
 			"states": [
 				"raised",
@@ -1911,6 +2103,149 @@
 					"id": "alert.once-per-episode",
 					"text": "An alert is raised once per episode, not on every sample, and the daily report is sent once per user per day, even across restarts.",
 					"enforced": false
+				}
+			]
+		},
+		{
+			"id": "work-item",
+			"scope": "skill:review-pipeline",
+			"name": "Work item (one entry of a review's backlog)",
+			"states": [
+				"due",
+				"deferred",
+				"held",
+				"incomplete",
+				"unresolved",
+				"set-aside",
+				"failed",
+				"over-budget",
+				"judged"
+			],
+			"invariants": [
+				{
+					"id": "work-item.within-budget",
+					"text": "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that comes back incomplete or unresolved twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too.",
+					"enforced": true
+				},
+				{
+					"id": "work-item.ordered",
+					"text": "Due items are worked pinned first, then new and changed before retries, then by the producer's priority, then the longest waiting; the agent changes the order only with a recorded reason.",
+					"enforced": true
+				},
+				{
+					"id": "work-item.not-a-verdict",
+					"text": "An incomplete, unresolved, set-aside, failed or over-budget outcome is recorded with its reason and never stored as a verdict. An investigation cut short answers from what it had: when that answer settles the question (positive or negative) and passes the citation check, with at least one citation, it is not incomplete; it is stored with what it did not finish, a positive one as a lead (work-item.lead-checked).",
+					"enforced": true
+				},
+				{
+					"id": "work-item.lead-checked",
+					"text": "A positive answer reaches the owning agent only once code has checked that every file, line and quote it cites exists at the reviewed commit; it is a lead the agent verifies by reading the code, not a verdict on the defect.",
+					"enforced": true
+				},
+				{
+					"id": "work-item.negative-sampled",
+					"text": "A share of the negative answers set by the operator (0 to 100 percent, chosen reproducibly), and every one in the bands the operator lists, is investigated a second time by an investigator shown the first answer; a re-check that finds a problem with checked citations makes the item a lead, with both answers kept. The share of re-checks that disagree is reported as the false-negative rate.",
+					"enforced": true
+				},
+				{
+					"id": "work-item.verdict-stands",
+					"text": "A verdict changes only when a file it depends on (the item's own, or one its answer cites) changes; never by hand, by age, or because the review's instructions, the producer's facts or the pipeline changed.",
+					"enforced": true
+				}
+			]
+		},
+		{
+			"id": "register-item",
+			"scope": "mission:software-factory",
+			"name": "Register item (one piece of work)",
+			"states": [
+				"verified",
+				"placed",
+				"in progress",
+				"fixed",
+				"done",
+				"closed"
+			],
+			"invariants": [
+				{
+					"id": "register-item.verified",
+					"text": "An item enters the register verified: its owner has read the code and says what it read, at which commit. A lead nobody has verified is not an item.",
+					"enforced": true
+				},
+				{
+					"id": "register-item.moves-by-policy",
+					"text": "Only the moves of the policy are made, each from the states it allows, by the roles it names, with what it needs; the actor is the OS user, never an argument. A refused move changes nothing.",
+					"enforced": true
+				},
+				{
+					"id": "register-item.history-kept",
+					"text": "Every change is an event appended to the log, never an edit of an earlier one; a line that breaks the schema or the policy is reported and does not count.",
+					"enforced": true
+				},
+				{
+					"id": "register-item.none-ignored",
+					"text": "No finding is ignored. An item leaves the list only when its fix is confirmed, or closed as a mistake, no longer a finding, a duplicate, withdrawn, or a risk the sponsor accepts for a stated period, the last naming the sponsor's decision. \"Not worth fixing\" is not a reason.",
+					"enforced": true
+				},
+				{
+					"id": "register-item.owner-confirms",
+					"text": "A fix is a claim until the item's owner has read it and confirmed it; whoever made the fix does not end the item.",
+					"enforced": true
+				},
+				{
+					"id": "register-item.deadline",
+					"text": "A finding's severity is a deadline from the day it was verified: CRITICAL 7 days, HIGH 30, MEDIUM 90, LOW 180. Only the sponsor moves one; an item past its deadline heads the daily brief.",
+					"enforced": true
+				}
+			]
+		}
+	],
+	"scopes": [
+		{
+			"id": "skill:review-pipeline",
+			"title": "Review pipeline",
+			"root": "packages/skills/review-pipeline",
+			"invariants": []
+		},
+		{
+			"id": "mission:software-factory",
+			"title": "Software Factory",
+			"root": "config/teams/software-factory",
+			"invariants": [
+				{
+					"id": "factory.every-defect-blocks",
+					"text": "No change is merged while a defect found in it is open, whatever its kind: debt, a missing test and poor quality as much as a wrong result. A disputed defect is judged by its reviewer, then by the sponsor; withdrawn defects are counted.",
+					"enforced": false
+				},
+				{
+					"id": "factory.reviewer-approves",
+					"text": "The code reviewer approves the review of a change; no verdict on a change is computed by code alone.",
+					"enforced": false
+				},
+				{
+					"id": "factory.sponsor-approves-merge",
+					"text": "Nothing reaches `main` without the sponsor's approval of that exact head, or the sponsor's recorded override in a live incident.",
+					"enforced": false
+				},
+				{
+					"id": "factory.two-branches",
+					"text": "At most two branches are open: the deliverable's, and one for an expedited item.",
+					"enforced": false
+				},
+				{
+					"id": "factory.expedite-by-rule",
+					"text": "An item takes the expedite lane only when it is a verified CRITICAL or HIGH security finding, money leaking or a spend limit broken, or a live incident; the lead reports every use.",
+					"enforced": true
+				},
+				{
+					"id": "factory.sponsor-decides-scope",
+					"text": "A change of a deliverable's scope, sprint or date is a change of the roadmap, and only the sponsor approves one.",
+					"enforced": true
+				},
+				{
+					"id": "factory.sprint-ends-on-scope",
+					"text": "A sprint ends when its scope is done, not on a date, and only the sponsor closes it.",
+					"enforced": true
 				}
 			]
 		}

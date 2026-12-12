@@ -12,8 +12,8 @@ disagreements, changed entry points) without reading them all in your own contex
 trusting any single model answer. Each item gets one clean-context investigation; code checks
 the evidence of a positive answer, which then goes to you as a lead (you are its second opinion,
 by reading the code); a share of the negative answers is investigated a second time, since a
-missed problem would never be seen again; unchanged items are not reviewed again until their
-risk class says so.
+missed problem would never be seen again; an item is not reviewed again until a file its verdict
+depends on changes.
 
 ## What you supply
 
@@ -51,7 +51,8 @@ since it knows what the items are.
   it missed.
 - `unresolved` lists the answers that settle nothing (could not establish): asked once more on
   the next run, then set aside, never counted as negative.
-- `risk` (`boundary`, `platform`, `ordinary`) sets how long an unchanged verdict stands.
+- `risk` (`boundary`, `platform`, `ordinary`) says what kind of code the items are about. It does
+  not make a verdict expire: one stands until a file it depends on changes.
 - `positive` says which answers are candidate findings.
 - `max_turns` and `max_usd` (optional) are each investigation's turn and money budgets; without
   them, Investigate's defaults. An investigation that reaches either, or its time, answers from

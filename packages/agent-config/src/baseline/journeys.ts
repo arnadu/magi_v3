@@ -302,24 +302,6 @@ export const JOURNEYS = defineJourneys([
 		],
 		note: "The agent writes the app, declares it, sees it answer, and tells the operator where to find it",
 	},
-	{
-		id: "A-11",
-		title: "Work through a backlog of items within a budget",
-		actors: ["AG", "JOB"],
-		operations: [
-			"mission.platform-task",
-			"security.read-alerts",
-			"schedule.create",
-			"job.submit",
-			"job.run",
-			"agent.investigate",
-			"file.write",
-			"message.send",
-			"task.update",
-			"kpi.record",
-		],
-		note: "Code review is the first case (Software Factory's alert triage, ADR-0040); the news digest is the next. A scheduled job gathers the items by code, ranks them, and puts each to a clean-context sub-agent within the day's and the item's budget; code checks the answers; the agent is mailed only when there is work, verifies what survived, files it and reports the backlog. The agent steers the order with a reason; the budgets are the operator's",
-	},
 ]);
 
 export type JourneyId = (typeof JOURNEYS)[number]["id"];

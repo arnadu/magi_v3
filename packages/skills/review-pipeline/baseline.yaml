@@ -1,0 +1,185 @@
+# The catalog of the review pipeline: what the skill is meant to do (scope skill:review-pipeline,
+# ADR-0045). Rendered to docs/product/skills/review-pipeline.md by `npm run docs:baseline`.
+# The product owner approves every change. May name the platform's entries, never a mission's.
+title: Review pipeline
+about: Works through a backlog of items, one investigation each, within a budget; code decides what
+  is due and checks the evidence.
+approval: { status: approved, since: "2026-12-11" }
+entities:
+  - id: work-item
+    name: Work item (one entry of a review's backlog)
+    store:
+      kind: other
+      where: "Files in the owning agent's workdir, written by its job through the review pipeline:
+        `review/state/verdicts.json` (the verdict or marker), `ledger.jsonl` (every outcome),
+        `seen.json`, `spend.json`; `priorities.json` is the agent's"
+    states:
+      - id: due
+        meaning: "Listed and without a current verdict: new, or a file it depends on changed"
+        stored: null
+      - id: deferred
+        meaning: "Due, not reached: a run's calls or minutes, or the day's budget, ran out first"
+        stored: null
+      - id: held
+        meaning: Due, put aside by the agent until a date, with a reason
+        stored: null
+      - id: incomplete
+        meaning: "An investigation ran out of time, turns or money: no verdict; a marker counts the
+          attempts, and the next run asks once more"
+      - id: unresolved
+        meaning: "The investigation could not establish an answer: no verdict; a marker counts the attempts,
+          and the next run asks once more"
+      - id: set-aside
+        meaning: "Incomplete or unresolved twice in a row: a marker, not asked again until something it
+          depends on changes or the agent pins it"
+      - id: failed
+        meaning: "An investigation errored: no verdict, asked again next run"
+        stored: null
+      - id: over-budget
+        meaning: "Its own budget ran out before a verdict: a marker, not asked again until something it
+          depends on changes or the agent pins it"
+      - id: judged
+        meaning: "A verdict is stored: negative (re-checked or not), rejected (a positive whose citations
+          did not check out), or a lead for the agent to verify: a finding, or disputed (a negative
+          whose re-check found a problem)"
+        stored: null
+    transitions:
+      - from: null
+        event: the producer lists it
+        to: due
+        actors: [JOB]
+      - from: due
+        event: a run's or the day's budget runs out first
+        to: deferred
+        actors: [JOB]
+      - from: deferred
+        event: the next run
+        to: due
+        actors: [JOB]
+      - from: due
+        event: the agent holds it until a date, with a reason
+        to: held
+        actors: [AG]
+      - from: held
+        event: the date passes
+        to: due
+        actors: [JOB]
+      - from: due
+        event: "investigated: a verdict"
+        to: judged
+        actors: [JOB, SUB]
+      - from: due
+        event: an investigation runs out of time, turns or money
+        to: incomplete
+        actors: [JOB, SUB]
+      - from: due
+        event: the investigation cannot establish an answer
+        to: unresolved
+        actors: [JOB, SUB]
+      - from: unresolved
+        event: the next run, once
+        to: due
+        actors: [JOB]
+      - from: unresolved
+        event: unresolved again
+        to: set-aside
+        actors: [JOB, SUB]
+      - from: due
+        event: an investigation errors
+        to: failed
+        actors: [JOB]
+      - from: due
+        event: its own budget cannot cover the next investigation
+        to: over-budget
+        actors: [JOB]
+      - from: incomplete
+        event: the next run, once
+        to: due
+        actors: [JOB]
+      - from: incomplete
+        event: incomplete again
+        to: set-aside
+        actors: [JOB, SUB]
+      - from: set-aside
+        event: something it depends on changes, or the agent pins it
+        to: due
+        actors: [JOB, AG]
+      - from: failed
+        event: the next run
+        to: due
+        actors: [JOB]
+      - from: over-budget
+        event: something it depends on changes, or the agent pins it
+        to: due
+        actors: [JOB, AG]
+      - from: judged
+        event: something it depends on changes
+        to: due
+        actors: [JOB]
+    notes: The agent verifies a finding and files it in its own register; that step is the agent's work,
+      not the item's state. Items no longer listed leave the backlog.
+    invariants:
+      - id: work-item.within-budget
+        text: No investigation starts once the day's budget is spent, and an item's investigations together
+          stay within the item's budget; an item that comes back incomplete or unresolved twice in a
+          row is not paid for again until something changes or the agent pins it; every
+          investigation's cost is counted, a failed one's too.
+        enforcedBy: [{ kind: test }]
+        decidedBy: ADR-0040
+        open: "Who may set the budgets: today the job's arguments, which the owning agent writes; the skill
+          says they are the operator's, but nothing enforces it. A place only the operator or the
+          mission copilot can set (the mission config) is the follow-up"
+      - id: work-item.ordered
+        text: Due items are worked pinned first, then new and changed before retries, then by the producer's
+          priority, then the longest waiting; the agent changes the order only with a recorded
+          reason.
+        enforcedBy: [{ kind: test }]
+        decidedBy: ADR-0040
+      - id: work-item.not-a-verdict
+        text: "An incomplete, unresolved, set-aside, failed or over-budget outcome is recorded with its
+          reason and never stored as a verdict. An investigation cut short answers from what it had:
+          when that answer settles the question (positive or negative) and passes the citation
+          check, with at least one citation, it is not incomplete; it is stored with what it did not
+          finish, a positive one as a lead (work-item.lead-checked)."
+        enforcedBy: [{ kind: test }]
+        decidedBy: ADR-0040
+      - id: work-item.lead-checked
+        text: A positive answer reaches the owning agent only once code has checked that every file, line
+          and quote it cites exists at the reviewed commit; it is a lead the agent verifies by
+          reading the code, not a verdict on the defect.
+        enforcedBy: [{ kind: test }]
+        decidedBy: ADR-0040
+      - id: work-item.negative-sampled
+        text: A share of the negative answers set by the operator (0 to 100 percent, chosen reproducibly),
+          and every one in the bands the operator lists, is investigated a second time by an
+          investigator shown the first answer; a re-check that finds a problem with checked
+          citations makes the item a lead, with both answers kept. The share of re-checks that
+          disagree is reported as the false-negative rate.
+        enforcedBy: [{ kind: test }]
+        decidedBy: ADR-0040
+        open: "Who may set the share: today the job's arguments, like the budgets (work-item.within-budget)"
+      - id: work-item.verdict-stands
+        text: A verdict changes only when a file it depends on (the item's own, or one its answer cites)
+          changes; never by hand, by age, or because the review's instructions, the producer's facts
+          or the pipeline changed.
+        enforcedBy: [{ kind: test }]
+journeys:
+  - id: A-11
+    title: Work through a backlog of items within a budget
+    actors: [AG, JOB]
+    operations:
+      - mission.platform-task
+      - security.read-alerts
+      - schedule.create
+      - job.submit
+      - job.run
+      - agent.investigate
+      - file.write
+      - message.send
+      - task.update
+      - kpi.record
+    note: Code review is the first case (ADR-0040); the news digest is the next. A scheduled job gathers
+      the items by code, ranks them, and puts each to a clean-context sub-agent within the day's and
+      the item's budget; code checks the answers; the agent is mailed only when there is work,
+      verifies what survived, files it and reports the backlog. The agent steers the order with a
+      reason; the budgets are the operator's

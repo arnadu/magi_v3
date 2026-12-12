@@ -14,4 +14,7 @@ Platform skills: every directory here with a `SKILL.md` is copied into every mis
   path a skill, template or prompt mentions must exist
   (`packages/agent-runtime-worker/tests/llm-text-references.unit.test.ts`). Wording itself is
   judged by reading, not tested.
+- What a skill must always do (its entities, journeys, invariants) is its `baseline.yaml`
+  (ADR-0045), rendered to `docs/product/skills/<name>.md` by `npm run docs:baseline`; it may name
+  the platform's entries, never a mission's. A skill with no such rules needs no file.
 - The cockpit's skill toggles list this directory through `GET /api/catalog`.
