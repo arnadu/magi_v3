@@ -13,7 +13,7 @@ import { JOB_ID_RE, type JobSpec } from "./job-recovery.js";
 import type { JobDirs, JobRunnerDeps } from "./job-runner.js";
 import { removeIfExists } from "./remove-if-exists.js";
 import { ownerOfRequestFile } from "./safe-owned-file.js";
-import { readInside, writeFileInside } from "./safe-path.js";
+import { writeFileInside } from "./safe-path.js";
 
 const MAX_SPEC_BYTES = 64 * 1024;
 
@@ -67,11 +67,7 @@ export function findPending(
 
 	let spec: JobSpec;
 	try {
-		spec = JSON.parse(
-			readInside(dirs.pending, file, {
-				maxBytes: MAX_SPEC_BYTES,
-			}).bytes.toString("utf8"),
-		);
+		spec = JSON.parse(owned.bytes.toString("utf8"));
 	} catch (e) {
 		return reject(`unreadable or malformed: ${(e as Error).message}`);
 	}

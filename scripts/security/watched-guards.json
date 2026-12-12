@@ -44,6 +44,15 @@
 				"packages/agent-runtime-worker/tests/safe-drop-dir.unit.test.ts",
 				"tests/magi_admin/test_magi_admin.py"
 			]
+		},
+		{
+			"path": "packages/agent-runtime-worker/src/safe-owned-file.ts",
+			"invariant": "sec.least-privilege",
+			"boundary": "TB-7",
+			"why": "The daemon runs a request as its file's owner: it must refuse one that anyone else can write, whatever folder it was written in (F-088, CR-045).",
+			"tests": [
+				"packages/agent-runtime-worker/tests/safe-owned-file.unit.test.ts"
+			]
 		}
 	]
 }

@@ -55,7 +55,6 @@ import { MISSION_COPILOT_AGENT_ID } from "./mission-copilot.js";
 import { resolveDeliverAt } from "./mission-copilot-schedule-input.js";
 import { ensureDropDir } from "./safe-drop-dir.js";
 import { ownerOfRequestFile } from "./safe-owned-file.js";
-import { readInside } from "./safe-path.js";
 
 /** File stem = label. Lower-case slug so it is safe as a label, a job-id prefix and a path component. */
 export const SCHEDULE_LABEL_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -293,12 +292,12 @@ function reject(ctx: IngestContext, file: string, reason: string): null {
 	return null;
 }
 
-/** Who wrote it, and is it a plain file (`safe-owned-file.ts`, shared with jobs and apps). */
-function fileOwner(
+/** Who wrote it and what it says, read once (`safe-owned-file.ts`, shared with jobs and apps). */
+function ownedFile(
 	ctx: IngestContext,
 	dir: string,
 	file: string,
-): string | null {
+): { owner: string; bytes: Buffer } | null {
 	const r = ownerOfRequestFile(
 		join(dir, file),
 		MAX_SCHEDULE_FILE_BYTES,
@@ -306,7 +305,7 @@ function fileOwner(
 	);
 	if (r.kind === "gone") return null;
 	if (r.kind === "refused") return reject(ctx, file, r.reason);
-	return r.owner;
+	return { owner: r.owner, bytes: r.bytes };
 }
 
 function readScheduleFile(
@@ -322,15 +321,12 @@ function readScheduleFile(
 			"file name is not a schedule label (lower-case slug)",
 		);
 	}
-	const owner = fileOwner(ctx, dir, file);
-	if (!owner) return null;
+	const owned = ownedFile(ctx, dir, file);
+	if (!owned) return null;
+	const { owner } = owned;
 	let raw: unknown;
 	try {
-		raw = JSON.parse(
-			readInside(dir, file, {
-				maxBytes: MAX_SCHEDULE_FILE_BYTES,
-			}).bytes.toString("utf8"),
-		);
+		raw = JSON.parse(owned.bytes.toString("utf8"));
 	} catch (e) {
 		return reject(
 			ctx,

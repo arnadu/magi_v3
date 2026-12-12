@@ -48,13 +48,6 @@ export type DropDirResult = "ready" | "reclaimed" | "failed";
 /** Failures already logged, by directory: a tick that fails again stays quiet. */
 const reported = new Set<string>();
 
-/**
- * Directories whose lists this process has cleared. Only the daemon owns a
- * drop directory, and only an owner can set its list, so once is enough until
- * the directory is made again.
- */
-const cleared = new Set<string>();
-
 function setfaclRemoveAll(fd: number): void {
 	execFileSync("setfacl", ["-b", `/proc/${process.pid}/fd/${fd}`], {
 		stdio: "ignore",
@@ -137,23 +130,23 @@ export function ensureDropDir(
 			`[${label}] Reclaimed ${dir} from owner uid ${st.uid}: recreated by the daemon, entries kept with their owners`,
 		);
 		result = "reclaimed";
-		cleared.delete(dir);
 	}
 	// A failure here still leaves the directory usable below; it is retried on
 	// the next call and reported once.
 	let listsFailed = false;
-	if (!cleared.has(dir)) {
-		try {
-			clearLists(dir, deps.clearAccessLists ?? setfaclRemoveAll);
-			cleared.add(dir);
-		} catch (e) {
-			listsFailed = true;
-			report(
-				dir,
-				`[${label}] Could not remove the access lists of ${dir}: ${(e as Error).message}; requests written there may be writable by other agents (F-088)`,
-				log,
-			);
-		}
+	// Every call, not once: an agent can remove or rename the directory (its
+	// parent is the team's) and the one made in its place under the same name
+	// can carry the parent's default list; identity on disk cannot tell them
+	// apart (a new directory can get the old inode and creation time).
+	try {
+		clearLists(dir, deps.clearAccessLists ?? setfaclRemoveAll);
+	} catch (e) {
+		listsFailed = true;
+		report(
+			dir,
+			`[${label}] Could not remove the access lists of ${dir}: ${(e as Error).message}; requests written there may be writable by other agents, and are refused when read`,
+			log,
+		);
 	}
 	if ((lstatSync(dir).mode & 0o7777) !== DROP_MODE) {
 		try {

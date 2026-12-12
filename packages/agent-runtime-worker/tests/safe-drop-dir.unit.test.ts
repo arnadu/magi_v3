@@ -6,6 +6,8 @@ import {
 	mkdtempSync,
 	readdirSync,
 	readlinkSync,
+	renameSync,
+	rmdirSync,
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
@@ -32,18 +34,23 @@ describe("drop directories", () => {
 		clears = 0;
 	});
 
-	it("removes the directory's access lists once, and again after a reclaim (F-088)", () => {
+	it("removes the directory's access lists on every call: one made again under the same name, removed or renamed away, is cleared too (F-088, CR-045)", () => {
 		const dir = join(root, "schedules");
 		ensureDropDir(dir, "t", { uid: me, log, clearAccessLists });
-		ensureDropDir(dir, "t", { uid: me, log, clearAccessLists });
 		expect(clears).toBe(1);
+		rmdirSync(dir);
+		ensureDropDir(dir, "t", { uid: me, log, clearAccessLists });
+		expect(clears).toBe(2);
+		renameSync(dir, join(root, "elsewhere"));
+		ensureDropDir(dir, "t", { uid: me, log, clearAccessLists });
+		expect(clears).toBe(3);
 		ensureDropDir(dir, "t", {
 			uid: me + 1,
 			log,
 			now: () => 7,
 			clearAccessLists,
 		});
-		expect(clears).toBe(2);
+		expect(clears).toBe(4);
 	});
 
 	it("still makes the directory usable when its lists cannot be removed, and says so once", () => {
@@ -56,7 +63,7 @@ describe("drop directories", () => {
 		expect(ensureDropDir(dir, "t", deps)).toBe("failed");
 		expect(mode(dir)).toBe(0o1777);
 		expect(logs).toHaveLength(1);
-		expect(logs[0]).toContain("may be writable by other agents (F-088)");
+		expect(logs[0]).toContain("are refused when read");
 	});
 
 	const hasSetfacl = (() => {

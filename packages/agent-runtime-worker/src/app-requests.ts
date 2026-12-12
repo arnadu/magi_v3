@@ -30,7 +30,7 @@ import type { AppDeclaration } from "./app-store.js";
 import type { AppSupervisor, Outcome } from "./app-supervisor.js";
 import { ensureDropDir } from "./safe-drop-dir.js";
 import { type OwnerCheckDeps, ownerOfRequestFile } from "./safe-owned-file.js";
-import { readInside, writeFileInside } from "./safe-path.js";
+import { writeFileInside } from "./safe-path.js";
 
 const REQUEST_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/;
 export const APP_NAME_RE = /^[a-z][a-z0-9-]{0,39}$/;
@@ -198,11 +198,7 @@ export async function processAppRequests(deps: AppRequestDeps): Promise<void> {
 			owner = owned.owner;
 			let raw: unknown;
 			try {
-				raw = JSON.parse(
-					readInside(dirs.requests, file, {
-						maxBytes: MAX_REQUEST_BYTES,
-					}).bytes.toString("utf8"),
-				);
+				raw = JSON.parse(owned.bytes.toString("utf8"));
 			} catch (e) {
 				raw = undefined;
 				outcome = {
