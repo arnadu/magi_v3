@@ -131,10 +131,12 @@ about four minutes; `--no-security` skips the security suite, and `--reuse-db` k
 database for repeated runs on unchanged code.
 
 **In CI** (`quality.yml`), report-only: no deploy waits for it, and it fails only when the tool
-breaks. The `trace` job runs the repository's code, so it has no write access to the repository;
-it sends CodeQL's security results to code scanning (the repository's Security tab, maintainers
-only) and nowhere else, because a possible vulnerability is never described anywhere public: the
-run's `trace` artifact and summary carry only their counts. On a push to `main`, the
+breaks. The `trace` job runs the repository's code, so it has no write access to the repository.
+Its CodeQL security results stay inside the job, because a possible vulnerability is never
+described anywhere public: the run's `trace` artifact and summary carry only their counts. The
+same queries (`security-extended`) reach code scanning (the repository's Security tab,
+maintainers only) through GitHub's default CodeQL setup, which refuses a second upload of
+CodeQL results while it is enabled. On a push to `main`, the
 `trace-publish` job, which runs none of the repository's code, pushes the other reports to the
 `trace` branch, one commit per scanned commit. Software Factory's scan job fetches them from there (skill
 `trace-scan`): the analysis runs on GitHub's machines, not on a mission's shared CPUs, where
