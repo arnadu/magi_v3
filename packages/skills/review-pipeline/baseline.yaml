@@ -2,184 +2,295 @@
 # ADR-0045). Rendered to docs/product/skills/review-pipeline.md by `npm run docs:baseline`.
 # The product owner approves every change. May name the platform's entries, never a mission's.
 title: Review pipeline
-about: Works through a backlog of items, one investigation each, within a budget; code decides what
-  is due and checks the evidence.
-approval: { status: approved, since: "2026-12-11" }
+about: >-
+  Works through a queue of items, one investigation each, within a budget. Code decides what is due
+  and in what order, and checks the citations; the agent that owns the queue reads every positive answer.
+approval: { status: draft, since: "2026-12-12" }
+
 entities:
-  - id: work-item
-    name: Work item (one entry of a review's backlog)
+  - id: review-queue
+    name: Review queue
     store:
       kind: other
-      where: "Files in the owning agent's workdir, written by its job through the review pipeline:
-        `review/state/verdicts.json` (the verdict or marker), `ledger.jsonl` (every outcome),
-        `seen.json`, `spend.json`; `priorities.json` is the agent's"
+      where: >-
+        The owning agent's private workdir. Intended: one append-only log per queue, from which
+        everything else is computed
     states:
-      - id: due
-        meaning: "Listed and without a current verdict: new, or a file it depends on changed"
-        stored: null
-      - id: deferred
-        meaning: "Due, not reached: a run's calls or minutes, or the day's budget, ran out first"
-        stored: null
-      - id: held
-        meaning: Due, put aside by the agent until a date, with a reason
-        stored: null
-      - id: incomplete
-        meaning: "An investigation ran out of time, turns or money: no verdict; a marker counts the
-          attempts, and the next run asks once more"
-      - id: unresolved
-        meaning: "The investigation could not establish an answer: no verdict; a marker counts the attempts,
-          and the next run asks once more"
-      - id: set-aside
-        meaning: "Incomplete or unresolved twice in a row: a marker, not asked again until something it
-          depends on changes or the agent pins it"
-      - id: failed
-        meaning: "An investigation errored: no verdict, asked again next run"
-        stored: null
-      - id: over-budget
-        meaning: "Its own budget ran out before a verdict: a marker, not asked again until something it
-          depends on changes or the agent pins it"
-      - id: judged
-        meaning: "A verdict is stored: negative (re-checked or not), rejected (a positive whose citations
-          did not check out), or a lead for the agent to verify: a finding, or disputed (a negative
-          whose re-check found a problem)"
-        stored: null
+      - id: active
+        meaning: Its job is scheduled; each run works the due items until a budget runs out
+      - id: spent
+        meaning: The day's budget is used up; runs still list items and report, and investigate nothing
+      - id: paused
+        meaning: Its schedule is cancelled, or the mission is suspended; nothing is lost
     transitions:
-      - from: null
-        event: the producer lists it
-        to: due
-        actors: [JOB]
-      - from: due
-        event: a run's or the day's budget runs out first
-        to: deferred
-        actors: [JOB]
-      - from: deferred
-        event: the next run
-        to: due
-        actors: [JOB]
-      - from: due
-        event: the agent holds it until a date, with a reason
-        to: held
-        actors: [AG]
-      - from: held
-        event: the date passes
-        to: due
-        actors: [JOB]
-      - from: due
-        event: "investigated: a verdict"
-        to: judged
-        actors: [JOB, SUB]
-      - from: due
-        event: an investigation runs out of time, turns or money
-        to: incomplete
-        actors: [JOB, SUB]
-      - from: due
-        event: the investigation cannot establish an answer
-        to: unresolved
-        actors: [JOB, SUB]
-      - from: unresolved
-        event: the next run, once
-        to: due
-        actors: [JOB]
-      - from: unresolved
-        event: unresolved again
-        to: set-aside
-        actors: [JOB, SUB]
-      - from: due
-        event: an investigation errors
-        to: failed
-        actors: [JOB]
-      - from: due
-        event: its own budget cannot cover the next investigation
-        to: over-budget
-        actors: [JOB]
-      - from: incomplete
-        event: the next run, once
-        to: due
-        actors: [JOB]
-      - from: incomplete
-        event: incomplete again
-        to: set-aside
-        actors: [JOB, SUB]
-      - from: set-aside
-        event: something it depends on changes, or the agent pins it
-        to: due
-        actors: [JOB, AG]
-      - from: failed
-        event: the next run
-        to: due
-        actors: [JOB]
-      - from: over-budget
-        event: something it depends on changes, or the agent pins it
-        to: due
-        actors: [JOB, AG]
-      - from: judged
-        event: something it depends on changes
-        to: due
-        actors: [JOB]
-    notes: The agent verifies a finding and files it in its own register; that step is the agent's work,
-      not the item's state. Items no longer listed leave the backlog.
+      - { from: null, event: its owner schedules the job with the operator's limits, to: active, actors: [AG] }
+      - { from: active, event: "the day's budget is reached", to: spent, actors: [JOB] }
+      - { from: spent, event: the next day (UTC), to: active, actors: [JOB] }
+      - { from: active, event: its schedule is cancelled, to: paused, actors: [AG, MC, OP] }
+      - { from: spent, event: its schedule is cancelled, to: paused, actors: [AG, MC, OP] }
+      - { from: paused, event: it is scheduled again, to: active, actors: [AG] }
+    notes: >-
+      A queue is defined by: its **owner** (the agent that reads its positive answers), its **producer**
+      (the script that lists the items and gives each a priority and a band), its **question** and the form
+      of the answer, its **limits** (money per day and per item, time per run, the share of negatives asked
+      twice) and its **schedule**. Not built yet: the queue as one object with one log. Today its definition
+      is spread over the job's arguments and the skill's files, and its state over about ten files.
+    invariants:
+      - id: review-queue.one-record
+        text: >-
+          Everything a queue knows is in one append-only log, with one writer at a time: items listed, held,
+          pinned and removed, each attempt with its outcome and cost, each conclusion. Every other file or
+          figure is computed from it and can be rebuilt; a run that did nothing to an item records nothing
+          about it.
+        enforcedBy: []
+      - id: review-queue.limits-are-the-operators
+        text: >-
+          Only the operator sets a queue's limits; the agent that owns the queue and its job cannot change
+          them.
+        enforcedBy: []
+        decidedBy: ADR-0040
+        open: >-
+          Where they are set: today in the job's arguments, which the owning agent writes. A place only the
+          operator or the mission copilot can set (the mission config) is the follow-up
+      - id: review-queue.measured
+        text: >-
+          A queue's precision and recall are known and dated. Precision is the share of positive answers the
+          agent confirmed, duplicates left out. Recall is the share of known defects found when they are put
+          through the queue unannounced, read with the defects others found later in what it had cleared.
+        enforcedBy: []
+
+  - id: work-item
+    name: Work item (one entry of a review queue)
+    store:
+      kind: other
+      where: "Its queue's record (`review-queue`)"
+    states:
+      - id: waiting
+        meaning: >-
+          Listed, with no current answer: new, a file it depends on changed, or an attempt settled nothing
+          and it is asked once more
+      - id: held
+        meaning: Waiting, put aside by the agent until a date, with a reason
+      - id: answered
+        meaning: >-
+          Has a current answer, negative or positive. A positive one waits for the agent's conclusion:
+          confirmed, duplicate or dismissed
+      - id: set-aside
+        meaning: >-
+          Two attempts in a row settled nothing, or its own budget ran out; not asked again until something
+          it depends on changes or the agent pins it
+      - id: removed
+        meaning: No longer listed by the producer; its history stays in the queue's record
+    transitions:
+      - { from: null, event: the producer lists it, to: waiting, actors: [JOB] }
+      - { from: waiting, event: "the agent holds it until a date, with a reason", to: held, actors: [AG] }
+      - { from: held, event: the date passes, to: waiting, actors: [JOB] }
+      - { from: held, event: the agent lifts the hold, to: waiting, actors: [AG] }
+      - { from: waiting, event: an attempt settles the question, to: answered, actors: [JOB, SUB] }
+      - { from: waiting, event: "an attempt fails, or settles nothing for the first time", to: waiting, actors: [JOB, SUB] }
+      - { from: waiting, event: "an attempt settles nothing for the second time in a row, or the item's budget runs out", to: set-aside, actors: [JOB, SUB] }
+      - { from: answered, event: "the agent reads a positive answer and records its conclusion", to: answered, actors: [AG] }
+      - { from: answered, event: a file the answer depends on changes, to: waiting, actors: [JOB] }
+      - { from: set-aside, event: "something it depends on changes, or the agent pins it", to: waiting, actors: [JOB, AG] }
+      - { from: waiting, event: the producer no longer lists it, to: removed, actors: [JOB] }
+      - { from: held, event: the producer no longer lists it, to: removed, actors: [JOB] }
+      - { from: answered, event: the producer no longer lists it, to: removed, actors: [JOB] }
+      - { from: set-aside, event: the producer no longer lists it, to: removed, actors: [JOB] }
+      - { from: removed, event: the producer lists it again, to: waiting, actors: [JOB] }
+    notes: >-
+      The queue is worked by priority, not first in, first out. What went wrong with an attempt is the
+      attempt's outcome, not a state of the item. Not built yet: today the code stores those outcomes
+      (incomplete, unresolved, failed, over-budget) as the item's status, and a positive answer with a citation
+      that does not check out is `rejected`: it stays out of the agent's leads and is kept for inspection.
     invariants:
       - id: work-item.within-budget
-        text: No investigation starts once the day's budget is spent, and an item's investigations together
-          stay within the item's budget; an item that comes back incomplete or unresolved twice in a
-          row is not paid for again until something changes or the agent pins it; every
-          investigation's cost is counted, a failed one's too.
+        text: >-
+          No investigation starts once the day's budget is spent, and an item's investigations together stay
+          within the item's budget; an item that settles nothing twice in a row is not paid for again until
+          something changes or the agent pins it; every investigation's cost is counted, a failed one's too.
         enforcedBy: [{ kind: test }]
         decidedBy: ADR-0040
-        open: "Who may set the budgets: today the job's arguments, which the owning agent writes; the skill
-          says they are the operator's, but nothing enforces it. A place only the operator or the
-          mission copilot can set (the mission config) is the follow-up"
       - id: work-item.ordered
-        text: Due items are worked pinned first, then new and changed before retries, then by the producer's
-          priority, then the longest waiting; the agent changes the order only with a recorded
-          reason.
+        text: >-
+          Waiting items are worked pinned first, then new and changed before retries, then by the producer's
+          priority, then the longest waiting; the agent changes the order only with a recorded reason.
         enforcedBy: [{ kind: test }]
         decidedBy: ADR-0040
       - id: work-item.not-a-verdict
-        text: "An incomplete, unresolved, set-aside, failed or over-budget outcome is recorded with its
-          reason and never stored as a verdict. An investigation cut short answers from what it had:
-          when that answer settles the question (positive or negative) and passes the citation
-          check, with at least one citation, it is not incomplete; it is stored with what it did not
-          finish, a positive one as a lead (work-item.lead-checked)."
+        text: >-
+          An attempt that settles nothing is recorded with its reason and never counts as an answer. One cut
+          short answers from what it had: when that settles the question, with at least one citation that
+          checks out, it is an answer, stored with what it did not finish.
         enforcedBy: [{ kind: test }]
         decidedBy: ADR-0040
-      - id: work-item.lead-checked
-        text: A positive answer reaches the owning agent only once code has checked that every file, line
-          and quote it cites exists at the reviewed commit; it is a lead the agent verifies by
-          reading the code, not a verdict on the defect.
+      - id: work-item.citations-checked
+        text: >-
+          Code checks that every file, line and quote an answer cites exists at the reviewed commit, and
+          records with the answer each one it could not find.
         enforcedBy: [{ kind: test }]
+        decidedBy: ADR-0040
+      - id: work-item.positive-read
+        text: >-
+          Every positive answer reaches the owning agent, one with a citation that does not check out
+          included, marked so. The agent reads the code and records its conclusion: confirmed (with the
+          record it filed), duplicate (of which), or dismissed (why, and the code that shows it).
+        enforcedBy: []
         decidedBy: ADR-0040
       - id: work-item.negative-sampled
-        text: A share of the negative answers set by the operator (0 to 100 percent, chosen reproducibly),
-          and every one in the bands the operator lists, is investigated a second time by an
-          investigator shown the first answer; a re-check that finds a problem with checked
-          citations makes the item a lead, with both answers kept. The share of re-checks that
-          disagree is reported as the false-negative rate.
+        text: >-
+          A share of the negative answers set by the operator (0 to 100 percent, chosen reproducibly), and
+          every one in the bands the operator lists, is investigated a second time by an investigator shown
+          the first answer; a problem it finds makes the answer positive, with both kept. The share that
+          disagree is reported; it is not a measure of recall (review-queue.measured).
         enforcedBy: [{ kind: test }]
         decidedBy: ADR-0040
-        open: "Who may set the share: today the job's arguments, like the budgets (work-item.within-budget)"
       - id: work-item.verdict-stands
-        text: A verdict changes only when a file it depends on (the item's own, or one its answer cites)
-          changes; never by hand, by age, or because the review's instructions, the producer's facts
-          or the pipeline changed.
+        text: >-
+          An answer is replaced only when a file it depends on (the item's own, or one the answer cites)
+          changes; never by hand, by age, or because the review's instructions, the producer's facts or the
+          pipeline changed.
         enforcedBy: [{ kind: test }]
+
+  - id: attempt
+    name: Attempt (one investigation of an item)
+    store:
+      kind: other
+      where: "Its queue's record (`review-queue`); the investigation's model calls are the platform's (`llm-call`)"
+    states:
+      - { id: running, meaning: "A sub-agent in a clean context is reading the code, within its time, turns and money" }
+      - { id: settled, meaning: "It answered the question, negative or positive" }
+      - { id: unsettled, meaning: "It ran out of time, turns or money without an answer, or could not establish one" }
+      - { id: failed, meaning: "It errored, or its answer did not have the required form; it says nothing about the item" }
+    transitions:
+      - { from: null, event: "the job puts the item's question", to: running, actors: [JOB] }
+      - { from: running, event: it answers, to: settled, actors: [SUB] }
+      - { from: running, event: "a limit is reached, or the question cannot be established", to: unsettled, actors: [SUB] }
+      - { from: running, event: it errors, to: failed, actors: [SUB, JOB] }
+    invariants:
+      - id: attempt.failures-stop-the-run
+        text: >-
+          Three failed attempts in a row stop the run: the cause is the provider or the pipeline, not the
+          items, which stay waiting.
+        enforcedBy: [{ kind: test }]
+
+operations:
+  - id: queue.define
+    intent: Set up a review queue, or change what it asks
+    actors: [AG]
+    home: skills
+    rules:
+      - "Names its owner, producer, question, form of answer, limits and schedule"
+      - Rewording the question does not bring answered items back
+      - Starts with the limits the operator gave; without them, the agent asks
+  - id: queue.set-limits
+    intent: "Set a queue's money per day and per item, and the share of negatives asked twice"
+    actors: [OP, MC]
+    home: skills
+    rules:
+      - Takes effect at the next run
+      - "MC: only as the operator asked"
+    planned: true
+  - id: queue.list-items
+    intent: "Bring the queue's items up to date: add, change and remove"
+    actors: [JOB]
+    home: skills
+    rules:
+      - "The producer decides what is an item, by code; nobody adds or removes one by hand"
+      - "Each item has a stable id, a priority, a band and the files its answer depends on"
+      - An item no longer listed leaves the queue; when it was first seen is kept while it is listed
+  - id: queue.steer
+    intent: Put an item first, or hold it until a date
+    actors: [AG]
+    home: skills
+    rules:
+      - "The owning agent only, with a reason; one without a reason is ignored and reported"
+      - A pin also brings back an item that was set aside
+      - Steers the order only; it never removes an item or changes an answer
+  - id: queue.run
+    intent: "Work the waiting items in order, until the work or a budget runs out"
+    actors: [JOB]
+    home: skills
+    rules:
+      - One investigation per item, in a clean context; a selected negative gets a second one
+      - Each answer is saved as it is reached, so a run cut short loses nothing
+      - The agent is mailed only when there is something to read or to repair, and once a day with the backlog
+  - id: queue.conclude
+    intent: "Record what the agent found when it read a positive answer"
+    actors: [AG]
+    home: skills
+    rules:
+      - "Confirmed, duplicate or dismissed, each with what shows it"
+      - "Reminded while one waits: after 2 hours, then every 4"
+    planned: true
+  - id: queue.status
+    intent: "How far behind a queue is, what it costs, and how good its answers are"
+    actors: [OP, MC, AG]
+    home: skills
+    rules:
+      - "Items waiting by band and since when, positives waiting for the agent, today's spend against the budget"
+      - "Precision and recall, each with its date and the counts behind it (planned)"
+      - Counts only outside the owning agent's workdir
+    read: true
+  - id: queue.test-recall
+    intent: Put known defects through the queue and count how many it finds
+    actors: [JOB]
+    home: skills
+    rules:
+      - "Known defects only, at the commit that had them, with nothing in the briefing that gives them away"
+      - Its cost is shown apart from the review's
+    planned: true
+
 journeys:
   - id: A-11
     title: Work through a backlog of items within a budget
-    actors: [AG, JOB]
-    operations:
-      - mission.platform-task
-      - security.read-alerts
-      - schedule.create
-      - job.submit
-      - job.run
-      - agent.investigate
-      - file.write
-      - message.send
-      - task.update
-      - kpi.record
-    note: Code review is the first case (ADR-0040); the news digest is the next. A scheduled job gathers
-      the items by code, ranks them, and puts each to a clean-context sub-agent within the day's and
-      the item's budget; code checks the answers; the agent is mailed only when there is work,
-      verifies what survived, files it and reports the backlog. The agent steers the order with a
-      reason; the budgets are the operator's
+    startsWhen: The queue's schedule fires (hourly is usual; the budget, not the schedule, sets the pace)
+    steps:
+      - who: [OP, AG]
+        does: "Once: the agent sets up the queue and its schedule, with the limits the operator gives"
+        operations: [queue.define, queue.set-limits, schedule.create]
+        leaves: The queue, active
+      - who: [JOB]
+        does: "Lists the items by code from its source: the repository, alerts, articles"
+        operations: [job.run, queue.list-items, mission.platform-task, security.read-alerts]
+        leaves: "Items added, changed and removed, each with its priority"
+      - who: [JOB, SUB]
+        does: "Puts each waiting item to a clean-context sub-agent, in order, until a budget runs out; code checks what the answer cites"
+        operations: [queue.run, agent.investigate]
+        leaves: "An attempt per item, with its outcome and cost"
+      - who: [JOB]
+        does: "Mails the owning agent when there is something to read or repair"
+        operations: [message.send, queue.status]
+        leaves: "Mail with the positives waiting and the backlog"
+      - who: [AG]
+        does: "Reads the code behind each positive answer and concludes: confirmed, duplicate or dismissed; files what it confirmed"
+        operations: [queue.conclude, file.write, task.update]
+        leaves: "A conclusion per positive; a filed record for each confirmed one"
+      - who: [AG]
+        does: "Steers the order when it has a reason, and reports how far behind the queue is"
+        operations: [queue.steer, queue.status, kpi.record]
+        leaves: "Pins and holds with their reasons; the KPIs"
+    note: "Code review is the first case (ADR-0040); the news digest is the next."
+  - id: A-12
+    title: "Know how far a queue's answers can be trusted, and act when they get worse"
+    startsWhen: "Monthly, and whenever the question, the model or the pipeline changes"
+    steps:
+      - who: [JOB]
+        does: Puts a set of known defects through the queue
+        operations: [queue.test-recall]
+        leaves: "Recall, with the defects it missed"
+        planned: true
+      - who: [JOB]
+        does: "Computes precision from the agent's conclusions since the last time"
+        operations: [queue.status]
+        leaves: "Precision, duplicates counted apart, with the reasons for dismissal"
+        planned: true
+      - who: [AG]
+        does: "The agent responsible for the queue compares both with the operator's thresholds; when one has slipped, finds the cause in the misses or the dismissals and asks for a change to the question, the producer or the model"
+        operations: [queue.status, message.send, kpi.record]
+        leaves: "A proposed change with its evidence, or the dated figures"
+        planned: true
+      - who: [OP]
+        does: "Decides what changes a limit, a threshold or the model"
+        operations: [queue.set-limits]
+        leaves: New limits or thresholds
+        planned: true

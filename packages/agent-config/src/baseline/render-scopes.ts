@@ -3,13 +3,14 @@
  * skill and one per mission that has a catalog, and the index of them in
  * docs/product/README.md.
  */
+import { ACTORS } from "./actors.js";
 import {
 	actorsTable,
 	code,
 	entitySection,
 	header,
 	invariantLine,
-	journeysTable,
+	journeySection,
 	operationsTable,
 } from "./render-parts.js";
 import type { ScopedCatalog } from "./scope-shapes.js";
@@ -22,6 +23,16 @@ const pageOf = (c: ScopedCatalog) =>
 
 function section(title: string, intro: string, body: string[]): string[] {
 	return body.length > 0 ? [`## ${title}`, "", intro, "", ...body, ""] : [];
+}
+
+/** The platform's actors this catalog names, so that its page can be read alone. */
+function platformActorsIn(c: ScopedCatalog) {
+	const named = new Set([
+		...c.entities.flatMap((e) => e.transitions.flatMap((t) => t.actors)),
+		...c.operations.flatMap((o) => o.actors),
+		...c.journeys.flatMap((j) => j.actors),
+	]);
+	return ACTORS.filter((a) => named.has(a.id));
 }
 
 function renderScope(c: ScopedCatalog): string {
@@ -45,8 +56,8 @@ function renderScope(c: ScopedCatalog): string {
 		),
 		...section(
 			"Actors",
-			"Who takes part, beside the platform's actors ([actors.md](../actors.md)).",
-			c.actors.length > 0 ? [actorsTable(c.actors)] : [],
+			`Who takes part${isSkill(c) ? "" : ": the mission's own, then the platform's"}. The platform's are defined in [actors.md](../actors.md).`,
+			[actorsTable([...c.actors, ...platformActorsIn(c)])],
 		),
 		...entityLines,
 		...section(
@@ -57,7 +68,7 @@ function renderScope(c: ScopedCatalog): string {
 		...section(
 			"Journeys",
 			"The goals of its actors, end to end.",
-			c.journeys.length > 0 ? [journeysTable(c.journeys)] : [],
+			c.journeys.flatMap(journeySection),
 		),
 		...section(
 			"Rules that always hold",

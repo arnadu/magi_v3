@@ -173,7 +173,7 @@ def test_an_old_verdict_on_unchanged_code_is_never_reviewed_again(w):
 
 
 def test_three_failures_in_a_row_stop_the_run(w):
-    """A provider out of credit or down fails every item alike: after three in a row the run
+    """attempt.failures-stop-the-run: a provider out of credit or down fails every item alike: after three in a row the run
     starts no other investigation, and the rest wait."""
     down = RuntimeError("Investigate: the model call failed (error): 402: out of credits")
     w.answers = [down, down, down]
@@ -203,7 +203,7 @@ def test_a_spend_cap_refusal_stops_the_run_and_fails_nothing(w):
 
 
 def test_a_positive_that_passes_acceptance_is_a_lead_after_one_investigation(w):
-    """work-item.lead-checked: a positive goes to the agent once code has accepted its
+    """work-item.citations-checked: a positive goes to the agent once code has accepted its
     citations; no confirmation runs, no refuter."""
     w.answers = [REAL]
     out, store = w.run([ITEM])
@@ -382,7 +382,7 @@ def test_a_cut_short_unresolved_answer_settles_nothing(w):
 
 
 def test_an_investigation_cut_short_that_cites_a_defect_is_a_lead(w):
-    """work-item.lead-checked: an investigation that ran out of turns after finding a defect it
+    """work-item.citations-checked: an investigation that ran out of turns after finding a defect it
     cites is a lead once code accepts its citations, marked with what it did not finish."""
     w.answers = [{**REAL, "incomplete": {"reason": "turns", "note": "did not read the tests"}}]
     out, store = w.run([ITEM])

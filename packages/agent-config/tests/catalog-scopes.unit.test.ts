@@ -214,6 +214,29 @@ describe("a baseline.yaml", () => {
 		);
 	});
 
+	it("takes a journey's actors and operations from its steps", () => {
+		const [queue] = load(`journeys:
+  - id: Q-01
+    title: Work the queue
+    startsWhen: hourly
+    steps:
+      - { who: [JOB], does: lists, operations: [queue.list] }
+      - { who: [JOB, AG], does: works, operations: [queue.run, queue.list], planned: true }
+`);
+		expect(queue?.journeys[0]).toMatchObject({
+			actors: ["JOB", "AG"],
+			operations: ["queue.list", "queue.run"],
+		});
+	});
+
+	it("is refused when a journey has no steps", () => {
+		expect(() =>
+			load(
+				"journeys: [{ id: Q-01, title: x, startsWhen: hourly, steps: [] }]\n",
+			),
+		).toThrow(/journeys\.0\.steps/);
+	});
+
 	it("is refused when a transition names a state the entity does not declare", () => {
 		expect(() =>
 			load(`entities:

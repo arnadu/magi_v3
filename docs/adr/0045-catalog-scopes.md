@@ -105,5 +105,9 @@ invariants.
 - The trace joins the invariants of every scope (which ones nothing enforces). It does not join
   their operations: their code is Python and shell, which the scans do not read and where no entry
   point declares an operation.
+- A journey of a skill or a mission is written as its steps (who, what, with which operations,
+  what it leaves for the next), with what starts it. Its actors and operations are read from the
+  steps. A step that is not built is marked `planned`. The platform's journeys keep their one-row
+  form.
 - `docs/product/catalog.json` carries every scope, so the code queue briefs an investigator
   reading a skill's or a mission's file with what must hold there.

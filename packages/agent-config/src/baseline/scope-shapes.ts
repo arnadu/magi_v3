@@ -111,13 +111,30 @@ const OperationShape = z.strictObject({
 	startedBy: id.optional(),
 });
 
-const JourneyShape = z.strictObject({
-	id: journeyId,
-	title: text,
-	actors: z.array(actorId).min(1),
-	operations: z.array(id).min(1),
-	note: text.optional(),
-});
+/** A journey is written as its steps: its actors and operations are theirs, so the two cannot disagree. */
+const JourneyShape = z
+	.strictObject({
+		id: journeyId,
+		title: text,
+		startsWhen: text,
+		steps: z
+			.array(
+				z.strictObject({
+					who: z.array(actorId).min(1),
+					does: text,
+					operations: z.array(id).default([]),
+					leaves: text.optional(),
+					planned: z.boolean().optional(),
+				}),
+			)
+			.min(1),
+		note: text.optional(),
+	})
+	.transform((j) => ({
+		...j,
+		actors: [...new Set(j.steps.flatMap((s) => s.who))],
+		operations: [...new Set(j.steps.flatMap((s) => s.operations))],
+	}));
 
 /** One `baseline.yaml`. Every list may be left out. */
 export const ScopedCatalogFileSchema = z.strictObject({

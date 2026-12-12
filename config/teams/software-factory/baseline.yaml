@@ -122,9 +122,72 @@ entities:
         decidedBy: ADR-0043
 
 operations:
+  - id: review.changed-code
+    intent: "The code queue: ask whether each piece of code changed on `main` holds a defect"
+    actors: [JOB]
+    home: team-software-factory
+    startedBy: queue.run
+    rules:
+      - "Owner: the code reviewer. Items: the changed code, cut into pieces small enough for one investigation; a piece leaves the list 14 days after its last change"
+      - Changed documentation goes to the documenter and changed workflows to appsec, not into the queue
+      - "Each piece is briefed with what must hold there: the catalog's entries for its component, and the open alerts on it"
+      - The sponsor sets the limits
+  - id: review.alerts
+    intent: "Alert triage: ask whether each open code-scanning alert, and each watched guard, is a real weakness"
+    actors: [JOB]
+    home: team-software-factory
+    startedBy: queue.run
+    rules:
+      - "Owner: appsec. Items: the open alerts and the watched guards, the most severe first; an alert GitHub closes leaves the list"
+      - Vulnerable dependencies and image packages are reported by code, without an investigation
+      - The sponsor sets the limits
+  - id: review.commits
+    intent: "The documentation queue: ask which statements of the documentation a commit made wrong"
+    actors: [JOB]
+    home: team-software-factory
+    startedBy: queue.run
+    rules:
+      - "Owner: the documenter. Items: the commits to `main` since its cursor"
+      - The sponsor sets the limits
+    planned: true
+  - id: finding.verify
+    intent: "Decide whether a lead is a defect, by reading the code, and open its item or dismiss it"
+    actors: [code-reviewer, appsec, documenter, qa-lead]
+    home: team-software-factory
+    rules:
+      - "The owner reads the code itself; the investigator's answer is a lead, never the evidence"
+      - A lead on a defect the register already holds is a duplicate, not a new item
+      - A security defect goes to appsec, whoever found it
+      - A dismissal is recorded with its reason
+  - id: report.check
+    intent: "The report gate: check that what reports and register items cite exists"
+    actors: [JOB]
+    home: team-software-factory
+    rules:
+      - Checked by code, hourly; a rejection goes to the author, who corrects or withdraws the statement
+      - One left standing goes to the mission copilot
+  - id: team.supervise
+    intent: "Judge how well each reviewer works, and ask for what would improve it"
+    actors: [dev-lead]
+    home: team-software-factory
+    rules:
+      - "On figures: precision, recall, cost, items open and overdue; each with its evidence"
+      - A change to a skill, a prompt or a limit is proposed to the sponsor and the developer, never made
+  - id: roadmap.keep
+    intent: "Keep the roadmap: what is built next, for whom, by when, and how it will be checked"
+    actors: [product-manager]
+    home: team-software-factory
+    rules:
+      - The agent keeps a working copy that a script checks; the developer puts it in the repository once the sponsor has approved
+  - id: brief.publish
+    intent: "Tell the sponsor once a day what changed, what is late and what waits for their decision"
+    actors: [JOB]
+    home: team-software-factory
+    rules:
+      - Built by code from the register, the queues and the spend; it says which source it could not read
   - id: register.record
     intent: Open an item of work, or move it through its life
-    actors: [appsec, code-reviewer, documenter, qa-lead, dev-lead, MC]
+    actors: [appsec, code-reviewer, documenter, qa-lead, dev-lead, MC, JOB]
     home: team-software-factory
     rules:
       - Written only through `items.py`, under a lock, so that writers never interleave
@@ -183,26 +246,306 @@ operations:
 
 journeys:
   - id: SF-01
-    title: Take a deliverable from pick to done
-    actors: [dev-lead, developer, product-manager, code-reviewer, appsec, documenter, sponsor]
-    operations:
-      - deliverable.hand-over
-      - message.send
-      - deliverable.submit
-      - change.review
-      - register.record
-      - merge.approve
-      - deliverable.accept
-    note: >-
-      The development life cycle (ADR-0043). 1 Start: the lead hands it over. 2 Branch. 3 Build: the
-      developer asks the product manager about scope, the lead about priority, the sponsor about
-      decisions above them. 4 Ready. 5 Verify. 6 Return: open defects go back to the developer, then 4
-      again. 7 Merge: recommended, approved, merged. 8 Done: accepted on dev. An expedited item takes the
-      same steps on its own branch and merges first; the deliverable's branch is then rebased
+    title: "Take a deliverable from pick to done"
+    startsWhen: "The developer has no item in hand"
+    note: "The development life cycle (ADR-0043). An expedited item takes the same steps on its own branch and merges first; the deliverable's branch is then rebased. Until the planned steps are built, the developer commits to `main` and the reviewers review it there (SF-03 to SF-05)."
+    steps:
+      - who: [dev-lead]
+        does: "Picks the next deliverable and hands it over, written so that the developer can start cold"
+        operations: [deliverable.hand-over, register.record, message.send]
+        leaves: "The pick with its reason, and mail to the developer"
+      - who: [developer]
+        does: "Creates the branch `work/<item-id>` from `main`"
+        leaves: "The branch"
+        planned: true
+      - who: [developer, product-manager, dev-lead, sponsor]
+        does: "Builds code, tests and documentation; asks the product manager about scope and acceptance, the lead about priority, the sponsor about decisions above them"
+        operations: [message.send]
+        leaves: "Commits; each decision written down"
+      - who: [developer]
+        does: "Says the branch is ready, with CI green"
+        operations: [deliverable.submit]
+        leaves: "The head commit to review"
+        planned: true
+      - who: [code-reviewer, appsec, documenter, product-manager]
+        does: "Review the change, each for their part, and approve it or open its defects"
+        operations: [change.review, register.record]
+        leaves: "An approval of that head, or linked items"
+        planned: true
+      - who: [dev-lead, developer]
+        does: "Open defects go back to the developer, who fixes them and submits again; only the pieces that changed are reviewed again"
+        operations: [message.send, deliverable.submit]
+        leaves: "A new head"
+        planned: true
+      - who: [dev-lead, developer, sponsor]
+        does: "The lead and the developer recommend the merge; the sponsor approves; the developer merges, which deploys dev"
+        operations: [merge.approve]
+        leaves: "The approval and the merge commit"
+        planned: true
+      - who: [product-manager, code-reviewer, appsec, documenter]
+        does: "The product manager performs the acceptance check on dev; the owners of the items fixed on the way confirm them"
+        operations: [deliverable.accept, register.record]
+        leaves: "The deliverable, done"
+        planned: true
   - id: SF-02
-    title: Close a sprint when its scope is done
-    actors: [product-manager, dev-lead, developer, sponsor]
-    operations: [message.send, sprint.close]
+    title: "Close a sprint when its scope is done"
+    startsWhen: "The sprint's deliverables are done, or the product manager proposes to move what is left"
+    steps:
+      - who: [product-manager, dev-lead, developer]
+        does: "Recommend the closure: what was delivered against the aim, what moved and why"
+        operations: [message.send]
+        leaves: "The recommendation"
+      - who: [sponsor]
+        does: "Approves it, or says what is missing"
+        operations: [sprint.close]
+        leaves: "The sprint, closed"
+        planned: true
+  - id: SF-03
+    title: "Code reviewer: find the defects in what was changed"
+    startsWhen: "Hourly, when the code queue's job runs; the agent is woken only when there is something to read"
+    steps:
+      - who: [JOB]
+        does: "Cuts the code changed on `main` into pieces, briefs each, and sends changed documentation and workflows to their reviewers"
+        operations: [review.changed-code, queue.list-items]
+        leaves: "The queue, up to date"
+      - who: [JOB, SUB]
+        does: "Puts each piece to an investigator in a clean context, in order, until a budget runs out; investigates a share of the negatives a second time"
+        operations: [queue.run, agent.investigate]
+        leaves: "An answer per piece; positives waiting"
+      - who: [JOB]
+        does: "Publishes the queue's state, records the fixes that commits claim, and mails the reviewer what waits"
+        operations: [queue.status, register.record, message.send]
+        leaves: "Mail, with a reminder while a lead waits"
+      - who: [code-reviewer]
+        does: "Reads the code behind each positive, oldest first, and judges it"
+        operations: [finding.verify, queue.conclude]
+        leaves: "A `CR-` item, a lead sent to appsec, or a dismissal with its reason"
+      - who: [code-reviewer]
+        does: "Tells the lead at once of a CRITICAL or HIGH defect"
+        operations: [message.send]
+        leaves: "Mail to the lead"
+      - who: [code-reviewer]
+        does: "Reads each fix claimed on its items, and confirms or reopens it"
+        operations: [register.record]
+        leaves: "The item, done or placed again"
+      - who: [code-reviewer]
+        does: "Looks at what the pipeline failed on, and pins or holds pieces with a reason"
+        operations: [queue.status, queue.steer]
+        leaves: "Pins and holds; a message when the pipeline needs repair"
+      - who: [code-reviewer]
+        does: "Once a month, goes through its open items and closes what no longer holds"
+        operations: [register.record]
+        leaves: "A register without stale items"
+  - id: SF-04
+    title: "Application security architect: keep known weaknesses few and true"
+    startsWhen: "Hourly, when alert triage runs; weekly for the summary; monthly for the register"
+    steps:
+      - who: [JOB]
+        does: "Lists the open alerts and the watched guards, and writes the report of vulnerable dependencies and image packages"
+        operations: [review.alerts, security.read-alerts, queue.list-items]
+        leaves: "The queue, up to date; the dependency report"
+      - who: [JOB, SUB]
+        does: "Puts each to an investigator: can it be exploited here, through which path?"
+        operations: [queue.run, agent.investigate]
+        leaves: "An answer per alert; positives waiting"
+      - who: [appsec]
+        does: "Reads the code behind each positive, and the leads the code reviewer and the changed workflows bring"
+        operations: [finding.verify, queue.conclude]
+        leaves: "An `MD-` item with its severity, or a dismissal with its reason"
+      - who: [appsec]
+        does: "Tells the lead and the sponsor at once of a CRITICAL or HIGH weakness, without publishing it"
+        operations: [message.send]
+        leaves: "Mail; nothing in public places"
+      - who: [appsec]
+        does: "Reads each fix claimed on its items, and confirms or reopens it"
+        operations: [register.record]
+        leaves: "The item, done or placed again"
+      - who: [appsec]
+        does: "Weekly, reports the state of security: open and overdue items, the queue's backlog, what changed"
+        operations: [queue.status, kpi.record, file.write, message.send]
+        leaves: "The weekly summary and its KPIs"
+      - who: [appsec]
+        does: "Monthly, reviews its items against the code and the official findings"
+        operations: [register.record]
+        leaves: "A register without stale items"
+  - id: SF-05
+    title: "Documenter: keep the documentation true to the code"
+    startsWhen: "Daily for the new commits; weekly for a sweep; monthly for coverage"
+    steps:
+      - who: [JOB, SUB]
+        does: "Puts each new commit to an investigator: which statements did it make wrong?"
+        operations: [review.commits, queue.run, agent.investigate]
+        leaves: "An answer per commit; positives waiting"
+        planned: true
+      - who: [documenter]
+        does: "Daily, reads the commits since its cursor, finds the statements they touch, and compares each with the code"
+        operations: [finding.verify, file.write]
+        leaves: "A report with the exact edits; the cursor, moved"
+      - who: [documenter]
+        does: "Opens an item for each statement that is wrong"
+        operations: [register.record]
+        leaves: "`DC-` items"
+      - who: [documenter]
+        does: "Weekly, checks part of the standing documentation against the code, whatever changed"
+        operations: [finding.verify, file.write]
+        leaves: "The sweep's report"
+      - who: [documenter]
+        does: "Monthly, looks for what the code does and no document says"
+        operations: [file.write]
+        leaves: "The coverage report"
+      - who: [documenter]
+        does: "Reads each fix claimed on its items, and confirms or reopens it"
+        operations: [register.record]
+        leaves: "The item, done or placed again"
+  - id: SF-06
+    title: "QA lead: check that the journeys work and that tests would catch a break"
+    startsWhen: "Weekly for a journey; monthly for the tests"
+    note: "Paused: the agent has no schedule today, and works only when it is asked."
+    steps:
+      - who: [qa-lead]
+        does: "Weekly, walks one journey of the catalog through the code and its tests: does each step do what it should?"
+        operations: [finding.verify, file.write]
+        leaves: "The journey's review; `QA-` items"
+      - who: [qa-lead]
+        does: "Writes the scenarios a person or a test can follow to accept a deliverable"
+        operations: [file.write]
+        leaves: "Acceptance scenarios"
+      - who: [qa-lead]
+        does: "Monthly, compares where bugs are found with where tests are, and says which layer should have caught them"
+        operations: [file.write, message.send]
+        leaves: "Where to add tests"
+      - who: [qa-lead]
+        does: "Reads each fix claimed on its items, and confirms or reopens it"
+        operations: [register.record]
+        leaves: "The item, done or placed again"
+  - id: SF-07
+    title: "Development lead: keep one right item in the developer's hands"
+    startsWhen: "Each weekday morning, and when mail changes the order"
+    steps:
+      - who: [dev-lead]
+        does: "Reads the register, the roadmap and the mail, and places each newly verified item: when it is worked and why"
+        operations: [register.record]
+        leaves: "Every verified item, placed"
+      - who: [dev-lead]
+        does: "Decides the one next item, or confirms yesterday's"
+        operations: [deliverable.hand-over, file.write]
+        leaves: "The pick, its reason and the log of past picks"
+      - who: [dev-lead]
+        does: "Tells the developer when it changes, and the sponsor what needs a decision; answers challenges"
+        operations: [message.send]
+        leaves: "Mail"
+      - who: [dev-lead]
+        does: "Weekly, checks in with the reviewers on what is stuck, and touches base with the sponsor on what matters next"
+        operations: [message.send, register.record]
+        leaves: "What was agreed, on the items it concerns"
+  - id: SF-08
+    title: "Development lead: know how good the reviews are, and react when they get worse"
+    startsWhen: "Monthly, and when a defect is found that a review had cleared"
+    note: "How A-12 is carried out here: the development lead, not each queue's owner, is responsible for the figures, so that no reviewer grades itself."
+    steps:
+      - who: [JOB]
+        does: "Puts known defects through the queues and computes each queue's precision and recall"
+        operations: [queue.test-recall, queue.status]
+        leaves: "Both figures for each queue, dated"
+        planned: true
+      - who: [dev-lead]
+        does: "Compares them with the sponsor's thresholds; reads the misses and the dismissals behind a fall"
+        operations: [team.supervise]
+        leaves: "The cause, with examples"
+        planned: true
+      - who: [dev-lead]
+        does: "Reviews each reviewer's month: what it found, what it dismissed, what it cost, what is overdue"
+        operations: [team.supervise, spend.report, file.write]
+        leaves: "The monthly supervision note"
+      - who: [dev-lead]
+        does: "Asks the developer for a change to a question, a producer or a skill, and the sponsor for a change to a limit or a model"
+        operations: [message.send]
+        leaves: "The proposal with its evidence"
+      - who: [sponsor]
+        does: "Decides the limits, the thresholds and the models"
+        operations: [queue.set-limits]
+        leaves: "New limits"
+        planned: true
+  - id: SF-09
+    title: "Product manager: keep the roadmap true and agreed"
+    startsWhen: "At the agent's own pace, when an issue is opened, a deliverable ends or the sponsor writes"
+    steps:
+      - who: [product-manager]
+        does: "Reads the new issues and proposes where each belongs: a deliverable, part of one, or not planned"
+        operations: [issue.track, roadmap.keep]
+        leaves: "Each issue, placed or declined with a reason"
+      - who: [product-manager]
+        does: "Updates its copy of the roadmap and has the script check it: order, sizes, dates, acceptance checks"
+        operations: [roadmap.keep]
+        leaves: "A roadmap that passes its check"
+      - who: [product-manager, sponsor]
+        does: "Agrees every change of scope, sprint or date with the sponsor"
+        operations: [message.send]
+        leaves: "The sponsor's decision"
+      - who: [developer]
+        does: "Puts the approved roadmap in the repository"
+        leaves: "The published roadmap"
+      - who: [product-manager]
+        does: "Checks finished deliverables against their acceptance check, and the flagship journeys against what users need"
+        operations: [deliverable.accept, file.write]
+        leaves: "The result of each check"
+        planned: true
+  - id: SF-10
+    title: "Follow a finding from lead to confirmed fix"
+    startsWhen: "A queue, a reviewer's own reading, or anyone in the mission raises a suspicion"
+    steps:
+      - who: [code-reviewer, appsec, documenter, qa-lead]
+        does: "Its owner reads the code: an item, a duplicate, or dismissed"
+        operations: [finding.verify, register.record]
+        leaves: "The item `verified`; its deadline runs"
+      - who: [dev-lead]
+        does: "Decides when it is worked: in the expedite lane, with a deliverable, or later"
+        operations: [register.record]
+        leaves: "`placed`, with the reason"
+      - who: [dev-lead]
+        does: "Hands it to the developer"
+        operations: [deliverable.hand-over, register.record]
+        leaves: "`in progress`"
+      - who: [developer]
+        does: "Reads the code; fixes it, or challenges it with facts"
+        operations: [message.send]
+        leaves: "A commit with `Fixes-finding: <id>`, or the challenge"
+      - who: [JOB]
+        does: "Records the claimed fix and mails the owner"
+        operations: [register.record, message.send]
+        leaves: "`fixed`"
+      - who: [code-reviewer, appsec, documenter, qa-lead]
+        does: "Its owner reads the fix: confirms it, or reopens it with what is missing"
+        operations: [register.record]
+        leaves: "`done`, or `placed` again"
+      - who: [sponsor]
+        does: "Alone may move a deadline or accept the risk for a stated period"
+        operations: [register.record]
+        leaves: "The decision, on the item"
+  - id: SF-11
+    title: "Keep the sponsor informed, with claims that hold"
+    startsWhen: "Daily; hourly for the report gate"
+    steps:
+      - who: [JOB]
+        does: "Checks what the reports and the register cite, and sends back what does not exist"
+        operations: [report.check, message.send]
+        leaves: "Rejections, to their authors"
+      - who: [MC]
+        does: "Takes up the rejections and the failed jobs nobody has dealt with"
+        operations: [message.send, job.control]
+        leaves: "The failure, repaired or reported to the sponsor"
+      - who: [JOB]
+        does: "Builds the daily brief"
+        operations: [brief.publish]
+        leaves: "Overdue items first, decisions waiting, what changed, what it cost"
+      - who: [MC]
+        does: "Daily, compares the team's work with the mission's objectives"
+        operations: [objectives.progress, message.send]
+        leaves: "Corrections to the agents; what the sponsor should know"
+      - who: [sponsor]
+        does: "Reads the brief, and decides what waits"
+        operations: [message.send]
+        leaves: "Decisions, as mail or in conversation"
 
 invariants:
   - id: factory.every-defect-blocks
@@ -244,3 +587,8 @@ invariants:
     text: A sprint ends when its scope is done, not on a date, and only the sponsor closes it.
     enforcedBy: [{ kind: review }]
     decidedBy: ADR-0043
+  - id: factory.reviews-measured
+    text: >-
+      Each review queue's precision and recall are measured at least monthly by someone other than its
+      owner; the development lead acts when one crosses the threshold the sponsor set.
+    enforcedBy: []

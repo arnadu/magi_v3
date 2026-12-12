@@ -1523,6 +1523,232 @@
 			"rules": []
 		},
 		{
+			"id": "queue.define",
+			"scope": "skill:review-pipeline",
+			"intent": "Set up a review queue, or change what it asks",
+			"actors": [
+				"AG"
+			],
+			"home": "skills",
+			"rules": [
+				"Names its owner, producer, question, form of answer, limits and schedule",
+				"Rewording the question does not bring answered items back",
+				"Starts with the limits the operator gave; without them, the agent asks"
+			]
+		},
+		{
+			"id": "queue.set-limits",
+			"scope": "skill:review-pipeline",
+			"intent": "Set a queue's money per day and per item, and the share of negatives asked twice",
+			"actors": [
+				"OP",
+				"MC"
+			],
+			"home": "skills",
+			"rules": [
+				"Takes effect at the next run",
+				"MC: only as the operator asked"
+			],
+			"planned": true
+		},
+		{
+			"id": "queue.list-items",
+			"scope": "skill:review-pipeline",
+			"intent": "Bring the queue's items up to date: add, change and remove",
+			"actors": [
+				"JOB"
+			],
+			"home": "skills",
+			"rules": [
+				"The producer decides what is an item, by code; nobody adds or removes one by hand",
+				"Each item has a stable id, a priority, a band and the files its answer depends on",
+				"An item no longer listed leaves the queue; when it was first seen is kept while it is listed"
+			]
+		},
+		{
+			"id": "queue.steer",
+			"scope": "skill:review-pipeline",
+			"intent": "Put an item first, or hold it until a date",
+			"actors": [
+				"AG"
+			],
+			"home": "skills",
+			"rules": [
+				"The owning agent only, with a reason; one without a reason is ignored and reported",
+				"A pin also brings back an item that was set aside",
+				"Steers the order only; it never removes an item or changes an answer"
+			]
+		},
+		{
+			"id": "queue.run",
+			"scope": "skill:review-pipeline",
+			"intent": "Work the waiting items in order, until the work or a budget runs out",
+			"actors": [
+				"JOB"
+			],
+			"home": "skills",
+			"rules": [
+				"One investigation per item, in a clean context; a selected negative gets a second one",
+				"Each answer is saved as it is reached, so a run cut short loses nothing",
+				"The agent is mailed only when there is something to read or to repair, and once a day with the backlog"
+			]
+		},
+		{
+			"id": "queue.conclude",
+			"scope": "skill:review-pipeline",
+			"intent": "Record what the agent found when it read a positive answer",
+			"actors": [
+				"AG"
+			],
+			"home": "skills",
+			"rules": [
+				"Confirmed, duplicate or dismissed, each with what shows it",
+				"Reminded while one waits: after 2 hours, then every 4"
+			],
+			"planned": true
+		},
+		{
+			"id": "queue.status",
+			"scope": "skill:review-pipeline",
+			"intent": "How far behind a queue is, what it costs, and how good its answers are",
+			"actors": [
+				"OP",
+				"MC",
+				"AG"
+			],
+			"home": "skills",
+			"rules": [
+				"Items waiting by band and since when, positives waiting for the agent, today's spend against the budget",
+				"Precision and recall, each with its date and the counts behind it (planned)",
+				"Counts only outside the owning agent's workdir"
+			]
+		},
+		{
+			"id": "queue.test-recall",
+			"scope": "skill:review-pipeline",
+			"intent": "Put known defects through the queue and count how many it finds",
+			"actors": [
+				"JOB"
+			],
+			"home": "skills",
+			"rules": [
+				"Known defects only, at the commit that had them, with nothing in the briefing that gives them away",
+				"Its cost is shown apart from the review's"
+			],
+			"planned": true
+		},
+		{
+			"id": "review.changed-code",
+			"scope": "mission:software-factory",
+			"intent": "The code queue: ask whether each piece of code changed on `main` holds a defect",
+			"actors": [
+				"JOB"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"Owner: the code reviewer. Items: the changed code, cut into pieces small enough for one investigation; a piece leaves the list 14 days after its last change",
+				"Changed documentation goes to the documenter and changed workflows to appsec, not into the queue",
+				"Each piece is briefed with what must hold there: the catalog's entries for its component, and the open alerts on it",
+				"The sponsor sets the limits"
+			]
+		},
+		{
+			"id": "review.alerts",
+			"scope": "mission:software-factory",
+			"intent": "Alert triage: ask whether each open code-scanning alert, and each watched guard, is a real weakness",
+			"actors": [
+				"JOB"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"Owner: appsec. Items: the open alerts and the watched guards, the most severe first; an alert GitHub closes leaves the list",
+				"Vulnerable dependencies and image packages are reported by code, without an investigation",
+				"The sponsor sets the limits"
+			]
+		},
+		{
+			"id": "review.commits",
+			"scope": "mission:software-factory",
+			"intent": "The documentation queue: ask which statements of the documentation a commit made wrong",
+			"actors": [
+				"JOB"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"Owner: the documenter. Items: the commits to `main` since its cursor",
+				"The sponsor sets the limits"
+			],
+			"planned": true
+		},
+		{
+			"id": "finding.verify",
+			"scope": "mission:software-factory",
+			"intent": "Decide whether a lead is a defect, by reading the code, and open its item or dismiss it",
+			"actors": [
+				"code-reviewer",
+				"appsec",
+				"documenter",
+				"qa-lead"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"The owner reads the code itself; the investigator's answer is a lead, never the evidence",
+				"A lead on a defect the register already holds is a duplicate, not a new item",
+				"A security defect goes to appsec, whoever found it",
+				"A dismissal is recorded with its reason"
+			]
+		},
+		{
+			"id": "report.check",
+			"scope": "mission:software-factory",
+			"intent": "The report gate: check that what reports and register items cite exists",
+			"actors": [
+				"JOB"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"Checked by code, hourly; a rejection goes to the author, who corrects or withdraws the statement",
+				"One left standing goes to the mission copilot"
+			]
+		},
+		{
+			"id": "team.supervise",
+			"scope": "mission:software-factory",
+			"intent": "Judge how well each reviewer works, and ask for what would improve it",
+			"actors": [
+				"dev-lead"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"On figures: precision, recall, cost, items open and overdue; each with its evidence",
+				"A change to a skill, a prompt or a limit is proposed to the sponsor and the developer, never made"
+			]
+		},
+		{
+			"id": "roadmap.keep",
+			"scope": "mission:software-factory",
+			"intent": "Keep the roadmap: what is built next, for whom, by when, and how it will be checked",
+			"actors": [
+				"product-manager"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"The agent keeps a working copy that a script checks; the developer puts it in the repository once the sponsor has approved"
+			]
+		},
+		{
+			"id": "brief.publish",
+			"scope": "mission:software-factory",
+			"intent": "Tell the sponsor once a day what changed, what is late and what waits for their decision",
+			"actors": [
+				"JOB"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"Built by code from the register, the queues and the spend; it says which source it could not read"
+			]
+		},
+		{
 			"id": "register.record",
 			"scope": "mission:software-factory",
 			"intent": "Open an item of work, or move it through its life",
@@ -1532,7 +1758,8 @@
 				"documenter",
 				"qa-lead",
 				"dev-lead",
-				"MC"
+				"MC",
+				"JOB"
 			],
 			"home": "team-software-factory",
 			"rules": [
@@ -2107,49 +2334,95 @@
 			]
 		},
 		{
+			"id": "review-queue",
+			"scope": "skill:review-pipeline",
+			"name": "Review queue",
+			"states": [
+				"active",
+				"spent",
+				"paused"
+			],
+			"invariants": [
+				{
+					"id": "review-queue.one-record",
+					"text": "Everything a queue knows is in one append-only log, with one writer at a time: items listed, held, pinned and removed, each attempt with its outcome and cost, each conclusion. Every other file or figure is computed from it and can be rebuilt; a run that did nothing to an item records nothing about it.",
+					"enforced": false
+				},
+				{
+					"id": "review-queue.limits-are-the-operators",
+					"text": "Only the operator sets a queue's limits; the agent that owns the queue and its job cannot change them.",
+					"enforced": false
+				},
+				{
+					"id": "review-queue.measured",
+					"text": "A queue's precision and recall are known and dated. Precision is the share of positive answers the agent confirmed, duplicates left out. Recall is the share of known defects found when they are put through the queue unannounced, read with the defects others found later in what it had cleared.",
+					"enforced": false
+				}
+			]
+		},
+		{
 			"id": "work-item",
 			"scope": "skill:review-pipeline",
-			"name": "Work item (one entry of a review's backlog)",
+			"name": "Work item (one entry of a review queue)",
 			"states": [
-				"due",
-				"deferred",
+				"waiting",
 				"held",
-				"incomplete",
-				"unresolved",
+				"answered",
 				"set-aside",
-				"failed",
-				"over-budget",
-				"judged"
+				"removed"
 			],
 			"invariants": [
 				{
 					"id": "work-item.within-budget",
-					"text": "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that comes back incomplete or unresolved twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too.",
+					"text": "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that settles nothing twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too.",
 					"enforced": true
 				},
 				{
 					"id": "work-item.ordered",
-					"text": "Due items are worked pinned first, then new and changed before retries, then by the producer's priority, then the longest waiting; the agent changes the order only with a recorded reason.",
+					"text": "Waiting items are worked pinned first, then new and changed before retries, then by the producer's priority, then the longest waiting; the agent changes the order only with a recorded reason.",
 					"enforced": true
 				},
 				{
 					"id": "work-item.not-a-verdict",
-					"text": "An incomplete, unresolved, set-aside, failed or over-budget outcome is recorded with its reason and never stored as a verdict. An investigation cut short answers from what it had: when that answer settles the question (positive or negative) and passes the citation check, with at least one citation, it is not incomplete; it is stored with what it did not finish, a positive one as a lead (work-item.lead-checked).",
+					"text": "An attempt that settles nothing is recorded with its reason and never counts as an answer. One cut short answers from what it had: when that settles the question, with at least one citation that checks out, it is an answer, stored with what it did not finish.",
 					"enforced": true
 				},
 				{
-					"id": "work-item.lead-checked",
-					"text": "A positive answer reaches the owning agent only once code has checked that every file, line and quote it cites exists at the reviewed commit; it is a lead the agent verifies by reading the code, not a verdict on the defect.",
+					"id": "work-item.citations-checked",
+					"text": "Code checks that every file, line and quote an answer cites exists at the reviewed commit, and records with the answer each one it could not find.",
 					"enforced": true
+				},
+				{
+					"id": "work-item.positive-read",
+					"text": "Every positive answer reaches the owning agent, one with a citation that does not check out included, marked so. The agent reads the code and records its conclusion: confirmed (with the record it filed), duplicate (of which), or dismissed (why, and the code that shows it).",
+					"enforced": false
 				},
 				{
 					"id": "work-item.negative-sampled",
-					"text": "A share of the negative answers set by the operator (0 to 100 percent, chosen reproducibly), and every one in the bands the operator lists, is investigated a second time by an investigator shown the first answer; a re-check that finds a problem with checked citations makes the item a lead, with both answers kept. The share of re-checks that disagree is reported as the false-negative rate.",
+					"text": "A share of the negative answers set by the operator (0 to 100 percent, chosen reproducibly), and every one in the bands the operator lists, is investigated a second time by an investigator shown the first answer; a problem it finds makes the answer positive, with both kept. The share that disagree is reported; it is not a measure of recall (review-queue.measured).",
 					"enforced": true
 				},
 				{
 					"id": "work-item.verdict-stands",
-					"text": "A verdict changes only when a file it depends on (the item's own, or one its answer cites) changes; never by hand, by age, or because the review's instructions, the producer's facts or the pipeline changed.",
+					"text": "An answer is replaced only when a file it depends on (the item's own, or one the answer cites) changes; never by hand, by age, or because the review's instructions, the producer's facts or the pipeline changed.",
+					"enforced": true
+				}
+			]
+		},
+		{
+			"id": "attempt",
+			"scope": "skill:review-pipeline",
+			"name": "Attempt (one investigation of an item)",
+			"states": [
+				"running",
+				"settled",
+				"unsettled",
+				"failed"
+			],
+			"invariants": [
+				{
+					"id": "attempt.failures-stop-the-run",
+					"text": "Three failed attempts in a row stop the run: the cause is the provider or the pipeline, not the items, which stay waiting.",
 					"enforced": true
 				}
 			]
@@ -2246,6 +2519,11 @@
 					"id": "factory.sprint-ends-on-scope",
 					"text": "A sprint ends when its scope is done, not on a date, and only the sponsor closes it.",
 					"enforced": true
+				},
+				{
+					"id": "factory.reviews-measured",
+					"text": "Each review queue's precision and recall are measured at least monthly by someone other than its owner; the development lead acts when one crosses the threshold the sponsor set.",
+					"enforced": false
 				}
 			]
 		}

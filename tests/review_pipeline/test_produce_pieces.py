@@ -293,7 +293,7 @@ def test_a_file_of_a_skill_or_a_mission_is_briefed_with_what_must_hold_there():
 
     cat, entries = catalog.load(str(REPO))
     skill = catalog.expectations(cat, entries, "packages/skills/review-pipeline/scripts/review.py")
-    assert "`work-item.lead-checked`" in skill and "register-item" not in skill
+    assert "`work-item.citations-checked`" in skill and "register-item" not in skill
     mission = catalog.expectations(
         cat, entries, "config/teams/software-factory/skills/findings-register/scripts/items.py")
     assert "`register-item.moves-by-policy`" in mission and "`factory.every-defect-blocks`" in mission

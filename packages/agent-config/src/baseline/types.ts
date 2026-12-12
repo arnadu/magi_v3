@@ -169,6 +169,20 @@ export interface EntryClass<K extends string = string> {
 	why: string;
 }
 
+/** One step of a journey: who does what, the operations it uses, and what it leaves for the next. */
+export interface JourneyStep<
+	A extends string = string,
+	O extends string = string,
+> {
+	who: readonly A[];
+	does: string;
+	operations: readonly O[];
+	/** The record or message the step leaves behind. */
+	leaves?: string;
+	/** Intended but not built yet. */
+	planned?: boolean;
+}
+
 export interface Journey<
 	J extends string = string,
 	A extends string = string,
@@ -179,6 +193,10 @@ export interface Journey<
 	actors: readonly A[];
 	operations: readonly O[];
 	note?: string;
+	/** What starts it: a schedule, a message, an event. */
+	startsWhen?: string;
+	/** The walk, step by step; its actors and operations are the journey's. */
+	steps?: readonly JourneyStep<A, O>[];
 }
 
 /** A MongoDB collection and the one component allowed to write it. */

@@ -43,7 +43,7 @@ the skills'; a test fails on a duplicate id or a reference against this directio
 
 | Page | Scope | What it does | Written in |
 |---|---|---|---|
-| [Review pipeline](skills/review-pipeline.md) | `skill:review-pipeline` | Works through a backlog of items, one investigation each, within a budget; code decides what is due and checks the evidence. | [packages/skills/review-pipeline/baseline.yaml](../../packages/skills/review-pipeline/baseline.yaml) |
+| [Review pipeline](skills/review-pipeline.md) | `skill:review-pipeline` | Works through a queue of items, one investigation each, within a budget. Code decides what is due and in what order, and checks the citations; the agent that owns the queue reads every positive answer. | [packages/skills/review-pipeline/baseline.yaml](../../packages/skills/review-pipeline/baseline.yaml) |
 | [Software Factory](missions/software-factory.md) | `mission:software-factory` | Reviews and steers the development of MAGI: its reviewers verify defects, its lead orders the work, the developer builds it, and the sponsor decides what is merged. The reasoning is in ADR-0043 and docs/plans/review-before-merge.md. | [config/teams/software-factory/baseline.yaml](../../config/teams/software-factory/baseline.yaml) |
 
 <!-- scopes:end -->

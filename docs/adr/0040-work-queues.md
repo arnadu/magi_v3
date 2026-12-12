@@ -4,7 +4,8 @@
 citation check, with no confirmation runs and no refuter; a share of the negatives is re-checked
 instead (decision 6). Amended 2026-12-01: an investigation cut short (time, turns or money) whose
 final answer is positive and passes the citation check is a lead, recorded as incomplete
-(decision 7).
+(decision 7). Amended 2026-12-12: the intended model of a queue is simpler than what is built
+(decision 8).
 **Relates to:** ADR-0039 (sub-agents bounded by time, turns and now money), the review pipeline
 (`packages/skills/review-pipeline`), MAGI DEV's alert triage. Plan and the survey of existing
 loops: [docs/plans/work-queues.md](../plans/work-queues.md).
@@ -80,6 +81,23 @@ and domain-neutral; the processing step is passed in.
    negative or unresolved answer cut short still settles nothing and is retried: the checks it
    did not finish are exactly what would make it trustworthy.
 
+8. **The intended model, simpler than what is built** (2026-12-12, the sponsor's decision after
+   reading the queue's catalog page; not built yet). The catalog describes it on
+   [the skill's page](../product/skills/review-pipeline.md):
+   - **The queue is an object** with an owner, a producer, a question, limits and a schedule, and
+     one append-only log. Everything else is computed from the log. Today its state is spread over
+     about ten files that have to be kept in agreement.
+   - **An item is waiting, held, answered or set aside** (or removed, when the producer stops
+     listing it). Incomplete, unresolved, failed and over budget describe an attempt.
+   - **The citation check annotates instead of rejecting.** Every positive goes to the agent, with
+     the citations code could not find marked. Of the first 76 positives the check rejected 5, and
+     none of the five has been shown to be wrong; the agent reads the code in any case.
+   - **Precision and recall are measured** and someone other than the queue's owner answers for
+     them. Precision comes from the conclusion the agent records on each positive, recall from
+     known defects put through the queue. The share of negatives asked twice (decision 6) is kept,
+     but it measures neither: 95 re-checks disputed nothing, while the known-answer benchmark found
+     4 of 7 defects.
+
 ## Alternatives considered
 
 - **The agent ranks the list.** It would use what the agent knows, but puts the whole backlog in
@@ -107,5 +125,8 @@ and domain-neutral; the processing step is passed in.
 - The catalog has the work item as an entity (states due, deferred, held, incomplete,
   unresolved, set-aside, failed, over-budget, judged; invariants `work-item.lead-checked` and
   `work-item.negative-sampled` since the amendment) and journey A-11 as "Work through a backlog of items within a budget".
+  *Since 2026-12-12 (decision 8)* the entries are those of
+  [the skill's page](../product/skills/review-pipeline.md); `work-item.lead-checked` is retired,
+  replaced by `work-item.citations-checked` and `work-item.positive-read`.
 - The news digest (data factory) is the second candidate; adopting the queue there will show
   whether `work_queue.py` is generic, and is a separate slice.

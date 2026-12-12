@@ -136,7 +136,7 @@ export function operationsTable(
 		["Id", "Intent", "Actors", "Home", "Rules that hold for every actor"],
 		ops.map((o) => [
 			code(o.id) + (o.read ? " (read)" : "") + (o.planned ? " (planned)" : ""),
-			o.intent + (o.startedBy ? ` Started by ${code(o.startedBy)}.` : ""),
+			o.intent + (o.startedBy ? `. Started by ${code(o.startedBy)}` : ""),
 			list(o.actors),
 			code(o.home),
 			[...(o.read ? [READ_RULE] : []), ...o.rules].join("; "),
@@ -155,6 +155,27 @@ export function journeysTable(journeys: readonly Journey[]): string {
 			j.note ?? "",
 		]),
 	);
+}
+
+/** A journey written as steps: what starts it, then each step with what it leaves behind. */
+export function journeySection(j: Journey): string[] {
+	return [
+		`### ${j.id}: ${j.title}`,
+		"",
+		...(j.startsWhen ? [`**Starts when:** ${j.startsWhen}`, ""] : []),
+		...(j.note ? [j.note, ""] : []),
+		table(
+			["#", "Who", "Does", "Operations", "Leaves"],
+			(j.steps ?? []).map((s, i) => [
+				String(i + 1),
+				list(s.who),
+				s.does + (s.planned ? " (planned)" : ""),
+				s.operations.map(code).join(", "),
+				s.leaves ?? "",
+			]),
+		),
+		"",
+	];
 }
 
 export function actorsTable(actors: readonly Actor[]): string {
