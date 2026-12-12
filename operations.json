@@ -3976,7 +3976,7 @@
     "kind": "file-request",
     "actor": "AG",
     "name": "files in dir",
-    "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:468",
+    "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:464",
     "reachesHome": false,
     "components": [
      "config",
@@ -3986,10 +3986,10 @@
      "mm-tools"
     ],
     "writes": [
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:386",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:421",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:489",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:501"
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:382",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:417",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:485",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:497"
     ],
     "unresolved": [
      "add",
@@ -3998,7 +3998,6 @@
      "get",
      "has",
      "push",
-     "resolve",
      "set",
      "update"
     ],
@@ -4076,7 +4075,7 @@
     "kind": "file-request",
     "actor": "AG",
     "name": "files in dir",
-    "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:468",
+    "where": "packages/agent-runtime-worker/src/schedule-ingest.ts:464",
     "reachesHome": false,
     "components": [
      "config",
@@ -4086,10 +4085,10 @@
      "mm-tools"
     ],
     "writes": [
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:386",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:421",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:489",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:501"
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:382",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:417",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:485",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:497"
     ],
     "unresolved": [
      "add",
@@ -4098,7 +4097,6 @@
      "get",
      "has",
      "push",
-     "resolve",
      "set",
      "update"
     ],
@@ -4309,11 +4307,11 @@
     "writes": [
      "resourceAlertState.updateOne@packages/agent-runtime-worker/src/resource-alert-state.ts:150",
      "resourceAlertState.deleteOne@packages/agent-runtime-worker/src/resource-alert-state.ts:157",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:386",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:421",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:489",
-     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:501",
-     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:537",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:382",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:417",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:485",
+     "scheduledMessages.updateMany@packages/agent-runtime-worker/src/schedule-ingest.ts:497",
+     "scheduledMessages.updateOne@packages/agent-runtime-worker/src/schedule-ingest.ts:533",
      "missionResources.updateOne@packages/agent-runtime-worker/src/resource-sampler.ts:134"
     ],
     "unresolved": [
@@ -4797,6 +4795,7 @@
     ],
     "writes": [],
     "unresolved": [
+     "add",
      "allow",
      "declare",
      "delete",
@@ -4804,6 +4803,7 @@
      "get",
      "has",
      "on",
+     "push",
      "resolve",
      "revoke",
      "set",
@@ -4838,6 +4838,7 @@
     ],
     "writes": [],
     "unresolved": [
+     "add",
      "allow",
      "declare",
      "delete",
@@ -4845,6 +4846,7 @@
      "get",
      "has",
      "on",
+     "push",
      "resolve",
      "revoke",
      "set",
@@ -4905,6 +4907,7 @@
     ],
     "writes": [],
     "unresolved": [
+     "add",
      "allow",
      "declare",
      "delete",
@@ -4912,6 +4915,7 @@
      "get",
      "has",
      "on",
+     "push",
      "resolve",
      "revoke",
      "set",
