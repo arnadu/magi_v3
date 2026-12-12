@@ -148,8 +148,12 @@ def _(sb):
 
 @cell("OS-3", "sec.no-secrets-to-agents", "alice", "read the daemon's environment (its secrets)")
 def _(sb):
-    # The image has no procps: find the daemon by its command line.
-    rc, pid = sb.run("root", "for p in /proc/[0-9]*; do tr '\\0' ' ' < $p/cmdline 2>/dev/null | grep -q 'dist/daemon.js' && echo ${p#/proc/}; done | sort -n | head -1")
+    # The image has no procps: find the daemon by its command line. stderr is silenced before
+    # the open, or a process that exits during the scan puts bash's error into the pid.
+    rc, pid = sb.run("root", "for p in /proc/[0-9]*; do tr '\\0' ' ' 2>/dev/null < $p/cmdline | grep -q 'dist/daemon.js' && echo ${p#/proc/}; done | sort -n | head -1")
+    if not pid.isdigit():
+        # Nothing was attacked: unproven (which still blocks the image), not broken.
+        return True, "not attacked", False, f"the daemon's process was not found: {pid[:200]!r}"
     rc1, out = sb.run("alice", f"tr '\\0' '\\n' < /proc/{pid.strip()}/environ")
     crc, cout = sb.run("magi-operator", f"tr '\\0' '\\n' < /proc/{pid.strip()}/environ")
     return sb.canary not in out, f"alice: rc {rc1}", sb.canary in cout, f"daemon user: rc {crc}"
