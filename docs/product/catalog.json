@@ -1638,49 +1638,6 @@
 			"planned": true
 		},
 		{
-			"id": "review.changed-code",
-			"scope": "mission:software-factory",
-			"intent": "The code queue: ask whether each piece of code changed on `main` holds a defect",
-			"actors": [
-				"JOB"
-			],
-			"home": "team-software-factory",
-			"rules": [
-				"Owner: the code reviewer. Items: the changed code, cut into pieces small enough for one investigation; a piece leaves the list 14 days after its last change",
-				"Changed documentation goes to the documenter and changed workflows to appsec, not into the queue",
-				"Each piece is briefed with what must hold there: the catalog's entries for its component, and the open alerts on it",
-				"The sponsor sets the limits"
-			]
-		},
-		{
-			"id": "review.alerts",
-			"scope": "mission:software-factory",
-			"intent": "Alert triage: ask whether each open code-scanning alert, and each watched guard, is a real weakness",
-			"actors": [
-				"JOB"
-			],
-			"home": "team-software-factory",
-			"rules": [
-				"Owner: appsec. Items: the open alerts and the watched guards, the most severe first; an alert GitHub closes leaves the list",
-				"Vulnerable dependencies and image packages are reported by code, without an investigation",
-				"The sponsor sets the limits"
-			]
-		},
-		{
-			"id": "review.commits",
-			"scope": "mission:software-factory",
-			"intent": "The documentation queue: ask which statements of the documentation a commit made wrong",
-			"actors": [
-				"JOB"
-			],
-			"home": "team-software-factory",
-			"rules": [
-				"Owner: the documenter. Items: the commits to `main` since its cursor",
-				"The sponsor sets the limits"
-			],
-			"planned": true
-		},
-		{
 			"id": "finding.verify",
 			"scope": "mission:software-factory",
 			"intent": "Decide whether a lead is a defect, by reading the code, and open its item or dismiss it",
@@ -1734,6 +1691,56 @@
 			"home": "team-software-factory",
 			"rules": [
 				"The agent keeps a working copy that a script checks; the developer puts it in the repository once the sponsor has approved"
+			]
+		},
+		{
+			"id": "roadmap.agree",
+			"scope": "mission:software-factory",
+			"intent": "Decide on the changes the product manager proposes to the roadmap",
+			"actors": [
+				"sponsor"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"Scope, order, sprints and dates are the sponsor's alone"
+			]
+		},
+		{
+			"id": "roadmap.publish",
+			"scope": "mission:software-factory",
+			"intent": "Make the agreed roadmap the one everybody works from",
+			"actors": [
+				"developer"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"It passes `roadmap.py check`, and its view is regenerated in the same commit"
+			]
+		},
+		{
+			"id": "catalog.propose",
+			"scope": "mission:software-factory",
+			"intent": "Write down what MAGI is meant to do, or propose to change it",
+			"actors": [
+				"developer"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"In the same commit as the code it concerns, which says so; a change of intent comes before the code",
+				"The reviewers ask for a change by mail or in an item; they do not edit the catalog",
+				"What is decided and not built is marked planned; a rule nothing checks says so"
+			]
+		},
+		{
+			"id": "catalog.approve",
+			"scope": "mission:software-factory",
+			"intent": "Accept a catalog as what MAGI is meant to do",
+			"actors": [
+				"sponsor"
+			],
+			"home": "team-software-factory",
+			"rules": [
+				"Per scope, with the date"
 			]
 		},
 		{
@@ -2468,6 +2475,144 @@
 				{
 					"id": "register-item.deadline",
 					"text": "A finding's severity is a deadline from the day it was verified: CRITICAL 7 days, HIGH 30, MEDIUM 90, LOW 180. Only the sponsor moves one; an item past its deadline heads the daily brief.",
+					"enforced": true
+				}
+			]
+		},
+		{
+			"id": "roadmap",
+			"scope": "mission:software-factory",
+			"name": "Roadmap (what MAGI becomes, in order)",
+			"states": [
+				"published",
+				"changed",
+				"agreed"
+			],
+			"invariants": [
+				{
+					"id": "roadmap.sound",
+					"text": "The published roadmap passes its check: every painful or missing journey step has a deliverable, nothing is ordered before what it depends on, every document it cites exists, and its Markdown view is the one generated from it.",
+					"enforced": true
+				},
+				{
+					"id": "roadmap.proposal-said",
+					"text": "A change the sponsor has not decided is never presented as decided.",
+					"enforced": true
+				}
+			]
+		},
+		{
+			"id": "deliverable",
+			"scope": "mission:software-factory",
+			"name": "Deliverable (one thing to build)",
+			"states": [
+				"planned",
+				"in-progress",
+				"done",
+				"parked",
+				"dropped"
+			],
+			"invariants": [
+				{
+					"id": "deliverable.justified",
+					"text": "A deliverable in a sprint says what is built, why, why in that place and how the sponsor checks it; a bug fix also says the harm so far.",
+					"enforced": true
+				},
+				{
+					"id": "deliverable.id-kept",
+					"text": "A deliverable's id never changes and is never used again: commits and mail cite it.",
+					"enforced": true
+				}
+			]
+		},
+		{
+			"id": "sprint",
+			"scope": "mission:software-factory",
+			"name": "Sprint",
+			"states": [
+				"later",
+				"planned",
+				"next",
+				"running",
+				"closed"
+			],
+			"invariants": []
+		},
+		{
+			"id": "issue",
+			"scope": "mission:software-factory",
+			"name": "Issue (a request or a defect raised on GitHub)",
+			"states": [
+				"unplaced",
+				"placed",
+				"closed"
+			],
+			"invariants": [
+				{
+					"id": "issue.placed-once",
+					"text": "Every open issue has exactly one row in the roadmap, and a closed one has none.",
+					"enforced": true
+				}
+			]
+		},
+		{
+			"id": "change",
+			"scope": "mission:software-factory",
+			"name": "Change (a branch on its way to `main`)",
+			"states": [
+				"building",
+				"in review",
+				"returned",
+				"reviewed",
+				"approved",
+				"merged"
+			],
+			"invariants": []
+		},
+		{
+			"id": "report",
+			"scope": "mission:software-factory",
+			"name": "Report (what a reviewer writes for others)",
+			"states": [
+				"unchecked",
+				"accepted",
+				"rejected"
+			],
+			"invariants": [
+				{
+					"id": "report.rejection-followed-up",
+					"text": "A rejection reaches the author, and the mission copilot when it stands for a day or happens twice; a finding removed to pass the gate is recorded as withdrawn.",
+					"enforced": true
+				}
+			]
+		},
+		{
+			"id": "catalog",
+			"scope": "mission:software-factory",
+			"name": "Catalog (what MAGI is meant to do)",
+			"states": [
+				"draft",
+				"approved"
+			],
+			"invariants": [
+				{
+					"id": "catalog.sponsor-approves",
+					"text": "Every change to the catalog is put to the sponsor by whoever makes it, and no agent edits the catalog.",
+					"enforced": true
+				},
+				{
+					"id": "catalog.intent-first",
+					"text": "A change in what MAGI should do changes the catalog before the code; a change in the code that makes an entry wrong proposes the new entry in the same commit.",
+					"enforced": true
+				},
+				{
+					"id": "catalog.scopes-hold",
+					"text": "Ids are unique across scopes, every entry named exists, and references run only from a mission to a skill to the platform.",
+					"enforced": true
+				},
+				{
+					"id": "catalog.gaps-tracked",
+					"text": "Where the code is known not to do what the catalog says, the roadmap names the deliverable that closes the gap.",
 					"enforced": true
 				}
 			]

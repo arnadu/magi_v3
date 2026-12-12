@@ -169,6 +169,19 @@ export interface EntryClass<K extends string = string> {
 	why: string;
 }
 
+/** One particular object of an entity that a scope runs: its own settings, with the entity's states and rules. */
+export interface Instance {
+	id: string;
+	/** The entity it is one of. */
+	of: string;
+	name: string;
+	/** The actor answerable for it. */
+	owner: string;
+	/** What is particular to it, by heading. */
+	settings: Readonly<Record<string, string>>;
+	planned?: boolean;
+}
+
 /** One step of a journey: who does what, the operations it uses, and what it leaves for the next. */
 export interface JourneyStep<
 	A extends string = string,

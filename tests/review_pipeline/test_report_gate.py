@@ -64,6 +64,7 @@ def test_a_register_entry_is_gated_and_mailed_to_its_owner(shared):
 
 
 def test_a_rejection_not_corrected_in_a_day_reaches_the_mission_copilot_once(shared):
+    """report.rejection-followed-up"""
     p = shared / "reports" / "code-review" / "2026-11-28-change-review.md"
     p.write_text("**Findings:** CR-002 (issue) x\nBAD\n")
     state = {"since": "2026-11-01", "reports": {}}
@@ -84,6 +85,7 @@ def test_a_second_rejection_is_reported_at_once(shared):
 
 
 def test_a_finding_removed_to_pass_is_recorded_as_withdrawn(shared, tmp_path):
+    """report.rejection-followed-up"""
     p = shared / "reports" / "code-review" / "2026-11-28-change-review.md"
     p.write_text("CR-002 BAD\nCR-003 OK\n")
     state = {"since": "2026-11-01", "reports": {}}

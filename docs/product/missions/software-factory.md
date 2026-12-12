@@ -18,6 +18,8 @@ Who takes part: the mission's own, then the platform's. The platform's are defin
 | `appsec` | Application security architect | Verifies security leads and owns their items (`MD-`); reviews the security-relevant part of a change | Agent tools; `items.py`; alert triage |
 | `documenter` | Documenter | Verifies that the documentation agrees with the code and owns its items (`DC-`) | Agent tools; `items.py` |
 | `qa-lead` | QA lead | Verifies that the journeys work as intended and owns its items (`QA-`) | Agent tools; `items.py` |
+| `OP` | Operator: a signed-in user, owner of their missions | Everything on their own missions, within the platform's ceilings; confirms what a copilot proposes. A platform admin (`CONTROL_API_KEY`, or a user in `PLATFORM_ADMIN_USER_IDS`) is an operator with wider authority, written as rules ("ADM: …"): any mission, ceilings above the platform maximum, platform alerts | Cockpit → control-plane routes under `/api` (session or admin key); the mission's cockpit pages through the proxy to the mission machine |
+| `CC` | Control copilot: the operator's assistant in the cockpit, an agent with privileged access that runs on the control plane | Reads the operator's missions; any change is a proposal the operator confirms; receives the platform's reports and alerts | Copilot tools (reads) and copilot actions (proposals, executed on confirmation); a shell in its own folder |
 | `MC` | Mission copilot: an agent with privileged access that supervises one mission from inside it | Configuration, objectives, schedules and spend cap of its own mission, within the ceiling; reports each change to the operator; receives the reports and alerts about its mission | Mission-copilot tools on the mission machine, on top of every agent tool; the control plane's mission-copilot routes |
 | `AG` | Agent: a team member of a mission | Its own work: files, messages, tasks, schedules and jobs it authors | Agent tools; files it writes in `shared/` (schedules, jobs) |
 | `SUB` | Sub-agent: a model loop an agent's tool starts (the Research loop, CreateImage's image agent) | Acts with the calling agent's identity and budget, through a narrower set of tools; the agent sees only its answer | The tools its loop is given: Research's SearchWeb, FetchUrl, BrowseWeb and Bash; the image agent's own tools |
@@ -62,19 +64,219 @@ Invariants:
 
 The transitions of `register-item` are read from [config/teams/software-factory/skills/findings-register/scripts/register-policy.json](../../../config/teams/software-factory/skills/findings-register/scripts/register-policy.json), the policy the code enforces.
 
+## Roadmap (what MAGI becomes, in order) (`roadmap`)
+
+Stored in: Published: `docs/roadmap.json`, with `MAGI_V3_ROADMAP.md` generated from it. The product manager's working copy: `product/roadmap.json` in the mission's shared folder.
+
+Holds the flagship missions' journeys, the sprints, the ordered deliverables, the placement of every open issue, the gaps between the catalog and the code, and the open questions for the sponsor. Nothing records which of the three states it is in: it shows by comparing the two copies and in the mail with the sponsor.
+
+| State | Meaning |
+|---|---|
+| `published` | The working copy and the repository say the same |
+| `changed` | The working copy holds changes the sponsor has not decided on |
+| `agreed` | The sponsor has approved the changes; the repository does not have them yet |
+
+| From | Event | To | Who | Note |
+|---|---|---|---|---|
+| — | first published | `published` | developer |  |
+| `published` | an issue is placed or a deliverable changes | `changed` | product-manager |  |
+| `changed` | the sponsor approves the changes | `agreed` | sponsor |  |
+| `agreed` | another change | `changed` | product-manager |  |
+| `agreed` | copied into the repository, and the view regenerated | `published` | developer |  |
+
+Invariants:
+- `roadmap.sound`: The published roadmap passes its check: every painful or missing journey step has a deliverable, nothing is ordered before what it depends on, every document it cites exists, and its Markdown view is the one generated from it. *(enforced by a test)*
+- `roadmap.proposal-said`: A change the sponsor has not decided is never presented as decided. *(enforced by review)*
+
+## Deliverable (one thing to build) (`deliverable`)
+
+Stored in: An entry of the `roadmap`, in the order it is to be built.
+
+The one in hand is also written out for the developer in `reports/next/next.md`. Decided and not built yet: deliverables and issues become items of the register, so that one ordered list holds all the work (ADR-0043).
+
+| State | Meaning |
+|---|---|
+| `planned` | On the list; its place is its priority |
+| `in-progress` | Handed to the developer |
+| `done` | Built, and its acceptance check performed |
+| `parked` | Set aside with a reason; may come back |
+| `dropped` | No longer wanted, with the reason |
+
+| From | Event | To | Who | Note |
+|---|---|---|---|---|
+| — | a need, an issue or a decision asks for it | `planned` | product-manager |  |
+| `planned` | handed over | `in-progress` | dev-lead |  |
+| `in-progress` | put back: blocked, or challenged with facts | `planned` | dev-lead |  |
+| `in-progress` | its acceptance check passes | `done` | product-manager |  |
+| `planned` | set aside by the sponsor's decision | `parked` | product-manager |  |
+| `parked` | wanted again | `planned` | product-manager |  |
+| `planned` | dropped by the sponsor's decision | `dropped` | product-manager |  |
+| `parked` | dropped by the sponsor's decision | `dropped` | product-manager |  |
+
+Invariants:
+- `deliverable.justified`: A deliverable in a sprint says what is built, why, why in that place and how the sponsor checks it; a bug fix also says the harm so far. *(enforced by a test)*
+- `deliverable.id-kept`: A deliverable's id never changes and is never used again: commits and mail cite it. *(enforced by review)*
+
+## Sprint (`sprint`)
+
+Stored in: An entry of the `roadmap`, in order; a closed one is a line of its history.
+
+When it may close is the rule factory.sprint-ends-on-scope.
+
+| State | Meaning |
+|---|---|
+| `later` | Work after the planned sprints, without a date |
+| `planned` | Has an aim, an order and a target date |
+| `next` | Starts when the running one closes |
+| `running` | Its deliverables are the ones being built |
+| `closed` (not stored distinctly) | The sponsor closed it; only its line of history remains |
+
+| From | Event | To | Who | Note |
+|---|---|---|---|---|
+| — | proposed with an aim | `planned` | product-manager |  |
+| — | proposed without a date | `later` | product-manager |  |
+| `later` | given a date | `planned` | product-manager |  |
+| `planned` | it is the first after the running one | `next` | product-manager |  |
+| `next` | the running sprint is closed | `running` | product-manager |  |
+| `running` | the sponsor closes it | `closed` | sponsor |  |
+
+## Issue (a request or a defect raised on GitHub) (`issue`)
+
+Stored in: GitHub Issues; its placement is a row of the `roadmap`.
+
+| State | Meaning |
+|---|---|
+| `unplaced` (not stored distinctly) | Open, and nobody has decided what becomes of it |
+| `placed` | Open, and belongs to a deliverable, is left to the development lead, or is to be closed |
+| `closed` | Closed on GitHub; its row is removed |
+
+| From | Event | To | Who | Note |
+|---|---|---|---|---|
+| — | opened on GitHub | `unplaced` | OP, CC, MC, developer |  |
+| `unplaced` | given its row | `placed` | product-manager |  |
+| `placed` | built, fixed or declined | `closed` | developer, OP |  |
+
+Invariants:
+- `issue.placed-once`: Every open issue has exactly one row in the roadmap, and a closed one has none. *(enforced by a test)*
+
+## Change (a branch on its way to `main`) (`change`)
+
+Stored in: The branch `work/<item-id>`; each step an event of the register, with the head commit it speaks of.
+
+Not built yet (ADR-0043, review before merge): today the developer commits to `main`. Its rules are those of the merge below (`factory.*`).
+
+| State | Meaning |
+|---|---|
+| `building` (planned) | The developer is working on the branch |
+| `in review` (planned) | Declared ready at a head commit, with CI green; the reviewers are reading it |
+| `returned` (planned) | Has open defects; back with the developer |
+| `reviewed` (planned) | Every reviewer has approved this head and no defect is open |
+| `approved` (planned) | The sponsor has approved the merge of this head |
+| `merged` (planned) | On `main`, which deploys the dev installation |
+
+| From | Event | To | Who | Note |
+|---|---|---|---|---|
+| — | the branch is created | `building` | developer |  |
+| `building` | declared ready | `in review` | developer |  |
+| `in review` | a reviewer opens a defect | `returned` | code-reviewer, appsec, documenter, product-manager |  |
+| `returned` | declared ready again, at a new head | `in review` | developer |  |
+| `in review` | the last reviewer approves | `reviewed` | code-reviewer, appsec, documenter, product-manager |  |
+| `reviewed` | the merge is approved, on the lead's and the developer's recommendation | `approved` | sponsor |  |
+| `reviewed` | a new commit | `building` | developer |  |
+| `approved` | a new commit | `building` | developer |  |
+| `approved` | merged | `merged` | developer |  |
+
+## Report (what a reviewer writes for others) (`report`)
+
+Stored in: `reports/<area>/` in the shared folder; the gate's verdict in `reports/gate/ledger.md`.
+
+| State | Meaning |
+|---|---|
+| `unchecked` (not stored distinctly) | Written or changed since the gate last ran |
+| `accepted` | Everything it cites exists; it counts |
+| `rejected` | Cites a file, line, test, commit or id that does not exist; back with its author |
+
+| From | Event | To | Who | Note |
+|---|---|---|---|---|
+| — | written | `unchecked` | appsec, code-reviewer, documenter, qa-lead |  |
+| `unchecked` | the gate finds every citation | `accepted` | JOB |  |
+| `unchecked` | the gate misses a citation | `rejected` | JOB |  |
+| `rejected` | corrected | `unchecked` | appsec, code-reviewer, documenter, qa-lead |  |
+| `accepted` | changed | `unchecked` | appsec, code-reviewer, documenter, qa-lead |  |
+
+Invariants:
+- `report.rejection-followed-up`: A rejection reaches the author, and the mission copilot when it stands for a day or happens twice; a finding removed to pass the gate is recorded as withdrawn. *(enforced by a test)*
+
+## Catalog (what MAGI is meant to do) (`catalog`)
+
+Stored in: `packages/agent-config/src/baseline/` for the platform, and the `baseline.yaml` of a platform skill or of a mission; the pages in `docs/product/` are generated.
+
+Each scope (the platform, a skill, a mission) is a catalog of its own, approved on its own (ADR-0045). A change to a few entries of an approved catalog is proposed in its commit and leaves the mark as it is; a rewrite goes back to draft. Not built yet: the reviewers' briefings do not say whether an entry is approved, so a draft is read like the rest.
+
+| State | Meaning |
+|---|---|
+| `draft` | Written or rewritten, and the sponsor has not approved it; read it as a proposal |
+| `approved` | The sponsor approved it: the reviewers hold the code to it |
+
+| From | Event | To | Who | Note |
+|---|---|---|---|---|
+| — | a scope gets its catalog | `draft` | developer |  |
+| `draft` | the sponsor approves it | `approved` | sponsor |  |
+| `approved` | rewritten | `draft` | developer |  |
+
+Invariants:
+- `catalog.sponsor-approves`: Every change to the catalog is put to the sponsor by whoever makes it, and no agent edits the catalog. *(enforced by review; decided in ADR-0036)*
+- `catalog.intent-first`: A change in what MAGI should do changes the catalog before the code; a change in the code that makes an entry wrong proposes the new entry in the same commit. *(enforced by review; decided in ADR-0036)*
+- `catalog.scopes-hold`: Ids are unique across scopes, every entry named exists, and references run only from a mission to a skill to the platform. *(enforced by a test; decided in ADR-0045)*
+- `catalog.gaps-tracked`: Where the code is known not to do what the catalog says, the roadmap names the deliverable that closes the gap. *(enforced by a test; decided in ADR-0036)*
+
+## Its queues and pipelines
+
+Each one is an object of an entity defined elsewhere, whose states, operations and rules it follows; here is what is particular to it.
+
+### Code queue (`code-queue`)
+
+A `review-queue`, owned by code-reviewer.
+
+- **Question:** Does this piece of changed code hold a defect: does it do what the catalog says, stay easy to change, and stay secure?
+- **Items:** Every function, method, script or configuration file changed on `main`, one piece each; a piece leaves the list 14 days after its last change. Changed documentation goes to the documenter and changed workflows to appsec, not into the queue
+- **Briefing:** What the catalog expects of the piece's component, and the open alerts on its lines
+- **Becomes:** A `CR-` item once verified; a security defect goes to appsec
+- **Runs:** Hourly, within the sponsor's limits
+
+### Alert triage (`alert-triage`)
+
+A `review-queue`, owned by appsec.
+
+- **Question:** Is this a real weakness here: can it be reached and exploited, and through which path?
+- **Items:** Every open code-scanning alert and every watched guard, the most severe first; an alert GitHub closes leaves the list. Vulnerable dependencies and image packages are reported by code, without an investigation
+- **Becomes:** An `MD-` item once verified
+- **Runs:** Hourly, within the sponsor's limits
+
+### Documentation queue (`commit-queue`) (planned)
+
+A `review-queue`, owned by documenter.
+
+- **Question:** Which statements of the documentation did this commit make wrong?
+- **Items:** Each new commit on `main`
+- **Becomes:** A `DC-` item once verified
+- **Runs:** Daily, within the sponsor's limits
+
+
 ## Operations
 
 What its actors can ask for. "(planned)" marks one decided and not built yet.
 
 | Id | Intent | Actors | Home | Rules that hold for every actor |
 |---|---|---|---|---|
-| `review.changed-code` | The code queue: ask whether each piece of code changed on `main` holds a defect. Started by `queue.run` | JOB | `team-software-factory` | Owner: the code reviewer. Items: the changed code, cut into pieces small enough for one investigation; a piece leaves the list 14 days after its last change; Changed documentation goes to the documenter and changed workflows to appsec, not into the queue; Each piece is briefed with what must hold there: the catalog's entries for its component, and the open alerts on it; The sponsor sets the limits |
-| `review.alerts` | Alert triage: ask whether each open code-scanning alert, and each watched guard, is a real weakness. Started by `queue.run` | JOB | `team-software-factory` | Owner: appsec. Items: the open alerts and the watched guards, the most severe first; an alert GitHub closes leaves the list; Vulnerable dependencies and image packages are reported by code, without an investigation; The sponsor sets the limits |
-| `review.commits` (planned) | The documentation queue: ask which statements of the documentation a commit made wrong. Started by `queue.run` | JOB | `team-software-factory` | Owner: the documenter. Items: the commits to `main` since its cursor; The sponsor sets the limits |
 | `finding.verify` | Decide whether a lead is a defect, by reading the code, and open its item or dismiss it | code-reviewer, appsec, documenter, qa-lead | `team-software-factory` | The owner reads the code itself; the investigator's answer is a lead, never the evidence; A lead on a defect the register already holds is a duplicate, not a new item; A security defect goes to appsec, whoever found it; A dismissal is recorded with its reason |
 | `report.check` | The report gate: check that what reports and register items cite exists | JOB | `team-software-factory` | Checked by code, hourly; a rejection goes to the author, who corrects or withdraws the statement; One left standing goes to the mission copilot |
 | `team.supervise` | Judge how well each reviewer works, and ask for what would improve it | dev-lead | `team-software-factory` | On figures: precision, recall, cost, items open and overdue; each with its evidence; A change to a skill, a prompt or a limit is proposed to the sponsor and the developer, never made |
 | `roadmap.keep` | Keep the roadmap: what is built next, for whom, by when, and how it will be checked | product-manager | `team-software-factory` | The agent keeps a working copy that a script checks; the developer puts it in the repository once the sponsor has approved |
+| `roadmap.agree` | Decide on the changes the product manager proposes to the roadmap | sponsor | `team-software-factory` | Scope, order, sprints and dates are the sponsor's alone |
+| `roadmap.publish` | Make the agreed roadmap the one everybody works from | developer | `team-software-factory` | It passes `roadmap.py check`, and its view is regenerated in the same commit |
+| `catalog.propose` | Write down what MAGI is meant to do, or propose to change it | developer | `team-software-factory` | In the same commit as the code it concerns, which says so; a change of intent comes before the code; The reviewers ask for a change by mail or in an item; they do not edit the catalog; What is decided and not built is marked planned; a rule nothing checks says so |
+| `catalog.approve` | Accept a catalog as what MAGI is meant to do | sponsor | `team-software-factory` | Per scope, with the date |
 | `brief.publish` | Tell the sponsor once a day what changed, what is late and what waits for their decision | JOB | `team-software-factory` | Built by code from the register, the queues and the spend; it says which source it could not read |
 | `register.record` | Open an item of work, or move it through its life | appsec, code-reviewer, documenter, qa-lead, dev-lead, MC, JOB | `team-software-factory` | Written only through `items.py`, under a lock, so that writers never interleave; A refused move says which rule refused it; A commit's `Fixes-finding` trailer records the fix and mails the item's owner |
 | `deliverable.hand-over` | Give the developer the one item to work on next | dev-lead | `team-software-factory` | The next deliverable in the roadmap's order, unless an item in the expedite lane or a need the lead can justify comes first; One item at a time, written so that the developer can start cold; The developer may challenge it with facts; the lead answers, and the sponsor settles a disagreement |
@@ -120,7 +322,7 @@ The development life cycle (ADR-0043). An expedited item takes the same steps on
 
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
-| 1 | JOB | Cuts the code changed on `main` into pieces, briefs each, and sends changed documentation and workflows to their reviewers | `review.changed-code`, `queue.list-items` | The queue, up to date |
+| 1 | JOB | For the `code-queue`, cuts the code changed on `main` into pieces, briefs each, and sends changed documentation and workflows to their reviewers | `queue.list-items` | The queue, up to date |
 | 2 | JOB, SUB | Puts each piece to an investigator in a clean context, in order, until a budget runs out; investigates a share of the negatives a second time | `queue.run`, `agent.investigate` | An answer per piece; positives waiting |
 | 3 | JOB | Publishes the queue's state, records the fixes that commits claim, and mails the reviewer what waits | `queue.status`, `register.record`, `message.send` | Mail, with a reminder while a lead waits |
 | 4 | code-reviewer | Reads the code behind each positive, oldest first, and judges it | `finding.verify`, `queue.conclude` | A `CR-` item, a lead sent to appsec, or a dismissal with its reason |
@@ -135,7 +337,7 @@ The development life cycle (ADR-0043). An expedited item takes the same steps on
 
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
-| 1 | JOB | Lists the open alerts and the watched guards, and writes the report of vulnerable dependencies and image packages | `review.alerts`, `security.read-alerts`, `queue.list-items` | The queue, up to date; the dependency report |
+| 1 | JOB | For the `alert-triage` queue, lists the open alerts and the watched guards, and writes the report of vulnerable dependencies and image packages | `security.read-alerts`, `queue.list-items` | The queue, up to date; the dependency report |
 | 2 | JOB, SUB | Puts each to an investigator: can it be exploited here, through which path? | `queue.run`, `agent.investigate` | An answer per alert; positives waiting |
 | 3 | appsec | Reads the code behind each positive, and the leads the code reviewer and the changed workflows bring | `finding.verify`, `queue.conclude` | An `MD-` item with its severity, or a dismissal with its reason |
 | 4 | appsec | Tells the lead and the sponsor at once of a CRITICAL or HIGH weakness, without publishing it | `message.send` | Mail; nothing in public places |
@@ -149,7 +351,7 @@ The development life cycle (ADR-0043). An expedited item takes the same steps on
 
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
-| 1 | JOB, SUB | Puts each new commit to an investigator: which statements did it make wrong? (planned) | `review.commits`, `queue.run`, `agent.investigate` | An answer per commit; positives waiting |
+| 1 | JOB, SUB | For the `commit-queue`, puts each new commit to an investigator: which statements did it make wrong? (planned) | `queue.list-items`, `queue.run`, `agent.investigate` | An answer per commit; positives waiting |
 | 2 | documenter | Daily, reads the commits since its cursor, finds the statements they touch, and compares each with the code | `finding.verify`, `file.write` | A report with the exact edits; the cursor, moved |
 | 3 | documenter | Opens an item for each statement that is wrong | `register.record` | `DC-` items |
 | 4 | documenter | Weekly, checks part of the standing documentation against the code, whatever changed | `finding.verify`, `file.write` | The sweep's report |
@@ -202,8 +404,8 @@ How A-12 is carried out here: the development lead, not each queue's owner, is r
 |---|---|---|---|---|
 | 1 | product-manager | Reads the new issues and proposes where each belongs: a deliverable, part of one, or not planned | `issue.track`, `roadmap.keep` | Each issue, placed or declined with a reason |
 | 2 | product-manager | Updates its copy of the roadmap and has the script check it: order, sizes, dates, acceptance checks | `roadmap.keep` | A roadmap that passes its check |
-| 3 | product-manager, sponsor | Agrees every change of scope, sprint or date with the sponsor | `message.send` | The sponsor's decision |
-| 4 | developer | Puts the approved roadmap in the repository |  | The published roadmap |
+| 3 | product-manager, sponsor | Agrees every change of scope, sprint or date with the sponsor | `message.send`, `roadmap.agree` | The sponsor's decision |
+| 4 | developer | Puts the approved roadmap in the repository | `roadmap.publish` | The published roadmap |
 | 5 | product-manager | Checks finished deliverables against their acceptance check, and the flagship journeys against what users need (planned) | `deliverable.accept`, `file.write` | The result of each check |
 
 ### SF-10: Follow a finding from lead to confirmed fix
@@ -231,6 +433,18 @@ How A-12 is carried out here: the development lead, not each queue's owner, is r
 | 3 | JOB | Builds the daily brief | `brief.publish` | Overdue items first, decisions waiting, what changed, what it cost |
 | 4 | MC | Daily, compares the team's work with the mission's objectives | `objectives.progress`, `message.send` | Corrections to the agents; what the sponsor should know |
 | 5 | sponsor | Reads the brief, and decides what waits | `message.send` | Decisions, as mail or in conversation |
+
+### SF-12: Change what MAGI is meant to do, and find where it does something else
+
+**Starts when:** A decision of the sponsor changes the intent, or the code and the catalog disagree
+
+| # | Who | Does | Operations | Leaves |
+|---|---|---|---|---|
+| 1 | sponsor, developer, product-manager | Agree what should be true, and write down the decision between alternatives (an ADR) | `message.send` | The decision |
+| 2 | developer | Proposes the entries: objects and their states, operations, journeys, rules; regenerates the pages | `catalog.propose` | A page, marked draft when it is new or rewritten |
+| 3 | sponsor | Reads the page and approves it, or says what is wrong or missing | `catalog.approve` | The approval, with its date |
+| 4 | product-manager | Gives each difference between the catalog and the code a deliverable | `roadmap.keep` | The gap, in the roadmap |
+| 5 | JOB, code-reviewer | Review every changed piece of code against the entries that concern it | `queue.run`, `finding.verify` | A `CR-` item where the code does something else |
 
 
 ## Rules that always hold

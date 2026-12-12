@@ -105,6 +105,9 @@ invariants.
 - The trace joins the invariants of every scope (which ones nothing enforces). It does not join
   their operations: their code is Python and shell, which the scans do not read and where no entry
   point declares an operation.
+- A scope can hold *instances* of an entity defined in a scope it may name: Software Factory's
+  code queue and alert triage are instances of the skill's `review-queue`. The entity says how
+  every queue behaves; an instance says its owner and what is particular to it.
 - A journey of a skill or a mission is written as its steps (who, what, with which operations,
   what it leaves for the next), with what starts it. Its actors and operations are read from the
   steps. A step that is not built is marked `planned`. The platform's journeys keep their one-row

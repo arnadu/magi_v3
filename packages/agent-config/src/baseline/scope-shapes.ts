@@ -11,6 +11,7 @@ import type {
 	Actor,
 	Component,
 	Entity,
+	Instance,
 	Invariant,
 	Journey,
 	Operation,
@@ -99,6 +100,16 @@ const EntityShape = z
 		"needs either transitions or transitionsFrom, not both",
 	);
 
+/** A particular queue, say, of the entity that says how every queue behaves. */
+const InstanceShape = z.strictObject({
+	id,
+	of: id,
+	name: text,
+	owner: actorId,
+	settings: z.record(text, text),
+	planned: z.boolean().optional(),
+});
+
 /** The platform's shape without its group: one page holds a scope's operations. */
 const OperationShape = z.strictObject({
 	id,
@@ -146,6 +157,7 @@ export const ScopedCatalogFileSchema = z.strictObject({
 	}),
 	actors: z.array(ActorShape).default([]),
 	entities: z.array(EntityShape).default([]),
+	instances: z.array(InstanceShape).default([]),
 	operations: z.array(OperationShape).default([]),
 	journeys: z.array(JourneyShape).default([]),
 	invariants: z.array(InvariantShape).default([]),
@@ -191,4 +203,5 @@ export interface ScopedCatalog extends Catalog {
 	root: string;
 	/** The policy file an entity's transitions were read from, by entity id. */
 	policies: Readonly<Record<string, string>>;
+	instances: readonly Instance[];
 }

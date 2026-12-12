@@ -12,9 +12,23 @@ DOC = json.loads((REPO / "docs" / "roadmap.json").read_text())
 
 
 def test_the_committed_roadmap_is_sound_and_its_view_is_fresh():
+    """roadmap.sound: the committed file passes every check of roadmap.py."""
     assert roadmap.problems(DOC, root=str(REPO)) == []
     assert (REPO / "MAGI_V3_ROADMAP.md").read_text() == roadmap.render(DOC), (
         "MAGI_V3_ROADMAP.md is stale: run roadmap.py render docs/roadmap.json > MAGI_V3_ROADMAP.md")
+
+
+def test_the_catalog_describes_the_statuses_the_roadmap_uses():
+    entities = {e["id"]: e for e in json.loads((REPO / "docs" / "product" / "catalog.json").read_text())["entities"]}
+    assert set(entities["deliverable"]["states"]) == set(roadmap.STATUSES)
+    assert {s["status"] for s in DOC["sprints"]} <= set(entities["sprint"]["states"])
+
+
+def test_a_catalog_gap_names_the_deliverable_that_closes_it():
+    """catalog.gaps-tracked"""
+    doc = copy.deepcopy(DOC)
+    doc["catalogGaps"][0]["deliverable"] = "no-such-deliverable"
+    assert len(roadmap.problems(doc)) == len(roadmap.problems(DOC)) + 1
 
 
 def by_id(doc, did):
@@ -26,6 +40,7 @@ def issue(doc, number):
 
 
 def test_every_issue_has_one_valid_row():
+    """issue.placed-once"""
     doc = copy.deepcopy(DOC)
     doc["issues"].append(dict(issue(doc, 54)))
     issue(doc, 87)["placement"] = "no-such-deliverable"
@@ -54,6 +69,7 @@ def test_journeys_and_deliverables_stay_tied():
 
 
 def test_tags_rationale_order_and_citations_are_checked():
+    """deliverable.justified"""
     doc = copy.deepcopy(DOC)
     by_id(doc, "model-call-gate").pop("harmSoFar")
     by_id(doc, "developer-address").pop("temporaryUntil")

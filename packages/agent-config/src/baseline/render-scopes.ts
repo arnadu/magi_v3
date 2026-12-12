@@ -9,6 +9,7 @@ import {
 	code,
 	entitySection,
 	header,
+	instanceSection,
 	invariantLine,
 	journeySection,
 	operationsTable,
@@ -30,6 +31,7 @@ function platformActorsIn(c: ScopedCatalog) {
 	const named = new Set([
 		...c.entities.flatMap((e) => e.transitions.flatMap((t) => t.actors)),
 		...c.operations.flatMap((o) => o.actors),
+		...c.instances.map((i) => i.owner),
 		...c.journeys.flatMap((j) => j.actors),
 	]);
 	return ACTORS.filter((a) => named.has(a.id));
@@ -60,6 +62,11 @@ function renderScope(c: ScopedCatalog): string {
 			[actorsTable([...c.actors, ...platformActorsIn(c)])],
 		),
 		...entityLines,
+		...section(
+			"Its queues and pipelines",
+			"Each one is an object of an entity defined elsewhere, whose states, operations and rules it follows; here is what is particular to it.",
+			c.instances.flatMap(instanceSection),
+		),
 		...section(
 			"Operations",
 			'What its actors can ask for. "(planned)" marks one decided and not built yet.',

@@ -26,7 +26,7 @@ import {
 	type ScopedEntityFile,
 } from "./scope-shapes.js";
 import { SECURITY_INVARIANTS } from "./security-invariants.js";
-import type { Component, Entity, Transition } from "./types.js";
+import type { Component, Entity, Instance, Transition } from "./types.js";
 
 export const PLATFORM_CATALOG: Catalog = {
 	scope: "platform",
@@ -173,6 +173,7 @@ type Kind =
 	| "actor"
 	| "component"
 	| "entity"
+	| "instance"
 	| "operation"
 	| "journey"
 	| "invariant";
@@ -186,7 +187,7 @@ interface Entry {
 	prose: string;
 }
 
-function entriesOf(c: Catalog): Entry[] {
+function entriesOf(c: Catalog & { instances?: readonly Instance[] }): Entry[] {
 	const entry = (
 		kind: Kind,
 		e: { id: string },
@@ -203,6 +204,12 @@ function entriesOf(c: Catalog): Entry[] {
 		...c.components.map((x) => entry("component", x)),
 		...c.entities.map((e) =>
 			entry("entity", e, [["actor", e.transitions.flatMap((t) => t.actors)]]),
+		),
+		...(c.instances ?? []).map((x) =>
+			entry("instance", x, [
+				["entity", [x.of]],
+				["actor", [x.owner]],
+			]),
 		),
 		...c.operations.map((o) =>
 			entry("operation", o, [

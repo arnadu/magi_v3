@@ -4,6 +4,7 @@ import type {
 	BaselineStatus,
 	Enforcement,
 	Entity,
+	Instance,
 	Invariant,
 	Journey,
 	Operation,
@@ -155,6 +156,18 @@ export function journeysTable(journeys: readonly Journey[]): string {
 			j.note ?? "",
 		]),
 	);
+}
+
+/** One particular object of an entity: its owner and what is particular to it. */
+export function instanceSection(i: Instance): string[] {
+	return [
+		`### ${i.name} (${code(i.id)})${i.planned ? " (planned)" : ""}`,
+		"",
+		`A ${code(i.of)}, owned by ${list([i.owner])}.`,
+		"",
+		...Object.entries(i.settings).map(([k, v]) => `- **${k}:** ${v}`),
+		"",
+	];
 }
 
 /** A journey written as steps: what starts it, then each step with what it leaves behind. */

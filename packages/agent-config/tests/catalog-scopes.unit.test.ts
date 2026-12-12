@@ -77,7 +77,7 @@ const mission: Catalog = {
 };
 
 describe("the scopes of the catalog", () => {
-	it("hold together in the repository: unique ids, references that exist and run one way", () => {
+	it("catalog.scopes-hold: the repository's hold together, unique ids, references that exist and run one way", () => {
 		expect(checkScopes([PLATFORM_CATALOG, ...SCOPES])).toEqual([]);
 	});
 
@@ -227,6 +227,17 @@ describe("a baseline.yaml", () => {
 			actors: ["JOB", "AG"],
 			operations: ["queue.list", "queue.run"],
 		});
+	});
+
+	it("may hold an instance of an entity, whose entity and owner must exist", () => {
+		const [queue] = load(`instances:
+  - { id: code-queue, of: gone, name: Code, owner: nobody, settings: { Runs: hourly } }
+`);
+		if (!queue) throw new Error("no catalog was loaded");
+		expect(checkScopes([queue])).toEqual([
+			"skill:queue: instance code-queue names the entity gone, which is in no catalog",
+			"skill:queue: instance code-queue names the actor nobody, which is in no catalog",
+		]);
 	});
 
 	it("is refused when a journey has no steps", () => {
