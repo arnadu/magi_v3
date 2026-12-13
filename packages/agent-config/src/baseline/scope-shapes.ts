@@ -151,6 +151,8 @@ const JourneyShape = z
 export const ScopedCatalogFileSchema = z.strictObject({
 	title: text,
 	about: text,
+	/** How its entities relate to one another, one statement each. */
+	relations: z.array(text).default([]),
 	approval: z.strictObject({
 		status: z.enum(["draft", "approved"]),
 		since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -198,6 +200,8 @@ export interface ScopedCatalog extends Catalog {
 	name: string;
 	title: string;
 	about: string;
+	/** How its entities relate to one another, one statement each. */
+	relations: readonly string[];
 	approval: Approval;
 	/** The folder the scope covers, from the repository root. */
 	root: string;

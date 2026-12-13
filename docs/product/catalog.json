@@ -2478,6 +2478,96 @@
 			]
 		},
 		{
+			"id": "roadmap",
+			"scope": "mission:software-factory",
+			"name": "Roadmap (what MAGI becomes, in order)",
+			"states": [
+				"published",
+				"changed",
+				"agreed"
+			],
+			"invariants": [
+				{
+					"id": "roadmap.sound",
+					"text": "The published roadmap passes its check: every painful or missing journey step has a deliverable, nothing is ordered before what it depends on, every document it cites exists, and its Markdown view is the one generated from it.",
+					"enforced": true
+				},
+				{
+					"id": "roadmap.proposal-said",
+					"text": "A change the sponsor has not decided is never presented as decided.",
+					"enforced": true
+				}
+			]
+		},
+		{
+			"id": "sprint",
+			"scope": "mission:software-factory",
+			"name": "Sprint",
+			"states": [
+				"later",
+				"planned",
+				"next",
+				"running",
+				"closed"
+			],
+			"invariants": []
+		},
+		{
+			"id": "deliverable",
+			"scope": "mission:software-factory",
+			"name": "Deliverable (one thing to build)",
+			"states": [
+				"planned",
+				"in-progress",
+				"done",
+				"parked",
+				"dropped"
+			],
+			"invariants": [
+				{
+					"id": "deliverable.justified",
+					"text": "A deliverable in a sprint says what is built, why, why in that place and how the sponsor checks it; a bug fix also says the harm so far.",
+					"enforced": true
+				},
+				{
+					"id": "deliverable.id-kept",
+					"text": "A deliverable's id never changes and is never used again: commits and mail cite it.",
+					"enforced": true
+				}
+			]
+		},
+		{
+			"id": "change",
+			"scope": "mission:software-factory",
+			"name": "Change (one branch on its way to `main`, carrying one deliverable or one expedited item)",
+			"states": [
+				"building",
+				"in review",
+				"returned",
+				"reviewed",
+				"approved",
+				"merged"
+			],
+			"invariants": []
+		},
+		{
+			"id": "issue",
+			"scope": "mission:software-factory",
+			"name": "Issue (a request or a defect raised on GitHub)",
+			"states": [
+				"unplaced",
+				"placed",
+				"closed"
+			],
+			"invariants": [
+				{
+					"id": "issue.placed-once",
+					"text": "Every open issue has exactly one row in the roadmap, and a closed one has none.",
+					"enforced": true
+				}
+			]
+		},
+		{
 			"id": "register-item",
 			"scope": "mission:software-factory",
 			"name": "Register item (one piece of work)",
@@ -2521,96 +2611,6 @@
 					"enforced": true
 				}
 			]
-		},
-		{
-			"id": "roadmap",
-			"scope": "mission:software-factory",
-			"name": "Roadmap (what MAGI becomes, in order)",
-			"states": [
-				"published",
-				"changed",
-				"agreed"
-			],
-			"invariants": [
-				{
-					"id": "roadmap.sound",
-					"text": "The published roadmap passes its check: every painful or missing journey step has a deliverable, nothing is ordered before what it depends on, every document it cites exists, and its Markdown view is the one generated from it.",
-					"enforced": true
-				},
-				{
-					"id": "roadmap.proposal-said",
-					"text": "A change the sponsor has not decided is never presented as decided.",
-					"enforced": true
-				}
-			]
-		},
-		{
-			"id": "deliverable",
-			"scope": "mission:software-factory",
-			"name": "Deliverable (one thing to build)",
-			"states": [
-				"planned",
-				"in-progress",
-				"done",
-				"parked",
-				"dropped"
-			],
-			"invariants": [
-				{
-					"id": "deliverable.justified",
-					"text": "A deliverable in a sprint says what is built, why, why in that place and how the sponsor checks it; a bug fix also says the harm so far.",
-					"enforced": true
-				},
-				{
-					"id": "deliverable.id-kept",
-					"text": "A deliverable's id never changes and is never used again: commits and mail cite it.",
-					"enforced": true
-				}
-			]
-		},
-		{
-			"id": "sprint",
-			"scope": "mission:software-factory",
-			"name": "Sprint",
-			"states": [
-				"later",
-				"planned",
-				"next",
-				"running",
-				"closed"
-			],
-			"invariants": []
-		},
-		{
-			"id": "issue",
-			"scope": "mission:software-factory",
-			"name": "Issue (a request or a defect raised on GitHub)",
-			"states": [
-				"unplaced",
-				"placed",
-				"closed"
-			],
-			"invariants": [
-				{
-					"id": "issue.placed-once",
-					"text": "Every open issue has exactly one row in the roadmap, and a closed one has none.",
-					"enforced": true
-				}
-			]
-		},
-		{
-			"id": "change",
-			"scope": "mission:software-factory",
-			"name": "Change (a branch on its way to `main`)",
-			"states": [
-				"building",
-				"in review",
-				"returned",
-				"reviewed",
-				"approved",
-				"merged"
-			],
-			"invariants": []
 		},
 		{
 			"id": "report",

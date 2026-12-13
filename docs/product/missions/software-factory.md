@@ -25,6 +25,139 @@ Who takes part: the mission's own, then the platform's. The platform's are defin
 | `SUB` | Sub-agent: a model loop an agent's tool starts (the Research loop, CreateImage's image agent) | Acts with the calling agent's identity and budget, through a narrower set of tools; the agent sees only its answer | The tools its loop is given: Research's SearchWeb, FetchUrl, BrowseWeb and Bash; the image agent's own tools |
 | `JOB` | Background job: a script an agent submitted, running as that agent | What its author could do, through scoped tools | The Tool API on the mission machine |
 
+## How its objects relate
+
+Which object is part of which, and how many of one go with one of the other.
+
+- The `roadmap` holds the `sprint`s in order, and places every open `issue`.
+- A `sprint` has one aim and holds the `deliverable`s that serve it, in the order they are built. Every deliverable belongs to exactly one sprint, or to the work after the planned sprints. A sprint closes when each of its deliverables is done, parked, dropped or moved to another sprint (rule `factory.sprint-ends-on-scope`).
+- A `deliverable` is built through exactly one `change`: its branch `work/<deliverable-id>`, which stays the same change however many times it is returned and resubmitted. A deliverable too large for one change is split into deliverables, not into changes.
+- A `change` carries one deliverable, or one `register-item` worked in the expedite lane on a second branch `work/<item-id>`. Never more than these two changes at once.
+- An `issue` is placed in a deliverable, left to the development lead, or set to be closed. A `register-item` is placed by the development lead: fixed within the change of a deliverable, in an expedite change of its own, or later.
+- Once merged, a change reaches the dev installation as a `deployment` (the platform's [delivery](../delivery.md)). Its deliverable is done when the acceptance check passes there.
+
+## Roadmap (what MAGI becomes, in order) (`roadmap`)
+
+Stored in: Published: `docs/roadmap.json`, with `MAGI_V3_ROADMAP.md` generated from it. The product manager's working copy: `product/roadmap.json` in the mission's shared folder.
+
+Holds the flagship missions' journeys, the sprints, the ordered deliverables, the placement of every open issue, the gaps between the catalog and the code, and the open questions for the sponsor. Nothing records which of the three states it is in: it shows by comparing the two copies and in the mail with the sponsor.
+
+| State | Meaning |
+|---|---|
+| `published` | The working copy and the repository say the same |
+| `changed` | The working copy holds changes the sponsor has not decided on |
+| `agreed` | The sponsor has approved the changes; the repository does not have them yet |
+
+| From | Event | To | Who | Note |
+|---|---|---|---|---|
+| — | first published | `published` | developer |  |
+| `published` | an issue is placed or a deliverable changes | `changed` | product-manager |  |
+| `changed` | the sponsor approves the changes | `agreed` | sponsor |  |
+| `agreed` | another change | `changed` | product-manager |  |
+| `agreed` | copied into the repository, and the view regenerated | `published` | developer |  |
+
+Invariants:
+- `roadmap.sound`: The published roadmap passes its check: every painful or missing journey step has a deliverable, nothing is ordered before what it depends on, every document it cites exists, and its Markdown view is the one generated from it. *(enforced by a test)*
+- `roadmap.proposal-said`: A change the sponsor has not decided is never presented as decided. *(enforced by review)*
+
+## Sprint (`sprint`)
+
+Stored in: An entry of the `roadmap`, in order; a closed one is a line of its history.
+
+When it may close is the rule factory.sprint-ends-on-scope.
+
+| State | Meaning |
+|---|---|
+| `later` | Work after the planned sprints, without a date |
+| `planned` | Has an aim, an order and a target date |
+| `next` | Starts when the running one closes |
+| `running` | Its deliverables are the ones being built |
+| `closed` (not stored distinctly) | The sponsor closed it; only its line of history remains |
+
+| From | Event | To | Who | Note |
+|---|---|---|---|---|
+| — | proposed with an aim | `planned` | product-manager |  |
+| — | proposed without a date | `later` | product-manager |  |
+| `later` | given a date | `planned` | product-manager |  |
+| `planned` | it is the first after the running one | `next` | product-manager |  |
+| `next` | the running sprint is closed | `running` | product-manager |  |
+| `running` | the sponsor closes it | `closed` | sponsor |  |
+
+## Deliverable (one thing to build) (`deliverable`)
+
+Stored in: An entry of the `roadmap`, in the order it is to be built.
+
+The one in hand is also written out for the developer in `reports/next/next.md`. Decided and not built yet: deliverables and issues become items of the register, so that one ordered list holds all the work (ADR-0043).
+
+| State | Meaning |
+|---|---|
+| `planned` | On the list; its place is its priority |
+| `in-progress` | Handed to the developer |
+| `done` | Built, and its acceptance check performed |
+| `parked` | Set aside with a reason; may come back |
+| `dropped` | No longer wanted, with the reason |
+
+| From | Event | To | Who | Note |
+|---|---|---|---|---|
+| — | a need, an issue or a decision asks for it | `planned` | product-manager |  |
+| `planned` | handed over | `in-progress` | dev-lead |  |
+| `in-progress` | put back: blocked, or challenged with facts | `planned` | dev-lead |  |
+| `in-progress` | its acceptance check passes | `done` | product-manager |  |
+| `planned` | set aside by the sponsor's decision | `parked` | product-manager |  |
+| `parked` | wanted again | `planned` | product-manager |  |
+| `planned` | dropped by the sponsor's decision | `dropped` | product-manager |  |
+| `parked` | dropped by the sponsor's decision | `dropped` | product-manager |  |
+
+Invariants:
+- `deliverable.justified`: A deliverable in a sprint says what is built, why, why in that place and how the sponsor checks it; a bug fix also says the harm so far. *(enforced by a test)*
+- `deliverable.id-kept`: A deliverable's id never changes and is never used again: commits and mail cite it. *(enforced by review)*
+
+## Change (one branch on its way to `main`, carrying one deliverable or one expedited item) (`change`)
+
+Stored in: The branch `work/<item-id>`; each step an event of the register, with the head commit it speaks of.
+
+Not built yet (ADR-0043, review before merge): today the developer commits to `main`. Its rules are those of the merge below (`factory.*`).
+
+| State | Meaning |
+|---|---|
+| `building` (planned) | The developer is working on the branch |
+| `in review` (planned) | Declared ready at a head commit, with CI green; the reviewers are reading it |
+| `returned` (planned) | Has open defects; back with the developer |
+| `reviewed` (planned) | Every reviewer has approved this head and no defect is open |
+| `approved` (planned) | The sponsor has approved the merge of this head |
+| `merged` (planned) | On `main`, which deploys the dev installation |
+
+| From | Event | To | Who | Note |
+|---|---|---|---|---|
+| — | the branch is created | `building` | developer |  |
+| `building` | declared ready | `in review` | developer |  |
+| `in review` | a reviewer opens a defect | `returned` | code-reviewer, appsec, documenter, product-manager |  |
+| `returned` | declared ready again, at a new head | `in review` | developer |  |
+| `in review` | the last reviewer approves | `reviewed` | code-reviewer, appsec, documenter, product-manager |  |
+| `reviewed` | the merge is approved, on the lead's and the developer's recommendation | `approved` | sponsor |  |
+| `reviewed` | a new commit | `building` | developer |  |
+| `approved` | a new commit | `building` | developer |  |
+| `approved` | merged | `merged` | developer |  |
+
+## Issue (a request or a defect raised on GitHub) (`issue`)
+
+Stored in: GitHub Issues; its placement is a row of the `roadmap`.
+
+| State | Meaning |
+|---|---|
+| `unplaced` (not stored distinctly) | Open, and nobody has decided what becomes of it |
+| `placed` | Open, and belongs to a deliverable, is left to the development lead, or is to be closed |
+| `closed` | Closed on GitHub; its row is removed |
+
+| From | Event | To | Who | Note |
+|---|---|---|---|---|
+| — | opened on GitHub | `unplaced` | OP, CC, MC, developer |  |
+| `unplaced` | given its row | `placed` | product-manager |  |
+| `placed` | built, fixed or declined | `closed` | developer, OP |  |
+
+Invariants:
+- `issue.placed-once`: Every open issue has exactly one row in the roadmap, and a closed one has none. *(enforced by a test)*
+
 ## Register item (one piece of work) (`register-item`)
 
 Stored in: `reports/register/events.jsonl` in the mission's shared folder, one event per change, written through `items.py`; the state is the replay of the item's events.
@@ -63,128 +196,6 @@ Invariants:
 - `register-item.deadline`: A finding's severity is a deadline from the day it was verified: CRITICAL 7 days, HIGH 30, MEDIUM 90, LOW 180. Only the sponsor moves one; an item past its deadline heads the daily brief. *(enforced by a test; decided in ADR-0043)*
 
 The transitions of `register-item` are read from [config/teams/software-factory/skills/findings-register/scripts/register-policy.json](../../../config/teams/software-factory/skills/findings-register/scripts/register-policy.json), the policy the code enforces.
-
-## Roadmap (what MAGI becomes, in order) (`roadmap`)
-
-Stored in: Published: `docs/roadmap.json`, with `MAGI_V3_ROADMAP.md` generated from it. The product manager's working copy: `product/roadmap.json` in the mission's shared folder.
-
-Holds the flagship missions' journeys, the sprints, the ordered deliverables, the placement of every open issue, the gaps between the catalog and the code, and the open questions for the sponsor. Nothing records which of the three states it is in: it shows by comparing the two copies and in the mail with the sponsor.
-
-| State | Meaning |
-|---|---|
-| `published` | The working copy and the repository say the same |
-| `changed` | The working copy holds changes the sponsor has not decided on |
-| `agreed` | The sponsor has approved the changes; the repository does not have them yet |
-
-| From | Event | To | Who | Note |
-|---|---|---|---|---|
-| — | first published | `published` | developer |  |
-| `published` | an issue is placed or a deliverable changes | `changed` | product-manager |  |
-| `changed` | the sponsor approves the changes | `agreed` | sponsor |  |
-| `agreed` | another change | `changed` | product-manager |  |
-| `agreed` | copied into the repository, and the view regenerated | `published` | developer |  |
-
-Invariants:
-- `roadmap.sound`: The published roadmap passes its check: every painful or missing journey step has a deliverable, nothing is ordered before what it depends on, every document it cites exists, and its Markdown view is the one generated from it. *(enforced by a test)*
-- `roadmap.proposal-said`: A change the sponsor has not decided is never presented as decided. *(enforced by review)*
-
-## Deliverable (one thing to build) (`deliverable`)
-
-Stored in: An entry of the `roadmap`, in the order it is to be built.
-
-The one in hand is also written out for the developer in `reports/next/next.md`. Decided and not built yet: deliverables and issues become items of the register, so that one ordered list holds all the work (ADR-0043).
-
-| State | Meaning |
-|---|---|
-| `planned` | On the list; its place is its priority |
-| `in-progress` | Handed to the developer |
-| `done` | Built, and its acceptance check performed |
-| `parked` | Set aside with a reason; may come back |
-| `dropped` | No longer wanted, with the reason |
-
-| From | Event | To | Who | Note |
-|---|---|---|---|---|
-| — | a need, an issue or a decision asks for it | `planned` | product-manager |  |
-| `planned` | handed over | `in-progress` | dev-lead |  |
-| `in-progress` | put back: blocked, or challenged with facts | `planned` | dev-lead |  |
-| `in-progress` | its acceptance check passes | `done` | product-manager |  |
-| `planned` | set aside by the sponsor's decision | `parked` | product-manager |  |
-| `parked` | wanted again | `planned` | product-manager |  |
-| `planned` | dropped by the sponsor's decision | `dropped` | product-manager |  |
-| `parked` | dropped by the sponsor's decision | `dropped` | product-manager |  |
-
-Invariants:
-- `deliverable.justified`: A deliverable in a sprint says what is built, why, why in that place and how the sponsor checks it; a bug fix also says the harm so far. *(enforced by a test)*
-- `deliverable.id-kept`: A deliverable's id never changes and is never used again: commits and mail cite it. *(enforced by review)*
-
-## Sprint (`sprint`)
-
-Stored in: An entry of the `roadmap`, in order; a closed one is a line of its history.
-
-When it may close is the rule factory.sprint-ends-on-scope.
-
-| State | Meaning |
-|---|---|
-| `later` | Work after the planned sprints, without a date |
-| `planned` | Has an aim, an order and a target date |
-| `next` | Starts when the running one closes |
-| `running` | Its deliverables are the ones being built |
-| `closed` (not stored distinctly) | The sponsor closed it; only its line of history remains |
-
-| From | Event | To | Who | Note |
-|---|---|---|---|---|
-| — | proposed with an aim | `planned` | product-manager |  |
-| — | proposed without a date | `later` | product-manager |  |
-| `later` | given a date | `planned` | product-manager |  |
-| `planned` | it is the first after the running one | `next` | product-manager |  |
-| `next` | the running sprint is closed | `running` | product-manager |  |
-| `running` | the sponsor closes it | `closed` | sponsor |  |
-
-## Issue (a request or a defect raised on GitHub) (`issue`)
-
-Stored in: GitHub Issues; its placement is a row of the `roadmap`.
-
-| State | Meaning |
-|---|---|
-| `unplaced` (not stored distinctly) | Open, and nobody has decided what becomes of it |
-| `placed` | Open, and belongs to a deliverable, is left to the development lead, or is to be closed |
-| `closed` | Closed on GitHub; its row is removed |
-
-| From | Event | To | Who | Note |
-|---|---|---|---|---|
-| — | opened on GitHub | `unplaced` | OP, CC, MC, developer |  |
-| `unplaced` | given its row | `placed` | product-manager |  |
-| `placed` | built, fixed or declined | `closed` | developer, OP |  |
-
-Invariants:
-- `issue.placed-once`: Every open issue has exactly one row in the roadmap, and a closed one has none. *(enforced by a test)*
-
-## Change (a branch on its way to `main`) (`change`)
-
-Stored in: The branch `work/<item-id>`; each step an event of the register, with the head commit it speaks of.
-
-Not built yet (ADR-0043, review before merge): today the developer commits to `main`. Its rules are those of the merge below (`factory.*`).
-
-| State | Meaning |
-|---|---|
-| `building` (planned) | The developer is working on the branch |
-| `in review` (planned) | Declared ready at a head commit, with CI green; the reviewers are reading it |
-| `returned` (planned) | Has open defects; back with the developer |
-| `reviewed` (planned) | Every reviewer has approved this head and no defect is open |
-| `approved` (planned) | The sponsor has approved the merge of this head |
-| `merged` (planned) | On `main`, which deploys the dev installation |
-
-| From | Event | To | Who | Note |
-|---|---|---|---|---|
-| — | the branch is created | `building` | developer |  |
-| `building` | declared ready | `in review` | developer |  |
-| `in review` | a reviewer opens a defect | `returned` | code-reviewer, appsec, documenter, product-manager |  |
-| `returned` | declared ready again, at a new head | `in review` | developer |  |
-| `in review` | the last reviewer approves | `reviewed` | code-reviewer, appsec, documenter, product-manager |  |
-| `reviewed` | the merge is approved, on the lead's and the developer's recommendation | `approved` | sponsor |  |
-| `reviewed` | a new commit | `building` | developer |  |
-| `approved` | a new commit | `building` | developer |  |
-| `approved` | merged | `merged` | developer |  |
 
 ## Report (what a reviewer writes for others) (`report`)
 
@@ -230,9 +241,9 @@ Invariants:
 - `catalog.scopes-hold`: Ids are unique across scopes, every entry named exists, and references run only from a mission to a skill to the platform. *(enforced by a test; decided in ADR-0045)*
 - `catalog.gaps-tracked`: Where the code is known not to do what the catalog says, the roadmap names the deliverable that closes the gap. *(enforced by a test; decided in ADR-0036)*
 
-## Its queues and pipelines
+## The review queues it runs
 
-Each one is an object of an entity defined elsewhere, whose states, operations and rules it follows; here is what is particular to it.
+Each is a `review-queue`, defined in a platform skill: it has that object's states, operations and rules. Below is what each has of its own.
 
 ### Code queue (`code-queue`)
 
@@ -290,22 +301,17 @@ What its actors can ask for. "(planned)" marks one decided and not built yet.
 
 The goals of its actors, end to end.
 
-### SF-01: Take a deliverable from pick to done
+### SF-01: Plan the sprints: keep the roadmap true and agreed
 
-**Starts when:** The developer has no item in hand
-
-The development life cycle (ADR-0043). An expedited item takes the same steps on its own branch and merges first; the deliverable's branch is then rebased. Until the planned steps are built, the developer commits to `main` and the reviewers review it there (SF-03 to SF-05).
+**Starts when:** At the agent's own pace, when an issue is opened, a deliverable ends or the sponsor writes
 
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
-| 1 | dev-lead | Picks the next deliverable and hands it over, written so that the developer can start cold | `deliverable.hand-over`, `register.record`, `message.send` | The pick with its reason, and mail to the developer |
-| 2 | developer | Creates the branch `work/<item-id>` from `main` (planned) |  | The branch |
-| 3 | developer, product-manager, dev-lead, sponsor | Builds code, tests and documentation; asks the product manager about scope and acceptance, the lead about priority, the sponsor about decisions above them | `message.send` | Commits; each decision written down |
-| 4 | developer | Says the branch is ready, with CI green (planned) | `deliverable.submit` | The head commit to review |
-| 5 | code-reviewer, appsec, documenter, product-manager | Review the change, each for their part, and approve it or open its defects (planned) | `change.review`, `register.record` | An approval of that head, or linked items |
-| 6 | dev-lead, developer | Open defects go back to the developer, who fixes them and submits again; only the pieces that changed are reviewed again (planned) | `message.send`, `deliverable.submit` | A new head |
-| 7 | dev-lead, developer, sponsor | The lead and the developer recommend the merge; the sponsor approves; the developer merges, which deploys dev (planned) | `merge.approve` | The approval and the merge commit |
-| 8 | product-manager, code-reviewer, appsec, documenter | The product manager performs the acceptance check on dev; the owners of the items fixed on the way confirm them (planned) | `deliverable.accept`, `register.record` | The deliverable, done |
+| 1 | product-manager | Reads the new issues and proposes where each belongs: a deliverable, part of one, or not planned | `issue.track`, `roadmap.keep` | Each issue, placed or declined with a reason |
+| 2 | product-manager | Updates its copy of the roadmap and has the script check it: order, sizes, dates, acceptance checks | `roadmap.keep` | A roadmap that passes its check |
+| 3 | product-manager, sponsor | Agrees every change of scope, sprint or date with the sponsor | `message.send`, `roadmap.agree` | The sponsor's decision |
+| 4 | developer | Puts the approved roadmap in the repository | `roadmap.publish` | The published roadmap |
+| 5 | product-manager | Checks finished deliverables against their acceptance check, and the flagship journeys against what users need (planned) | `deliverable.accept`, `file.write` | The result of each check |
 
 ### SF-02: Close a sprint when its scope is done
 
@@ -316,7 +322,45 @@ The development life cycle (ADR-0043). An expedited item takes the same steps on
 | 1 | product-manager, dev-lead, developer | Recommend the closure: what was delivered against the aim, what moved and why | `message.send` | The recommendation |
 | 2 | sponsor | Approves it, or says what is missing (planned) | `sprint.close` | The sprint, closed |
 
-### SF-03: Code reviewer: find the defects in what was changed
+### SF-03: Development lead: keep one right item in the developer's hands
+
+**Starts when:** Each weekday morning, and when mail changes the order
+
+| # | Who | Does | Operations | Leaves |
+|---|---|---|---|---|
+| 1 | dev-lead | Reads the register, the roadmap and the mail, and places each newly verified item: when it is worked and why | `register.record` | Every verified item, placed |
+| 2 | dev-lead | Decides the one next item, or confirms yesterday's | `deliverable.hand-over`, `file.write` | The pick, its reason and the log of past picks |
+| 3 | dev-lead | Tells the developer when it changes, and the sponsor what needs a decision; answers challenges | `message.send` | Mail |
+| 4 | dev-lead | Weekly, checks in with the reviewers on what is stuck, and touches base with the sponsor on what matters next | `message.send`, `register.record` | What was agreed, on the items it concerns |
+
+### SF-04: Take a deliverable from pick to done
+
+**Starts when:** The developer has no item in hand
+
+The development life cycle (ADR-0043), from the deliverable's side; its change is SF-05. An expedited register item takes the same steps through a change of its own, which merges first.
+
+| # | Who | Does | Operations | Leaves |
+|---|---|---|---|---|
+| 1 | dev-lead | Picks the next deliverable and hands it over, written so that the developer can start cold | `deliverable.hand-over`, `register.record`, `message.send` | The pick with its reason, and mail to the developer |
+| 2 | developer, product-manager, dev-lead, sponsor | Builds it through its change (SF-05); asks the product manager about scope and acceptance, the lead about priority, the sponsor about decisions above them | `message.send` | The change, merged; each decision written down |
+| 3 | product-manager, code-reviewer, appsec, documenter | The product manager performs the acceptance check on dev; the owners of the items fixed on the way confirm them (planned) | `deliverable.accept`, `register.record` | The deliverable, done |
+
+### SF-05: Take a change from branch to merge
+
+**Starts when:** A deliverable, or an expedited register item, is handed to the developer
+
+Until the planned steps are built, the developer commits to `main` and the reviewers review it there (SF-06 to SF-08). The expedite change merges first; the deliverable's branch is then rebased, and only its changed pieces are reviewed again.
+
+| # | Who | Does | Operations | Leaves |
+|---|---|---|---|---|
+| 1 | developer | Creates the branch `work/<item-id>` from `main` (planned) |  | The branch |
+| 2 | developer | Commits code, tests and documentation to the branch (planned) |  | Commits |
+| 3 | developer | Says the branch is ready, with CI green (planned) | `deliverable.submit` | The head commit to review |
+| 4 | code-reviewer, appsec, documenter, product-manager | Review the change, each for their part, and approve it or open its defects (planned) | `change.review`, `register.record` | An approval of that head, or linked items |
+| 5 | dev-lead, developer | Open defects go back to the developer, who fixes them and submits again; only the pieces that changed are reviewed again (planned) | `message.send`, `deliverable.submit` | A new head |
+| 6 | dev-lead, developer, sponsor | The lead and the developer recommend the merge; the sponsor approves; the developer merges, which deploys dev (planned) | `merge.approve` | The approval and the merge commit |
+
+### SF-06: Code reviewer: find the defects in what was changed
 
 **Starts when:** Hourly, when the code queue's job runs; the agent is woken only when there is something to read
 
@@ -331,7 +375,7 @@ The development life cycle (ADR-0043). An expedited item takes the same steps on
 | 7 | code-reviewer | Looks at what the pipeline failed on, and pins or holds pieces with a reason | `queue.status`, `queue.steer` | Pins and holds; a message when the pipeline needs repair |
 | 8 | code-reviewer | Once a month, goes through its open items and closes what no longer holds | `register.record` | A register without stale items |
 
-### SF-04: Application security architect: keep known weaknesses few and true
+### SF-07: Application security architect: keep known weaknesses few and true
 
 **Starts when:** Hourly, when alert triage runs; weekly for the summary; monthly for the register
 
@@ -345,7 +389,7 @@ The development life cycle (ADR-0043). An expedited item takes the same steps on
 | 6 | appsec | Weekly, reports the state of security: open and overdue items, the queue's backlog, what changed | `queue.status`, `kpi.record`, `file.write`, `message.send` | The weekly summary and its KPIs |
 | 7 | appsec | Monthly, reviews its items against the code and the official findings | `register.record` | A register without stale items |
 
-### SF-05: Documenter: keep the documentation true to the code
+### SF-08: Documenter: keep the documentation true to the code
 
 **Starts when:** Daily for the new commits; weekly for a sweep; monthly for coverage
 
@@ -358,7 +402,7 @@ The development life cycle (ADR-0043). An expedited item takes the same steps on
 | 5 | documenter | Monthly, looks for what the code does and no document says | `file.write` | The coverage report |
 | 6 | documenter | Reads each fix claimed on its items, and confirms or reopens it | `register.record` | The item, done or placed again |
 
-### SF-06: QA lead: check that the journeys work and that tests would catch a break
+### SF-09: QA lead: check that the journeys work and that tests would catch a break
 
 **Starts when:** Weekly for a journey; monthly for the tests
 
@@ -370,43 +414,6 @@ Paused: the agent has no schedule today, and works only when it is asked.
 | 2 | qa-lead | Writes the scenarios a person or a test can follow to accept a deliverable | `file.write` | Acceptance scenarios |
 | 3 | qa-lead | Monthly, compares where bugs are found with where tests are, and says which layer should have caught them | `file.write`, `message.send` | Where to add tests |
 | 4 | qa-lead | Reads each fix claimed on its items, and confirms or reopens it | `register.record` | The item, done or placed again |
-
-### SF-07: Development lead: keep one right item in the developer's hands
-
-**Starts when:** Each weekday morning, and when mail changes the order
-
-| # | Who | Does | Operations | Leaves |
-|---|---|---|---|---|
-| 1 | dev-lead | Reads the register, the roadmap and the mail, and places each newly verified item: when it is worked and why | `register.record` | Every verified item, placed |
-| 2 | dev-lead | Decides the one next item, or confirms yesterday's | `deliverable.hand-over`, `file.write` | The pick, its reason and the log of past picks |
-| 3 | dev-lead | Tells the developer when it changes, and the sponsor what needs a decision; answers challenges | `message.send` | Mail |
-| 4 | dev-lead | Weekly, checks in with the reviewers on what is stuck, and touches base with the sponsor on what matters next | `message.send`, `register.record` | What was agreed, on the items it concerns |
-
-### SF-08: Development lead: know how good the reviews are, and react when they get worse
-
-**Starts when:** Monthly, and when a defect is found that a review had cleared
-
-How A-12 is carried out here: the development lead, not each queue's owner, is responsible for the figures, so that no reviewer grades itself.
-
-| # | Who | Does | Operations | Leaves |
-|---|---|---|---|---|
-| 1 | JOB | Puts known defects through the queues and computes each queue's precision and recall (planned) | `queue.test-recall`, `queue.status` | Both figures for each queue, dated |
-| 2 | dev-lead | Compares them with the sponsor's thresholds; reads the misses and the dismissals behind a fall (planned) | `team.supervise` | The cause, with examples |
-| 3 | dev-lead | Reviews each reviewer's month: what it found, what it dismissed, what it cost, what is overdue | `team.supervise`, `spend.report`, `file.write` | The monthly supervision note |
-| 4 | dev-lead | Asks the developer for a change to a question, a producer or a skill, and the sponsor for a change to a limit or a model | `message.send` | The proposal with its evidence |
-| 5 | sponsor | Decides the limits, the thresholds and the models (planned) | `queue.set-limits` | New limits |
-
-### SF-09: Product manager: keep the roadmap true and agreed
-
-**Starts when:** At the agent's own pace, when an issue is opened, a deliverable ends or the sponsor writes
-
-| # | Who | Does | Operations | Leaves |
-|---|---|---|---|---|
-| 1 | product-manager | Reads the new issues and proposes where each belongs: a deliverable, part of one, or not planned | `issue.track`, `roadmap.keep` | Each issue, placed or declined with a reason |
-| 2 | product-manager | Updates its copy of the roadmap and has the script check it: order, sizes, dates, acceptance checks | `roadmap.keep` | A roadmap that passes its check |
-| 3 | product-manager, sponsor | Agrees every change of scope, sprint or date with the sponsor | `message.send`, `roadmap.agree` | The sponsor's decision |
-| 4 | developer | Puts the approved roadmap in the repository | `roadmap.publish` | The published roadmap |
-| 5 | product-manager | Checks finished deliverables against their acceptance check, and the flagship journeys against what users need (planned) | `deliverable.accept`, `file.write` | The result of each check |
 
 ### SF-10: Follow a finding from lead to confirmed fix
 
@@ -422,7 +429,21 @@ How A-12 is carried out here: the development lead, not each queue's owner, is r
 | 6 | code-reviewer, appsec, documenter, qa-lead | Its owner reads the fix: confirms it, or reopens it with what is missing | `register.record` | `done`, or `placed` again |
 | 7 | sponsor | Alone may move a deadline or accept the risk for a stated period | `register.record` | The decision, on the item |
 
-### SF-11: Keep the sponsor informed, with claims that hold
+### SF-11: Development lead: know how good the reviews are, and react when they get worse
+
+**Starts when:** Monthly, and when a defect is found that a review had cleared
+
+How A-12 is carried out here: the development lead, not each queue's owner, is responsible for the figures, so that no reviewer grades itself.
+
+| # | Who | Does | Operations | Leaves |
+|---|---|---|---|---|
+| 1 | JOB | Puts known defects through the queues and computes each queue's precision and recall (planned) | `queue.test-recall`, `queue.status` | Both figures for each queue, dated |
+| 2 | dev-lead | Compares them with the sponsor's thresholds; reads the misses and the dismissals behind a fall (planned) | `team.supervise` | The cause, with examples |
+| 3 | dev-lead | Reviews each reviewer's month: what it found, what it dismissed, what it cost, what is overdue | `team.supervise`, `spend.report`, `file.write` | The monthly supervision note |
+| 4 | dev-lead | Asks the developer for a change to a question, a producer or a skill, and the sponsor for a change to a limit or a model | `message.send` | The proposal with its evidence |
+| 5 | sponsor | Decides the limits, the thresholds and the models (planned) | `queue.set-limits` | New limits |
+
+### SF-12: Keep the sponsor informed, with claims that hold
 
 **Starts when:** Daily; hourly for the report gate
 
@@ -434,7 +455,7 @@ How A-12 is carried out here: the development lead, not each queue's owner, is r
 | 4 | MC | Daily, compares the team's work with the mission's objectives | `objectives.progress`, `message.send` | Corrections to the agents; what the sponsor should know |
 | 5 | sponsor | Reads the brief, and decides what waits | `message.send` | Decisions, as mail or in conversation |
 
-### SF-12: Change what MAGI is meant to do, and find where it does something else
+### SF-13: Change what MAGI is meant to do, and find where it does something else
 
 **Starts when:** A decision of the sponsor changes the intent, or the code and the catalog disagree
 

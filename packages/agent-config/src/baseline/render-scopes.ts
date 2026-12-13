@@ -37,6 +37,19 @@ function platformActorsIn(c: ScopedCatalog) {
 	return ACTORS.filter((a) => named.has(a.id));
 }
 
+/** The particular objects a scope runs, under one heading per entity they are objects of. */
+function instanceSections(c: ScopedCatalog): string[] {
+	const kinds = [...new Set(c.instances.map((i) => i.of))];
+	return kinds.flatMap((of) => {
+		const local = c.entities.find((e) => e.id === of);
+		return section(
+			`The ${of.replace(/-/g, " ")}s it runs`,
+			`Each is a ${code(of)}${local ? "" : ", defined in a platform skill"}: it has that object's states, operations and rules. Below is what each has of its own.`,
+			c.instances.filter((i) => i.of === of).flatMap(instanceSection),
+		);
+	});
+}
+
 function renderScope(c: ScopedCatalog): string {
 	const entityLines = c.entities.flatMap((e) => {
 		const lines = entitySection(e);
@@ -61,12 +74,13 @@ function renderScope(c: ScopedCatalog): string {
 			`Who takes part${isSkill(c) ? "" : ": the mission's own, then the platform's"}. The platform's are defined in [actors.md](../actors.md).`,
 			[actorsTable([...c.actors, ...platformActorsIn(c)])],
 		),
-		...entityLines,
 		...section(
-			"Its queues and pipelines",
-			"Each one is an object of an entity defined elsewhere, whose states, operations and rules it follows; here is what is particular to it.",
-			c.instances.flatMap(instanceSection),
+			"How its objects relate",
+			"Which object is part of which, and how many of one go with one of the other.",
+			c.relations.map((r) => `- ${r}`),
 		),
+		...entityLines,
+		...instanceSections(c),
 		...section(
 			"Operations",
 			'What its actors can ask for. "(planned)" marks one decided and not built yet.',
