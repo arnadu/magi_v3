@@ -276,84 +276,6 @@
   "findings": 0
  },
  {
-  "id": "work-item.within-budget",
-  "scope": "work-item",
-  "text": "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that comes back incomplete or unresolved twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too.",
-  "enforcedBy": [
-   {
-    "kind": "test"
-   }
-  ],
-  "decidedBy": "ADR-0040",
-  "open": "Who may set the budgets: today the job's arguments, which the owning agent writes; the skill says they are the operator's, but nothing enforces it. A place only the operator or the mission copilot can set (the mission config) is the follow-up",
-  "findings": 0
- },
- {
-  "id": "work-item.ordered",
-  "scope": "work-item",
-  "text": "Due items are worked pinned first, then new and changed before re-checks, then by the producer's priority, then the longest waiting; the agent changes the order only with a recorded reason.",
-  "enforcedBy": [
-   {
-    "kind": "test"
-   }
-  ],
-  "decidedBy": "ADR-0040",
-  "open": null,
-  "findings": 0
- },
- {
-  "id": "work-item.not-a-verdict",
-  "scope": "work-item",
-  "text": "An incomplete, unresolved, set-aside, failed or over-budget outcome is recorded with its reason and never stored as a verdict. An investigation cut short answers from what it had: when that answer settles the question (positive or negative) and passes the citation check, with at least one citation, it is not incomplete; it is stored with what it did not finish, a positive one as a lead (work-item.lead-checked).",
-  "enforcedBy": [
-   {
-    "kind": "test"
-   }
-  ],
-  "decidedBy": "ADR-0040",
-  "open": null,
-  "findings": 0
- },
- {
-  "id": "work-item.lead-checked",
-  "scope": "work-item",
-  "text": "A positive answer reaches the owning agent only once code has checked that every file, line and quote it cites exists at the reviewed commit; it is a lead the agent verifies by reading the code, not a verdict on the defect.",
-  "enforcedBy": [
-   {
-    "kind": "test"
-   }
-  ],
-  "decidedBy": "ADR-0040",
-  "open": null,
-  "findings": 0
- },
- {
-  "id": "work-item.negative-sampled",
-  "scope": "work-item",
-  "text": "A share of the negative answers set by the operator (0 to 100 percent, chosen reproducibly), and every one in the bands the operator lists, is investigated a second time by an investigator shown the first answer; a re-check that finds a problem with checked citations makes the item a lead, with both answers kept. The share of re-checks that disagree is reported as the false-negative rate.",
-  "enforcedBy": [
-   {
-    "kind": "test"
-   }
-  ],
-  "decidedBy": "ADR-0040",
-  "open": "Who may set the share: today the job's arguments, like the budgets (work-item.within-budget)",
-  "findings": 0
- },
- {
-  "id": "work-item.verdict-stands",
-  "scope": "work-item",
-  "text": "A verdict changes only when a file it depends on (the item's own, or one its answer cites) changes; never by hand, by age, or because the review's instructions, the producer's facts or the pipeline changed.",
-  "enforcedBy": [
-   {
-    "kind": "test"
-   }
-  ],
-  "decidedBy": null,
-  "open": null,
-  "findings": 0
- },
- {
   "id": "template.decoupled",
   "scope": "template",
   "text": "Once launched, a mission is independent of its template: a change to either never reaches the other.",
@@ -761,6 +683,425 @@
     "kind": "review"
    }
   ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "review-queue.one-record",
+  "scope": "skill:review-pipeline",
+  "text": "Everything a queue knows is in one append-only log, with one writer at a time: items listed, held, pinned and removed, each attempt with its outcome and cost, each conclusion. Every other file or figure is computed from it and can be rebuilt; a run that did nothing to an item records nothing about it.",
+  "enforcedBy": [],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "review-queue.limits-are-the-operators",
+  "scope": "skill:review-pipeline",
+  "text": "Only the operator sets a queue's limits; the agent that owns the queue and its job cannot change them.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0040",
+  "open": "Where they are set: today in the job's arguments, which the owning agent writes. A place only the operator or the mission copilot can set (the mission config) is the follow-up",
+  "findings": 0
+ },
+ {
+  "id": "review-queue.measured",
+  "scope": "skill:review-pipeline",
+  "text": "A queue's precision and recall are known and dated. Precision is the share of positive answers the agent confirmed, duplicates left out. Recall is the share of known defects found when they are put through the queue unannounced, read with the defects others found later in what it had cleared.",
+  "enforcedBy": [],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "work-item.within-budget",
+  "scope": "skill:review-pipeline",
+  "text": "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that settles nothing twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0040",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "work-item.ordered",
+  "scope": "skill:review-pipeline",
+  "text": "Waiting items are worked pinned first, then new and changed before retries, then by the producer's priority, then the longest waiting; the agent changes the order only with a recorded reason.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0040",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "work-item.not-a-verdict",
+  "scope": "skill:review-pipeline",
+  "text": "An attempt that settles nothing is recorded with its reason and never counts as an answer. One cut short answers from what it had: when that settles the question, with at least one citation that checks out, it is an answer, stored with what it did not finish.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0040",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "work-item.citations-checked",
+  "scope": "skill:review-pipeline",
+  "text": "Code checks that every file, line and quote an answer cites exists at the reviewed commit, and records with the answer each one it could not find.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0040",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "work-item.positive-read",
+  "scope": "skill:review-pipeline",
+  "text": "Every positive answer reaches the owning agent, one with a citation that does not check out included, marked so. The agent reads the code and records its conclusion: confirmed (with the record it filed), duplicate (of which), or dismissed (why, and the code that shows it).",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0040",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "work-item.negative-sampled",
+  "scope": "skill:review-pipeline",
+  "text": "A share of the negative answers set by the operator (0 to 100 percent, chosen reproducibly), and every one in the bands the operator lists, is investigated a second time by an investigator shown the first answer; a problem it finds makes the answer positive, with both kept. The share that disagree is reported; it is not a measure of recall (review-queue.measured).",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0040",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "work-item.verdict-stands",
+  "scope": "skill:review-pipeline",
+  "text": "An answer is replaced only when a file it depends on (the item's own, or one the answer cites) changes; never by hand, by age, or because the review's instructions, the producer's facts or the pipeline changed.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "attempt.failures-stop-the-run",
+  "scope": "skill:review-pipeline",
+  "text": "Three failed attempts in a row stop the run: the cause is the provider or the pipeline, not the items, which stay waiting.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "register-item.verified",
+  "scope": "mission:software-factory",
+  "text": "An item enters the register verified: its owner has read the code and says what it read, at which commit. A lead nobody has verified is not an item.",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": "ADR-0043",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "register-item.moves-by-policy",
+  "scope": "mission:software-factory",
+  "text": "Only the moves of the policy are made, each from the states it allows, by the roles it names, with what it needs; the actor is the OS user, never an argument. A refused move changes nothing.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0043",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "register-item.history-kept",
+  "scope": "mission:software-factory",
+  "text": "Every change is an event appended to the log, never an edit of an earlier one; a line that breaks the schema or the policy is reported and does not count.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0043",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "register-item.none-ignored",
+  "scope": "mission:software-factory",
+  "text": "No finding is ignored. An item leaves the list only when its fix is confirmed, or closed as a mistake, no longer a finding, a duplicate, withdrawn, or a risk the sponsor accepts for a stated period, the last naming the sponsor's decision. \"Not worth fixing\" is not a reason.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0043",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "register-item.owner-confirms",
+  "scope": "mission:software-factory",
+  "text": "A fix is a claim until the item's owner has read it and confirmed it; whoever made the fix does not end the item.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0043",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "register-item.deadline",
+  "scope": "mission:software-factory",
+  "text": "A finding's severity is a deadline from the day it was verified: CRITICAL 7 days, HIGH 30, MEDIUM 90, LOW 180. Only the sponsor moves one; an item past its deadline heads the daily brief.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0043",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "roadmap.sound",
+  "scope": "mission:software-factory",
+  "text": "The published roadmap passes its check: every painful or missing journey step has a deliverable, nothing is ordered before what it depends on, every document it cites exists, and its Markdown view is the one generated from it.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "roadmap.proposal-said",
+  "scope": "mission:software-factory",
+  "text": "A change the sponsor has not decided is never presented as decided.",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "deliverable.justified",
+  "scope": "mission:software-factory",
+  "text": "A deliverable in a sprint says what is built, why, why in that place and how the sponsor checks it; a bug fix also says the harm so far.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "deliverable.id-kept",
+  "scope": "mission:software-factory",
+  "text": "A deliverable's id never changes and is never used again: commits and mail cite it.",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "issue.placed-once",
+  "scope": "mission:software-factory",
+  "text": "Every open issue has exactly one row in the roadmap, and a closed one has none.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "report.rejection-followed-up",
+  "scope": "mission:software-factory",
+  "text": "A rejection reaches the author, and the mission copilot when it stands for a day or happens twice; a finding removed to pass the gate is recorded as withdrawn.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "catalog.sponsor-approves",
+  "scope": "mission:software-factory",
+  "text": "Every change to the catalog is put to the sponsor by whoever makes it, and no agent edits the catalog.",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": "ADR-0036",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "catalog.intent-first",
+  "scope": "mission:software-factory",
+  "text": "A change in what MAGI should do changes the catalog before the code; a change in the code that makes an entry wrong proposes the new entry in the same commit.",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": "ADR-0036",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "catalog.scopes-hold",
+  "scope": "mission:software-factory",
+  "text": "Ids are unique across scopes, every entry named exists, and references run only from a mission to a skill to the platform.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0045",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "catalog.gaps-tracked",
+  "scope": "mission:software-factory",
+  "text": "Where the code is known not to do what the catalog says, the roadmap names the deliverable that closes the gap.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0036",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "factory.every-defect-blocks",
+  "scope": "mission:software-factory",
+  "text": "No change is merged while a defect found in it is open, whatever its kind: debt, a missing test and poor quality as much as a wrong result. A disputed defect is judged by its reviewer, then by the sponsor; withdrawn defects are counted.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0043",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "factory.reviewer-approves",
+  "scope": "mission:software-factory",
+  "text": "The code reviewer approves the review of a change; no verdict on a change is computed by code alone.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0043",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "factory.sponsor-approves-merge",
+  "scope": "mission:software-factory",
+  "text": "Nothing reaches `main` without the sponsor's approval of that exact head, or the sponsor's recorded override in a live incident.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0043",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "factory.two-branches",
+  "scope": "mission:software-factory",
+  "text": "At most two branches are open: the deliverable's, and one for an expedited item.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0043",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "factory.expedite-by-rule",
+  "scope": "mission:software-factory",
+  "text": "An item takes the expedite lane only when it is a verified CRITICAL or HIGH security finding, money leaking or a spend limit broken, or a live incident; the lead reports every use.",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": "ADR-0043",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "factory.sponsor-decides-scope",
+  "scope": "mission:software-factory",
+  "text": "A change of a deliverable's scope, sprint or date is a change of the roadmap, and only the sponsor approves one.",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": "ADR-0043",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "factory.sprint-ends-on-scope",
+  "scope": "mission:software-factory",
+  "text": "A sprint ends when its scope is done, not on a date, and only the sponsor closes it.",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": "ADR-0043",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "factory.reviews-measured",
+  "scope": "mission:software-factory",
+  "text": "Each review queue's precision and recall are measured at least monthly by someone other than its owner; the development lead acts when one crosses the threshold the sponsor set.",
+  "enforcedBy": [],
   "decidedBy": null,
   "open": null,
   "findings": 0

@@ -1,7 +1,7 @@
 {
  "meta": {
-  "commit": "29e7018",
-  "time": "2026-12-12T15:47:08Z"
+  "commit": "4d4f496",
+  "time": "2026-12-13T14:11:08Z"
  },
  "findings": [
   {
@@ -3662,6 +3662,78 @@
    "text": "The catalog names nothing that enforces sec.secrets-not-recorded (its enforcedBy is empty).",
    "where": [],
    "new": false
+  },
+  {
+   "key": "a0720b80f790",
+   "kind": "inv.unenforced",
+   "about": "review-queue.one-record",
+   "text": "The catalog names nothing that enforces review-queue.one-record (its enforcedBy is empty).",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "197fe1a980b2",
+   "kind": "inv.unenforced",
+   "about": "review-queue.limits-are-the-operators",
+   "text": "The catalog names nothing that enforces review-queue.limits-are-the-operators (its enforcedBy is empty).",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "769915af90fb",
+   "kind": "inv.unenforced",
+   "about": "review-queue.measured",
+   "text": "The catalog names nothing that enforces review-queue.measured (its enforcedBy is empty).",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "c2c227d219e7",
+   "kind": "inv.unenforced",
+   "about": "work-item.positive-read",
+   "text": "The catalog names nothing that enforces work-item.positive-read (its enforcedBy is empty).",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "a089a7503115",
+   "kind": "inv.unenforced",
+   "about": "factory.every-defect-blocks",
+   "text": "The catalog names nothing that enforces factory.every-defect-blocks (its enforcedBy is empty).",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "a2bcdba65e76",
+   "kind": "inv.unenforced",
+   "about": "factory.reviewer-approves",
+   "text": "The catalog names nothing that enforces factory.reviewer-approves (its enforcedBy is empty).",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "f6fbfb7d7a58",
+   "kind": "inv.unenforced",
+   "about": "factory.sponsor-approves-merge",
+   "text": "The catalog names nothing that enforces factory.sponsor-approves-merge (its enforcedBy is empty).",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "da555ab07d3d",
+   "kind": "inv.unenforced",
+   "about": "factory.two-branches",
+   "text": "The catalog names nothing that enforces factory.two-branches (its enforcedBy is empty).",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "65b391115afb",
+   "kind": "inv.unenforced",
+   "about": "factory.reviews-measured",
+   "text": "The catalog names nothing that enforces factory.reviews-measured (its enforcedBy is empty).",
+   "where": [],
+   "new": true
   }
  ]
 }
