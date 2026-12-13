@@ -7,7 +7,7 @@ about: >-
   Reviews and steers the development of MAGI: its reviewers verify defects, its lead orders the
   work, the developer builds it, and the sponsor decides what is merged. The reasoning is in
   ADR-0043 and docs/plans/review-before-merge.md.
-approval: { status: draft, since: "2026-12-12" }
+approval: { status: approved, since: "2026-12-13" }
 
 relations:
   - "**What we want, and what we get.** A `deliverable` is what we want next: an intent, written by the product manager and agreed by the sponsor, with its acceptance check; it changes only by a roadmap decision. A `change` is what we get: code on a branch, a new head with every commit. The two are kept apart because the gap between them is what the reviewers measure."
