@@ -1626,13 +1626,13 @@
 		{
 			"id": "queue.test-recall",
 			"scope": "skill:review-pipeline",
-			"intent": "Put known defects through the queue and count how many it finds",
+			"intent": "Put known cases through the queue and count how many it finds",
 			"actors": [
 				"JOB"
 			],
 			"home": "skills",
 			"rules": [
-				"Known defects only, at the commit that had them, with nothing in the briefing that gives them away",
+				"Known cases only, in the version of the item that had them, with nothing in the briefing that gives them away",
 				"Its cost is shown apart from the review's"
 			],
 			"planned": true
@@ -2405,7 +2405,7 @@
 				},
 				{
 					"id": "review-queue.measured",
-					"text": "A queue's precision and recall are known and dated. Precision is the share of positive answers the agent confirmed, duplicates left out. Recall is the share of known defects found when they are put through the queue unannounced, read with the defects others found later in what it had cleared.",
+					"text": "A queue's precision and recall are known and dated. Precision is the share of positive answers the agent confirmed, duplicates left out. Recall is the share of known cases (items whose right answer is positive, and known) found when they are put through the queue unannounced, read with the problems others found later in what it had cleared.",
 					"enforced": false
 				}
 			]
@@ -2439,12 +2439,12 @@
 				},
 				{
 					"id": "work-item.citations-checked",
-					"text": "Code checks that every file, line and quote an answer cites exists at the reviewed commit, and records with the answer each one it could not find.",
+					"text": "Code checks that every source an answer cites (a file and line, a document, a quote) exists in the version of the item that was reviewed, and records with the answer each one it could not find.",
 					"enforced": true
 				},
 				{
 					"id": "work-item.positive-read",
-					"text": "Every positive answer reaches the owning agent, one with a citation that does not check out included, marked so. The agent reads the code and records its conclusion: confirmed (with the record it filed), duplicate (of which), or dismissed (why, and the code that shows it).",
+					"text": "Every positive answer reaches the owning agent, one with a citation that does not check out included, marked so. The agent reads what the answer cites, at its source, and records its conclusion: confirmed (with the record it filed), duplicate (of which), or dismissed (why, and what shows it).",
 					"enforced": false
 				},
 				{

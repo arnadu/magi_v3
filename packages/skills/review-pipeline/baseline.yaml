@@ -5,7 +5,7 @@ title: Review pipeline
 about: >-
   Works through a queue of items, one investigation each, within a budget. Code decides what is due
   and in what order, and checks the citations; the agent that owns the queue reads every positive answer.
-approval: { status: draft, since: "2026-12-12" }
+approval: { status: approved, since: "2026-12-13" }
 
 entities:
   - id: review-queue
@@ -55,8 +55,9 @@ entities:
       - id: review-queue.measured
         text: >-
           A queue's precision and recall are known and dated. Precision is the share of positive answers the
-          agent confirmed, duplicates left out. Recall is the share of known defects found when they are put
-          through the queue unannounced, read with the defects others found later in what it had cleared.
+          agent confirmed, duplicates left out. Recall is the share of known cases (items whose right answer is
+          positive, and known) found when they are put through the queue unannounced, read with the problems
+          others found later in what it had cleared.
         enforcedBy: []
 
   - id: work-item
@@ -125,15 +126,16 @@ entities:
         decidedBy: ADR-0040
       - id: work-item.citations-checked
         text: >-
-          Code checks that every file, line and quote an answer cites exists at the reviewed commit, and
-          records with the answer each one it could not find.
+          Code checks that every source an answer cites (a file and line, a document, a quote) exists in the
+          version of the item that was reviewed, and records with the answer each one it could not find.
         enforcedBy: [{ kind: test }]
         decidedBy: ADR-0040
       - id: work-item.positive-read
         text: >-
           Every positive answer reaches the owning agent, one with a citation that does not check out
-          included, marked so. The agent reads the code and records its conclusion: confirmed (with the
-          record it filed), duplicate (of which), or dismissed (why, and the code that shows it).
+          included, marked so. The agent reads what the answer cites, at its source, and records its
+          conclusion: confirmed (with the record it filed), duplicate (of which), or dismissed (why, and what
+          shows it).
         enforcedBy: []
         decidedBy: ADR-0040
       - id: work-item.negative-sampled
@@ -157,7 +159,7 @@ entities:
       kind: other
       where: "Its queue's record (`review-queue`); the investigation's model calls are the platform's (`llm-call`)"
     states:
-      - { id: running, meaning: "A sub-agent in a clean context is reading the code, within its time, turns and money" }
+      - { id: running, meaning: "A sub-agent in a clean context is investigating the item, within its time, turns and money" }
       - { id: settled, meaning: "It answered the question, negative or positive" }
       - { id: unsettled, meaning: "It ran out of time, turns or money without an answer, or could not establish one" }
       - { id: failed, meaning: "It errored, or its answer did not have the required form; it says nothing about the item" }
@@ -232,11 +234,11 @@ operations:
       - Counts only outside the owning agent's workdir
     read: true
   - id: queue.test-recall
-    intent: Put known defects through the queue and count how many it finds
+    intent: Put known cases through the queue and count how many it finds
     actors: [JOB]
     home: skills
     rules:
-      - "Known defects only, at the commit that had them, with nothing in the briefing that gives them away"
+      - "Known cases only, in the version of the item that had them, with nothing in the briefing that gives them away"
       - Its cost is shown apart from the review's
     planned: true
 
@@ -262,7 +264,7 @@ journeys:
         operations: [message.send, queue.status]
         leaves: "Mail with the positives waiting and the backlog"
       - who: [AG]
-        does: "Reads the code behind each positive answer and concludes: confirmed, duplicate or dismissed; files what it confirmed"
+        does: "Reads what each positive answer cites, at its source, and concludes: confirmed, duplicate or dismissed; files what it confirmed"
         operations: [queue.conclude, file.write, task.update]
         leaves: "A conclusion per positive; a filed record for each confirmed one"
       - who: [AG]
@@ -275,9 +277,9 @@ journeys:
     startsWhen: "Monthly, and whenever the question, the model or the pipeline changes"
     steps:
       - who: [JOB]
-        does: Puts a set of known defects through the queue
+        does: Puts a set of known cases through the queue
         operations: [queue.test-recall]
-        leaves: "Recall, with the defects it missed"
+        leaves: "Recall, with the cases it missed"
         planned: true
       - who: [JOB]
         does: "Computes precision from the agent's conclusions since the last time"

@@ -2,7 +2,7 @@
 
 # Review pipeline
 
-**Draft since 2026-12-12, awaiting the product owner's approval.** Works through a queue of items, one investigation each, within a budget. Code decides what is due and in what order, and checks the citations; the agent that owns the queue reads every positive answer. Scope `skill:review-pipeline`: what this platform skill is meant to do, beyond what the platform does ([README](../README.md)). Ids not defined here are the platform's.
+**Approved 2026-12-13.** Works through a queue of items, one investigation each, within a budget. Code decides what is due and in what order, and checks the citations; the agent that owns the queue reads every positive answer. Scope `skill:review-pipeline`: what this platform skill is meant to do, beyond what the platform does ([README](../README.md)). Ids not defined here are the platform's.
 
 ## Actors
 
@@ -40,7 +40,7 @@ A queue is defined by: its **owner** (the agent that reads its positive answers)
 Invariants:
 - `review-queue.one-record`: Everything a queue knows is in one append-only log, with one writer at a time: items listed, held, pinned and removed, each attempt with its outcome and cost, each conclusion. Every other file or figure is computed from it and can be rebuilt; a run that did nothing to an item records nothing about it. *(not yet enforced)*
 - `review-queue.limits-are-the-operators`: Only the operator sets a queue's limits; the agent that owns the queue and its job cannot change them. *(not yet enforced; decided in ADR-0040; **open decision:** Where they are set: today in the job's arguments, which the owning agent writes. A place only the operator or the mission copilot can set (the mission config) is the follow-up)*
-- `review-queue.measured`: A queue's precision and recall are known and dated. Precision is the share of positive answers the agent confirmed, duplicates left out. Recall is the share of known defects found when they are put through the queue unannounced, read with the defects others found later in what it had cleared. *(not yet enforced)*
+- `review-queue.measured`: A queue's precision and recall are known and dated. Precision is the share of positive answers the agent confirmed, duplicates left out. Recall is the share of known cases (items whose right answer is positive, and known) found when they are put through the queue unannounced, read with the problems others found later in what it had cleared. *(not yet enforced)*
 
 ## Work item (one entry of a review queue) (`work-item`)
 
@@ -78,8 +78,8 @@ Invariants:
 - `work-item.within-budget`: No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that settles nothing twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too. *(enforced by a test; decided in ADR-0040)*
 - `work-item.ordered`: Waiting items are worked pinned first, then new and changed before retries, then by the producer's priority, then the longest waiting; the agent changes the order only with a recorded reason. *(enforced by a test; decided in ADR-0040)*
 - `work-item.not-a-verdict`: An attempt that settles nothing is recorded with its reason and never counts as an answer. One cut short answers from what it had: when that settles the question, with at least one citation that checks out, it is an answer, stored with what it did not finish. *(enforced by a test; decided in ADR-0040)*
-- `work-item.citations-checked`: Code checks that every file, line and quote an answer cites exists at the reviewed commit, and records with the answer each one it could not find. *(enforced by a test; decided in ADR-0040)*
-- `work-item.positive-read`: Every positive answer reaches the owning agent, one with a citation that does not check out included, marked so. The agent reads the code and records its conclusion: confirmed (with the record it filed), duplicate (of which), or dismissed (why, and the code that shows it). *(not yet enforced; decided in ADR-0040)*
+- `work-item.citations-checked`: Code checks that every source an answer cites (a file and line, a document, a quote) exists in the version of the item that was reviewed, and records with the answer each one it could not find. *(enforced by a test; decided in ADR-0040)*
+- `work-item.positive-read`: Every positive answer reaches the owning agent, one with a citation that does not check out included, marked so. The agent reads what the answer cites, at its source, and records its conclusion: confirmed (with the record it filed), duplicate (of which), or dismissed (why, and what shows it). *(not yet enforced; decided in ADR-0040)*
 - `work-item.negative-sampled`: A share of the negative answers set by the operator (0 to 100 percent, chosen reproducibly), and every one in the bands the operator lists, is investigated a second time by an investigator shown the first answer; a problem it finds makes the answer positive, with both kept. The share that disagree is reported; it is not a measure of recall (review-queue.measured). *(enforced by a test; decided in ADR-0040)*
 - `work-item.verdict-stands`: An answer is replaced only when a file it depends on (the item's own, or one the answer cites) changes; never by hand, by age, or because the review's instructions, the producer's facts or the pipeline changed. *(enforced by a test)*
 
@@ -89,7 +89,7 @@ Stored in: Its queue's record (`review-queue`); the investigation's model calls 
 
 | State | Meaning |
 |---|---|
-| `running` | A sub-agent in a clean context is reading the code, within its time, turns and money |
+| `running` | A sub-agent in a clean context is investigating the item, within its time, turns and money |
 | `settled` | It answered the question, negative or positive |
 | `unsettled` | It ran out of time, turns or money without an answer, or could not establish one |
 | `failed` | It errored, or its answer did not have the required form; it says nothing about the item |
@@ -117,7 +117,7 @@ What its actors can ask for. "(planned)" marks one decided and not built yet.
 | `queue.run` | Work the waiting items in order, until the work or a budget runs out | JOB | `skills` | One investigation per item, in a clean context; a selected negative gets a second one; Each answer is saved as it is reached, so a run cut short loses nothing; The agent is mailed only when there is something to read or to repair, and once a day with the backlog |
 | `queue.conclude` (planned) | Record what the agent found when it read a positive answer | AG | `skills` | Confirmed, duplicate or dismissed, each with what shows it; Reminded while one waits: after 2 hours, then every 4 |
 | `queue.status` (read) | How far behind a queue is, what it costs, and how good its answers are | OP, MC, AG | `skills` | The same figure wherever it is shown; reading never changes it; Items waiting by band and since when, positives waiting for the agent, today's spend against the budget; Precision and recall, each with its date and the counts behind it (planned); Counts only outside the owning agent's workdir |
-| `queue.test-recall` (planned) | Put known defects through the queue and count how many it finds | JOB | `skills` | Known defects only, at the commit that had them, with nothing in the briefing that gives them away; Its cost is shown apart from the review's |
+| `queue.test-recall` (planned) | Put known cases through the queue and count how many it finds | JOB | `skills` | Known cases only, in the version of the item that had them, with nothing in the briefing that gives them away; Its cost is shown apart from the review's |
 
 ## Journeys
 
@@ -135,7 +135,7 @@ Code review is the first case (ADR-0040); the news digest is the next.
 | 2 | JOB | Lists the items by code from its source: the repository, alerts, articles | `job.run`, `queue.list-items`, `mission.platform-task`, `security.read-alerts` | Items added, changed and removed, each with its priority |
 | 3 | JOB, SUB | Puts each waiting item to a clean-context sub-agent, in order, until a budget runs out; code checks what the answer cites | `queue.run`, `agent.investigate` | An attempt per item, with its outcome and cost |
 | 4 | JOB | Mails the owning agent when there is something to read or repair | `message.send`, `queue.status` | Mail with the positives waiting and the backlog |
-| 5 | AG | Reads the code behind each positive answer and concludes: confirmed, duplicate or dismissed; files what it confirmed | `queue.conclude`, `file.write`, `task.update` | A conclusion per positive; a filed record for each confirmed one |
+| 5 | AG | Reads what each positive answer cites, at its source, and concludes: confirmed, duplicate or dismissed; files what it confirmed | `queue.conclude`, `file.write`, `task.update` | A conclusion per positive; a filed record for each confirmed one |
 | 6 | AG | Steers the order when it has a reason, and reports how far behind the queue is | `queue.steer`, `queue.status`, `kpi.record` | Pins and holds with their reasons; the KPIs |
 
 ### A-12: Know how far a queue's answers can be trusted, and act when they get worse
@@ -144,7 +144,7 @@ Code review is the first case (ADR-0040); the news digest is the next.
 
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
-| 1 | JOB | Puts a set of known defects through the queue (planned) | `queue.test-recall` | Recall, with the defects it missed |
+| 1 | JOB | Puts a set of known cases through the queue (planned) | `queue.test-recall` | Recall, with the cases it missed |
 | 2 | JOB | Computes precision from the agent's conclusions since the last time (planned) | `queue.status` | Precision, duplicates counted apart, with the reasons for dismissal |
 | 3 | AG | The agent responsible for the queue compares both with the operator's thresholds; when one has slipped, finds the cause in the misses or the dismissals and asks for a change to the question, the producer or the model (planned) | `queue.status`, `message.send`, `kpi.record` | A proposed change with its evidence, or the dated figures |
 | 4 | OP | Decides what changes a limit, a threshold or the model (planned) | `queue.set-limits` | New limits or thresholds |
