@@ -27,14 +27,16 @@ Who takes part: the mission's own, then the platform's. The platform's are defin
 
 ## How its objects relate
 
-Which object is part of which, and how many of one go with one of the other.
+How its objects fit together: which is part of which, and how many of one go with one of the other.
 
+- **What we want, and what we get.** A `deliverable` is what we want next: an intent, written by the product manager and agreed by the sponsor, with its acceptance check; it changes only by a roadmap decision. A `change` is what we get: code on a branch, a new head with every commit. The two are kept apart because the gap between them is what the reviewers measure.
 - The `roadmap` holds the `sprint`s in order, and places every open `issue`.
 - A `sprint` has one aim and holds the `deliverable`s that serve it, in the order they are built. Every deliverable belongs to exactly one sprint, or to the work after the planned sprints. A sprint closes when each of its deliverables is done, parked, dropped or moved to another sprint (rule `factory.sprint-ends-on-scope`).
-- A `deliverable` is built through exactly one `change`: its branch `work/<deliverable-id>`, which stays the same change however many times it is returned and resubmitted. A deliverable too large for one change is split into deliverables, not into changes.
-- A `change` carries one deliverable, or one `register-item` worked in the expedite lane on a second branch `work/<item-id>`. Never more than these two changes at once.
+- A `deliverable` is built through one `change` at a time: its branch `work/<deliverable-id>`, which stays the same change however many times it is returned and resubmitted. A change given up leaves its deliverable wanted, to be built again. A deliverable too large for one change is split into deliverables, not into changes.
+- A `change` brings one deliverable, or one `register-item` worked in the expedite lane on a second branch `work/<item-id>`: a defect to remove is also something we want. Never more than these two changes at once. Until branches exist, a change is the commits on `main`.
 - An `issue` is placed in a deliverable, left to the development lead, or set to be closed. A `register-item` is placed by the development lead: fixed within the change of a deliverable, in an expedite change of its own, or later.
-- Once merged, a change reaches the dev installation as a `deployment` (the platform's [delivery](../delivery.md)). Its deliverable is done when the acceptance check passes there.
+- **The deliverable is one statement of what we want; the rest is everything that must still hold.** Each reviewer measures a change against one statement of it: the product manager against the deliverable's acceptance check (did we get what we asked for?); the code reviewer against the catalog's operations and rules and the code-quality rules (does it do what MAGI is meant to do, and stay easy to change?); the application security architect against the security rules and the threat model (is it still safe?); the documenter against the documentation (does what we say still match what we get?); the QA lead against the journeys (does each still work end to end?). Each review queue is a way to measure one kind of gap.
+- A change is `reviewed` when no reviewer finds a gap at its head; it is merged on the sponsor's approval and reaches the dev installation as a `deployment` (the platform's [delivery](../delivery.md)). Its deliverable is done only when both hold: the change is merged with no gap open, and the acceptance check passes on dev. A merged change alone is not a done deliverable.
 
 ## Roadmap (what MAGI becomes, in order) (`roadmap`)
 
@@ -83,7 +85,7 @@ When it may close is the rule factory.sprint-ends-on-scope.
 | `next` | the running sprint is closed | `running` | product-manager |  |
 | `running` | the sponsor closes it | `closed` | sponsor |  |
 
-## Deliverable (one thing to build) (`deliverable`)
+## Deliverable (what we want next: an intent with its acceptance check) (`deliverable`)
 
 Stored in: An entry of the `roadmap`, in the order it is to be built.
 
@@ -93,7 +95,7 @@ The one in hand is also written out for the developer in `reports/next/next.md`.
 |---|---|
 | `planned` | On the list; its place is its priority |
 | `in-progress` | Handed to the developer |
-| `done` | Built, and its acceptance check performed |
+| `done` | Its change is merged with no gap open, and its acceptance check passed on dev |
 | `parked` | Set aside with a reason; may come back |
 | `dropped` | No longer wanted, with the reason |
 
@@ -102,7 +104,7 @@ The one in hand is also written out for the developer in `reports/next/next.md`.
 | — | a need, an issue or a decision asks for it | `planned` | product-manager |  |
 | `planned` | handed over | `in-progress` | dev-lead |  |
 | `in-progress` | put back: blocked, or challenged with facts | `planned` | dev-lead |  |
-| `in-progress` | its acceptance check passes | `done` | product-manager |  |
+| `in-progress` | its change is merged, and its acceptance check passes on dev | `done` | product-manager |  |
 | `planned` | set aside by the sponsor's decision | `parked` | product-manager |  |
 | `parked` | wanted again | `planned` | product-manager |  |
 | `planned` | dropped by the sponsor's decision | `dropped` | product-manager |  |
@@ -111,8 +113,9 @@ The one in hand is also written out for the developer in `reports/next/next.md`.
 Invariants:
 - `deliverable.justified`: A deliverable in a sprint says what is built, why, why in that place and how the sponsor checks it; a bug fix also says the harm so far. *(enforced by a test)*
 - `deliverable.id-kept`: A deliverable's id never changes and is never used again: commits and mail cite it. *(enforced by review)*
+- `deliverable.done-means-both`: A deliverable is done only when its change is merged with no gap open and its acceptance check passed on dev; a merged change alone does not make it done. *(enforced by review)*
 
-## Change (one branch on its way to `main`, carrying one deliverable or one expedited item) (`change`)
+## Change (what we get: code on its way to `main`, bringing one deliverable or one expedited item) (`change`)
 
 Stored in: The branch `work/<item-id>`; each step an event of the register, with the head commit it speaks of.
 

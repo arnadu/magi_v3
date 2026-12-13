@@ -2515,7 +2515,7 @@
 		{
 			"id": "deliverable",
 			"scope": "mission:software-factory",
-			"name": "Deliverable (one thing to build)",
+			"name": "Deliverable (what we want next: an intent with its acceptance check)",
 			"states": [
 				"planned",
 				"in-progress",
@@ -2533,13 +2533,18 @@
 					"id": "deliverable.id-kept",
 					"text": "A deliverable's id never changes and is never used again: commits and mail cite it.",
 					"enforced": true
+				},
+				{
+					"id": "deliverable.done-means-both",
+					"text": "A deliverable is done only when its change is merged with no gap open and its acceptance check passed on dev; a merged change alone does not make it done.",
+					"enforced": true
 				}
 			]
 		},
 		{
 			"id": "change",
 			"scope": "mission:software-factory",
-			"name": "Change (one branch on its way to `main`, carrying one deliverable or one expedited item)",
+			"name": "Change (what we get: code on its way to `main`, bringing one deliverable or one expedited item)",
 			"states": [
 				"building",
 				"in review",

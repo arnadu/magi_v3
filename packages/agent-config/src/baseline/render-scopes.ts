@@ -76,7 +76,7 @@ function renderScope(c: ScopedCatalog): string {
 		),
 		...section(
 			"How its objects relate",
-			"Which object is part of which, and how many of one go with one of the other.",
+			"How its objects fit together: which is part of which, and how many of one go with one of the other.",
 			c.relations.map((r) => `- ${r}`),
 		),
 		...entityLines,
