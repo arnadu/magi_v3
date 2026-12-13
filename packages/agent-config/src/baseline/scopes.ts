@@ -11,6 +11,11 @@ import { parse } from "yaml";
 import type { z } from "zod";
 import { ACTORS } from "./actors.js";
 import { COMPONENTS } from "./components.js";
+import {
+	DELIVERY_ACTORS,
+	DELIVERY_ENTITIES,
+	DELIVERY_JOURNEYS,
+} from "./delivery.js";
 import { ENTITIES } from "./entities.js";
 import { ENTRY_CLASSES } from "./entry-classes.js";
 import { JOURNEYS } from "./journeys.js";
@@ -30,11 +35,11 @@ import type { Component, Entity, Instance, Transition } from "./types.js";
 
 export const PLATFORM_CATALOG: Catalog = {
 	scope: "platform",
-	actors: ACTORS,
+	actors: [...ACTORS, ...DELIVERY_ACTORS],
 	components: COMPONENTS,
-	entities: ENTITIES,
+	entities: [...ENTITIES, ...DELIVERY_ENTITIES],
 	operations: OPERATIONS,
-	journeys: JOURNEYS,
+	journeys: [...JOURNEYS, ...DELIVERY_JOURNEYS],
 	invariants: [...PLATFORM_INVARIANTS, ...SECURITY_INVARIANTS],
 };
 

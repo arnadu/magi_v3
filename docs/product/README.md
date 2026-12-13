@@ -29,6 +29,7 @@ this repository has its own catalog beside its files, with a page of its own
 | [entities.md](entities.md) | What they work with; where each is stored, its states, allowed transitions and invariants; the platform-wide and security invariants | `mission`, `turn`, …; invariants `mission.capped`, `platform.no-memory-only-state`, `sec.authenticated`, … |
 | [operations.md](operations.md) | What each actor can ask for, the rules that hold whoever asks, and the component meant to hold its one implementation; the entry classes for entry points that serve no operation | `mission.launch`, …; `infrastructure`, … |
 | [journeys.md](journeys.md) | The operator's journeys (with the copilots) and the agents' own, as sequences of operations | `J-01`, …; `A-01`, … |
+| [delivery.md](delivery.md) | How a change to MAGI's code reaches a running deployment: the maintainer and the pipeline, what a deployment goes through, the journeys from a commit to a live environment (draft; moves to the Software Factory once it changes the code) | `MNT`, `CI`; `deployment`; `D-01`, … |
 | [../architecture/components.md](../architecture/components.md) | The components and the source paths each owns; the data stores and the one component that writes each; the external systems; dependency rules | `cp-api`, `mm-state`, `ui-files`, … |
 
 ## Platform skills and missions

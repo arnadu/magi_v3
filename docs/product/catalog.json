@@ -2341,6 +2341,49 @@
 			]
 		},
 		{
+			"id": "deployment",
+			"scope": "platform",
+			"name": "Deployment: one plane, at one commit, in one environment",
+			"states": [
+				"building",
+				"live",
+				"failed",
+				"superseded"
+			],
+			"invariants": [
+				{
+					"id": "deployment.gates-first",
+					"text": "Nothing deploys dev unless every gate of the pipeline passed for that commit: a red gate stops both deploy jobs",
+					"enforced": true
+				},
+				{
+					"id": "deployment.actions-pinned",
+					"text": "Every action and container a workflow runs is pinned by digest, never by a tag that can move",
+					"enforced": true
+				},
+				{
+					"id": "deployment.image-pinned",
+					"text": "Missions start from the exact image built for a commit, pinned on the control plane, never from a floating tag",
+					"enforced": true
+				},
+				{
+					"id": "deployment.paths-complete",
+					"text": "Every file a plane's image copies is in that plane's path filter, so no change that alters an image goes undeployed",
+					"enforced": true
+				},
+				{
+					"id": "deployment.promotion-tagged",
+					"text": "A promoted environment's commit is tagged once both planes are live, so what runs there has an answer in git; a failed promotion leaves no tag",
+					"enforced": true
+				},
+				{
+					"id": "deployment.no-runtime-secrets",
+					"text": "The pipeline holds only the deploy token; the runtime secrets are set on Fly and never pass through a workflow or an image layer",
+					"enforced": true
+				}
+			]
+		},
+		{
 			"id": "review-queue",
 			"scope": "skill:review-pipeline",
 			"name": "Review queue",

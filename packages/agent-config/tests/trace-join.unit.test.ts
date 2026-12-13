@@ -75,6 +75,7 @@ function baseline(overrides: Record<string, unknown> = {}) {
 				],
 			},
 		],
+		DELIVERY_ENTITIES: [],
 		PLATFORM_INVARIANTS: [],
 		COMPONENTS: [],
 		SECURITY_INVARIANTS: [

@@ -6,6 +6,12 @@
 
 import { ACTORS, ACTORS_NOTE } from "./actors.js";
 import { COMPONENTS, DEPENDENCY_RULES } from "./components.js";
+import {
+	DELIVERY_ACTORS,
+	DELIVERY_ENTITIES,
+	DELIVERY_JOURNEYS,
+	DELIVERY_STATUS,
+} from "./delivery.js";
 import { ENTITIES } from "./entities.js";
 import { ENTRY_CLASSES } from "./entry-classes.js";
 import { JOURNEYS } from "./journeys.js";
@@ -18,6 +24,7 @@ import {
 	code,
 	entitySection,
 	invariantLine,
+	journeySection,
 	journeysTable,
 	operationsTable,
 	header as statusHeader,
@@ -217,6 +224,25 @@ function renderComponents(): string {
 	return parts.join("\n");
 }
 
+function renderDelivery(): string {
+	return [
+		statusHeader(
+			"Delivery",
+			"How a change to MAGI's code reaches a running deployment: who takes part, what a deployment goes through, what must always hold, and the journeys from a commit to a live environment. It is not something an actor asks MAGI to do, so it has no operations and its own actors. It belongs to the platform until the Software Factory makes changes to the code itself, and then moves to that mission's catalog. Each check the pipeline runs, with why it exists, is in the [automation register](../software-factory.md).",
+			DELIVERY_STATUS,
+			"packages/agent-config/src/baseline/delivery.ts",
+		),
+		"## Who takes part",
+		"",
+		actorsTable(DELIVERY_ACTORS),
+		"",
+		...DELIVERY_ENTITIES.flatMap(entitySection),
+		"## Journeys",
+		"",
+		...DELIVERY_JOURNEYS.flatMap(journeySection),
+	].join("\n");
+}
+
 /** Every generated document, keyed by its path from the repository root. */
 export function renderBaselineDocs(
 	scopes: readonly ScopedCatalog[],
@@ -226,6 +252,7 @@ export function renderBaselineDocs(
 		"docs/product/entities.md": renderEntities(),
 		"docs/product/operations.md": renderOperations(),
 		"docs/product/journeys.md": renderJourneys(),
+		"docs/product/delivery.md": renderDelivery(),
 		"docs/architecture/components.md": renderComponents(),
 		"docs/product/catalog.json": renderCatalogJson(scopes),
 		...renderScopePages(scopes),

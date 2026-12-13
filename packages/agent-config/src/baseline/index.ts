@@ -7,6 +7,11 @@ export {
 	DEPENDENCY_RULES,
 	patternOwns,
 } from "./components.js";
+export {
+	DELIVERY_ACTORS,
+	DELIVERY_ENTITIES,
+	DELIVERY_JOURNEYS,
+} from "./delivery.js";
 export { ENTITIES, type EntityId } from "./entities.js";
 export { ENTRY_CLASSES, type EntryClassId } from "./entry-classes.js";
 export { type EntryTag, entryFile, entryTrigger } from "./entry-tag.js";

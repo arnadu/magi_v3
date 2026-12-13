@@ -402,7 +402,7 @@ export function computeFindings(
 
 	// ── Invariants ────────────────────────────────────────────────────────
 	const invariants = [
-		...b.ENTITIES.flatMap((e) =>
+		...[...b.ENTITIES, ...b.DELIVERY_ENTITIES].flatMap((e) =>
 			e.invariants.map((i) => ({ ...i, scope: e.id })),
 		),
 		...b.PLATFORM_INVARIANTS.map((i) => ({ ...i, scope: "platform" })),
