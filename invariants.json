@@ -893,6 +893,84 @@
   "findings": 0
  },
  {
+  "id": "roadmap.sound",
+  "scope": "mission:software-factory",
+  "text": "The published roadmap passes its check: every painful or missing journey step has a deliverable, nothing is ordered before what it depends on, every document it cites exists, and its Markdown view is the one generated from it.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "roadmap.proposal-said",
+  "scope": "mission:software-factory",
+  "text": "A change the sponsor has not decided is never presented as decided.",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "deliverable.justified",
+  "scope": "mission:software-factory",
+  "text": "A deliverable in a sprint says what is built, why, why in that place and how the sponsor checks it; a bug fix also says the harm so far.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "deliverable.id-kept",
+  "scope": "mission:software-factory",
+  "text": "A deliverable's id never changes and is never used again: commits and mail cite it.",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "deliverable.done-means-both",
+  "scope": "mission:software-factory",
+  "text": "A deliverable is done only when its change is merged with no gap open and its acceptance check passed on dev; a merged change alone does not make it done.",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "issue.placed-once",
+  "scope": "mission:software-factory",
+  "text": "Every open issue has exactly one row in the roadmap, and a closed one has none.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
   "id": "register-item.verified",
   "scope": "mission:software-factory",
   "text": "An item enters the register verified: its owner has read the code and says what it read, at which commit. A lead nobody has verified is not an item.",
@@ -967,71 +1045,6 @@
    }
   ],
   "decidedBy": "ADR-0043",
-  "open": null,
-  "findings": 0
- },
- {
-  "id": "roadmap.sound",
-  "scope": "mission:software-factory",
-  "text": "The published roadmap passes its check: every painful or missing journey step has a deliverable, nothing is ordered before what it depends on, every document it cites exists, and its Markdown view is the one generated from it.",
-  "enforcedBy": [
-   {
-    "kind": "test"
-   }
-  ],
-  "decidedBy": null,
-  "open": null,
-  "findings": 0
- },
- {
-  "id": "roadmap.proposal-said",
-  "scope": "mission:software-factory",
-  "text": "A change the sponsor has not decided is never presented as decided.",
-  "enforcedBy": [
-   {
-    "kind": "review"
-   }
-  ],
-  "decidedBy": null,
-  "open": null,
-  "findings": 0
- },
- {
-  "id": "deliverable.justified",
-  "scope": "mission:software-factory",
-  "text": "A deliverable in a sprint says what is built, why, why in that place and how the sponsor checks it; a bug fix also says the harm so far.",
-  "enforcedBy": [
-   {
-    "kind": "test"
-   }
-  ],
-  "decidedBy": null,
-  "open": null,
-  "findings": 0
- },
- {
-  "id": "deliverable.id-kept",
-  "scope": "mission:software-factory",
-  "text": "A deliverable's id never changes and is never used again: commits and mail cite it.",
-  "enforcedBy": [
-   {
-    "kind": "review"
-   }
-  ],
-  "decidedBy": null,
-  "open": null,
-  "findings": 0
- },
- {
-  "id": "issue.placed-once",
-  "scope": "mission:software-factory",
-  "text": "Every open issue has exactly one row in the roadmap, and a closed one has none.",
-  "enforcedBy": [
-   {
-    "kind": "test"
-   }
-  ],
-  "decidedBy": null,
   "open": null,
   "findings": 0
  },
