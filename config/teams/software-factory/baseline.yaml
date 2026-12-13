@@ -363,6 +363,69 @@ instances:
       Runs: "Daily, within the sponsor's limits"
     planned: true
 
+  - id: code-queue-job
+    of: job
+    name: "`code-queue`: the code queue's run"
+    owner: code-reviewer
+    settings:
+      When: "Hourly at :20 UTC, as the code reviewer"
+      Does: "Cuts the code changed on `main` since its last run into pieces and briefs each (`produce_pieces.py`); puts the pieces to investigators, highest priority first, until the day's budget is spent (`review.py`); publishes the queue's counts for the brief (`publish_status.py`); records the fixes that commits claim on register items and mails their owners (`fix_claims.py`); mails the code reviewer when leads wait (`notify_triage.py`)"
+      Leaves: "The queue's private state; `status/code-queue.json`; mail"
+      Limits: "The sponsor's: $1 a day, $1 a piece, 40 investigations and 12 minutes a run"
+  - id: alert-triage-job
+    of: job
+    name: "`alert-triage`: the alert triage's run"
+    owner: appsec
+    settings:
+      When: "Hourly at :00 UTC, as the application security architect"
+      Does: "Lists the open code-scanning alerts and the watched guards, and writes the report of vulnerable dependencies and image packages by code (`produce_items.py`); puts the items to investigators, the most severe first, until the day's budget is spent (`review.py`); publishes the queue's counts (`publish_status.py`); records the fixes claimed on register items and mails their owners (`fix_claims.py`); mails the architect when leads wait"
+      Leaves: "The queue's private state; `status/alert-triage.json`; the dependency report; mail"
+      Limits: "The sponsor's: $2 a day, $1 an alert, 40 investigations and 12 minutes a run"
+  - id: report-gate
+    of: job
+    name: "`report-gate`: the report gate"
+    owner: documenter
+    settings:
+      When: "Hourly at :15 UTC, as the documenter, whose clone it brings up to date"
+      Does: "Checks every new or changed report and register item against the repository: each file, line and commit it cites must exist; a rejection goes back to the author. No model takes part"
+      Leaves: "`reports/gate/ledger.md` and `state.json`; mail to the authors"
+  - id: daily-brief
+    of: job
+    name: "`daily-brief`: the sponsor's daily brief"
+    owner: MC
+    settings:
+      When: "At 22:00 and 23:00 UTC, as the mission copilot; sends once a day, at 18:00 New York time"
+      Does: "Builds the brief from the records, by code: the lead's pick, the recommended actions, new and resolved register items, the backlog of each queue, the gate's verdicts, the spend. No model writes any of it"
+      Leaves: "The brief, mailed to the sponsor"
+  - id: dev-lead-daily
+    of: schedule
+    name: "`dev-lead-daily`: the lead's morning"
+    owner: dev-lead
+    settings:
+      When: "Weekdays at 06:00 UTC"
+      Wakes: "The development lead, to review the order and confirm or change the pick (SF-03)"
+  - id: copilot-alignment-review
+    of: schedule
+    name: "`copilot-alignment-review`: the copilot's daily review"
+    owner: MC
+    settings:
+      When: "Daily at 10:00 UTC"
+      Wakes: "The mission copilot, to compare the team's work with the mission's objectives (SF-12)"
+  - id: documenter-rounds
+    of: schedule
+    name: "`docs-check`, `docs-sweep`, `docs-monthly`: the documenter's rounds"
+    owner: documenter
+    settings:
+      When: "Daily at 05:00 UTC (the new commits); Wednesdays at 06:00 (a sweep); the 4th of each month at 10:00 (coverage)"
+      Wakes: "The documenter (SF-08)"
+  - id: appsec-rounds
+    of: schedule
+    name: "`appsec-weekly`, `appsec-monthly`: the architect's rounds"
+    owner: appsec
+    settings:
+      When: "Mondays at 07:00 UTC (the weekly summary); the 1st of each month at 08:00 (the register)"
+      Wakes: "The application security architect (SF-07)"
+
 operations:
   - id: finding.verify
     intent: "Decide whether a lead is a defect, by reading the code, and open its item or dismiss it"
@@ -525,7 +588,7 @@ journeys:
         planned: true
   - id: SF-03
     title: "Development lead: keep one right item in the developer's hands"
-    startsWhen: "Each weekday morning, and when mail changes the order"
+    startsWhen: "Weekdays at 06:00 UTC (`dev-lead-daily`), and when mail changes the order"
     steps:
       - who: [dev-lead]
         does: "Reads the register, the roadmap and the mail, and places each newly verified item: when it is worked and why"
@@ -579,8 +642,8 @@ journeys:
         operations: [deliverable.submit]
         leaves: "The head commit to review"
         planned: true
-      - who: [code-reviewer, appsec, documenter, product-manager]
-        does: "Review the change, each for their part, and approve it or open its defects"
+      - who: [JOB, code-reviewer, appsec, documenter, product-manager]
+        does: "The `code-queue` and `alert-triage` jobs put the change's pieces to investigators; the reviewers verify what they find and read the rest of the change, each for their part, and approve it or open its defects"
         operations: [change.review, register.record]
         leaves: "An approval of that head, or linked items"
         planned: true
@@ -596,18 +659,18 @@ journeys:
         planned: true
   - id: SF-06
     title: "Code reviewer: find the defects in what was changed"
-    startsWhen: "Hourly, when the code queue's job runs; the agent is woken only when there is something to read"
+    startsWhen: "Hourly at :20 UTC, when the `code-queue` job runs; the code reviewer is woken only by its mail, when there is something to read"
     steps:
       - who: [JOB]
-        does: "For the `code-queue`, cuts the code changed on `main` into pieces, briefs each, and sends changed documentation and workflows to their reviewers"
+        does: "The `code-queue` job cuts the code changed on `main` since its last run into pieces, briefs each with what the catalog expects of it, and sends changed documentation and workflows to their reviewers"
         operations: [queue.list-items]
         leaves: "The queue, up to date"
       - who: [JOB, SUB]
-        does: "Puts each piece to an investigator in a clean context, in order, until a budget runs out; investigates a share of the negatives a second time"
+        does: "The same job puts each piece to an investigator in a clean context, highest priority first, until the day's budget is spent; investigates a share of the negatives a second time"
         operations: [queue.run, agent.investigate]
         leaves: "An answer per piece; positives waiting"
       - who: [JOB]
-        does: "Publishes the queue's state, records the fixes that commits claim, and mails the reviewer what waits"
+        does: "The same job publishes the queue's counts, records the fixes that commits claim on register items and mails their owners, and mails the code reviewer what waits"
         operations: [queue.status, register.record, message.send]
         leaves: "Mail, with a reminder while a lead waits"
       - who: [code-reviewer]
@@ -632,16 +695,20 @@ journeys:
         leaves: "A register without stale items"
   - id: SF-07
     title: "Application security architect: keep known weaknesses few and true"
-    startsWhen: "Hourly, when alert triage runs; weekly for the summary; monthly for the register"
+    startsWhen: "Hourly at :00 UTC, when the `alert-triage` job runs; Mondays at 07:00 for the summary and the 1st of the month for the register (`appsec-weekly`, `appsec-monthly`)"
     steps:
       - who: [JOB]
-        does: "For the `alert-triage` queue, lists the open alerts and the watched guards, and writes the report of vulnerable dependencies and image packages"
+        does: "The `alert-triage` job lists the open code-scanning alerts and the watched guards, and writes the report of vulnerable dependencies and image packages by code"
         operations: [security.read-alerts, queue.list-items]
         leaves: "The queue, up to date; the dependency report"
       - who: [JOB, SUB]
-        does: "Puts each to an investigator: can it be exploited here, through which path?"
+        does: "The same job puts each item to an investigator, the most severe first, until the day's budget is spent: can it be exploited here, through which path?"
         operations: [queue.run, agent.investigate]
         leaves: "An answer per alert; positives waiting"
+      - who: [JOB]
+        does: "The same job publishes the queue's counts, records the fixes claimed on register items and mails their owners, and mails the architect what waits"
+        operations: [queue.status, register.record, message.send]
+        leaves: "Mail, when there is work"
       - who: [appsec]
         does: "Reads the code behind each positive, and the leads the code reviewer and the changed workflows bring"
         operations: [finding.verify, queue.conclude]
@@ -664,10 +731,10 @@ journeys:
         leaves: "A register without stale items"
   - id: SF-08
     title: "Documenter: keep the documentation true to the code"
-    startsWhen: "Daily for the new commits; weekly for a sweep; monthly for coverage"
+    startsWhen: "Daily at 05:00 UTC for the new commits (`docs-check`); Wednesdays at 06:00 for a sweep (`docs-sweep`); the 4th of the month for coverage (`docs-monthly`)"
     steps:
       - who: [JOB, SUB]
-        does: "For the `commit-queue`, puts each new commit to an investigator: which statements did it make wrong?"
+        does: "A job for the `commit-queue` puts each new commit to an investigator: which statements did it make wrong?"
         operations: [queue.list-items, queue.run, agent.investigate]
         leaves: "An answer per commit; positives waiting"
         planned: true
@@ -693,7 +760,7 @@ journeys:
         leaves: "The item, done or placed again"
   - id: SF-09
     title: "QA lead: check that the journeys work and that tests would catch a break"
-    startsWhen: "Weekly for a journey; monthly for the tests"
+    startsWhen: "Weekly for a journey; monthly for the tests (no schedule today)"
     note: "Paused: the agent has no schedule today, and works only when it is asked."
     steps:
       - who: [qa-lead]
@@ -733,7 +800,7 @@ journeys:
         operations: [message.send]
         leaves: "A commit with `Fixes-finding: <id>`, or the challenge"
       - who: [JOB]
-        does: "Records the claimed fix and mails the owner"
+        does: "Within the hour, the `code-queue` or `alert-triage` job reads the trailer, records the claimed fix and mails the owner"
         operations: [register.record, message.send]
         leaves: "`fixed`"
       - who: [code-reviewer, appsec, documenter, qa-lead]
@@ -750,7 +817,7 @@ journeys:
     note: "How A-12 is carried out here: the development lead, not each queue's owner, is responsible for the figures, so that no reviewer grades itself."
     steps:
       - who: [JOB]
-        does: "Puts known defects through the queues and computes each queue's precision and recall"
+        does: "A job puts known defects through the queues and computes each queue's precision and recall"
         operations: [queue.test-recall, queue.status]
         leaves: "Both figures for each queue, dated"
         planned: true
@@ -774,10 +841,10 @@ journeys:
         planned: true
   - id: SF-12
     title: "Keep the sponsor informed, with claims that hold"
-    startsWhen: "Daily; hourly for the report gate"
+    startsWhen: "Hourly at :15 UTC for the `report-gate` job; daily at 10:00 UTC for the copilot (`copilot-alignment-review`); at 18:00 New York time for the `daily-brief` job"
     steps:
       - who: [JOB]
-        does: "Checks what the reports and the register cite, and sends back what does not exist"
+        does: "The `report-gate` job checks every new or changed report and register item: each file, line and commit it cites must exist; it sends back what does not"
         operations: [report.check, message.send]
         leaves: "Rejections, to their authors"
       - who: [MC]
@@ -785,7 +852,7 @@ journeys:
         operations: [message.send, job.control]
         leaves: "The failure, repaired or reported to the sponsor"
       - who: [JOB]
-        does: "Builds the daily brief"
+        does: "The `daily-brief` job builds the brief from the records, by code, and mails it"
         operations: [brief.publish]
         leaves: "Overdue items first, decisions waiting, what changed, what it cost"
       - who: [MC]
@@ -817,7 +884,7 @@ journeys:
         operations: [roadmap.keep]
         leaves: "The gap, in the roadmap"
       - who: [JOB, code-reviewer]
-        does: "Review every changed piece of code against the entries that concern it"
+        does: "The `code-queue` job briefs every changed piece of code with the entries that concern it; the code reviewer verifies what its investigators find"
         operations: [queue.run, finding.verify]
         leaves: "A `CR-` item where the code does something else"
 

@@ -277,6 +277,78 @@ A `review-queue`, owned by documenter.
 - **Runs:** Daily, within the sponsor's limits
 
 
+## The jobs it runs
+
+Each is a `job`, defined by the platform ([entities.md](../entities.md)): it has that object's states, operations and rules. Below is what each has of its own.
+
+### `code-queue`: the code queue's run (`code-queue-job`)
+
+A `job`, owned by code-reviewer.
+
+- **When:** Hourly at :20 UTC, as the code reviewer
+- **Does:** Cuts the code changed on `main` since its last run into pieces and briefs each (`produce_pieces.py`); puts the pieces to investigators, highest priority first, until the day's budget is spent (`review.py`); publishes the queue's counts for the brief (`publish_status.py`); records the fixes that commits claim on register items and mails their owners (`fix_claims.py`); mails the code reviewer when leads wait (`notify_triage.py`)
+- **Leaves:** The queue's private state; `status/code-queue.json`; mail
+- **Limits:** The sponsor's: $1 a day, $1 a piece, 40 investigations and 12 minutes a run
+
+### `alert-triage`: the alert triage's run (`alert-triage-job`)
+
+A `job`, owned by appsec.
+
+- **When:** Hourly at :00 UTC, as the application security architect
+- **Does:** Lists the open code-scanning alerts and the watched guards, and writes the report of vulnerable dependencies and image packages by code (`produce_items.py`); puts the items to investigators, the most severe first, until the day's budget is spent (`review.py`); publishes the queue's counts (`publish_status.py`); records the fixes claimed on register items and mails their owners (`fix_claims.py`); mails the architect when leads wait
+- **Leaves:** The queue's private state; `status/alert-triage.json`; the dependency report; mail
+- **Limits:** The sponsor's: $2 a day, $1 an alert, 40 investigations and 12 minutes a run
+
+### `report-gate`: the report gate (`report-gate`)
+
+A `job`, owned by documenter.
+
+- **When:** Hourly at :15 UTC, as the documenter, whose clone it brings up to date
+- **Does:** Checks every new or changed report and register item against the repository: each file, line and commit it cites must exist; a rejection goes back to the author. No model takes part
+- **Leaves:** `reports/gate/ledger.md` and `state.json`; mail to the authors
+
+### `daily-brief`: the sponsor's daily brief (`daily-brief`)
+
+A `job`, owned by MC.
+
+- **When:** At 22:00 and 23:00 UTC, as the mission copilot; sends once a day, at 18:00 New York time
+- **Does:** Builds the brief from the records, by code: the lead's pick, the recommended actions, new and resolved register items, the backlog of each queue, the gate's verdicts, the spend. No model writes any of it
+- **Leaves:** The brief, mailed to the sponsor
+
+
+## The schedules it runs
+
+Each is a `schedule`, defined by the platform ([entities.md](../entities.md)): it has that object's states, operations and rules. Below is what each has of its own.
+
+### `dev-lead-daily`: the lead's morning (`dev-lead-daily`)
+
+A `schedule`, owned by dev-lead.
+
+- **When:** Weekdays at 06:00 UTC
+- **Wakes:** The development lead, to review the order and confirm or change the pick (SF-03)
+
+### `copilot-alignment-review`: the copilot's daily review (`copilot-alignment-review`)
+
+A `schedule`, owned by MC.
+
+- **When:** Daily at 10:00 UTC
+- **Wakes:** The mission copilot, to compare the team's work with the mission's objectives (SF-12)
+
+### `docs-check`, `docs-sweep`, `docs-monthly`: the documenter's rounds (`documenter-rounds`)
+
+A `schedule`, owned by documenter.
+
+- **When:** Daily at 05:00 UTC (the new commits); Wednesdays at 06:00 (a sweep); the 4th of each month at 10:00 (coverage)
+- **Wakes:** The documenter (SF-08)
+
+### `appsec-weekly`, `appsec-monthly`: the architect's rounds (`appsec-rounds`)
+
+A `schedule`, owned by appsec.
+
+- **When:** Mondays at 07:00 UTC (the weekly summary); the 1st of each month at 08:00 (the register)
+- **Wakes:** The application security architect (SF-07)
+
+
 ## Operations
 
 What its actors can ask for. "(planned)" marks one decided and not built yet.
@@ -327,7 +399,7 @@ The goals of its actors, end to end.
 
 ### SF-03: Development lead: keep one right item in the developer's hands
 
-**Starts when:** Each weekday morning, and when mail changes the order
+**Starts when:** Weekdays at 06:00 UTC (`dev-lead-daily`), and when mail changes the order
 
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
@@ -359,19 +431,19 @@ Until the planned steps are built, the developer commits to `main` and the revie
 | 1 | developer | Creates the branch `work/<item-id>` from `main` (planned) |  | The branch |
 | 2 | developer | Commits code, tests and documentation to the branch (planned) |  | Commits |
 | 3 | developer | Says the branch is ready, with CI green (planned) | `deliverable.submit` | The head commit to review |
-| 4 | code-reviewer, appsec, documenter, product-manager | Review the change, each for their part, and approve it or open its defects (planned) | `change.review`, `register.record` | An approval of that head, or linked items |
+| 4 | JOB, code-reviewer, appsec, documenter, product-manager | The `code-queue` and `alert-triage` jobs put the change's pieces to investigators; the reviewers verify what they find and read the rest of the change, each for their part, and approve it or open its defects (planned) | `change.review`, `register.record` | An approval of that head, or linked items |
 | 5 | dev-lead, developer | Open defects go back to the developer, who fixes them and submits again; only the pieces that changed are reviewed again (planned) | `message.send`, `deliverable.submit` | A new head |
 | 6 | dev-lead, developer, sponsor | The lead and the developer recommend the merge; the sponsor approves; the developer merges, which deploys dev (planned) | `merge.approve` | The approval and the merge commit |
 
 ### SF-06: Code reviewer: find the defects in what was changed
 
-**Starts when:** Hourly, when the code queue's job runs; the agent is woken only when there is something to read
+**Starts when:** Hourly at :20 UTC, when the `code-queue` job runs; the code reviewer is woken only by its mail, when there is something to read
 
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
-| 1 | JOB | For the `code-queue`, cuts the code changed on `main` into pieces, briefs each, and sends changed documentation and workflows to their reviewers | `queue.list-items` | The queue, up to date |
-| 2 | JOB, SUB | Puts each piece to an investigator in a clean context, in order, until a budget runs out; investigates a share of the negatives a second time | `queue.run`, `agent.investigate` | An answer per piece; positives waiting |
-| 3 | JOB | Publishes the queue's state, records the fixes that commits claim, and mails the reviewer what waits | `queue.status`, `register.record`, `message.send` | Mail, with a reminder while a lead waits |
+| 1 | JOB | The `code-queue` job cuts the code changed on `main` since its last run into pieces, briefs each with what the catalog expects of it, and sends changed documentation and workflows to their reviewers | `queue.list-items` | The queue, up to date |
+| 2 | JOB, SUB | The same job puts each piece to an investigator in a clean context, highest priority first, until the day's budget is spent; investigates a share of the negatives a second time | `queue.run`, `agent.investigate` | An answer per piece; positives waiting |
+| 3 | JOB | The same job publishes the queue's counts, records the fixes that commits claim on register items and mails their owners, and mails the code reviewer what waits | `queue.status`, `register.record`, `message.send` | Mail, with a reminder while a lead waits |
 | 4 | code-reviewer | Reads the code behind each positive, oldest first, and judges it | `finding.verify`, `queue.conclude` | A `CR-` item, a lead sent to appsec, or a dismissal with its reason |
 | 5 | code-reviewer | Tells the lead at once of a CRITICAL or HIGH defect | `message.send` | Mail to the lead |
 | 6 | code-reviewer | Reads each fix claimed on its items, and confirms or reopens it | `register.record` | The item, done or placed again |
@@ -380,25 +452,26 @@ Until the planned steps are built, the developer commits to `main` and the revie
 
 ### SF-07: Application security architect: keep known weaknesses few and true
 
-**Starts when:** Hourly, when alert triage runs; weekly for the summary; monthly for the register
+**Starts when:** Hourly at :00 UTC, when the `alert-triage` job runs; Mondays at 07:00 for the summary and the 1st of the month for the register (`appsec-weekly`, `appsec-monthly`)
 
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
-| 1 | JOB | For the `alert-triage` queue, lists the open alerts and the watched guards, and writes the report of vulnerable dependencies and image packages | `security.read-alerts`, `queue.list-items` | The queue, up to date; the dependency report |
-| 2 | JOB, SUB | Puts each to an investigator: can it be exploited here, through which path? | `queue.run`, `agent.investigate` | An answer per alert; positives waiting |
-| 3 | appsec | Reads the code behind each positive, and the leads the code reviewer and the changed workflows bring | `finding.verify`, `queue.conclude` | An `MD-` item with its severity, or a dismissal with its reason |
-| 4 | appsec | Tells the lead and the sponsor at once of a CRITICAL or HIGH weakness, without publishing it | `message.send` | Mail; nothing in public places |
-| 5 | appsec | Reads each fix claimed on its items, and confirms or reopens it | `register.record` | The item, done or placed again |
-| 6 | appsec | Weekly, reports the state of security: open and overdue items, the queue's backlog, what changed | `queue.status`, `kpi.record`, `file.write`, `message.send` | The weekly summary and its KPIs |
-| 7 | appsec | Monthly, reviews its items against the code and the official findings | `register.record` | A register without stale items |
+| 1 | JOB | The `alert-triage` job lists the open code-scanning alerts and the watched guards, and writes the report of vulnerable dependencies and image packages by code | `security.read-alerts`, `queue.list-items` | The queue, up to date; the dependency report |
+| 2 | JOB, SUB | The same job puts each item to an investigator, the most severe first, until the day's budget is spent: can it be exploited here, through which path? | `queue.run`, `agent.investigate` | An answer per alert; positives waiting |
+| 3 | JOB | The same job publishes the queue's counts, records the fixes claimed on register items and mails their owners, and mails the architect what waits | `queue.status`, `register.record`, `message.send` | Mail, when there is work |
+| 4 | appsec | Reads the code behind each positive, and the leads the code reviewer and the changed workflows bring | `finding.verify`, `queue.conclude` | An `MD-` item with its severity, or a dismissal with its reason |
+| 5 | appsec | Tells the lead and the sponsor at once of a CRITICAL or HIGH weakness, without publishing it | `message.send` | Mail; nothing in public places |
+| 6 | appsec | Reads each fix claimed on its items, and confirms or reopens it | `register.record` | The item, done or placed again |
+| 7 | appsec | Weekly, reports the state of security: open and overdue items, the queue's backlog, what changed | `queue.status`, `kpi.record`, `file.write`, `message.send` | The weekly summary and its KPIs |
+| 8 | appsec | Monthly, reviews its items against the code and the official findings | `register.record` | A register without stale items |
 
 ### SF-08: Documenter: keep the documentation true to the code
 
-**Starts when:** Daily for the new commits; weekly for a sweep; monthly for coverage
+**Starts when:** Daily at 05:00 UTC for the new commits (`docs-check`); Wednesdays at 06:00 for a sweep (`docs-sweep`); the 4th of the month for coverage (`docs-monthly`)
 
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
-| 1 | JOB, SUB | For the `commit-queue`, puts each new commit to an investigator: which statements did it make wrong? (planned) | `queue.list-items`, `queue.run`, `agent.investigate` | An answer per commit; positives waiting |
+| 1 | JOB, SUB | A job for the `commit-queue` puts each new commit to an investigator: which statements did it make wrong? (planned) | `queue.list-items`, `queue.run`, `agent.investigate` | An answer per commit; positives waiting |
 | 2 | documenter | Daily, reads the commits since its cursor, finds the statements they touch, and compares each with the code | `finding.verify`, `file.write` | A report with the exact edits; the cursor, moved |
 | 3 | documenter | Opens an item for each statement that is wrong | `register.record` | `DC-` items |
 | 4 | documenter | Weekly, checks part of the standing documentation against the code, whatever changed | `finding.verify`, `file.write` | The sweep's report |
@@ -407,7 +480,7 @@ Until the planned steps are built, the developer commits to `main` and the revie
 
 ### SF-09: QA lead: check that the journeys work and that tests would catch a break
 
-**Starts when:** Weekly for a journey; monthly for the tests
+**Starts when:** Weekly for a journey; monthly for the tests (no schedule today)
 
 Paused: the agent has no schedule today, and works only when it is asked.
 
@@ -428,7 +501,7 @@ Paused: the agent has no schedule today, and works only when it is asked.
 | 2 | dev-lead | Decides when it is worked: in the expedite lane, with a deliverable, or later | `register.record` | `placed`, with the reason |
 | 3 | dev-lead | Hands it to the developer | `deliverable.hand-over`, `register.record` | `in progress` |
 | 4 | developer | Reads the code; fixes it, or challenges it with facts | `message.send` | A commit with `Fixes-finding: <id>`, or the challenge |
-| 5 | JOB | Records the claimed fix and mails the owner | `register.record`, `message.send` | `fixed` |
+| 5 | JOB | Within the hour, the `code-queue` or `alert-triage` job reads the trailer, records the claimed fix and mails the owner | `register.record`, `message.send` | `fixed` |
 | 6 | code-reviewer, appsec, documenter, qa-lead | Its owner reads the fix: confirms it, or reopens it with what is missing | `register.record` | `done`, or `placed` again |
 | 7 | sponsor | Alone may move a deadline or accept the risk for a stated period | `register.record` | The decision, on the item |
 
@@ -440,7 +513,7 @@ How A-12 is carried out here: the development lead, not each queue's owner, is r
 
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
-| 1 | JOB | Puts known defects through the queues and computes each queue's precision and recall (planned) | `queue.test-recall`, `queue.status` | Both figures for each queue, dated |
+| 1 | JOB | A job puts known defects through the queues and computes each queue's precision and recall (planned) | `queue.test-recall`, `queue.status` | Both figures for each queue, dated |
 | 2 | dev-lead | Compares them with the sponsor's thresholds; reads the misses and the dismissals behind a fall (planned) | `team.supervise` | The cause, with examples |
 | 3 | dev-lead | Reviews each reviewer's month: what it found, what it dismissed, what it cost, what is overdue | `team.supervise`, `spend.report`, `file.write` | The monthly supervision note |
 | 4 | dev-lead | Asks the developer for a change to a question, a producer or a skill, and the sponsor for a change to a limit or a model | `message.send` | The proposal with its evidence |
@@ -448,13 +521,13 @@ How A-12 is carried out here: the development lead, not each queue's owner, is r
 
 ### SF-12: Keep the sponsor informed, with claims that hold
 
-**Starts when:** Daily; hourly for the report gate
+**Starts when:** Hourly at :15 UTC for the `report-gate` job; daily at 10:00 UTC for the copilot (`copilot-alignment-review`); at 18:00 New York time for the `daily-brief` job
 
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
-| 1 | JOB | Checks what the reports and the register cite, and sends back what does not exist | `report.check`, `message.send` | Rejections, to their authors |
+| 1 | JOB | The `report-gate` job checks every new or changed report and register item: each file, line and commit it cites must exist; it sends back what does not | `report.check`, `message.send` | Rejections, to their authors |
 | 2 | MC | Takes up the rejections and the failed jobs nobody has dealt with | `message.send`, `job.control` | The failure, repaired or reported to the sponsor |
-| 3 | JOB | Builds the daily brief | `brief.publish` | Overdue items first, decisions waiting, what changed, what it cost |
+| 3 | JOB | The `daily-brief` job builds the brief from the records, by code, and mails it | `brief.publish` | Overdue items first, decisions waiting, what changed, what it cost |
 | 4 | MC | Daily, compares the team's work with the mission's objectives | `objectives.progress`, `message.send` | Corrections to the agents; what the sponsor should know |
 | 5 | sponsor | Reads the brief, and decides what waits | `message.send` | Decisions, as mail or in conversation |
 
@@ -468,7 +541,7 @@ How A-12 is carried out here: the development lead, not each queue's owner, is r
 | 2 | developer | Proposes the entries: objects and their states, operations, journeys, rules; regenerates the pages | `catalog.propose` | A page, marked draft when it is new or rewritten |
 | 3 | sponsor | Reads the page and approves it, or says what is wrong or missing | `catalog.approve` | The approval, with its date |
 | 4 | product-manager | Gives each difference between the catalog and the code a deliverable | `roadmap.keep` | The gap, in the roadmap |
-| 5 | JOB, code-reviewer | Review every changed piece of code against the entries that concern it | `queue.run`, `finding.verify` | A `CR-` item where the code does something else |
+| 5 | JOB, code-reviewer | The `code-queue` job briefs every changed piece of code with the entries that concern it; the code reviewer verifies what its investigators find | `queue.run`, `finding.verify` | A `CR-` item where the code does something else |
 
 
 ## Rules that always hold

@@ -4,6 +4,7 @@
  * docs/product/README.md.
  */
 import { ACTORS } from "./actors.js";
+import { ENTITIES } from "./entities.js";
 import {
 	actorsTable,
 	code,
@@ -44,7 +45,7 @@ function instanceSections(c: ScopedCatalog): string[] {
 		const local = c.entities.find((e) => e.id === of);
 		return section(
 			`The ${of.replace(/-/g, " ")}s it runs`,
-			`Each is a ${code(of)}${local ? "" : ", defined in a platform skill"}: it has that object's states, operations and rules. Below is what each has of its own.`,
+			`Each is a ${code(of)}${local ? "" : ENTITIES.some((e) => e.id === of) ? ", defined by the platform ([entities.md](../entities.md))" : ", defined in a platform skill"}: it has that object's states, operations and rules. Below is what each has of its own.`,
 			c.instances.filter((i) => i.of === of).flatMap(instanceSection),
 		);
 	});
