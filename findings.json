@@ -1,7 +1,7 @@
 {
  "meta": {
-  "commit": "4d4f496",
-  "time": "2026-12-13T14:11:08Z"
+  "commit": "2cca079",
+  "time": "2026-12-13T14:26:57Z"
  },
  "findings": [
   {
@@ -3669,7 +3669,7 @@
    "about": "review-queue.one-record",
    "text": "The catalog names nothing that enforces review-queue.one-record (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   },
   {
    "key": "197fe1a980b2",
@@ -3677,7 +3677,7 @@
    "about": "review-queue.limits-are-the-operators",
    "text": "The catalog names nothing that enforces review-queue.limits-are-the-operators (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   },
   {
    "key": "769915af90fb",
@@ -3685,7 +3685,7 @@
    "about": "review-queue.measured",
    "text": "The catalog names nothing that enforces review-queue.measured (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   },
   {
    "key": "c2c227d219e7",
@@ -3693,7 +3693,7 @@
    "about": "work-item.positive-read",
    "text": "The catalog names nothing that enforces work-item.positive-read (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   },
   {
    "key": "a089a7503115",
@@ -3701,7 +3701,7 @@
    "about": "factory.every-defect-blocks",
    "text": "The catalog names nothing that enforces factory.every-defect-blocks (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   },
   {
    "key": "a2bcdba65e76",
@@ -3709,7 +3709,7 @@
    "about": "factory.reviewer-approves",
    "text": "The catalog names nothing that enforces factory.reviewer-approves (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   },
   {
    "key": "f6fbfb7d7a58",
@@ -3717,7 +3717,7 @@
    "about": "factory.sponsor-approves-merge",
    "text": "The catalog names nothing that enforces factory.sponsor-approves-merge (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   },
   {
    "key": "da555ab07d3d",
@@ -3725,7 +3725,7 @@
    "about": "factory.two-branches",
    "text": "The catalog names nothing that enforces factory.two-branches (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   },
   {
    "key": "65b391115afb",
@@ -3733,7 +3733,7 @@
    "about": "factory.reviews-measured",
    "text": "The catalog names nothing that enforces factory.reviews-measured (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   }
  ]
 }

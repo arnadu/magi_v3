@@ -372,6 +372,84 @@
   "findings": 0
  },
  {
+  "id": "deployment.gates-first",
+  "scope": "deployment",
+  "text": "Nothing deploys dev unless every gate of the pipeline passed for that commit: a red gate stops both deploy jobs",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "deployment.actions-pinned",
+  "scope": "deployment",
+  "text": "Every action and container a workflow runs is pinned by digest, never by a tag that can move",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "deployment.image-pinned",
+  "scope": "deployment",
+  "text": "Missions start from the exact image built for a commit, pinned on the control plane, never from a floating tag",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "deployment.paths-complete",
+  "scope": "deployment",
+  "text": "Every file a plane's image copies is in that plane's path filter, so no change that alters an image goes undeployed",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": null,
+  "open": "A push whose gates failed leaves its changes undeployed until another push touches the same paths: redeploy on the next green push, or keep the dispatch as the remedy",
+  "findings": 0
+ },
+ {
+  "id": "deployment.promotion-tagged",
+  "scope": "deployment",
+  "text": "A promoted environment's commit is tagged once both planes are live, so what runs there has an answer in git; a failed promotion leaves no tag",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "deployment.no-runtime-secrets",
+  "scope": "deployment",
+  "text": "The pipeline holds only the deploy token; the runtime secrets are set on Fly and never pass through a workflow or an image layer",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
   "id": "files.attributed",
   "scope": "platform",
   "text": "Every change to a mission's files is attributed to an agent and a turn.",
