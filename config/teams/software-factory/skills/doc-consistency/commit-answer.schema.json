@@ -1,0 +1,76 @@
+{
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["verdict", "summary", "claims", "checked", "inconsistencies"],
+	"properties": {
+		"verdict": {
+			"enum": ["consistent", "inconsistent", "could-not-establish"]
+		},
+		"summary": { "type": "string", "maxLength": 1500 },
+		"claims": {
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["checked", "confirmed", "wrong", "unverifiable"],
+			"properties": {
+				"checked": { "type": "integer", "minimum": 0 },
+				"confirmed": { "type": "integer", "minimum": 0 },
+				"wrong": { "type": "integer", "minimum": 0 },
+				"unverifiable": { "type": "integer", "minimum": 0 }
+			}
+		},
+		"checked": {
+			"type": "array",
+			"maxItems": 15,
+			"items": { "type": "string", "maxLength": 500 }
+		},
+		"inconsistencies": {
+			"type": "array",
+			"maxItems": 6,
+			"items": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": [
+					"kind",
+					"document",
+					"line",
+					"says",
+					"code_does",
+					"edit",
+					"evidence"
+				],
+				"properties": {
+					"kind": {
+						"enum": [
+							"behaviour",
+							"existence",
+							"values",
+							"names",
+							"status",
+							"missing"
+						]
+					},
+					"document": { "type": "string", "maxLength": 300 },
+					"line": { "type": "integer", "minimum": 1 },
+					"says": { "type": "string", "maxLength": 800 },
+					"code_does": { "type": "string", "maxLength": 800 },
+					"edit": { "type": "string", "maxLength": 2000 },
+					"evidence": {
+						"type": "array",
+						"minItems": 1,
+						"maxItems": 6,
+						"items": {
+							"type": "object",
+							"additionalProperties": false,
+							"required": ["file", "line", "quote"],
+							"properties": {
+								"file": { "type": "string", "maxLength": 300 },
+								"line": { "type": "integer", "minimum": 1 },
+								"quote": { "type": "string", "maxLength": 400 }
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

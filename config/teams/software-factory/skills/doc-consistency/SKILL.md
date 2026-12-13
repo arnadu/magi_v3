@@ -70,16 +70,31 @@ turn is a good pace for sweeps; note where you stopped in your mental map.
 
 ## Two modes
 
-**After commits** (scheduled): `repo-workspace` with `--lens docs`. For each commit, first read
-what it changed, `git -C <clone> show --stat <sha>` and then its diff: your report describes each
-commit from that output, never from its subject line or from memory. Then apply the method to:
-- the documents that describe the code it changed (search the docs for the changed files,
-  functions, tools, routes, environment variables, commands); the working rules say which
-  documents must change with which code (environment variables → `docs/env.md`, new failure
-  modes → `docs/operational-resilience.md`, structure → `docs/code-structure.md`, agent tools →
-  the spec, ...);
-- the passages of any document it changed, in full, including the unchanged sentences around the
-  edit. A commit that edited a document does not make the rest of that document correct.
+**After commits** (scheduled): `repo-workspace` with `--lens docs` lists the commits. Each commit
+is checked by an investigation (`Investigate`) with a clean context, not in yours: reading every
+diff in your own turn fills it, and every later step pays for that. For each commit whose files
+are not all `skip`:
+
+```bash
+B=$SHARED_DIR/skills/_team/doc-consistency
+python3 $B/scripts/commit-brief.py brief <clone> <sha> --out $WORKDIR/commits/<sha>.md
+```
+
+then `Investigate` with:
+- `question`: "Do MAGI's documents still describe the code truly after commit `<sha>`?"
+- `skill_file`: `$B/investigate-commit.md`; `briefing_file`: the brief above;
+- `answer_schema`: the content of `$B/commit-answer.schema.json`;
+- `reference`: `magi-v3`; `max_turns`: 15; `max_usd`: 0.30.
+
+Save each result to `$WORKDIR/commits/<sha>.json`, then
+`python3 $B/scripts/commit-brief.py check $WORKDIR/commits/<sha>.json --at <the result's
+reference commit>` (the review pipeline's citation check). An answer whose citations do not match is set aside and the commit asked
+once more; a second failure, an `incomplete` result or `could-not-establish` goes into the report
+as a commit not checked, carried to the next run.
+
+The answers are leads, not findings: before an inconsistency becomes a `DC-NNN`, read the lines it
+cites (only those) and confirm it, as you would your own. The report describes each commit from
+its brief and its answer, and its coverage is the sum of the answers' `claims`.
 
 **Sweep** (weekly, one area at a time; keep the rotation in your mental map): one section or
 family, the method applied to every claim in it.

@@ -2174,6 +2174,17 @@ mistake, no longer a finding, a duplicate, or accepted by the sponsor for a peri
 records that did not fit together, and the mismatch showed only when the procedure was run on
 real data. Before installing an agent, walk its procedure by hand on the mission's records.
 
+### The documenter checks each commit through an investigation (2026-12-13)
+
+The documenter read every new commit's diff in its own turn: its context filled, and every later
+step of the turn paid for it. Each commit is now briefed by code (`commit-brief.py brief`: the
+commit, its diffs, capped, and the document lines that name what it changed) and put to
+`Investigate` in a clean context, with a persona-and-mission prompt (`investigate-commit.md`) and
+an answer schema; the documenter only verifies the leads that come back, reading the cited lines.
+The answer's citations go through the review pipeline's own check (`evidence.py`), not a second
+one. Limits, the sponsor's: 15 turns and $0.30 a commit. A stopgap: the catalog's documentation
+queue (a job of the review pipeline, SF-08) is the intended home, and replaces this when built.
+
 ### The development lead: the last step of triage (2026-12-05)
 
 Every reviewer triages its own area, and the daily brief groups the register's entries by
