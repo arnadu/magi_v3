@@ -5,7 +5,7 @@ title: Review pipeline
 about: >-
   Works through a queue of items, one investigation each, within a budget. Code decides what is due
   and in what order, and checks the citations; the agent that owns the queue reads every positive answer.
-approval: { status: draft, since: "2026-12-12" }
+approval: { status: approved, since: "2026-12-13" }
 
 entities:
   - id: review-queue
