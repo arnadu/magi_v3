@@ -2,7 +2,7 @@
 
 # Review pipeline
 
-**Approved 2026-12-13.** Works through a queue of items, one investigation each, within a budget. Code decides what is due and in what order, and checks the citations; the agent that owns the queue reads every positive answer. Scope `skill:review-pipeline`: what this platform skill is meant to do, beyond what the platform does ([README](../README.md)). Ids not defined here are the platform's.
+**Draft since 2026-12-12, awaiting the product owner's approval.** Works through a queue of items, one investigation each, within a budget. Code decides what is due and in what order, and checks the citations; the agent that owns the queue reads every positive answer. Scope `skill:review-pipeline`: what this platform skill is meant to do, beyond what the platform does ([README](../README.md)). Ids not defined here are the platform's.
 
 ## Actors
 

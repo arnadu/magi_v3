@@ -2,7 +2,7 @@
 
 # Software Factory
 
-**Approved 2026-12-13.** Reviews and steers the development of MAGI: its reviewers verify defects, its lead orders the work, the developer builds it, and the sponsor decides what is merged. The reasoning is in ADR-0043 and docs/plans/review-before-merge.md. Scope `mission:software-factory`: what this mission is meant to do, beyond what the platform does ([README](../README.md)). Ids not defined here are the platform's or a platform skill's.
+**Draft since 2026-12-12, awaiting the product owner's approval.** Reviews and steers the development of MAGI: its reviewers verify defects, its lead orders the work, the developer builds it, and the sponsor decides what is merged. The reasoning is in ADR-0043 and docs/plans/review-before-merge.md. Scope `mission:software-factory`: what this mission is meant to do, beyond what the platform does ([README](../README.md)). Ids not defined here are the platform's or a platform skill's.
 
 ## Actors
 
