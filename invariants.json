@@ -971,6 +971,19 @@
   "findings": 0
  },
  {
+  "id": "issue.left-to-lead-in-register",
+  "scope": "mission:software-factory",
+  "text": "An issue left to the development lead is verified by the reviewer of its kind (security: appsec; bug or code quality: the code reviewer) and becomes a register item naming the issue, or is shown not to be a defect; the lead orders it with the other items.",
+  "enforcedBy": [
+   {
+    "kind": "review"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
   "id": "register-item.verified",
   "scope": "mission:software-factory",
   "text": "An item enters the register verified: its owner has read the code and says what it read, at which commit. A lead nobody has verified is not an item.",
