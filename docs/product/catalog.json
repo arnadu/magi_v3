@@ -2611,6 +2611,16 @@
 					"enforced": true
 				},
 				{
+					"id": "register-item.placed-within-a-day",
+					"text": "The development lead places every verified item within a day of its verification, with the reason for its place, and re-sorts the line when the sponsor's concerns, the roadmap or a severity changes. The daily brief shows the top of the line with the reasons, and every item waiting to be placed.",
+					"enforced": true
+				},
+				{
+					"id": "register-item.pick-is-top",
+					"text": "The developer's next item is the top of the lead's line, or the roadmap's next deliverable when that matters more; any other pick carries its reason in `reports/next/next.md`.",
+					"enforced": true
+				},
+				{
 					"id": "register-item.deadline",
 					"text": "A finding's severity is a deadline from the day it was verified: CRITICAL 7 days, HIGH 30, MEDIUM 90, LOW 180. Only the sponsor moves one; an item past its deadline heads the daily brief.",
 					"enforced": true

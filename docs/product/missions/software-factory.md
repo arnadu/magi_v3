@@ -2,7 +2,7 @@
 
 # Software Factory
 
-**Approved 2026-12-13.** Reviews and steers the development of MAGI: its reviewers verify defects, its lead orders the work, the developer builds it, and the sponsor decides what is merged. The reasoning is in ADR-0043 and docs/plans/review-before-merge.md. Scope `mission:software-factory`: what this mission is meant to do, beyond what the platform does ([README](../README.md)). Ids not defined here are the platform's or a platform skill's.
+**Draft since 2026-12-13, awaiting the product owner's approval.** Reviews and steers the development of MAGI: its reviewers verify defects, its lead orders the work, the developer builds it, and the sponsor decides what is merged. The reasoning is in ADR-0043 and docs/plans/review-before-merge.md. Scope `mission:software-factory`: what this mission is meant to do, beyond what the platform does ([README](../README.md)). Ids not defined here are the platform's or a platform skill's.
 
 ## Actors
 
@@ -168,7 +168,7 @@ Stored in: `reports/register/events.jsonl` in the mission's shared folder, one e
 | State | Meaning |
 |---|---|
 | `verified` | Its owner has confirmed it by reading the code; its deadline runs from here |
-| `placed` | The lead has decided when it is worked, with the reason |
+| `placed` | The lead has given it a place in its line of open items, with the reason; the line is in progress first, then placed in order, then verified items not placed yet |
 | `in progress` | Handed to the developer |
 | `fixed` | A commit claims to fix it; not yet confirmed |
 | `done` | Its owner has read the fix and confirmed it |
@@ -177,8 +177,8 @@ Stored in: `reports/register/events.jsonl` in the mission's shared folder, one e
 | From | Event | To | Who | Note |
 |---|---|---|---|---|
 | — | open | `verified` | appsec, code-reviewer, documenter, qa-lead, MC | Of the owners, only the item's. Needs: kind, title, owner, area, severity |
-| `verified` | place | `placed` | dev-lead, MC | Needs: note |
-| `placed` | place | `placed` | dev-lead, MC | Needs: note |
+| `verified` | place | `placed` | dev-lead, MC | Needs: note, rank |
+| `placed` | place | `placed` | dev-lead, MC | Needs: note, rank |
 | `placed` | start | `in progress` | dev-lead, MC | Needs: note |
 | `verified` | fix | `fixed` | AG, JOB | Needs: ref |
 | `placed` | fix | `fixed` | AG, JOB | Needs: ref |
@@ -196,6 +196,8 @@ Invariants:
 - `register-item.history-kept`: Every change is an event appended to the log, never an edit of an earlier one; a line that breaks the schema or the policy is reported and does not count. *(enforced by a test; decided in ADR-0043)*
 - `register-item.none-ignored`: No finding is ignored. An item leaves the list only when its fix is confirmed, or closed as a mistake, no longer a finding, a duplicate, withdrawn, or a risk the sponsor accepts for a stated period, the last naming the sponsor's decision. "Not worth fixing" is not a reason. *(enforced by a test; decided in ADR-0043)*
 - `register-item.owner-confirms`: A fix is a claim until the item's owner has read it and confirmed it; whoever made the fix does not end the item. *(enforced by a test; decided in ADR-0043)*
+- `register-item.placed-within-a-day`: The development lead places every verified item within a day of its verification, with the reason for its place, and re-sorts the line when the sponsor's concerns, the roadmap or a severity changes. The daily brief shows the top of the line with the reasons, and every item waiting to be placed. *(enforced by review, a test; decided in ADR-0043)*
+- `register-item.pick-is-top`: The developer's next item is the top of the lead's line, or the roadmap's next deliverable when that matters more; any other pick carries its reason in `reports/next/next.md`. *(enforced by review; decided in ADR-0043)*
 - `register-item.deadline`: A finding's severity is a deadline from the day it was verified: CRITICAL 7 days, HIGH 30, MEDIUM 90, LOW 180. Only the sponsor moves one; an item past its deadline heads the daily brief. *(enforced by a test; decided in ADR-0043)*
 
 The transitions of `register-item` are read from [config/teams/software-factory/skills/findings-register/scripts/register-policy.json](../../../config/teams/software-factory/skills/findings-register/scripts/register-policy.json), the policy the code enforces.

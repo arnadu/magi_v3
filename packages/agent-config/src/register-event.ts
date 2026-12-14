@@ -109,6 +109,11 @@ export const RegisterEventSchema = z
 		/** A commit (fix) or a mail (a decision) the move rests on. */
 		ref: text(200).optional(),
 		reason: z.enum(REGISTER_CLOSE_REASONS).optional(),
+		/**
+		 * Its place in the development lead's line of open items, set by `place`: lower is
+		 * sooner. items.py computes it from the item it goes before or after.
+		 */
+		rank: z.number().finite().optional(),
 	})
 	.strict();
 

@@ -30,7 +30,7 @@
 			"from": ["verified", "placed"],
 			"to": "placed",
 			"who": ["lead", "copilot"],
-			"needs": ["note"]
+			"needs": ["note", "rank"]
 		},
 		"start": {
 			"from": ["placed"],

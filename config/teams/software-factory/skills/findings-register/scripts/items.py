@@ -6,8 +6,10 @@
              [--fix-proposed "..."] [--alias F-026 ...] [--route appsec] [--note "..."]
     items.py <register-dir> note|update|reclassify|place|start|fix|confirm|reopen|close <id> [fields]
              --note "..." [--ref <commit or mail>] [--reason "accepted risk"] [--parent <id>]
+    items.py <register-dir> place <id> (--top | --bottom | --before <id> | --after <id>) --note "why here"
     items.py <register-dir> show <id>          the item and its history
     items.py <register-dir> list [--open] [--owner <agent>] [--json]
+                                               --open: the development lead's line, in order
     items.py <register-dir> check              every line valid, every move allowed when it was made
 
 The log is `<register-dir>/events.jsonl`, one JSON event per line; an item's state is the replay
@@ -32,7 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LOG = "events.jsonl"
 OPEN_STATES = ("verified", "placed", "in progress", "fixed")
 FIELDS = ("kind", "title", "owner", "area", "severity", "route", "where", "found", "foundOn",
-          "path", "verified", "fixProposed", "aliases", "parent", "ref", "reason")
+          "path", "verified", "fixProposed", "aliases", "parent", "ref", "reason", "rank")
 
 
 def load_json(name):
@@ -70,6 +72,10 @@ def schema_problems(value, schema, where="event"):
         for i, v in enumerate(value):
             out += schema_problems(v, schema.get("items", {}), f"{where}[{i}]")
         return out
+    if t == "number":
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return [f"{where}: not a number"]
+        return []
     if t == "string":
         if not isinstance(value, str):
             return [f"{where}: not a string"]
@@ -132,7 +138,7 @@ def move_problems(ev, item):
         out.append(f"{ev['id']}: no such item")
     if not roles(ev["by"], item, ev) & set(rule["who"]):
         out.append(f"{ev['move']} {ev['id']}: {ev['by']} may not (needs {' or '.join(rule['who'])})")
-    out += [f"{ev['move']} {ev['id']}: needs --{f}" for f in rule["needs"] if not ev.get(f)]
+    out += [f"{ev['move']} {ev['id']}: needs --{f}" for f in rule["needs"] if ev.get(f) in (None, "", [])]
     if ev["move"] == "open":
         prefix = ev["id"].split("-")[0]
         expected = POLICY["owners"].get(prefix)
@@ -164,8 +170,48 @@ def replay(register_dir):
         to = POLICY["moves"][ev["move"]]["to"]
         if to:
             item["state"] = to
-        item["history"].append({k: ev[k] for k in ("at", "by", "move", "note", "ref", "reason") if k in ev})
+        item["history"].append({k: ev[k] for k in ("at", "by", "move", "note", "ref", "reason", "rank")
+                                if k in ev})
     return items, problems
+
+
+# ── the line ─────────────────────────────────────────────────────────────────
+
+def in_line(items):
+    """The development lead's line of open items, in order: those in progress, then those placed,
+    by rank (the earlier placement first on a tie), then those verified and not placed yet, the
+    oldest first. Fixed items wait for their owner's confirmation and are out of the line."""
+    def placed_at(i):
+        return next((h["at"] for h in reversed(i["history"]) if h["move"] == "place"), "")
+    working = [i for i in items.values() if i["state"] == "in progress"]
+    placed = [i for i in items.values() if i["state"] == "placed"]
+    waiting = [i for i in items.values() if i["state"] == "verified"]
+    by_rank = lambda i: (i.get("rank", 0), placed_at(i), i["id"])  # noqa: E731
+    return (sorted(working, key=by_rank) + sorted(placed, key=by_rank)
+            + sorted(waiting, key=lambda i: (i.get("foundOn") or "", i["id"])))
+
+
+def place_reason(item):
+    """Why the lead put it where it is: the note of its last placement."""
+    return next((h.get("note", "") for h in reversed(item["history"]) if h["move"] == "place"), "")
+
+
+def rank_for(items, iid, where, ref=None):
+    """The rank that puts `iid` at `where` (top, bottom, before or after `ref`) among the items
+    placed or in progress; raises ValueError when `ref` is not in the line."""
+    ranked = sorted((i["rank"], k) for k, i in items.items()
+                    if k != iid and i["state"] in ("placed", "in progress") and "rank" in i)
+    ranks = [r for r, _ in ranked]
+    if where == "top":
+        return ranks[0] - 1 if ranks else 1.0
+    if where == "bottom":
+        return ranks[-1] + 1 if ranks else 1.0
+    pos = next((n for n, (_, k) in enumerate(ranked) if k == ref), None)
+    if pos is None:
+        raise ValueError(f"{ref} is not placed: place it first, or name another item")
+    if where == "after":
+        return (ranks[pos] + ranks[pos + 1]) / 2 if pos + 1 < len(ranks) else ranks[pos] + 1
+    return (ranks[pos - 1] + ranks[pos]) / 2 if pos > 0 else ranks[pos] - 1
 
 
 # ── writing ──────────────────────────────────────────────────────────────────
@@ -246,6 +292,11 @@ def main(argv):
     ap.add_argument("--where", action="append")
     ap.add_argument("--alias", action="append")
     ap.add_argument("--open", action="store_true")
+    where = ap.add_mutually_exclusive_group()
+    where.add_argument("--top", action="store_true")
+    where.add_argument("--bottom", action="store_true")
+    where.add_argument("--before")
+    where.add_argument("--after")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
 
@@ -256,11 +307,25 @@ def main(argv):
             return 1 if problems else 0
         chosen = [i for i in items.values()
                   if (not a.open or i["state"] in OPEN_STATES) and (not a.owner or i.get("owner") == a.owner)]
+        if a.open:
+            line = in_line(items)
+            fixed = sorted((i for i in chosen if i["state"] == "fixed"), key=lambda i: i["id"])
+            chosen = [i for i in line if i in chosen] + fixed
+        else:
+            chosen.sort(key=lambda i: i["id"])
         if a.json:
             print(json.dumps(chosen, ensure_ascii=False, indent=1))
-        else:
-            for i in sorted(chosen, key=lambda i: i["id"]):
-                print(f"{i['id']} · {i.get('severity', '-')} · {i['state']} — {i.get('title', '')}")
+            return 0
+        n = 0
+        for i in chosen:
+            head = f"{i['id']} · {i.get('severity', '-')} · {i['state']} — {i.get('title', '')}"
+            if a.open and i["state"] in ("placed", "in progress"):
+                n += 1
+                print(f"{n:>3}. {head}")
+            elif a.open and i["state"] == "verified":
+                print(f"  to place: {head} (verified {i.get('foundOn', '?')})")
+            else:
+                print(f"  {head}" if a.open else head)
         return 0
     if not a.id:
         ap.error(f"{a.cmd} needs an item id")
@@ -271,7 +336,24 @@ def main(argv):
             return 1
         print(show(items[a.id]))
         return 0
-    problems = append(a.register, event_from(a, actor()))
+    ev = event_from(a, actor())
+    if a.cmd == "place":
+        items, _ = replay(a.register)
+        spot = ("top" if a.top else "bottom" if a.bottom else "before" if a.before
+                else "after" if a.after else None)
+        if spot:
+            try:
+                ev["rank"] = rank_for(items, a.id, spot, a.before or a.after)
+            except ValueError as e:
+                print(f"place {a.id}: {e}", file=sys.stderr)
+                return 1
+        elif "rank" in items.get(a.id, {}):
+            ev["rank"] = items[a.id]["rank"]  # a new reason, the same place
+        else:
+            print(f"place {a.id}: say where: --top, --bottom, --before <id> or --after <id>",
+                  file=sys.stderr)
+            return 1
+    problems = append(a.register, ev)
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1

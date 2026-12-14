@@ -11,6 +11,8 @@ Scheduled in UTC at the two hours that can be 18:00 in New York (`0 22,23 * * *`
 Every line comes from a record, by code; no model writes any of it:
 - next for the developer: copied from the header of the development lead's decision
   (`reports/next/next.md`), the one part a model wrote;
+- the lead's order: the top of the development lead's line of open items, each with the reason
+  it gave when placing it, and the verified items it has not placed yet (actions.py);
 - recommended actions: every open register entry in one group, act now, later, discard? or
   register to correct (actions.py);
 - major issues: new items of the register of work (`reports/register/events.jsonl`, replayed by
@@ -97,6 +99,13 @@ def read_register(shared, problems=None):
     return [{"id": i["id"], "severity": i.get("severity", "?"), "status": status_of(i),
              "title": i.get("title", ""), "found": i.get("foundOn"), "route": i.get("route")}
             for i in sorted(found.values(), key=lambda i: i["id"]) if i.get("kind") == "finding"]
+
+
+def read_line(shared):
+    """The development lead's line of open items, in order (items.py), with the reason of each
+    item's last placement as `why`."""
+    found, _ = items.replay(os.path.join(shared, REGISTER_DIR))
+    return [{**i, "why": items.place_reason(i)} for i in items.in_line(found)]
 
 
 def is_closed_otherwise(status):
@@ -390,6 +399,7 @@ def build(inputs, prev, now_utc, tz):
     n_major = sum(1 for ln in major if ln.startswith("- **"))
     body = [f"**Software Factory — {local:%A %d %B %Y, %H:%M} {tz.key}** · {since_text}", "",
             "## Next for the developer", *actions.next_lines(inputs.get("next")), "",
+            "## The lead's order", *actions.order_lines(inputs.get("line", []), now_utc), "",
             "## Recommended actions", *actions.section(register, now_utc, inputs.get("registerProblems", [])), "",
             "## Major issues discovered", *major, "",
             "## Verified resolved", *resolved_section(resolved, closed, prev is None), "",
@@ -415,6 +425,7 @@ def gather(shared, reference_status):
     return {
         "register": read_register(shared, problems),
         "registerProblems": problems,
+        "line": read_line(shared),
         "next": read_text(os.path.join(shared, "reports", "next", "next.md")),
         "reports": list_reports(shared),
         "gate": read_json(os.path.join(shared, "reports", "gate", "state.json"), {}).get("reports", {}),

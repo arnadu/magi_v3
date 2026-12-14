@@ -1,6 +1,6 @@
 ---
 name: next-item
-description: How the development lead picks the one item the developer works on next — what to read (the roadmap's next deliverables, the register, open issues, the roadmap's backlogs, the team's check-ins, the work in progress), how to check a candidate with its owner, the decision file reports/next/next.md and its log, and what to do when the developer or the sponsor answers.
+description: How the development lead keeps the register's open items in one sorted line, and picks the one item the developer works on next — placing and re-sorting with items.py, what to read (the roadmap's next deliverables, the register, open issues, the roadmap's backlogs, the team's check-ins, the work in progress), how to check a candidate with its owner, the decision file reports/next/next.md and its log, and what to do when the developer or the sponsor answers.
 ---
 
 # Picking the next item
@@ -20,6 +20,11 @@ mkdir -p $WORKDIR/lead
 python3 $SHARED_DIR/skills/_team/next-item/scripts/backlog.py $SHARED_DIR > $WORKDIR/lead/backlog.md
 ```
 
+```bash
+I="python3 $SHARED_DIR/skills/_team/findings-register/scripts/items.py $SHARED_DIR/reports/register"
+$I list --open        # your line: in progress, then placed in order, then the items to place
+```
+
 `backlog.md` lists, by code: the current pick, the developer's commits of the last two weeks
 with their trailers, the roadmap's next deliverables in order, and every open register entry. Also read:
 - open GitHub issues: `https://github.com/<owner>/<repo>/issues` with FetchUrl (the repository
@@ -37,9 +42,40 @@ with their trailers, the roadmap's next deliverables in order, and every open re
   sponsor's answer, the item turning out much bigger. Leaving work half done costs something;
   count it.
 
+## Keep the line
+
+The register's open items stand in one line, in the order you would have the developer take
+them. You keep it sorted so that you do not weigh everything again at each pick: the next pick is
+usually the top of the line, and your thinking is kept in the order and in the reason you give
+for each place.
+
+```bash
+$I place CR-901 --after MD-900 --note "same file as MD-900; one change fixes both"
+$I place MD-902 --top --note "HIGH, leaks a token: before anything else"
+$I place DC-903 --bottom --note "LOW, wording; nothing depends on it"
+```
+
+`--top`, `--bottom`, `--before <id>` or `--after <id>`; the item named must already be placed.
+Placing an item again moves it; placing it with only a new `--note` keeps its place.
+
+- **Every verified item is placed within a day**, with the reason for its place. The daily brief
+  shows the sponsor your top ten with their reasons, and what waits to be placed.
+- **How to sort:** by the sponsor's concerns, in their order; within them by severity and by its
+  deadline; a CRITICAL or HIGH security finding goes to the top. Keep items that touch the same
+  code next to each other: one change fixes them together. An older item that has waited long
+  moves up as its deadline nears.
+- **Re-sort when what you weigh changes:** the sponsor's concerns or a decision of theirs, the
+  roadmap's next deliverables, a severity, an incident. Move the items it affects, not the whole
+  line, and say why in each note.
+- **The pick is the top of the line**, or the roadmap's next deliverable when that matters more.
+  Anything else needs its reason written in `next.md` under "Weighed against".
+- **A line in disorder** (many items waiting, or an order you no longer believe): sort it in one
+  turn, top first, and tell the sponsor in the touch-base what the top ten are and why.
+
 ## 3. Check the serious candidates
 
-Never decide from a title or a severity. For the few candidates that could come next, read the
+Never decide from a title or a severity. The candidates are the top of the line and the
+roadmap's next deliverable. For the few candidates that could come next, read the
 register entry in full and, where the decision turns on a detail, the code it cites. Ask its
 owner what you cannot establish yourself (skill `team-meetings`, "In between"): how likely, how
 bad, what a fix involves. For the roadmap's next deliverable, read its entry

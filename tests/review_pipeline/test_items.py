@@ -24,7 +24,7 @@ def opened(reg, monkeypatch, iid="CR-018", who="code-reviewer", **extra):
 
 def test_the_life_cycle_from_open_to_done(tmp_path, monkeypatch):
     assert opened(tmp_path, monkeypatch) == 0
-    assert run(tmp_path, "dev-lead", monkeypatch, "place", "CR-018", "--note", "in model-call-gate",
+    assert run(tmp_path, "dev-lead", monkeypatch, "place", "CR-018", "--top", "--note", "in model-call-gate",
                "--parent", "model-call-gate") == 0
     assert run(tmp_path, "dev-lead", monkeypatch, "start", "CR-018", "--note", "next") == 0
     assert run(tmp_path, "code-reviewer", monkeypatch, "fix", "CR-018", "--ref", "abc1234") == 0
@@ -44,7 +44,7 @@ def test_moves_the_policy_refuses(tmp_path, monkeypatch, capsys):
     assert opened(tmp_path, monkeypatch, owner="appsec") == 1, "a CR- item is owned by the code reviewer"
     assert opened(tmp_path, monkeypatch) == 0
     assert opened(tmp_path, monkeypatch) == 1, "an id is opened once"
-    assert run(tmp_path, "appsec", monkeypatch, "place", "CR-018", "--note", "x") == 1, "the lead places"
+    assert run(tmp_path, "appsec", monkeypatch, "place", "CR-018", "--top", "--note", "x") == 1, "the lead places"
     assert run(tmp_path, "code-reviewer", monkeypatch, "confirm", "CR-018", "--note", "x") == 1, "not fixed"
     assert run(tmp_path, "code-reviewer", monkeypatch, "close", "CR-018", "--note", "x") == 1, "needs a reason"
     assert run(tmp_path, "code-reviewer", monkeypatch, "close", "CR-018", "--reason", "accepted risk",
@@ -124,3 +124,41 @@ def test_the_policy_covers_every_move_and_only_known_states():
         assert rule["to"] in states | {None}
         assert rule["from"] == "*" or set(rule["from"]) <= states
     assert set(items.OPEN_STATES) == states - {"done", "closed"}
+
+
+def test_the_lead_keeps_a_line_and_places_by_neighbour(tmp_path, monkeypatch, capsys):
+    """The lead's line: a place is given relative to the top, the bottom or a placed neighbour;
+    a first placement must say where; unplaced items wait at the end."""
+    for iid in ("CR-001", "CR-002", "CR-003", "CR-004"):
+        assert opened(tmp_path, monkeypatch, iid) == 0
+    lead = lambda *a: run(tmp_path, "dev-lead", monkeypatch, *a)  # noqa: E731
+    assert lead("place", "CR-001", "--top", "--note", "first") == 0
+    assert lead("place", "CR-002", "--bottom", "--note", "last") == 0
+    assert lead("place", "CR-003", "--before", "CR-002", "--note", "between") == 0
+    assert lead("place", "CR-002", "--top", "--note", "moved up") == 0
+    assert lead("place", "CR-004", "--after", "CR-099", "--note", "x") == 1, "the neighbour must be placed"
+    assert lead("place", "CR-004", "--note", "no position") == 1, "a first placement says where"
+    assert lead("place", "CR-001", "--note", "a new reason, same place") == 0
+
+    found, _ = items.replay(tmp_path)
+    line = items.in_line(found)
+    assert [i["id"] for i in line] == ["CR-002", "CR-001", "CR-003", "CR-004"]
+    assert line[-1]["state"] == "verified", "an unplaced item waits at the end"
+    assert items.place_reason(found["CR-001"]) == "a new reason, same place"
+
+    capsys.readouterr()
+    assert run(tmp_path, "dev-lead", monkeypatch, "list", "--open") == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[0].startswith("  1. CR-002") and out[2].startswith("  3. CR-003")
+    assert out[3].startswith("  to place: CR-004")
+
+
+def test_the_item_in_progress_heads_the_line(tmp_path, monkeypatch):
+    for iid in ("CR-001", "CR-002"):
+        assert opened(tmp_path, monkeypatch, iid) == 0
+    lead = lambda *a: run(tmp_path, "dev-lead", monkeypatch, *a)  # noqa: E731
+    assert lead("place", "CR-001", "--top", "--note", "a") == 0
+    assert lead("place", "CR-002", "--bottom", "--note", "b") == 0
+    assert lead("start", "CR-002", "--note", "on it") == 0
+    found, _ = items.replay(tmp_path)
+    assert [i["id"] for i in items.in_line(found)] == ["CR-002", "CR-001"]

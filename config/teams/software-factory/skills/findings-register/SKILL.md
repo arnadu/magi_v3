@@ -13,7 +13,7 @@ identity, which is your agent id) and refuses what the policy does not allow.
 
 ```bash
 I="python3 $SHARED_DIR/skills/_team/findings-register/scripts/items.py $SHARED_DIR/reports/register"
-$I list --open                 # the open items; add --owner <you> for yours, --json for scripts
+$I list --open                 # the open items in the lead's order; --owner <you> for yours, --json for scripts
 $I show CR-017                 # one item, its fields and its whole history
 $I check                       # every line valid, every move allowed when it was made
 ```
@@ -72,7 +72,8 @@ verified ──► placed ──► in progress ──► fixed ──► done
    └───────────┴──► closed (mistake · no longer a finding · duplicate · accepted risk · withdrawn)
 ```
 
-- **verified**: you opened it. **placed** and **in progress** are the development lead's moves.
+- **verified**: you opened it. **placed** and **in progress** are the development lead's moves:
+  placing an item puts it in the lead's line of open items (skill `next-item`, "Keep the line").
 - **fixed**: a commit or a closed alert claims a fix; code records it (below).
 - **done**: you read the fix and confirmed it: `$I confirm <id> --note "what you read, at which
   commit"`.

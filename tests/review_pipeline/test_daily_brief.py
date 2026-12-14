@@ -210,3 +210,19 @@ def test_register_entries_of_every_area_and_the_gate_s_escalations_are_reported(
     assert "`register/CR-031` (code-reviewer, since 2026-11-28T10:00Z)" in body
     assert "`code-review/2026-11-23-x.md` (code-reviewer, since 2026-11-23T21:15Z)" in body
     assert "**Withdrawn to pass the gate** (read them in the rejected version): DC-009." in body
+
+
+def test_the_brief_shows_the_lead_s_order_and_what_waits_to_be_placed(mission, monkeypatch):
+    """register-item.placed-within-a-day: the brief shows the top of the line with its reasons,
+    and every item waiting to be placed."""
+    shared = mission[0]
+    reg = str(shared / "reports" / "register")
+    monkeypatch.setattr(daily_brief.items, "actor", lambda: "dev-lead")
+    assert daily_brief.items.main([reg, "place", "MD-002", "--top", "--note", "gate before the copilots act"]) == 0
+    assert daily_brief.items.main([reg, "place", "MD-003", "--top", "--note", "a leaked token first"]) == 0
+    (to, subject, body), = run(mission, utc(2026, 11, 28, 23))
+    order = body.split("## The lead's order")[1].split("## Recommended actions")[0]
+    assert "1. MD-003 · HIGH · placed — Token kept after exit — why here: a leaked token first" in order
+    assert "2. MD-002 · MEDIUM · placed" in order
+    assert "**Waiting to be placed** (1, 1 for more than a day" in order
+    assert "- MD-001 · LOW · verified" in order

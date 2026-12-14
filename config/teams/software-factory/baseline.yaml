@@ -7,7 +7,7 @@ about: >-
   Reviews and steers the development of MAGI: its reviewers verify defects, its lead orders the
   work, the developer builds it, and the sponsor decides what is merged. The reasoning is in
   ADR-0043 and docs/plans/review-before-merge.md.
-approval: { status: approved, since: "2026-12-13" }
+approval: { status: draft, since: "2026-12-13" }
 
 relations:
   - "**What we want, and what we get.** A `deliverable` is what we want next: an intent, written by the product manager and agreed by the sponsor, with its acceptance check; it changes only by a roadmap decision. A `change` is what we get: code on a branch, a new head with every commit. The two are kept apart because the gap between them is what the reviewers measure."
@@ -212,7 +212,9 @@ entities:
       - id: verified
         meaning: Its owner has confirmed it by reading the code; its deadline runs from here
       - id: placed
-        meaning: The lead has decided when it is worked, with the reason
+        meaning: >-
+          The lead has given it a place in its line of open items, with the reason; the line is
+          in progress first, then placed in order, then verified items not placed yet
       - id: in progress
         meaning: Handed to the developer
       - id: fixed
@@ -260,6 +262,20 @@ entities:
           A fix is a claim until the item's owner has read it and confirmed it; whoever made the fix does
           not end the item.
         enforcedBy: [{ kind: test }]
+        decidedBy: ADR-0043
+      - id: register-item.placed-within-a-day
+        text: >-
+          The development lead places every verified item within a day of its verification, with the
+          reason for its place, and re-sorts the line when the sponsor's concerns, the roadmap or a
+          severity changes. The daily brief shows the top of the line with the reasons, and every
+          item waiting to be placed.
+        enforcedBy: [{ kind: review }, { kind: test }]
+        decidedBy: ADR-0043
+      - id: register-item.pick-is-top
+        text: >-
+          The developer's next item is the top of the lead's line, or the roadmap's next deliverable
+          when that matters more; any other pick carries its reason in `reports/next/next.md`.
+        enforcedBy: [{ kind: review }]
         decidedBy: ADR-0043
       - id: register-item.deadline
         text: >-

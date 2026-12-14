@@ -91,6 +91,36 @@ def section(entries, now_utc, problems=()):
     return out
 
 
+SHOWN_IN_LINE = 10
+
+
+def order_lines(line, now_utc):
+    """The brief's "The lead's order" lines: the top of the development lead's line of open items
+    (items.py `in_line`: in progress, then placed by rank, then not placed yet), each with the
+    reason the lead gave when it placed it, then the items still waiting to be placed."""
+    placed = [i for i in line if i["state"] in ("placed", "in progress")]
+    waiting = [i for i in line if i["state"] == "verified"]
+    if not placed and not waiting:
+        return ["- Nothing open in the register."]
+    out = []
+    if not placed:
+        out.append("- The lead has placed nothing yet.")
+    for n, i in enumerate(placed[:SHOWN_IN_LINE], 1):
+        why = f" — why here: {i['why']}" if i.get("why") else ""
+        out.append(f"{n}. {i['id']} · {i.get('severity', '?')} · {i['state']} — {i.get('title', '')}{why}")
+    if len(placed) > SHOWN_IN_LINE:
+        out.append(f"- and {len(placed) - SHOWN_IN_LINE} more placed (`items.py <register> list --open`).")
+    if waiting:
+        late = [i for i in waiting if (_days(i.get("foundOn"), now_utc) or 0) >= 1]
+        out.append(f"**Waiting to be placed** ({len(waiting)}, {len(late)} for more than a day; "
+                   "the lead places each verified item within a day)")
+        out += [f"- {i['id']} · {i.get('severity', '?')} · verified {i.get('foundOn') or '?'} — "
+                f"{i.get('title', '')}" for i in waiting[:SHOWN_IN_LINE]]
+        if len(waiting) > SHOWN_IN_LINE:
+            out.append(f"- and {len(waiting) - SHOWN_IN_LINE} more.")
+    return out
+
+
 NEXT_FIELDS = ("Item", "Id", "Why now", "Done when", "Recommended")
 
 

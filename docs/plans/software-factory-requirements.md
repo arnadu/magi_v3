@@ -2174,6 +2174,33 @@ mistake, no longer a finding, a duplicate, or accepted by the sponsor for a peri
 records that did not fit together, and the mismatch showed only when the procedure was run on
 real data. Before installing an agent, walk its procedure by hand on the mission's records.
 
+### The lead keeps a sorted line (2026-12-13)
+
+On 2026-12-13 the register held 60 open items, all `verified`, and not one `place` event: the
+lead re-weighed the whole register at each pick and kept nothing of that reasoning, and nothing
+in its skills told it how to place an item. The sponsor: the lead should sort the register, so
+that the next pick is usually the next in line, not something it reasons deeply to find each
+time.
+
+- **A place is a position.** `items.py place <id> --top | --bottom | --before <id> | --after
+  <id> --note "why"` records a `rank` on the event; the policy requires it. Placing again with
+  only a note keeps the place. `list --open` prints the line: in progress, then placed by rank,
+  then the verified items still to place.
+- **The lead's rules** (skill `next-item`, "Keep the line", and its prompt): place every
+  verified item within a day, with why; sort by the sponsor's concerns, severity and deadline,
+  keeping items on the same code together, CRITICAL and HIGH security at the top; re-sort the
+  items affected when the concerns, the roadmap or a severity change. The pick is the top, or the
+  roadmap's next deliverable; anything else is explained in `next.md`.
+- **The sponsor sees it** in the daily brief's "The lead's order": the top ten with the reasons
+  and the items waiting to be placed. The sponsor corrects the order by mailing the lead, not by
+  placing items.
+- **The first sort** is the lead's, in its first turn after the change is installed.
+- **Catalog:** the `placed` state is a place in the line; two rules,
+  `register-item.placed-within-a-day` and `register-item.pick-is-top`.
+
+The `one-backlog` deliverable plans one ordered list with the product manager and the sponsor;
+this is the lead's half of it for findings, built now.
+
 ### The documenter checks each commit through an investigation (2026-12-13)
 
 The documenter read every new commit's diff in its own turn: its context filled, and every later
