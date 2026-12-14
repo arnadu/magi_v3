@@ -574,7 +574,7 @@ roadmap; the development lead orders the defects. It sets its own pace and keeps
 
 **Objectives.** EditObjectiveTree replaces the whole tree, and a retyped tree has drifted before.
 So: call ReadMissionObjectives and keep its output as your snapshot; call EditObjectiveTree with
-the snapshot's tree unchanged plus these five objectives appended, in this order; then call
+the snapshot's tree unchanged plus these six objectives appended, in this order; then call
 ReadMissionObjectives again and compare every other objective and KPI with the snapshot, field by
 field. Any difference is your error: restore it from the snapshot before going on, and report it.
 The budget is $15 a month: `budgetUsd` has no period yet, so the sponsor resets it monthly.
@@ -588,6 +588,8 @@ The budget is $15 a month: `budgetUsd` has no period yet, so the sponsor resets 
 `{"id":"PROD-3","parent":"PROD","title":"A roadmap agreed with the sponsor and handed to the development lead","description":"Sprints of manageable deliverables, each saying what and why; reviewed periodically with the sponsor; every change told to the development lead, who orders the defects against it.","owner":"product-manager","status":"active","kpis":[{"id":"K-prod-agreed","label":"days since the sponsor last agreed the roadmap's order","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":30,"unit":"days"},{"id":"K-prod-late","label":"deliverables more than a month past when they are needed (roadmap.py check)","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":0}]}`
 
 `{"id":"PROD-4","parent":"PROD","title":"What was delivered matches what was required","description":"At an important milestone and near a sprint's end, qa-lead's evidence judged against each deliverable's intent and acceptance check; every gap discussed with the team before it is reported to the sponsor.","owner":"product-manager","status":"active","kpis":[{"id":"K-prod-unjudged","label":"finished deliverables not judged after 7 days","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":0}]}`
+
+`{"id":"PROD-5","parent":"PROD","title":"The documentation serves each of its audiences","description":"Users, application support and developers each find what they need: the documentation map says, per audience, what exists, what is missing and what is planned; documentation needs are deliverables in the roadmap; the documenter drafts them and the product manager judges them from the reader's side.","owner":"product-manager","status":"active","kpis":[{"id":"K-prod-docgaps","label":"documentation gaps reported and not placed in the roadmap after 14 days","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":0},{"id":"K-prod-docmap","label":"days since the sponsor last reviewed the documentation map","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":90,"unit":"days"}]}`
 
 **Tasks.** AddTask, one call each, with exactly these fields (assignee `product-manager`; if an
 id is taken, use the next free one and report the mapping).
@@ -643,6 +645,17 @@ PM-T5 · objective PROD-4 · priority medium · title "Judge sprint 30 so far"
   been reported to the sponsor after the team's discussion."
 - skills: `["product-roadmap","team-meetings"]`
 
+PM-T6 · objective PROD-5 · priority medium · title "Draw the documentation map"
+- instructions: "Read the documentation as its readers would (README.md, USER_GUIDE.md,
+  docs/product/, docs/deployment.md, docs/env.md, docs/spend-limits.md, the specification and the
+  ADRs' index) and write shared/product/documentation-map.md: for each audience (users,
+  application support, developers), what exists and for whom it is actually written, what is
+  missing, and what you propose first, each with its evidence. Ask the documenter for its view,
+  then review the map with the sponsor and place the agreed documentation needs in the roadmap."
+- doneWhen: "The map exists, the sponsor has reviewed it, and the agreed needs are deliverables in
+  the roadmap with acceptance checks written from the reader's side."
+- skills: `["product-roadmap","team-meetings"]`
+
 **Schedules.** None: the product manager keeps its own (skill `schedule-task`).
 
 **Check what you wrote.** Compare the objectives and the tasks with this text, word for word; fix any difference
@@ -657,3 +670,33 @@ orders the defects. It will consult you on candidate enhancements and ask what u
 line, with the register id or report."
 
 Report to the user what you changed, with the ids as created and what your comparison found.
+
+## Addendum 2026-12-14 — the documenter's readers
+
+Apply only this section, after the product manager's addendum.
+
+The documenter keeps the documentation true to the code, and now also fit for its reader: users,
+application support and developers (its prompt, "Your readers"; skill `doc-consistency`, "Fit for
+its reader"). The product manager steers what is documented and for whom; the documenter drafts
+the documentation deliverables it places.
+
+**Objective.** As in the product manager's addendum: snapshot with ReadMissionObjectives,
+EditObjectiveTree with the snapshot's tree unchanged plus this objective appended, then compare
+every other objective and KPI with the snapshot, field by field, and restore any difference.
+
+`{"id":"DOCS-A","parent":"DOCS","title":"Each document serves its reader","description":"Beyond truth to the code: users, application support and developers each find what they need and can act on it (skill doc-consistency, 'Fit for its reader'). The documenter drafts the documentation deliverables the product manager places.","owner":"documenter","status":"active","kpis":[{"id":"K-docs-fit","label":"documents checked against their reader this quarter","owner":"documenter","kind":"quantitative","source":"agent-reported"},{"id":"K-docs-drafts","label":"documentation deliverables placed and not drafted after 14 days","owner":"documenter","kind":"quantitative","source":"agent-reported","target":0}]}`
+
+**Task.** AddTask (assignee `documenter`; if the id is taken, use the next free one and report it):
+
+DOC-T1 · objective DOCS-A · priority medium · title "Check the main documents against their readers"
+- instructions: "Check README.md and USER_GUIDE.md as a user would read them, and
+  docs/deployment.md as application support would (skill doc-consistency, 'Fit for its
+  reader'). Report what each reader could not find or do, with the change you propose, and send
+  it to product-manager for its documentation map."
+- doneWhen: "A report with the three documents' fit for their readers is in reports/docs/, and the
+  product manager has it."
+- skills: `["doc-consistency","working-agreements"]`
+
+**Check what you wrote** against this text, word for word, and report to the user what you
+changed, with the ids as created.
+

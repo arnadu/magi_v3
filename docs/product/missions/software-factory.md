@@ -13,10 +13,10 @@ Who takes part: the mission's own, then the platform's. The platform's are defin
 | `sponsor` | The sponsor, owner of the mission and of MAGI | Decides scope, dates and the order of the roadmap; approves every merge, every sprint closure and every change to the catalog; alone accepts a risk or moves a deadline | The cockpit, as the platform's operator (`OP`); conversation with the developer |
 | `developer` | The developer: the coding assistant that builds MAGI, outside the mission | Builds the item the lead hands over; challenges an item with facts; recommends a merge with the lead; merges once the sponsor has approved | Mail to and from the address `developer`; commits to the repository |
 | `dev-lead` | Development lead | Orders the defects: places every verified item in its line, those from GitHub issues left to it included; picks the developer's next item, between the roadmap's next deliverable and the top of its line; uses the expedite lane under its rule; recommends a merge; supervises the reviewers. Never reorders the roadmap | Agent tools; `items.py` |
-| `product-manager` | Product manager | The interface between MAGI's users and the team: learns their needs, consults the technical team on feasibility and dependencies, brings strategic options to the sponsor; orders the roadmap (places every issue, orders the sprints and their deliverables), each change approved by the sponsor, and hands it to the development lead; answers questions of scope and acceptance; judges what was delivered against what was required | Agent tools; `roadmap.py` |
+| `product-manager` | Product manager | The interface between MAGI's users and the team: learns their needs, consults the technical team on feasibility and dependencies, brings strategic options to the sponsor; orders the roadmap (places every issue, orders the sprints and their deliverables), each change approved by the sponsor, and hands it to the development lead; steers the documentation by audience (users, application support, developers); answers questions of scope and acceptance; judges what was delivered against what was required | Agent tools; `roadmap.py` |
 | `code-reviewer` | Code reviewer | Verifies leads about the code and owns their items (`CR-`); approves the review of a change; judges a disputed defect | Agent tools; `items.py`; the code queue |
 | `appsec` | Application security architect | Verifies security leads and owns their items (`MD-`); reviews the security-relevant part of a change | Agent tools; `items.py`; alert triage |
-| `documenter` | Documenter | Verifies that the documentation agrees with the code and owns its items (`DC-`) | Agent tools; `items.py` |
+| `documenter` | Documenter | Verifies that the documentation agrees with the code and owns its items (`DC-`); checks that each document serves its reader (users, application support, developers); drafts the documentation deliverables the product manager places | Agent tools; `items.py` |
 | `qa-lead` | QA lead | Verifies that the journeys work as intended and owns its items (`QA-`) | Agent tools; `items.py` |
 | `OP` | Operator: a signed-in user, owner of their missions | Everything on their own missions, within the platform's ceilings; confirms what a copilot proposes. A platform admin (`CONTROL_API_KEY`, or a user in `PLATFORM_ADMIN_USER_IDS`) is an operator with wider authority, written as rules ("ADM: …"): any mission, ceilings above the platform maximum, platform alerts | Cockpit → control-plane routes under `/api` (session or admin key); the mission's cockpit pages through the proxy to the mission machine |
 | `CC` | Control copilot: the operator's assistant in the cockpit, an agent with privileged access that runs on the control plane | Reads the operator's missions; any change is a proposal the operator confirms; receives the platform's reports and alerts | Copilot tools (reads) and copilot actions (proposals, executed on confirmation); a shell in its own folder |
@@ -548,6 +548,20 @@ How A-12 is carried out here: the development lead, not each queue's owner, is r
 | 3 | sponsor | Reads the page and approves it, or says what is wrong or missing | `catalog.approve` | The approval, with its date |
 | 4 | product-manager | Gives each difference between the catalog and the code a deliverable | `roadmap.keep` | The gap, in the roadmap |
 | 5 | JOB, code-reviewer | The `code-queue` job briefs every changed piece of code with the entries that concern it; the code reviewer verifies what its investigators find | `queue.run`, `finding.verify` | A `CR-` item where the code does something else |
+
+### SF-14: Steer the documentation to what its readers need
+
+**Starts when:** A reader could not find what they needed, the documenter finds a document that fails its reader, or the product manager reviews the documentation map
+
+Three audiences: users (drawn in, and succeeding at a first mission), application support (keeping an installation running, answering operators), developers.
+
+| # | Who | Does | Operations | Leaves |
+|---|---|---|---|---|
+| 1 | product-manager | Keeps the documentation map: for each audience, what exists, what is missing, what is planned; reviews it with the sponsor | `file.write`, `message.send` | The map, `product/documentation-map.md` |
+| 2 | product-manager, sponsor | Places a documentation need in the roadmap as a deliverable, with an acceptance check written from the reader's side | `roadmap.keep`, `roadmap.agree` | The deliverable, in its place |
+| 3 | documenter | Drafts it for its reader, true to the code, as ready-to-apply text | `file.write` | The draft, `reports/docs/drafts/<deliverable>.md` |
+| 4 | product-manager | Judges whether the draft serves its reader; asks for changes, or hands it on | `deliverable.accept`, `message.send` | The judgement |
+| 5 | developer | Applies it to the repository, as the deliverable's change (SF-04, SF-05) |  | The document, published |
 
 
 ## Rules that always hold

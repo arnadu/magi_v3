@@ -2196,6 +2196,20 @@ required. Gaps are discussed within the team before they reach the sponsor.
   cap (`maxLifetimeCostUsd: 15`, $1.50 a turn) is raised monthly until budgets per period exist.
 - **Skill `team-meetings`** now covers its consultations, the "what users told you" question and
   the gap discussion.
+- **A persona and a mindset**, not only a procedure: an experienced product manager of platforms
+  for professionals, who looks for the problem under a request; problem before solution,
+  outcomes over output, fewer and finished, evidence over opinion, the team owns the cost, the
+  trade-off made visible. Without them an LLM product manager turns each request into a
+  deliverable and the roadmap grows.
+- **Documentation first.** The product manager learns MAGI from what its readers read; having
+  to read the code is itself a documentation gap, reported to the documenter.
+- **Documentation by audience.** Three readers: users (drawn in, and succeeding at a first
+  mission), application support (keeping an installation running, answering operators; the
+  copilots among them), developers. The documenter only checked truth to the code, and the
+  documentation shows it: developers are well served, users and support hardly. The product
+  manager steers what is documented and for whom (documentation map, PROD-5, journey SF-14); the
+  documenter also checks fitness for the reader and drafts the documentation deliverables
+  (prompt "Your readers", skill `doc-consistency` "Fit for its reader", objective DOCS-A).
 
 ### The lead keeps a sorted line (2026-12-13)
 

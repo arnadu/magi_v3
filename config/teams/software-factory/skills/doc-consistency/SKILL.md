@@ -1,6 +1,6 @@
 ---
 name: doc-consistency
-description: Keep the repository's documentation consistent with its code — inventory every claim in what you check (behaviour first), verify each against the code with evidence, find contradictions and features that no longer exist, and propose exact, ready-to-apply edits.
+description: Keep the repository's documentation consistent with its code and fit for its reader — inventory every claim in what you check (behaviour first), verify each against the code with evidence, find contradictions and features that no longer exist, check each document against what its audience (users, application support, developers) needs, draft the documentation the product manager places, and propose exact, ready-to-apply edits.
 ---
 
 # Documentation consistency
@@ -104,6 +104,29 @@ what was never written. Fill `checklists/documentation-coverage.md` (`working-ag
 rule 8): a how-to for every operator journey, every environment variable, tool, collection and
 failure mode documented, every command runnable. Each `missing` row is a finding with the
 section you propose to add.
+
+## Fit for its reader
+
+Truth comes first; then ask whether the document serves the reader it is for. Each document has
+one main audience:
+
+| Audience | Reads | Serves them when |
+|---|---|---|
+| Users | `README.md`, the user guides, the product catalog's pages | it opens with what they can do and why it matters to them; a first task succeeds from the text alone; examples are real (the flagship missions) |
+| Application support | deployment, configuration, limits, failure and recovery | each symptom leads to its cause and its fix; every command can be run as written |
+| Developers | the specification, ADRs, architecture, practices, `CLAUDE.md` files | it is precise and complete, and says where the code is |
+
+When a document checked for truth also fails its reader (a user guide that starts with the build
+system, a runbook that names no fix), say so in the report's own section "Fit for its reader": the
+document, the reader, what they could not do, and the change you propose. These are not register
+findings: they go to the product manager (`product-manager`, one PostMessage per report), who
+decides what to document and in which order (the documentation map,
+`$SHARED_DIR/product/documentation-map.md`).
+
+**A documentation deliverable** placed by the product manager: draft it as ready-to-apply text in
+`$SHARED_DIR/reports/docs/drafts/<deliverable-id>.md`, written for its reader and verified against
+the code like any claim. Tell the product manager it is ready; it judges whether it serves the
+reader, and the developer applies it.
 
 ## Report
 

@@ -47,8 +47,9 @@ actors:
       The interface between MAGI's users and the team: learns their needs, consults the technical
       team on feasibility and dependencies, brings strategic options to the sponsor; orders the
       roadmap (places every issue, orders the sprints and their deliverables), each change
-      approved by the sponsor, and hands it to the development lead; answers questions of scope
-      and acceptance; judges what was delivered against what was required
+      approved by the sponsor, and hands it to the development lead; steers the documentation by
+      audience (users, application support, developers); answers questions of scope and
+      acceptance; judges what was delivered against what was required
     reachesThrough: Agent tools; `roadmap.py`
   - id: code-reviewer
     name: Code reviewer
@@ -62,7 +63,10 @@ actors:
     reachesThrough: Agent tools; `items.py`; alert triage
   - id: documenter
     name: Documenter
-    authority: Verifies that the documentation agrees with the code and owns its items (`DC-`)
+    authority: >-
+      Verifies that the documentation agrees with the code and owns its items (`DC-`); checks
+      that each document serves its reader (users, application support, developers); drafts the
+      documentation deliverables the product manager places
     reachesThrough: Agent tools; `items.py`
   - id: qa-lead
     name: QA lead
@@ -923,6 +927,30 @@ journeys:
         does: "The `code-queue` job briefs every changed piece of code with the entries that concern it; the code reviewer verifies what its investigators find"
         operations: [queue.run, finding.verify]
         leaves: "A `CR-` item where the code does something else"
+  - id: SF-14
+    title: "Steer the documentation to what its readers need"
+    startsWhen: "A reader could not find what they needed, the documenter finds a document that fails its reader, or the product manager reviews the documentation map"
+    note: "Three audiences: users (drawn in, and succeeding at a first mission), application support (keeping an installation running, answering operators), developers."
+    steps:
+      - who: [product-manager]
+        does: "Keeps the documentation map: for each audience, what exists, what is missing, what is planned; reviews it with the sponsor"
+        operations: [file.write, message.send]
+        leaves: "The map, `product/documentation-map.md`"
+      - who: [product-manager, sponsor]
+        does: "Places a documentation need in the roadmap as a deliverable, with an acceptance check written from the reader's side"
+        operations: [roadmap.keep, roadmap.agree]
+        leaves: "The deliverable, in its place"
+      - who: [documenter]
+        does: "Drafts it for its reader, true to the code, as ready-to-apply text"
+        operations: [file.write]
+        leaves: "The draft, `reports/docs/drafts/<deliverable>.md`"
+      - who: [product-manager]
+        does: "Judges whether the draft serves its reader; asks for changes, or hands it on"
+        operations: [deliverable.accept, message.send]
+        leaves: "The judgement"
+      - who: [developer]
+        does: "Applies it to the repository, as the deliverable's change (SF-04, SF-05)"
+        leaves: "The document, published"
 
 invariants:
   - id: factory.every-defect-blocks
