@@ -12,7 +12,8 @@
  *                   Currently supported: /help
  */
 
-import { readFile, stat } from "node:fs/promises";
+import { constants as fsc } from "node:fs";
+import { type FileHandle, open, readlink, realpath } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 import {
 	generateArtifactId,
@@ -75,6 +76,20 @@ export function hasAtPaths(line: string): boolean {
 }
 
 /**
+ * The path of the file a handle has open, links resolved: from the kernel on
+ * Linux, so it names the file actually opened; elsewhere, the path resolved
+ * again (a narrow window in which a folder on the way could be swapped).
+ */
+async function openedPath(handle: FileHandle, path: string): Promise<string> {
+	try {
+		return await readlink(`/proc/self/fd/${handle.fd}`);
+	} catch {
+		// No /proc (not Linux): resolve the path that was opened.
+		return realpath(path);
+	}
+}
+
+/**
  * Expand @path tokens in `line`:
  *   1. Read the file at the path (resolved relative to `cwd`).
  *   2. Save it to `{workdir}/uploads/<id>/`.
@@ -102,14 +117,34 @@ export async function expandAtPaths(
 		const absPath = resolve(cwd, rawPath);
 		let notice: string;
 
+		let handle: FileHandle | undefined;
 		try {
-			const info = await stat(absPath);
+			// The operator names the file; an agent may have planted a symbolic link
+			// on the way (its own folders are readable by the operator). Open without
+			// following one at the end, then read only if the file opened is the file
+			// named: a link anywhere on the path is refused, with the path it leads to.
+			handle = await open(
+				absPath,
+				fsc.O_RDONLY | fsc.O_NOFOLLOW | fsc.O_NONBLOCK,
+			);
+			const info = await handle.stat();
+			if (!info.isFile()) {
+				notice = `[Upload failed for "${rawPath}": not a regular file]`;
+				result = result.replace(token, notice);
+				continue;
+			}
+			const opened = await openedPath(handle, absPath);
+			if (opened !== absPath) {
+				notice = `[Upload refused for "${rawPath}": the path goes through a symbolic link to ${opened}; type that path if it is the file you mean]`;
+				result = result.replace(token, notice);
+				continue;
+			}
 			if (info.size > 500 * 1024 * 1024) {
 				notice = `[Upload failed for "${rawPath}": file too large (${info.size} bytes, limit 500 MB)]`;
 				result = result.replace(token, notice);
 				continue;
 			}
-			const bytes = await readFile(absPath);
+			const bytes = await handle.readFile();
 			// Re-check after read: sparse files or files that grew between stat and
 			// read could pass the stat check but still blow the heap.
 			if (bytes.length > 500 * 1024 * 1024) {
@@ -151,7 +186,13 @@ export async function expandAtPaths(
 
 			notice = `[Uploaded: uploads/${uploadId}/ — ${name} (${info.size} bytes, ${mimeType})]`;
 		} catch (e) {
-			notice = `[Upload failed for "${rawPath}": ${(e as Error).message}]`;
+			const code = (e as NodeJS.ErrnoException).code;
+			notice =
+				code === "ELOOP"
+					? `[Upload refused for "${rawPath}": it is a symbolic link; type the path of the file it points to if that is the file you mean]`
+					: `[Upload failed for "${rawPath}": ${(e as Error).message}]`;
+		} finally {
+			await handle?.close();
 		}
 
 		result = result.replace(token, notice);

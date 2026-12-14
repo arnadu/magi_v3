@@ -39,6 +39,12 @@ Accepted as design trade-offs. Re-evaluate before production deployment.
 
 ## Fixed Findings
 
+### 2026-12-13 fixed in the operator's `@path` uploads
+
+| ID | Severity | Location | Description | Fix applied |
+|----|----------|----------|-------------|-------------|
+| F-089 | LOW | `packages/agent-runtime-worker/src/user-input.ts` (`expandAtPaths`) | **An `@path` the operator typed could upload a file an agent chose instead.** The local command-line tool expands `@/path` tokens in what the operator types (at launch, and at its "Mission paused" prompt) by reading the file and saving it to the agent's `uploads/`. It used `stat` and `readFile`, which follow symbolic links: an agent that planted a link where the operator would point (its own folders are readable by the operator) got the target, for example the developer's `.env`, saved where it reads. Rated HIGH in the Software Factory's register (MD-012, from alert cs-123); LOW here: only the local tool reads typed input, the daemon on a mission machine never does, and the operator has to type the planted path. A named pipe at the path also hung the tool. | The file is opened without following a link at the end (`O_NOFOLLOW`, `O_NONBLOCK`), must be a regular file, and is read through that descriptor only if the kernel's path for it (`/proc/self/fd`) is the path typed: a link anywhere on the path is refused, and the notice names where it leads so the operator can type that path. Tests: `user-input.unit.test.ts` (a link at the path, a linked folder on the way, a named pipe; three of them fail on the previous code). |
+
 ### 2026-12-11 fixed in the shared folder's access (ADR-0044, slice 1)
 
 | ID | Severity | Location | Description | Fix applied |
