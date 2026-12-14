@@ -664,6 +664,36 @@
    ]
   },
   {
+   "id": "positives-reach-reviewers",
+   "title": "Every positive answer reaches its reviewer, a bad citation marked rather than dropped",
+   "sprint": "30",
+   "nature": "bug-fix",
+   "difficulty": "S",
+   "status": "planned",
+   "neededWithin": "1 month",
+   "judged": "2026-12-13",
+   "built": "A positive answer whose citations do not all check out is no longer rejected: it reaches the owning agent as a lead, each citation that failed marked with the reason, and the agent reads the code and concludes as for any lead. The same for a re-check that finds a problem: its positive is a lead, not a negative. The citation check still runs on every answer and its results are kept with it.",
+   "why": "The review pipeline rejects a whole positive answer when any one of its citations does not check out (a quote not found near its line, a file missing at the commit), and a rejected answer is never mailed to the agent: a real finding can be dropped because one supporting quote is wrong. A re-check's positive that fails the check leaves the first answer, a negative, standing.",
+   "fixes": [
+    {
+     "mission": "software-factory",
+     "step": 6
+    }
+   ],
+   "invariants": [
+    "work-item.positive-read",
+    "work-item.citations-checked"
+   ],
+   "harmSoFar": "Measured 2026-12-13 from the two queues' records: 5 positive answers rejected over their lifetime (alert triage 1, code queue 4), against 7 and 64 kept. The alert-triage one was real: alert cs-123, an @path upload that followed symbolic links, found again by hand and fixed as F-089 (MD-012). The 4 in the code queue have not been read.",
+   "refactoring": "No: it changes what a failed citation leads to. The queue rebuild in one-backlog replaces how outcomes are stored.",
+   "whyHere": "Asked by the sponsor on 2026-12-13, after the security fix it hid. Small, and every review until it lands can drop a real finding; placed right after review-before-merge, whose reviews rely on the same pipeline.",
+   "check": "A positive answer with one quote that does not check out reaches the agent's mail marked so; the 4 rejected code-queue answers are read and concluded.",
+   "docs": [
+    "docs/adr/0040-work-queues.md"
+   ],
+   "dependsOn": []
+  },
+  {
    "id": "model-call-gate",
    "title": "One gate for every model call",
    "sprint": "30",
