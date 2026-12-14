@@ -170,7 +170,8 @@ python3 $SHARED_DIR/skills/_team/product-roadmap/scripts/roadmap.py next $SHARED
 lists the first deliverables not yet done, in order. The first one that waits for nothing is the
 roadmap's next item. Read its `built`, `why`, `whyHere`, `harmSoFar`, `difficulty`, `dependsOn`
 and the journey steps it fixes, and open the issues and documents it links when the decision
-turns on them. The issues with `placement: lead` are yours to weigh with the findings register.
+turns on them. The issues with `placement: lead` are defects for your line: the reviewer of their
+kind verifies each and opens it as a register item (skill `next-item`, "1. Read").
 Cite deliverables by `id`. Never reorder the list; if a deliverable is unclear, or a need you see
 is in none, ask the product manager.
 Each line shows when the deliverable is needed and by which date: a pick that would push one more

@@ -12,8 +12,8 @@ Who takes part: the mission's own, then the platform's. The platform's are defin
 |---|---|---|---|
 | `sponsor` | The sponsor, owner of the mission and of MAGI | Decides scope, dates and the order of the roadmap; approves every merge, every sprint closure and every change to the catalog; alone accepts a risk or moves a deadline | The cockpit, as the platform's operator (`OP`); conversation with the developer |
 | `developer` | The developer: the coding assistant that builds MAGI, outside the mission | Builds the item the lead hands over; challenges an item with facts; recommends a merge with the lead; merges once the sponsor has approved | Mail to and from the address `developer`; commits to the repository |
-| `dev-lead` | Development lead | Places every verified item, picks the developer's next one, uses the expedite lane under its rule; recommends a merge; supervises the reviewers | Agent tools; `items.py` |
-| `product-manager` | Product manager | Keeps the roadmap and its order with the sponsor; answers questions of scope and acceptance; checks a deliverable against its acceptance check | Agent tools; `roadmap.py` |
+| `dev-lead` | Development lead | Orders the defects: places every verified item in its line, those from GitHub issues left to it included; picks the developer's next item, between the roadmap's next deliverable and the top of its line; uses the expedite lane under its rule; recommends a merge; supervises the reviewers. Never reorders the roadmap | Agent tools; `items.py` |
+| `product-manager` | Product manager | Orders the roadmap: places every issue, and orders the sprints and their deliverables, each change approved by the sponsor; answers questions of scope and acceptance; checks a deliverable against its acceptance check | Agent tools; `roadmap.py` |
 | `code-reviewer` | Code reviewer | Verifies leads about the code and owns their items (`CR-`); approves the review of a change; judges a disputed defect | Agent tools; `items.py`; the code queue |
 | `appsec` | Application security architect | Verifies security leads and owns their items (`MD-`); reviews the security-relevant part of a change | Agent tools; `items.py`; alert triage |
 | `documenter` | Documenter | Verifies that the documentation agrees with the code and owns its items (`DC-`) | Agent tools; `items.py` |
@@ -34,7 +34,8 @@ How its objects fit together: which is part of which, and how many of one go wit
 - A `sprint` has one aim and holds the `deliverable`s that serve it, in the order they are built. Every deliverable belongs to exactly one sprint, or to the work after the planned sprints. A sprint closes when each of its deliverables is done, parked, dropped or moved to another sprint (rule `factory.sprint-ends-on-scope`).
 - A `deliverable` is built through one `change` at a time: its branch `work/<deliverable-id>`, which stays the same change however many times it is returned and resubmitted. A change given up leaves its deliverable wanted, to be built again. A deliverable too large for one change is split into deliverables, not into changes.
 - A `change` brings one deliverable, or one `register-item` worked in the expedite lane on a second branch `work/<item-id>`: a defect to remove is also something we want. Never more than these two changes at once. Until branches exist, a change is the commits on `main`.
-- An `issue` is placed in a deliverable, left to the development lead, or set to be closed. A `register-item` is placed by the development lead: fixed within the change of a deliverable, in an expedite change of its own, or later.
+- **Two orders, two owners.** The product manager orders the `roadmap`: its sprints, and the deliverables in them, with the sponsor's approval; no one else reorders it. The development lead orders the defects: every `register-item`, in its line. The lead then picks between the two: the roadmap's next deliverable, or the top of its line.
+- An `issue` is placed by the product manager in a deliverable, left to the development lead, or set to be closed. An issue left to the lead is a defect: the reviewer of its kind verifies it and opens a `register-item` naming the issue, which the lead places in its line like any other. A `register-item` is worked within the change of a deliverable, in an expedite change of its own, or later.
 - **The deliverable is one statement of what we want; the rest is everything that must still hold.** Each reviewer measures a change against one statement of it: the product manager against the deliverable's acceptance check (did we get what we asked for?); the code reviewer against the catalog's operations and rules and the code-quality rules (does it do what MAGI is meant to do, and stay easy to change?); the application security architect against the security rules and the threat model (is it still safe?); the documenter against the documentation (does what we say still match what we get?); the QA lead against the journeys (does each still work end to end?). Each review queue is a way to measure one kind of gap.
 - A change is `reviewed` when no reviewer finds a gap at its head; it is merged on the sponsor's approval and reaches the dev installation as a `deployment` (the platform's [delivery](../delivery.md)). Its deliverable is done only when both hold: the change is merged with no gap open, and the acceptance check passes on dev. A merged change alone is not a done deliverable.
 
@@ -160,6 +161,7 @@ Stored in: GitHub Issues; its placement is a row of the `roadmap`.
 
 Invariants:
 - `issue.placed-once`: Every open issue has exactly one row in the roadmap, and a closed one has none. *(enforced by a test)*
+- `issue.left-to-lead-in-register`: An issue left to the development lead is verified by the reviewer of its kind (security: appsec; bug or code quality: the code reviewer) and becomes a register item naming the issue, or is shown not to be a defect; the lead orders it with the other items. *(enforced by review)*
 
 ## Register item (one piece of work) (`register-item`)
 
@@ -384,8 +386,8 @@ The goals of its actors, end to end.
 
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
-| 1 | product-manager | Reads the new issues and proposes where each belongs: a deliverable, part of one, or not planned | `issue.track`, `roadmap.keep` | Each issue, placed or declined with a reason |
-| 2 | product-manager | Updates its copy of the roadmap and has the script check it: order, sizes, dates, acceptance checks | `roadmap.keep` | A roadmap that passes its check |
+| 1 | product-manager | Reads the new issues and proposes where each belongs: a deliverable, part of one, left to the development lead as a defect, or not planned | `issue.track`, `roadmap.keep` | Each issue, placed or declined with a reason |
+| 2 | product-manager | Orders the deliverables in its copy of the roadmap and has the script check it: order, sizes, dates, acceptance checks | `roadmap.keep` | A roadmap that passes its check |
 | 3 | product-manager, sponsor | Agrees every change of scope, sprint or date with the sponsor | `message.send`, `roadmap.agree` | The sponsor's decision |
 | 4 | developer | Puts the approved roadmap in the repository | `roadmap.publish` | The published roadmap |
 | 5 | product-manager | Checks finished deliverables against their acceptance check, and the flagship journeys against what users need (planned) | `deliverable.accept`, `file.write` | The result of each check |
@@ -405,7 +407,7 @@ The goals of its actors, end to end.
 
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
-| 1 | dev-lead | Reads the register, the roadmap and the mail, and places each newly verified item: when it is worked and why | `register.record` | Every verified item, placed |
+| 1 | dev-lead | Reads the register, the roadmap and the mail, and gives each newly verified item its place in the line, with the reason | `register.record` | Every verified item, placed |
 | 2 | dev-lead | Decides the one next item, or confirms yesterday's | `deliverable.hand-over`, `file.write` | The pick, its reason and the log of past picks |
 | 3 | dev-lead | Tells the developer when it changes, and the sponsor what needs a decision; answers challenges | `message.send` | Mail |
 | 4 | dev-lead | Weekly, checks in with the reviewers on what is stuck, and touches base with the sponsor on what matters next | `message.send`, `register.record` | What was agreed, on the items it concerns |
@@ -500,7 +502,7 @@ Paused: the agent has no schedule today, and works only when it is asked.
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
 | 1 | code-reviewer, appsec, documenter, qa-lead | Its owner reads the code: an item, a duplicate, or dismissed | `finding.verify`, `register.record` | The item `verified`; its deadline runs |
-| 2 | dev-lead | Decides when it is worked: in the expedite lane, with a deliverable, or later | `register.record` | `placed`, with the reason |
+| 2 | dev-lead | Gives it its place in the line, with the reason: in the expedite lane, with a deliverable, or later | `register.record` | `placed`, with the reason |
 | 3 | dev-lead | Hands it to the developer | `deliverable.hand-over`, `register.record` | `in progress` |
 | 4 | developer | Reads the code; fixes it, or challenges it with facts | `message.send` | A commit with `Fixes-finding: <id>`, or the challenge |
 | 5 | JOB | Within the hour, the `code-queue` or `alert-triage` job reads the trailer, records the claimed fix and mails the owner | `register.record`, `message.send` | `fixed` |

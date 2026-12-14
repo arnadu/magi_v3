@@ -30,7 +30,9 @@ with their trailers, the roadmap's next deliverables in order, and every open re
 - open GitHub issues: `https://github.com/<owner>/<repo>/issues` with FetchUrl (the repository
   is in `$SHARED_DIR/team/repositories.json`);
 - the roadmap beyond its next deliverables (skill `product-roadmap`): the issues left to you
-  (`placement: lead`), and the catalog gaps;
+  (`placement: lead`), and the catalog gaps. An issue left to you enters your line as a register
+  item: ask the reviewer of its kind (security: appsec; bug or quality: code-reviewer) to verify
+  it and open it with the issue as alias, then place it like any other.
 - your mental map: the team picture, the sponsor's direction, the risk appetite.
 
 ## 2. What changed
@@ -43,6 +45,11 @@ with their trailers, the roadmap's next deliverables in order, and every open re
   count it.
 
 ## Keep the line
+
+Two orders, two owners. The product manager orders the roadmap with the sponsor; you never
+reorder it, and ask the product manager when its order looks wrong. You order the defects: the
+register's items, from the reviewers and from GitHub issues left to you. Your pick chooses
+between the two.
 
 The register's open items stand in one line, in the order you would have the developer take
 them. You keep it sorted so that you do not weigh everything again at each pick: the next pick is

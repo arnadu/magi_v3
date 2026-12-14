@@ -2569,6 +2569,11 @@
 					"id": "issue.placed-once",
 					"text": "Every open issue has exactly one row in the roadmap, and a closed one has none.",
 					"enforced": true
+				},
+				{
+					"id": "issue.left-to-lead-in-register",
+					"text": "An issue left to the development lead is verified by the reviewer of its kind (security: appsec; bug or code quality: the code reviewer) and becomes a register item naming the issue, or is shown not to be a defect; the lead orders it with the other items.",
+					"enforced": true
 				}
 			]
 		},

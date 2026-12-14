@@ -60,6 +60,11 @@ The day you open it starts its deadline. **Severity** is the area's, and each is
 
 Something missing (a document, a section, a how-to) is not a wrong statement and is never HIGH.
 
+**A GitHub issue left to the development lead** (its roadmap row says `placement: lead`, with a
+kind: `security` is appsec's, `bug` and `quality` the code reviewer's) is a lead like any other:
+verify it in the code, then open an item with `--alias #<number>`, or tell the lead why it is not
+a defect. The lead orders it with the rest of the register.
+
 **Route** names another reviewer the item also concerns: every `CR-` item the code reviewer
 verifies as a security defect is routed to appsec. That reviewer adds its view with `$I note
 <id> --note "..."`; it never changes the rest.
