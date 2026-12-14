@@ -44,9 +44,11 @@ actors:
   - id: product-manager
     name: Product manager
     authority: >-
-      Orders the roadmap: places every issue, and orders the sprints and their deliverables,
-      each change approved by the sponsor; answers questions of scope and acceptance; checks a
-      deliverable against its acceptance check
+      The interface between MAGI's users and the team: learns their needs, consults the technical
+      team on feasibility and dependencies, brings strategic options to the sponsor; orders the
+      roadmap (places every issue, orders the sprints and their deliverables), each change
+      approved by the sponsor, and hands it to the development lead; answers questions of scope
+      and acceptance; judges what was delivered against what was required
     reachesThrough: Agent tools; `roadmap.py`
   - id: code-reviewer
     name: Code reviewer
@@ -579,6 +581,14 @@ journeys:
     startsWhen: "At the agent's own pace, when an issue is opened, a deliverable ends or the sponsor writes"
     steps:
       - who: [product-manager]
+        does: "Learns what users need: the GitHub issues, touchpoints with the sponsor, what the other agents hear"
+        operations: [issue.track, message.send]
+        leaves: "Each need, with its source and date"
+      - who: [product-manager, dev-lead, code-reviewer, appsec, qa-lead, developer, sponsor]
+        does: "Frames each need as an enhancement and consults the technical team on feasibility, options and dependencies; brings the strategic options to the sponsor"
+        operations: [message.send]
+        leaves: "Candidate enhancements, with the team's view and the sponsor's decision"
+      - who: [product-manager]
         does: "Reads the new issues and proposes where each belongs: a deliverable, part of one, left to the development lead as a defect, or not planned"
         operations: [issue.track, roadmap.keep]
         leaves: "Each issue, placed or declined with a reason"
@@ -594,8 +604,8 @@ journeys:
         does: "Puts the approved roadmap in the repository"
         operations: [roadmap.publish]
         leaves: "The published roadmap"
-      - who: [product-manager]
-        does: "Checks finished deliverables against their acceptance check, and the flagship journeys against what users need"
+      - who: [product-manager, qa-lead, dev-lead]
+        does: "At a milestone or near a sprint's end, judges what was delivered against what was required, on the QA lead's evidence; discusses each gap with the team, then reports the gaps to the sponsor"
         operations: [deliverable.accept, file.write]
         leaves: "The result of each check"
         planned: true

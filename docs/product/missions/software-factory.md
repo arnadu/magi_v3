@@ -13,7 +13,7 @@ Who takes part: the mission's own, then the platform's. The platform's are defin
 | `sponsor` | The sponsor, owner of the mission and of MAGI | Decides scope, dates and the order of the roadmap; approves every merge, every sprint closure and every change to the catalog; alone accepts a risk or moves a deadline | The cockpit, as the platform's operator (`OP`); conversation with the developer |
 | `developer` | The developer: the coding assistant that builds MAGI, outside the mission | Builds the item the lead hands over; challenges an item with facts; recommends a merge with the lead; merges once the sponsor has approved | Mail to and from the address `developer`; commits to the repository |
 | `dev-lead` | Development lead | Orders the defects: places every verified item in its line, those from GitHub issues left to it included; picks the developer's next item, between the roadmap's next deliverable and the top of its line; uses the expedite lane under its rule; recommends a merge; supervises the reviewers. Never reorders the roadmap | Agent tools; `items.py` |
-| `product-manager` | Product manager | Orders the roadmap: places every issue, and orders the sprints and their deliverables, each change approved by the sponsor; answers questions of scope and acceptance; checks a deliverable against its acceptance check | Agent tools; `roadmap.py` |
+| `product-manager` | Product manager | The interface between MAGI's users and the team: learns their needs, consults the technical team on feasibility and dependencies, brings strategic options to the sponsor; orders the roadmap (places every issue, orders the sprints and their deliverables), each change approved by the sponsor, and hands it to the development lead; answers questions of scope and acceptance; judges what was delivered against what was required | Agent tools; `roadmap.py` |
 | `code-reviewer` | Code reviewer | Verifies leads about the code and owns their items (`CR-`); approves the review of a change; judges a disputed defect | Agent tools; `items.py`; the code queue |
 | `appsec` | Application security architect | Verifies security leads and owns their items (`MD-`); reviews the security-relevant part of a change | Agent tools; `items.py`; alert triage |
 | `documenter` | Documenter | Verifies that the documentation agrees with the code and owns its items (`DC-`) | Agent tools; `items.py` |
@@ -386,11 +386,13 @@ The goals of its actors, end to end.
 
 | # | Who | Does | Operations | Leaves |
 |---|---|---|---|---|
-| 1 | product-manager | Reads the new issues and proposes where each belongs: a deliverable, part of one, left to the development lead as a defect, or not planned | `issue.track`, `roadmap.keep` | Each issue, placed or declined with a reason |
-| 2 | product-manager | Orders the deliverables in its copy of the roadmap and has the script check it: order, sizes, dates, acceptance checks | `roadmap.keep` | A roadmap that passes its check |
-| 3 | product-manager, sponsor | Agrees every change of scope, sprint or date with the sponsor | `message.send`, `roadmap.agree` | The sponsor's decision |
-| 4 | developer | Puts the approved roadmap in the repository | `roadmap.publish` | The published roadmap |
-| 5 | product-manager | Checks finished deliverables against their acceptance check, and the flagship journeys against what users need (planned) | `deliverable.accept`, `file.write` | The result of each check |
+| 1 | product-manager | Learns what users need: the GitHub issues, touchpoints with the sponsor, what the other agents hear | `issue.track`, `message.send` | Each need, with its source and date |
+| 2 | product-manager, dev-lead, code-reviewer, appsec, qa-lead, developer, sponsor | Frames each need as an enhancement and consults the technical team on feasibility, options and dependencies; brings the strategic options to the sponsor | `message.send` | Candidate enhancements, with the team's view and the sponsor's decision |
+| 3 | product-manager | Reads the new issues and proposes where each belongs: a deliverable, part of one, left to the development lead as a defect, or not planned | `issue.track`, `roadmap.keep` | Each issue, placed or declined with a reason |
+| 4 | product-manager | Orders the deliverables in its copy of the roadmap and has the script check it: order, sizes, dates, acceptance checks | `roadmap.keep` | A roadmap that passes its check |
+| 5 | product-manager, sponsor | Agrees every change of scope, sprint or date with the sponsor | `message.send`, `roadmap.agree` | The sponsor's decision |
+| 6 | developer | Puts the approved roadmap in the repository | `roadmap.publish` | The published roadmap |
+| 7 | product-manager, qa-lead, dev-lead | At a milestone or near a sprint's end, judges what was delivered against what was required, on the QA lead's evidence; discusses each gap with the team, then reports the gaps to the sponsor (planned) | `deliverable.accept`, `file.write` | The result of each check |
 
 ### SF-02: Close a sprint when its scope is done
 

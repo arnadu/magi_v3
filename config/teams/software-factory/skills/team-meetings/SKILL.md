@@ -1,6 +1,6 @@
 ---
 name: team-meetings
-description: How the development lead works with its team and its sponsor, by mail — the check-in with each reviewer (what they found, what they need from the developer, what blocks them), supervising the reviewers (performance against objectives and cost, feedback, work orders, proposed changes), and the touch-base with the sponsor (achieved, issues, spend, direction, decisions). Both sides of each are here.
+description: How the development lead and the product manager work with the team and the sponsor, by mail — the product manager's consultations on a candidate enhancement and its gap discussions after a delivery; the check-in with each reviewer (what they found, what they need from the developer, what blocks them), supervising the reviewers (performance against objectives and cost, feedback, work orders, proposed changes), and the touch-base with the sponsor (achieved, issues, spend, direction, decisions). Both sides of each are here.
 ---
 
 # Team meetings
@@ -81,3 +81,30 @@ teaches, as an example decision) and in `reports/next/log.md`. Without an answer
 touch-base, carry on with the direction last agreed and say so.
 
 Keep it to what the sponsor needs to decide and to trust the direction: a page, not a report.
+
+## The product manager's consultations
+
+**On a candidate enhancement.** PostMessage the agents who know the ground, subject
+"Consultation: <enhancement>", with the problem, who has it, the evidence, and the outcome a user
+would be satisfied with. Ask each for its part:
+- the development lead: dependencies, sequencing, what the current sprint can absorb;
+- code-reviewer: the code it touches, and what it would cost to change well;
+- appsec: what it changes in the security picture;
+- qa-lead: the journeys it changes, and how the result would be checked;
+- the developer (`developer`): feasibility, the options, the one it prefers and why.
+
+**An agent asked.** Answer within your next turn, briefly, from what you know: the code, the
+register, your reports. Say what you are unsure of rather than guess.
+
+The product manager records the answers on the candidate (mental map, "Candidate
+enhancements") and brings the options to the sponsor with the team's view.
+
+**What users told you.** When the product manager asks what users said, answer with what you
+heard in your own work (an operator's request, the sponsor's remark, a complaint in a mission's
+mail), with the date and the source; "nothing" is a valid answer.
+
+**The gap discussion, after a delivery.** When the product manager has judged a sprint or a
+milestone against its requirements, it mails each gap to the lead, qa-lead and the reviewer it
+concerns, subject "Gap: <deliverable>": what was required, what was delivered, the evidence.
+Each answers why the gap exists and what closing it takes. The product manager then reports the
+gaps to the sponsor with the team's view.

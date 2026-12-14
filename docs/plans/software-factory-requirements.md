@@ -2174,6 +2174,29 @@ mistake, no longer a finding, a duplicate, or accepted by the sponsor for a peri
 records that did not fit together, and the mismatch showed only when the procedure was run on
 real data. Before installing an agent, walk its procedure by hand on the mission's records.
 
+### The product manager: the interface between users and the team (2026-12-14)
+
+Before it was first installed, the sponsor restated the product manager's role: learn what users
+need and what frustrates them (scanning every GitHub issue, touchpoints with the sponsor, what
+the other agents hear from users), frame it as enhancements, consult the technical team on
+feasibility, preferred approaches and dependencies, bring strategic options to the sponsor before
+a direction is chosen, keep a roadmap of sprints cut into manageable steps, hand it to the
+development lead, review it periodically, and judge what was delivered against what was
+required. Gaps are discussed within the team before they reach the sponsor.
+
+- **Two orders, two owners.** The product manager orders the roadmap; the lead orders the
+  defects and picks between the two (catalog, "How its objects relate").
+- **Validation is shared:** qa-lead runs the checks and walks the journeys; the product manager
+  judges that evidence against each deliverable's intent and leads the gap discussion.
+- **Objectives:** PROD with four children (know the needs; turn them into buildable
+  deliverables; a roadmap agreed and handed over; what was delivered matches what was required),
+  each with KPIs that have targets; tasks PM-T1..T5 in the bootstrap addendum.
+- **Budget:** $15 a month, against the lead's measured ~$10.50 a month (14 days, $4.93); the
+  first draft's $3 would have lasted about a week. `budgetUsd` has no period, so the lifetime
+  cap (`maxLifetimeCostUsd: 15`, $1.50 a turn) is raised monthly until budgets per period exist.
+- **Skill `team-meetings`** now covers its consultations, the "what users told you" question and
+  the gap discussion.
+
 ### The lead keeps a sorted line (2026-12-13)
 
 On 2026-12-13 the register held 60 open items, all `verified`, and not one `place` event: the

@@ -562,25 +562,37 @@ Report to the user what you changed, with the ids as created and what your compa
 
 Apply only this section, and only once the mission has the agent `product-manager` (the operator
 adds it to the mission's configuration before the resume). It does not depend on the development
-lead's addendum.
+lead's addendum. Revised 2026-12-14 before it was first applied.
 
-The product manager keeps MAGI's roadmap with the sponsor: the flagship missions' journeys, one
-ordered list of deliverables cut into sprints, and the place of every open GitHub issue, in its working copy
-`$SHARED_DIR/product/roadmap.json` (skill `product-roadmap`). The sponsor and the developer
-transcribe it into the repository. It sets its own pace and keeps its own schedules.
+The product manager is the interface between MAGI's users and the team that builds it: it learns
+what users need (GitHub issues, touchpoints with the sponsor, what the other agents hear), frames
+it as enhancements, consults the technical team on feasibility and dependencies, brings the
+strategic options to the sponsor, keeps the roadmap in its working copy
+`$SHARED_DIR/product/roadmap.json` (skill `product-roadmap`) and hands it to the development lead,
+and judges what was delivered against what was required, with qa-lead's evidence. It orders the
+roadmap; the development lead orders the defects. It sets its own pace and keeps its own schedules.
 
 **Objectives.** EditObjectiveTree replaces the whole tree, and a retyped tree has drifted before.
 So: call ReadMissionObjectives and keep its output as your snapshot; call EditObjectiveTree with
-the snapshot's tree unchanged plus this one objective appended; then call ReadMissionObjectives
-again and compare every other objective and KPI with the snapshot, field by field. Any difference
-is your error: restore it from the snapshot before going on, and report it.
+the snapshot's tree unchanged plus these five objectives appended, in this order; then call
+ReadMissionObjectives again and compare every other objective and KPI with the snapshot, field by
+field. Any difference is your error: restore it from the snapshot before going on, and report it.
+The budget is $15 a month: `budgetUsd` has no period yet, so the sponsor resets it monthly.
 
-`{"id":"PROD","parent":null,"title":"MAGI's roadmap reflects what its users need most, agreed with the sponsor","description":"The product manager keeps the roadmap (the missions' journeys, the ordered deliverables, every open issue placed) true to what users need, and agreed with the sponsor (skill product-roadmap).","owner":"product-manager","status":"active","budgetUsd":3,"kpis":[{"id":"K-prod-unplaced","label":"open issues not placed in the roadmap","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":0},{"id":"K-prod-agreed","label":"days since the sponsor last agreed the roadmap's order","owner":"product-manager","kind":"quantitative","source":"agent-reported","unit":"days"},{"id":"K-prod-cost","label":"spend","owner":"product-manager","kind":"quantitative","source":"auto-stat","metricKey":"objectiveCostUsd","target":3,"unit":"USD"}]}`
+`{"id":"PROD","parent":null,"title":"MAGI delivers what its users need most, in an order the sponsor agreed","description":"The product manager is the interface between MAGI's users and the team: it learns their needs, turns them into deliverables the team can build, orders them with the sponsor, hands the roadmap to the development lead, and judges what was delivered (skill product-roadmap). Budget: $15 a month, all its work included.","owner":"product-manager","status":"active","budgetUsd":15,"kpis":[{"id":"K-prod-cost","label":"spend","owner":"product-manager","kind":"quantitative","source":"auto-stat","metricKey":"objectiveCostUsd","target":15,"unit":"USD"}]}`
+
+`{"id":"PROD-1","parent":"PROD","title":"Know the users' needs","description":"Every GitHub issue analysed; regular touchpoints with the sponsor; what the other agents hear from users collected, each need with its source and date.","owner":"product-manager","status":"active","kpis":[{"id":"K-prod-issues","label":"open issues not analysed after 7 days","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":0},{"id":"K-prod-touch","label":"days since the last touchpoint with the sponsor","owner":"product-manager","kind":"quantitative","source":"agent-reported","unit":"days"}]}`
+
+`{"id":"PROD-2","parent":"PROD","title":"Turn needs into deliverables the team can build","description":"Each need framed as an enhancement; the technical team consulted on feasibility, options and dependencies; strategic options brought to the sponsor before a direction is chosen.","owner":"product-manager","status":"active","kpis":[{"id":"K-prod-waiting","label":"candidate enhancements waiting for the team's feedback more than 14 days","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":0},{"id":"K-prod-nocheck","label":"deliverables of the next sprint without an acceptance check","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":0}]}`
+
+`{"id":"PROD-3","parent":"PROD","title":"A roadmap agreed with the sponsor and handed to the development lead","description":"Sprints of manageable deliverables, each saying what and why; reviewed periodically with the sponsor; every change told to the development lead, who orders the defects against it.","owner":"product-manager","status":"active","kpis":[{"id":"K-prod-agreed","label":"days since the sponsor last agreed the roadmap's order","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":30,"unit":"days"},{"id":"K-prod-late","label":"deliverables more than a month past when they are needed (roadmap.py check)","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":0}]}`
+
+`{"id":"PROD-4","parent":"PROD","title":"What was delivered matches what was required","description":"At an important milestone and near a sprint's end, qa-lead's evidence judged against each deliverable's intent and acceptance check; every gap discussed with the team before it is reported to the sponsor.","owner":"product-manager","status":"active","kpis":[{"id":"K-prod-unjudged","label":"finished deliverables not judged after 7 days","owner":"product-manager","kind":"quantitative","source":"agent-reported","target":0}]}`
 
 **Tasks.** AddTask, one call each, with exactly these fields (assignee `product-manager`; if an
 id is taken, use the next free one and report the mapping).
 
-PM-T1 · objective PROD · priority high · title "Take over the roadmap"
+PM-T1 · objective PROD-3 · priority high · title "Take over the roadmap"
 - instructions: "Copy the published roadmap (docs/roadmap.json in the reference copy) to
   shared/product/roadmap.json, unless that file already exists. Read it whole, with the plans
   and ADRs it cites. List the open issues and run the roadmap's check (skill product-roadmap,
@@ -590,24 +602,58 @@ PM-T1 · objective PROD · priority high · title "Take over the roadmap"
   your mental map's Roadmap state lists what you found."
 - skills: `["product-roadmap","working-agreements"]`
 
-PM-T2 · objective PROD · priority high · title "First review with the sponsor"
-- instructions: "After PM-T1, mail the user: the next deliverables as they stand (which places are the
-  sponsor's decisions and which are proposals), what you found stale or unclear, and the
-  questions, each with your recommendation. Agree how often you review the roadmap together.
-  Record the answers in the roadmap and your mental map, then schedule your own reviews and
-  issue checks (skill schedule-task)."
-- doneWhen: "The sponsor has answered, the answers are in the roadmap, its check passes, and your
-  schedules exist."
-- skills: `["product-roadmap","schedule-task"]`
+PM-T2 · objective PROD-1 · priority high · title "Analyse every open GitHub issue"
+- instructions: "After PM-T1, read every open issue. For each: is it an idea, a problem or a
+  defect; which journey step it concerns; the need behind it, in the user's terms. Place it in
+  the roadmap: in a deliverable, left to the development lead when it is a defect, or to be
+  closed. For each defect left to the lead, tell the reviewer of its kind (appsec for security,
+  code-reviewer for a bug or code quality) so that it verifies it and opens a register item
+  naming the issue. Record the needs in your mental map, Users and their needs."
+- doneWhen: "Every open issue has its row, the roadmap's check passes against the open issues,
+  and each defect left to the lead has been sent to its reviewer."
+- skills: `["product-roadmap"]`
+
+PM-T3 · objective PROD-1 · priority medium · title "Collect what users told the team"
+- instructions: "Ask mission-copilot, dev-lead, qa-lead and each reviewer what users said or
+  struggled with in their own work (skill team-meetings, 'What users told you'). Record the
+  answers with source and date in your mental map, What the team hears from users, and frame
+  each new need as a candidate enhancement."
+- doneWhen: "Every agent asked has answered, or was asked again once; the answers are recorded."
+- skills: `["team-meetings"]`
+
+PM-T4 · objective PROD-2 · priority high · title "First review with the sponsor"
+- instructions: "After PM-T2 and PM-T3, consult the technical team on the candidate enhancements
+  that could change the next sprints (skill team-meetings, 'The product manager's
+  consultations'). Then mail the user: the next deliverables as they stand (which places are the
+  sponsor's decisions and which are proposals), what you found stale or unclear, the candidate
+  enhancements with the team's view, the strategic options with your recommendation, and your
+  questions. Agree how often you meet and review the roadmap together. Record the answers in
+  the roadmap and your mental map, tell the development lead what changed, then schedule your
+  own issue scans (at least weekly) and touchpoints (skill schedule-task)."
+- doneWhen: "The sponsor has answered, the answers are in the roadmap, its check passes, the
+  development lead has been told, and your schedules exist."
+- skills: `["product-roadmap","team-meetings","schedule-task"]`
+
+PM-T5 · objective PROD-4 · priority medium · title "Judge sprint 30 so far"
+- instructions: "When qa-lead has evidence on sprint 30's finished deliverables, judge each
+  against its intent and acceptance check. Discuss every gap with the team (skill
+  team-meetings, 'The gap discussion'), then report the gaps to the user with the team's view.
+  Record each judgement in your mental map, Validation."
+- doneWhen: "Each finished deliverable of sprint 30 has a judgement recorded, and the gaps have
+  been reported to the sponsor after the team's discussion."
+- skills: `["product-roadmap","team-meetings"]`
 
 **Schedules.** None: the product manager keeps its own (skill `schedule-task`).
 
-**Check what you wrote.** Compare the tasks with this text, word for word; fix any difference
+**Check what you wrote.** Compare the objectives and the tasks with this text, word for word; fix any difference
 before reporting.
 
-**Then PostMessage appsec, code-reviewer and documenter** (subject "A product manager"): "Software Factory
-has a product manager (product-manager), who keeps MAGI's roadmap with the user. When something
-you find is a missing capability rather than a defect (operators cannot do something they need,
-a feature is incomplete), tell product-manager in one line, with the register id or report."
+**Then PostMessage dev-lead, qa-lead, appsec, code-reviewer and documenter** (subject "A product
+manager"): "Software Factory has a product manager (product-manager), the interface between MAGI's
+users and this team: it keeps MAGI's roadmap with the user, and orders it; the development lead
+orders the defects. It will consult you on candidate enhancements and ask what users told you
+(skill team-meetings). When something you find is a missing capability rather than a defect
+(operators cannot do something they need, a feature is incomplete), tell product-manager in one
+line, with the register id or report."
 
 Report to the user what you changed, with the ids as created and what your comparison found.
