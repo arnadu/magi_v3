@@ -616,7 +616,7 @@
   ],
   "decidedBy": null,
   "open": null,
-  "findings": 7
+  "findings": 6
  },
  {
   "id": "sec.safe-egress",

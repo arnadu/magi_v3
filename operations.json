@@ -2078,6 +2078,7 @@
      "onLimitAlert",
      "onLlmCallFor",
      "onUserMessage",
+     "open",
      "post",
      "push",
      "read",
