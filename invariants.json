@@ -385,6 +385,19 @@
   "findings": 0
  },
  {
+  "id": "deployment.main-only",
+  "scope": "deployment",
+  "text": "Only `main` deploys dev or publishes, whatever started the run: a work branch, pushed or dispatched, runs the gates and nothing more",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": null,
+  "open": null,
+  "findings": 0
+ },
+ {
   "id": "deployment.actions-pinned",
   "scope": "deployment",
   "text": "Every action and container a workflow runs is pinned by digest, never by a tag that can move",
