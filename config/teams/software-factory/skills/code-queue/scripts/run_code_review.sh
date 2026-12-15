@@ -4,9 +4,17 @@
 # today's budget. State stays in the agent's own workdir (private); its counts are published to
 # $SHARED_DIR/status/code-queue.json (alert-triage's publish_status.py) for the daily brief.
 #
-#   run_code_review.sh <shared-dir> <workdir> [--notify <agent>] [--max-usd-per-day <usd>]
-#                      [--max-usd-per-item <usd>] [--recheck-negatives <percent>]
-#                      [--recheck-bands <band,...>] [--max-calls <n>] [--max-minutes <n>]
+#   run_code_review.sh <shared-dir> <workdir> [--branch work/<slug>] [--notify <agent>]
+#                      [--max-usd-per-day <usd>] [--max-usd-per-item <usd>]
+#                      [--recheck-negatives <percent>] [--recheck-bands <band,...>]
+#                      [--max-calls <n>] [--max-minutes <n>]
+#
+# --branch reviews a work branch before it merges, from its reference copy (magi-v3--<slug>): what
+# it changed since it left main, then the commits since its last run. Its state is its own
+# (code-review/branches/<slug>/), with its own day's budget (the --max-usd-per-day it is run with;
+# the code reviewer's own spending caps bound both). A main run first adopts
+# the judgements of every branch that has merged (adopt_branch_reviews.py), so a merged piece is
+# not paid for twice.
 #
 # The budgets and the re-check share are the user's decision, as for alert triage: the daily
 # budget (default 4) sets the pace; --max-usd-per-item (default 1) bounds one piece's
@@ -25,9 +33,11 @@ MAX_USD_PER_ITEM=1
 RECHECK_NEGATIVES=0
 RECHECK_BANDS=""
 NOTIFY=""
+BRANCH=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --notify) NOTIFY="$2"; shift 2 ;;
+    --branch) BRANCH="$2"; shift 2 ;;
     --max-usd-per-day) MAX_USD_PER_DAY="$2"; shift 2 ;;
     --max-usd-per-item) MAX_USD_PER_ITEM="$2"; shift 2 ;;
     --recheck-negatives) RECHECK_NEGATIVES="$2"; shift 2 ;;
@@ -42,13 +52,32 @@ TRIAGE="$SHARED_DIR/skills/_team/alert-triage/scripts"
 OUT="$WORKDIR/code-review"
 mkdir -p "$OUT"
 chmod 700 "$OUT"
+review() {  # review <reference> <run dir>
+  python3 "$SHARED_DIR/skills/_platform/review-pipeline/scripts/review.py" \
+    --items "$2/items.jsonl" --kinds "$SK/kinds" --state "$2/state" \
+    --reference "$1" --max-calls "$MAX_CALLS" --max-minutes "$MAX_MINUTES" \
+    --max-usd-per-day "$MAX_USD_PER_DAY" --max-usd-per-item "$MAX_USD_PER_ITEM" \
+    --recheck-negatives "$RECHECK_NEGATIVES" --recheck-bands "$RECHECK_BANDS"
+}
+if [[ -n "$BRANCH" ]]; then
+  SLUG="${BRANCH#work/}"
+  [[ "$BRANCH" == work/* && "$SLUG" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] ||
+    { echo "run_code_review.sh: --branch must be work/<lowercase-slug> (got $BRANCH)" >&2; exit 2; }
+  RUN="$OUT/branches/$SLUG"
+  mkdir -p "$RUN"
+  python3 "$SK/scripts/produce_pieces.py" --reference "magi-v3--$SLUG" --main-branch main \
+    --state "$RUN/producer" --out "$RUN/items.jsonl"
+  review "magi-v3--$SLUG" "$RUN"
+  if [[ -n "$NOTIFY" ]]; then
+    python3 "$TRIAGE/notify_triage.py" "$RUN/state" "$NOTIFY" "Code review of $BRANCH" code-queue
+  fi
+  exit 0
+fi
 python3 "$SK/scripts/produce_pieces.py" --reference magi-v3 --state "$OUT/producer" \
   --out "$OUT/items.jsonl"
-python3 "$SHARED_DIR/skills/_platform/review-pipeline/scripts/review.py" \
-  --items "$OUT/items.jsonl" --kinds "$SK/kinds" --state "$OUT/state" \
-  --reference magi-v3 --max-calls "$MAX_CALLS" --max-minutes "$MAX_MINUTES" \
-  --max-usd-per-day "$MAX_USD_PER_DAY" --max-usd-per-item "$MAX_USD_PER_ITEM" \
-  --recheck-negatives "$RECHECK_NEGATIVES" --recheck-bands "$RECHECK_BANDS"
+python3 "$SK/scripts/adopt_branch_reviews.py" --reference magi-v3 --main-state "$OUT/state" \
+  --branches "$OUT/branches"
+review magi-v3 "$OUT"
 # Counts only, for the daily brief; the state itself stays private.
 python3 "$TRIAGE/publish_status.py" "$OUT/state" "$OUT/items.jsonl" \
   "$SHARED_DIR/reports/register" "$SHARED_DIR/status/code-queue.json"

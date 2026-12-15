@@ -13,6 +13,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "config" / "teams" / "software-factory" / "skills" / "code-queue" / "scripts"))
 import pieces  # noqa: E402
 import produce_pieces  # noqa: E402
+import adopt_branch_reviews  # noqa: E402
 
 # The stand-in extractor: `function NAME` opens a unit that ends at the next line starting `}`.
 STUB = '''import json, re, sys
@@ -329,3 +330,97 @@ def test_a_name_too_common_for_a_word_match_gives_no_list(tmp_path):
     files = {f"m{i}/x.ts": "handleAll();\n" for i in range(produce_pieces.MAX_CALLERS + 1)}
     g, head = callers_repo(tmp_path, {"a/h.ts": "function handleAll() {}\n", **files})
     assert produce_pieces.callers(g, head, "handleAll", "a/h.ts") is None
+
+
+# ── A work branch, reviewed before it merges ────────────────────────────────
+
+def branch_copy(w, slug="x"):
+    """The platform's copy of work/<slug>: a bare mirror holding main and the branch, and the
+    status the wrapper writes (commit = the branch's head)."""
+    work = w["work"]
+    ref = w["ref"].parent / f"magi-v3--{slug}"
+    if ref.exists():
+        subprocess.run(["rm", "-rf", str(ref)], check=True)
+    ref.mkdir()
+    git(w["tmp"], "clone", "-q", "--bare", str(work), str(ref / "mirror.git"))
+    (ref / "current").symlink_to(work)
+    head = git(work, "rev-parse", f"work/{slug}").strip()
+    (ref / "status.json").write_text(json.dumps({"commit": head, "branch": f"work/{slug}"}))
+    return head
+
+
+def run_branch(w, state, slug="x"):
+    out = w["tmp"] / "out" / f"{slug}.jsonl"
+    args = ["--reference", f"magi-v3--{slug}", "--main-branch", "main", "--state", str(state),
+            "--out", str(out), "--units-cmd", w["units"], "--wait-seconds", "0"]
+    assert produce_pieces.main(args, reference_root=str(w["ref"].parent), now=1_000_000.0) == 0
+    items = {i["id"]: i for i in map(json.loads, out.read_text().splitlines())}
+    return items, json.loads((state / "last-run.json").read_text())
+
+
+def test_a_branch_is_reviewed_from_where_it_left_main_then_commit_by_commit(world):
+    work, state = world["work"], world["tmp"] / "branch-state"
+    git(work, "checkout", "-qb", "work/x")
+    write(work, "deploy.sh", "#!/bin/sh\necho three\n")
+    git(work, "commit", "-qam", "deploy three")
+    first = branch_copy(world)
+
+    items, report = run_branch(world, state)
+    assert (report["base"], report["head"], report["branch"]) == (world["head"], first, "work/x")
+    item = items["piece:deploy.sh#(changes)"]
+    assert item["branch"] == "work/x"
+    assert item["briefing"].startswith("This piece is on the work branch `work/x`, not yet merged")
+
+    write(work, "pkg/src/calc.py", PY_HEAD.replace("x + 2", "x + 3"))
+    git(work, "commit", "-qam", "calc three")
+    second = branch_copy(world)
+    _, report = run_branch(world, state)
+    assert (report["base"], report["head"]) == (first, second)  # only the new commit
+
+    # A rebase rewrites the branch: the last head is no longer in it, so the whole branch again.
+    git(work, "checkout", "-q", "main")
+    write(work, "README.md", "# r\nmore\nand more\n")
+    git(work, "commit", "-qam", "docs")
+    new_main = git(work, "rev-parse", "HEAD").strip()
+    git(work, "checkout", "-q", "work/x")
+    git(work, "rebase", "-q", "main")
+    rebased = branch_copy(world)
+    _, report = run_branch(world, state)
+    assert (report["base"], report["head"]) == (new_main, rebased)
+
+
+def test_a_merged_branch_s_judgements_become_main_s_and_an_open_one_s_do_not(world, tmp_path):
+    work, root = world["work"], world["ref"].parent
+    out = tmp_path / "code-review"
+    for slug in ("merged", "open", "gone"):
+        git(work, "checkout", "-q", "-b", f"work/{slug}", world["head"])
+        write(work, f"{slug}.txt", f"{slug}\n")
+        git(work, "add", "-A")
+        git(work, "commit", "-qm", slug)
+        head = git(work, "rev-parse", "HEAD").strip()
+        branch_dir = out / "branches" / slug
+        (branch_dir / "producer").mkdir(parents=True)
+        (branch_dir / "state").mkdir()
+        (branch_dir / "producer" / "cursor.json").write_text(json.dumps({"commit": head}))
+        (branch_dir / "state" / "verdicts.json").write_text(
+            json.dumps({f"piece:{slug}.txt#(changes)": {"status": "negative"}}))
+    git(work, "checkout", "-q", "main")
+    git(work, "merge", "-q", "--ff-only", "work/merged")
+    subprocess.run(["rm", "-rf", str(world["ref"])], check=True)
+    world["ref"].mkdir()
+    git(world["tmp"], "clone", "-q", "--bare", str(work), str(world["ref"] / "mirror.git"))
+    main_head = git(work, "rev-parse", "main").strip()
+    (world["ref"] / "status.json").write_text(json.dumps({"commit": main_head}))
+    (root / "magi-v3--open").mkdir()  # the platform still keeps the open branch's copy
+    main_state = out / "state"
+    main_state.mkdir()
+    (main_state / "verdicts.json").write_text(json.dumps({"piece:main.py#f": {"status": "positive"}}))
+
+    assert adopt_branch_reviews.main(["--reference", "magi-v3", "--main-state", str(main_state),
+                                      "--branches", str(out / "branches")],
+                                     reference_root=str(root), now=0) == 0
+    store = json.loads((main_state / "verdicts.json").read_text())
+    assert store == {"piece:main.py#f": {"status": "positive"},
+                     "piece:merged.txt#(changes)": {"status": "negative"}}
+    assert sorted(os.listdir(out / "branches")) == ["open"]
+    assert sorted(os.listdir(out / "merged")) == ["gone-19700101T000000Z", "merged-19700101T000000Z"]

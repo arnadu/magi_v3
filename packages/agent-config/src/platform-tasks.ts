@@ -20,7 +20,15 @@ export const PLATFORM_TASK_ROOT = "/var/lib/magi/reference";
 /** A fixed host keeps the fetch off the private network without a resolver check. */
 export const GITHUB_REPO_URL_RE =
 	/^https:\/\/github\.com\/[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
-export const PLATFORM_TASK_NAME_RE = /^[a-z][a-z0-9-]{0,39}$/;
+/** A task's name: a slug without "--", which names a work branch's copy (below). */
+export const PLATFORM_TASK_NAME_RE = /^(?!.*--)[a-z][a-z0-9-]{0,39}$/;
+/**
+ * A reference copy's folder under PLATFORM_TASK_ROOT: a task's name, or `<name>--<slug>`, the
+ * copy a git-mirror task keeps of the work branch `work/<slug>`. Checked as one path segment
+ * only: which folders exist is the root-owned wrapper's decision (`magi-task`).
+ */
+export const PLATFORM_REFERENCE_NAME_RE = /^[a-z][a-z0-9-]{0,99}$/;
+const AGENT_ID_RE = /^[a-z][a-z0-9-]{0,39}$/;
 const BRANCH_RE = /^[A-Za-z0-9._/-]{1,100}$/;
 
 const GitMirrorTaskSchema = z
@@ -86,7 +94,7 @@ export function parsePlatformTasksYaml(yamlContent: string): PlatformTask[] {
  */
 export const SecurityAlertsSchema = z
 	.object({
-		agents: z.array(z.string().regex(PLATFORM_TASK_NAME_RE)).min(1).max(10),
+		agents: z.array(z.string().regex(AGENT_ID_RE)).min(1).max(10),
 	})
 	.strict();
 export type SecurityAlerts = z.infer<typeof SecurityAlertsSchema>;

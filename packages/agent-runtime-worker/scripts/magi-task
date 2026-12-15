@@ -10,14 +10,16 @@
 #       Keep /var/lib/magi/reference/<name>: a bare mirror (mirror.git) of the
 #       branch and of every work/* branch, one
 #       snapshot of the branch's files per commit (snapshots/<commit>), a
-#       `current` link to the newest, and status.json. Agents (magi-shared)
-#       read it all and write none of it. Prints the commit.
+#       `current` link to the newest, and status.json. Each work/<slug> branch
+#       is also kept as <name>--<slug>, laid out the same way. Agents
+#       (magi-shared) read it all and write none of it. Prints the commit.
 set -eu
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 umask 027
 ROOT=/var/lib/magi/reference
 MAX_MB=1024
 KEEP_SNAPSHOTS=3
+KEEP_BRANCH_SNAPSHOTS=2
 
 fail() {
 	echo "magi-task: $*" >&2
@@ -27,7 +29,10 @@ fail() {
 [ "$(id -un)" = magi-platform ] || fail "must run as magi-platform"
 
 # A slug, a GitHub HTTPS repository, a branch that is neither an option nor a path escape.
-check_name() { printf '%s' "$1" | grep -Eqx '[a-z][a-z0-9-]{0,39}' || fail "name must be a lowercase slug"; }
+check_name() {
+	printf '%s' "$1" | grep -Eqx '[a-z][a-z0-9-]{0,39}' || fail "name must be a lowercase slug"
+	case "$1" in *--*) fail "name must not hold '--' (it names a work branch's copy)" ;; esac
+}
 check_url() {
 	printf '%s' "$1" | grep -Eqx 'https://github\.com/[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}' ||
 		fail "url must be https://github.com/<owner>/<repo>"
@@ -43,6 +48,59 @@ g() {
 		git -c core.hooksPath=/dev/null -c protocol.allow=never -c protocol.https.allow=always "$@"
 }
 
+# publish <dir> <git-dir> <commit> <url> <branch> <keep>: a snapshot of the commit's files, the
+# `current` link switched to it, status.json, and the newest <keep> snapshots kept.
+publish() {
+	pd=$1 pgit=$2 pcommit=$3 purl=$4 pbranch=$5 pkeep=$6
+	mkdir -p "$pd/snapshots"
+	snap=$pd/snapshots/$pcommit
+	if [ ! -d "$snap" ]; then
+		tmp=$pd/snapshots/.tmp-$pcommit
+		rm -rf "$tmp"
+		mkdir "$tmp"
+		g -C "$pgit" archive --format=tar "$pcommit" | tar -x --no-same-owner --no-same-permissions -C "$tmp"
+		chmod -R go-w "$tmp"
+		mv "$tmp" "$snap"
+	fi
+	# Switch `current` in one rename: a reader never sees a half-written tree.
+	ln -sfn "snapshots/$pcommit" "$pd/current.tmp"
+	mv -T "$pd/current.tmp" "$pd/current"
+	printf '{"kind":"git-mirror","url":"%s","branch":"%s","commit":"%s","updatedAt":"%s"}\n' \
+		"$purl" "$pbranch" "$pcommit" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$pd/status.json.tmp"
+	mv "$pd/status.json.tmp" "$pd/status.json"
+	# Keep the newest few snapshots; one a reader started on survives the next switch.
+	# Snapshot names are commit hashes, and the order wanted is by age, hence ls -t.
+	# shellcheck disable=SC2012
+	ls -1t "$pd/snapshots" | tail -n +$((pkeep + 1)) | while read -r old; do
+		[ "$old" = "$pcommit" ] || rm -rf "${pd:?}/snapshots/$old"
+	done
+}
+
+# work_copies <name> <url>: each work/<slug> branch of the mirror as a reference copy of its own,
+# <name>--<slug> (its mirror.git a link to <name>'s), so a branch is investigated exactly as the
+# mirrored branch is; the copy of a branch deleted upstream is removed. A task name never holds
+# "--" (check_name), so <name>--* is only ever this mirror's.
+work_copies() {
+	wname=$1 wurl=$2
+	g -C "$ROOT/$wname/mirror.git" for-each-ref --format='%(refname:strip=3) %(objectname)' refs/heads/work/ |
+		while read -r slug wcommit; do
+			if ! printf '%s' "$slug" | grep -Eqx '[a-z0-9]+(-[a-z0-9]+)*' || [ ${#slug} -gt 60 ]; then
+				echo "magi-task: work/$slug skipped: a work branch is work/<lowercase-slug>, at most 60 characters" >&2
+				continue
+			fi
+			wd=$ROOT/$wname--$slug
+			mkdir -p "$wd"
+			ln -sfn "../$wname/mirror.git" "$wd/mirror.git"
+			publish "$wd" "$ROOT/$wname/mirror.git" "$wcommit" "$wurl" "work/$slug" "$KEEP_BRANCH_SNAPSHOTS"
+		done
+	for wd in "$ROOT/$wname--"*; do
+		[ -d "$wd" ] || continue
+		slug=${wd#"$ROOT/$wname--"}
+		g -C "$ROOT/$wname/mirror.git" rev-parse --verify --quiet "refs/heads/work/$slug" >/dev/null ||
+			rm -rf "${wd:?}"
+	done
+}
+
 git_mirror() {
 	name=$1 url=$2 branch=$3
 	d=$ROOT/$name
@@ -55,35 +113,15 @@ git_mirror() {
 		[ "$(g -C "$d/mirror.git" config --get remote.origin.url)" = "$url" ] || fail "$name already mirrors another repository"
 	fi
 	# Work branches (work/<item-id>) come too, so a change can be reviewed before it merges; a
-	# branch deleted upstream is pruned. The pattern is fixed here, never a parameter. Only the
-	# mirrored branch gets snapshots: a work branch is read from mirror.git.
+	# branch deleted upstream is pruned. The pattern is fixed here, never a parameter.
 	g -C "$d/mirror.git" fetch --quiet --prune origin \
 		"+refs/heads/$branch:refs/heads/$branch" "+refs/heads/work/*:refs/heads/work/*"
 	used=$(du -sm "$d/mirror.git" | cut -f1)
 	[ "$used" -le "$MAX_MB" ] || fail "$name is ${used} MB, over the ${MAX_MB} MB limit"
 
 	commit=$(g -C "$d/mirror.git" rev-parse --verify "refs/heads/$branch^{commit}")
-	snap=$d/snapshots/$commit
-	if [ ! -d "$snap" ]; then
-		tmp=$d/snapshots/.tmp-$commit
-		rm -rf "$tmp"
-		mkdir "$tmp"
-		g -C "$d/mirror.git" archive --format=tar "$commit" | tar -x --no-same-owner --no-same-permissions -C "$tmp"
-		chmod -R go-w "$tmp"
-		mv "$tmp" "$snap"
-	fi
-	# Switch `current` in one rename: a reader never sees a half-written tree.
-	ln -sfn "snapshots/$commit" "$d/current.tmp"
-	mv -T "$d/current.tmp" "$d/current"
-	printf '{"kind":"git-mirror","url":"%s","branch":"%s","commit":"%s","updatedAt":"%s"}\n' \
-		"$url" "$branch" "$commit" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$d/status.json.tmp"
-	mv "$d/status.json.tmp" "$d/status.json"
-	# Keep the newest few snapshots; one a reader started on survives the next switch.
-	# Snapshot names are commit hashes, and the order wanted is by age, hence ls -t.
-	# shellcheck disable=SC2012
-	ls -1t "$d/snapshots" | tail -n +$((KEEP_SNAPSHOTS + 1)) | while read -r old; do
-		[ "$old" = "$commit" ] || rm -rf "${d:?}/snapshots/$old"
-	done
+	publish "$d" "$d/mirror.git" "$commit" "$url" "$branch" "$KEEP_SNAPSHOTS"
+	work_copies "$name" "$url"
 	echo "$commit"
 }
 

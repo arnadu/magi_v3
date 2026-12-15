@@ -190,6 +190,10 @@ jobs:
         run: |
           cd tests/magi_admin
           python3 -m pytest -q
+      - name: magi-task (the reference copies and the work branches', on a local repository)
+        run: |
+          cd tests/magi_task
+          python3 -m pytest -q
 
   trace:
     # Report-only (ADR-0036): the CodeQL trace joined to the baseline catalog. No deploy job

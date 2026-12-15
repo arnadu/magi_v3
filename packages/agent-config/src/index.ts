@@ -74,6 +74,7 @@ export {
 } from "./objectives-task.js";
 export {
 	GITHUB_REPO_URL_RE,
+	PLATFORM_REFERENCE_NAME_RE,
 	PLATFORM_TASK_KINDS,
 	PLATFORM_TASK_NAME_RE,
 	PLATFORM_TASK_ROOT,

@@ -134,6 +134,19 @@ describe("Investigate", () => {
 		expect(task).toContain("false-positive");
 	});
 
+	it("investigates a work branch's copy, kept beside the mirror as <name>--<slug>", async () => {
+		const { tool, contexts } = setup([ok]);
+		const r = await tool.execute("t1", {
+			question: "Q?",
+			answer_schema: SCHEMA,
+			reference: "magi-v3--review-before-merge",
+		});
+		expect(r.isError).toBeFalsy();
+		expect(JSON.stringify(contexts[0].messages)).toContain(
+			"/var/lib/magi/reference/magi-v3--review-before-merge/current",
+		);
+	});
+
 	it("starts with none of the caller's history: one message, the task", async () => {
 		const { tool, contexts } = setup([ok]);
 		await tool.execute("t1", { question: "Q?", answer_schema: SCHEMA });

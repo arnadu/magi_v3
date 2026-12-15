@@ -371,7 +371,7 @@ instances:
     owner: code-reviewer
     settings:
       Question: "Does this piece of changed code hold a defect: does it do what the catalog says, stay easy to change, and stay secure?"
-      Items: "Every function, method, script or configuration file changed on `main`, one piece each; a piece leaves the list 14 days after its last change. Changed documentation goes to the documenter and changed workflows to appsec, not into the queue"
+      Items: "Every function, method, script or configuration file changed on `main`, or on a work branch the developer says is ready, one piece each; a piece leaves the list 14 days after its last change. A piece judged on a branch is not judged again once merged. Changed documentation goes to the documenter and changed workflows to appsec, not into the queue"
       Briefing: "What the catalog expects of the piece's component, and the open alerts on its lines"
       Becomes: "A `CR-` item once verified; a security defect goes to appsec"
       Runs: "Hourly, within the sponsor's limits"
@@ -401,7 +401,7 @@ instances:
     owner: code-reviewer
     settings:
       When: "Hourly at :20 UTC, as the code reviewer"
-      Does: "Cuts the code changed on `main` since its last run into pieces and briefs each (`produce_pieces.py`); puts the pieces to investigators, highest priority first, until the day's budget is spent (`review.py`); publishes the queue's counts for the brief (`publish_status.py`); records the fixes that commits claim on register items and mails their owners (`fix_claims.py`); mails the code reviewer when leads wait (`notify_triage.py`)"
+      Does: "Cuts the code changed on `main` since its last run into pieces and briefs each (`produce_pieces.py`), after adopting the judgements of every work branch now merged (`adopt_branch_reviews.py`); with `--branch`, started by the code reviewer when the developer says a branch is ready, does the same for the branch: what it changed since it left `main`, then the commits since its last run; puts the pieces to investigators, highest priority first, until the day's budget is spent (`review.py`); publishes the queue's counts for the brief (`publish_status.py`); records the fixes that commits claim on register items and mails their owners (`fix_claims.py`); mails the code reviewer when leads wait (`notify_triage.py`)"
       Leaves: "The queue's private state; `status/code-queue.json`; mail"
       Limits: "The sponsor's: $1 a day, $1 a piece, 40 investigations and 12 minutes a run"
   - id: alert-triage-job
@@ -683,9 +683,9 @@ journeys:
         leaves: "The head commit to review"
         planned: true
       - who: [JOB, code-reviewer, appsec, documenter, product-manager]
-        does: "The `code-queue` and `alert-triage` jobs put the change's pieces to investigators; the reviewers verify what they find and read the rest of the change, each for their part, and approve it or open its defects"
+        does: "The `code-queue` and `alert-triage` jobs put the change's pieces to investigators; the reviewers verify what they find and read the rest of the change, each for their part, and answer with the defects they open on it, or none"
         operations: [change.review, register.record]
-        leaves: "An approval of that head, or linked items"
+        leaves: "Items linked to the deliverable, and each reviewer's answer"
         planned: true
       - who: [dev-lead, developer]
         does: "Open defects go back to the developer, who fixes them and submits again; only the pieces that changed are reviewed again"
@@ -693,9 +693,9 @@ journeys:
         leaves: "A new head"
         planned: true
       - who: [dev-lead, developer, sponsor]
-        does: "The lead and the developer recommend the merge; the sponsor approves; the developer merges, which deploys dev"
+        does: "With no defect open on the branch, the developer asks the sponsor, who approves in conversation (recorded by the governance engine once it exists); the developer merges, which deploys dev, and tells the lead and the reviewers"
         operations: [merge.approve]
-        leaves: "The approval and the merge commit"
+        leaves: "The merge commit and the mail"
         planned: true
   - id: SF-06
     title: "Code reviewer: find the defects in what was changed"

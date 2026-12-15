@@ -257,7 +257,7 @@ Each is a `review-queue`, defined in a platform skill: it has that object's stat
 A `review-queue`, owned by code-reviewer.
 
 - **Question:** Does this piece of changed code hold a defect: does it do what the catalog says, stay easy to change, and stay secure?
-- **Items:** Every function, method, script or configuration file changed on `main`, one piece each; a piece leaves the list 14 days after its last change. Changed documentation goes to the documenter and changed workflows to appsec, not into the queue
+- **Items:** Every function, method, script or configuration file changed on `main`, or on a work branch the developer says is ready, one piece each; a piece leaves the list 14 days after its last change. A piece judged on a branch is not judged again once merged. Changed documentation goes to the documenter and changed workflows to appsec, not into the queue
 - **Briefing:** What the catalog expects of the piece's component, and the open alerts on its lines
 - **Becomes:** A `CR-` item once verified; a security defect goes to appsec
 - **Runs:** Hourly, within the sponsor's limits
@@ -290,7 +290,7 @@ Each is a `job`, defined by the platform ([entities.md](../entities.md)): it has
 A `job`, owned by code-reviewer.
 
 - **When:** Hourly at :20 UTC, as the code reviewer
-- **Does:** Cuts the code changed on `main` since its last run into pieces and briefs each (`produce_pieces.py`); puts the pieces to investigators, highest priority first, until the day's budget is spent (`review.py`); publishes the queue's counts for the brief (`publish_status.py`); records the fixes that commits claim on register items and mails their owners (`fix_claims.py`); mails the code reviewer when leads wait (`notify_triage.py`)
+- **Does:** Cuts the code changed on `main` since its last run into pieces and briefs each (`produce_pieces.py`), after adopting the judgements of every work branch now merged (`adopt_branch_reviews.py`); with `--branch`, started by the code reviewer when the developer says a branch is ready, does the same for the branch: what it changed since it left `main`, then the commits since its last run; puts the pieces to investigators, highest priority first, until the day's budget is spent (`review.py`); publishes the queue's counts for the brief (`publish_status.py`); records the fixes that commits claim on register items and mails their owners (`fix_claims.py`); mails the code reviewer when leads wait (`notify_triage.py`)
 - **Leaves:** The queue's private state; `status/code-queue.json`; mail
 - **Limits:** The sponsor's: $1 a day, $1 a piece, 40 investigations and 12 minutes a run
 
@@ -437,9 +437,9 @@ Until the planned steps are built, the developer commits to `main` and the revie
 | 1 | developer | Creates the branch `work/<item-id>` from `main` (planned) |  | The branch |
 | 2 | developer | Commits code, tests and documentation to the branch (planned) |  | Commits |
 | 3 | developer | Says the branch is ready, with CI green (planned) | `deliverable.submit` | The head commit to review |
-| 4 | JOB, code-reviewer, appsec, documenter, product-manager | The `code-queue` and `alert-triage` jobs put the change's pieces to investigators; the reviewers verify what they find and read the rest of the change, each for their part, and approve it or open its defects (planned) | `change.review`, `register.record` | An approval of that head, or linked items |
+| 4 | JOB, code-reviewer, appsec, documenter, product-manager | The `code-queue` and `alert-triage` jobs put the change's pieces to investigators; the reviewers verify what they find and read the rest of the change, each for their part, and answer with the defects they open on it, or none (planned) | `change.review`, `register.record` | Items linked to the deliverable, and each reviewer's answer |
 | 5 | dev-lead, developer | Open defects go back to the developer, who fixes them and submits again; only the pieces that changed are reviewed again (planned) | `message.send`, `deliverable.submit` | A new head |
-| 6 | dev-lead, developer, sponsor | The lead and the developer recommend the merge; the sponsor approves; the developer merges, which deploys dev (planned) | `merge.approve` | The approval and the merge commit |
+| 6 | dev-lead, developer, sponsor | With no defect open on the branch, the developer asks the sponsor, who approves in conversation (recorded by the governance engine once it exists); the developer merges, which deploys dev, and tells the lead and the reviewers (planned) | `merge.approve` | The merge commit and the mail |
 
 ### SF-06: Code reviewer: find the defects in what was changed
 

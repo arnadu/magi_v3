@@ -4,6 +4,12 @@ since the last run, as JSON lines for the review pipeline (review-pipeline/scrip
 
     python3 produce_pieces.py --reference magi-v3 --state <dir> --out items.jsonl
                               [--since <commit>] [--keep-days 14] [--units-cmd "node ..."]
+    python3 produce_pieces.py --reference magi-v3--<slug> --main-branch main --state <dir> ...
+
+A work branch is reviewed before it merges: its reference copy (`<name>--<slug>`, kept by the
+platform beside the mirror) with --main-branch. Its first run, and the first after a rebase,
+covers everything the branch changed since it left main (`merge-base`); later runs, the commits
+since the last. Each of its pieces says it is on the branch, not yet merged.
 
 Reads the reference copy's mirror (`mirror.git`) over `<cursor>..<head>`: the cursor is the head
 of the last run (kept in <state>/cursor.json; the first run starts at the head, with no backlog,
@@ -420,6 +426,8 @@ def main(argv, reference_root=REFERENCE_ROOT, now=None):
     ap.add_argument("--state", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--since", help="start the first run at this commit instead of the head")
+    ap.add_argument("--main-branch", help="review a work branch's copy: from where it left this "
+                                          "branch, then the commits since the last run")
     ap.add_argument("--keep-days", type=float, default=KEEP_DAYS)
     ap.add_argument("--units-cmd", default=UNITS_CMD)
     ap.add_argument("--alerts", help="a file holding the security-alerts tool's output (otherwise "
@@ -433,9 +441,20 @@ def main(argv, reference_root=REFERENCE_ROOT, now=None):
         print(f"produce_pieces: the reference copy {root} is not ready after {a.wait_seconds:.0f}s; "
               "nothing produced, the next run tries again", file=sys.stderr)
         return 3
-    head = read_json(os.path.join(root, "status.json"), {})["commit"]
+    status = read_json(os.path.join(root, "status.json"), {})
+    head = status["commit"]
     git = Git(os.path.join(root, "mirror.git"))
     cursor = read_json(os.path.join(a.state, "cursor.json"), {}).get("commit")
+    branch = None
+    if a.main_branch:
+        branch = status.get("branch", a.reference)
+        if not cursor or git.run("merge-base", "--is-ancestor", cursor, head, check=False) is None:
+            cursor = (git.run("merge-base", f"refs/heads/{a.main_branch}", head, check=False)
+                      or "").strip()
+            if not cursor:
+                print(f"produce_pieces: {branch} shares no history with {a.main_branch}",
+                      file=sys.stderr)
+                return 2
     if not cursor and a.since:
         cursor = (git.run("rev-parse", "--verify", f"{a.since}^{{commit}}", check=False) or "").strip()
         if not cursor:
@@ -457,6 +476,13 @@ def main(argv, reference_root=REFERENCE_ROOT, now=None):
         if note:
             report["errors"].append(note)
     new_items = [item_of(p) for p in found]
+    if branch:
+        for item in new_items:
+            item["branch"] = branch
+            item["briefing"] = (f"This piece is on the work branch `{branch}`, not yet merged into "
+                                f"`{a.main_branch}`: the change is reviewed before it merges.\n\n"
+                                + item["briefing"])
+        report["branch"] = branch
     queue, gone = merge(queue, new_items, now, a.keep_days)
     items = sorted((q["item"] for q in queue.values()), key=lambda i: i["id"])
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)

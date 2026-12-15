@@ -102,6 +102,36 @@ Each run has a folder `$WORKDIR/code-review/state/runs/<stamp>/`.
 
 Done when the queue is empty, or what is left is in it, and the map is current.
 
+## A work branch, before it merges
+
+The developer works on a branch `work/<item>` and mails you and the development lead
+"ready <item> at work/<item> <commit>" when it is ready for review. The platform keeps a copy of
+each work branch beside the mirror, `/var/lib/magi/reference/magi-v3--<item>`, refreshed every 15
+minutes.
+
+1. **Check the copy has the commit:** `cat /var/lib/magi/reference/magi-v3--<item>/status.json`.
+   If it shows an older commit, wait for the next refresh.
+2. **Start one run** as a background job, with the figures of your schedule:
+
+   ```bash
+   bash "$SHARED_DIR/skills/_platform/run-background/scripts/submit-job.sh" \
+     --script "$SHARED_DIR/skills/_team/code-queue/scripts/run_code_review.sh" \
+     --args "$SHARED_DIR $WORKDIR --branch work/<item> --notify $AGENT_ID --max-usd-per-day <day> --max-usd-per-item <item-usd> --recheck-negatives <percent>"
+   ```
+
+   The first run covers everything the branch changed since it left `main`; a later run, only
+   the commits since the last (after a rebase, the whole branch again; pieces already judged are
+   not investigated again unless their code changed).
+3. **Verify its leads** as after any run ("Code review of work/<item>"; its folder is
+   `$WORKDIR/code-review/branches/<item>/`). Record each defect that holds with
+   `--parent <item>`, so it belongs to the deliverable.
+4. **Answer the developer and the lead:** the ids of the defects open on the branch, or "no open
+   defect at <commit>", with the run's counts. Whether it merges is the sponsor's decision, not
+   yours.
+
+When the developer has fixed and mails "ready" again, run again. Once the branch is merged, your
+next scheduled run adopts its judgements, so its pieces are not reviewed a second time on `main`.
+
 ## Rules
 
 - A lead is a defect whose citations were checked, not a verdict. You verify; the user decides.

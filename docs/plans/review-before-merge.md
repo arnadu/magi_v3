@@ -1,9 +1,15 @@
 # The development life cycle, and review before merge
 
 **Status:** agreed with the sponsor on 2026-12-08 (amends
-[ADR-0043](../adr/0043-factory-work-register.md)); nothing is built. Roadmap deliverables, in
-order: `developer-address`, `work-register`, `review-before-merge` (sprint 30), then the
-model-call gate.
+[ADR-0043](../adr/0043-factory-work-register.md)); rescoped on 2026-12-15 (below). Built:
+`developer-address`, `work-register`; of `review-before-merge`, work branches in CI and in the
+mirror, and the code queue's review of a branch. Then the model-call gate.
+
+**The sponsor's decision of 2026-12-15.** No mechanism records or enforces the sponsor's
+approvals in the meantime: the formal one is the governance engine (sprint 31). Until it exists,
+the developer asks the sponsor in conversation and tells the agents by mail. So the register
+gains no approval moves, and no pre-push check refuses an unapproved push; "unreviewed code
+cannot reach main" moves to the governance engine.
 
 ## Why
 
@@ -22,10 +28,10 @@ One deliverable, from pick to done. Every record is an event in the one register
 | 1 | **Start.** Within the sprint, the lead picks the next deliverable (the top of the list, the expedite lane first) and conveys it | lead → developer | deliverable `in progress`; mail to `developer` |
 | 2 | **Branch.** The developer creates `work/<item-id>` from `main` | developer | the branch name carries the item id |
 | 3 | **Build.** Code, tests and docs on the branch. Scope and acceptance questions to the product manager, priority and trade-offs to the lead, decisions above them to the sponsor. A choice between alternatives is written down (a design note or an ADR, on the branch); a change of scope or date is a roadmap change, approved by the sponsor | developer ↔ PM, lead, sponsor | mail; decisions as notes on the item |
-| 4 | **Ready.** Everything is on the branch and CI is green; the developer signals | developer → lead | `ready for review at <head>`; mail |
-| 5 | **Verify.** CI's gates; the code reviewer reviews every changed piece (the code queue's pipeline, then its own verification) and approves; appsec the security-relevant pieces; the documenter the documentation against the code; the PM the deliverable's acceptance check where it can be shown before the merge | reviewers, PM | each defect an item linked to the deliverable and the head commit; each approval an event |
+| 4 | **Ready.** Everything is on the branch and CI is green; the developer signals | developer → code reviewer, lead | mail "ready <item> at work/<item> <commit>" |
+| 5 | **Verify.** CI's gates; the code reviewer reviews every changed piece (the code queue's pipeline, then its own verification) and answers with the defects open on the branch, or none; appsec the security-relevant pieces; the documenter the documentation against the code; the PM the deliverable's acceptance check where it can be shown before the merge | reviewers, PM | each defect an item linked to the deliverable (`--parent`); the answers by mail |
 | 6 | **Return.** Open defects go back; the developer fixes them on the branch and signals ready again; only the changed pieces are reviewed again | lead → developer | mail listing the items; back to 4 |
-| 7 | **Merge.** No open defect and every reviewer's approval: the lead and the developer recommend the merge; the sponsor approves; the developer merges to `main` (dev is deployed) | lead + developer → sponsor → developer | `merge approved at <head>` (the sponsor); `merged` (the commit) |
+| 7 | **Merge.** No open defect on the branch: the developer asks the sponsor, who approves in conversation; the developer merges to `main` (dev is deployed) and mails the lead and the reviewers | developer → sponsor → developer | the commit carries `Closes-item:`; mail |
 | 8 | **Done.** On dev, the deliverable's owner performs its acceptance check; the items fixed on the way are verified by their owners | PM, reviewers | `done` |
 
 **Every defect blocks:** debt, missing tests and poor quality as much as a wrong result (the
@@ -46,17 +52,15 @@ the sponsor plays their parts in conversation, and the developer records the eve
 
 ## What this asks of the platform
 
-- **No verdict file.** "May this merge?" is a question to the register: every reviewer approved
-  this head, no item is open against it, and the sponsor's approval of this head is recorded.
-- **The developer's pre-push hook** (`.githooks/pre-push`, on the developer's machine) refuses a
-  push to `main` whose head has no recorded approval, and refuses when the register cannot be
-  read. A live incident: the sponsor's override, recorded as an event and named in the commit.
-  It is a discipline on the developer's side, not a lock (`--no-verify` bypasses it, visibly);
-  the lock is a GitHub ruleset once the factory has its own GitHub identity (sprint 32).
-- **The mirror** also fetches `work/*` branches (a fixed pattern in the root-owned `magi-task`
-  wrapper, never a mission parameter); **CI** runs its gates on `work/**`, with no deploy.
-- **The code queue** reviews a branch's range `merge-base(main, branch)..head` when the branch is
-  marked ready, with its existing pipeline and state; leads go to the code reviewer as today.
+- **CI** runs its gates on `work/**`; only `main` deploys or publishes, whatever started the run
+  (`deployment.main-only`, test-held).
+- **The mirror** also fetches `work/*` (a fixed pattern in the root-owned `magi-task` wrapper,
+  never a mission parameter) and keeps each branch as a reference copy of its own,
+  `magi-v3--<slug>`, so a branch is investigated exactly as `main` is.
+- **The code queue** reviews a ready branch (`run_code_review.sh --branch work/<slug>`, started by
+  the code reviewer on the developer's mail): first everything since it left `main`, then the
+  commits since its last run, in a state of its own. Once the branch is in `main`, the next main
+  run adopts its judgements, so its pieces are not reviewed twice.
 
 ## Who writes the register
 
@@ -94,9 +98,8 @@ that pay, so the budgets follow without reworking it.
 2. **The register's core** (`work-register`): the event schema, `items.py`, the policy file, the
    conversion of today's findings, and every writer and reader above.
 3. **Branch review** (`review-before-merge`): the mirror and CI on `work/*`, the code queue on a
-   ready branch, approvals, the merge approval and the hook; the procedures (CLAUDE.md, the
-   reviewers' and the lead's skills); the reviewers' limits, written at the suspend that installs
-   it.
+   ready branch (built); the procedures (CLAUDE.md, the code reviewer's and the lead's skills);
+   the reviewers' limits, written at the suspend that installs it.
 
 The first deliverable to go through the whole life cycle is the model-call gate, with the sponsor
 playing the lead and the product manager.

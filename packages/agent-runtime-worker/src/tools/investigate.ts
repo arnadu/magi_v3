@@ -13,7 +13,10 @@
  * marked `incomplete`, with that explanation (turn.sub-agent-bounded, ADR-0039).
  */
 
-import { PLATFORM_TASK_NAME_RE, PLATFORM_TASK_ROOT } from "@magi/agent-config";
+import {
+	PLATFORM_REFERENCE_NAME_RE,
+	PLATFORM_TASK_ROOT,
+} from "@magi/agent-config";
 import type { AssistantMessage, Message, Model } from "@mariozechner/pi-ai";
 import { Type } from "@sinclair/typebox";
 import { Ajv, type ErrorObject, type ValidateFunction } from "ajv";
@@ -244,7 +247,7 @@ async function referenceStatus(
 	name: string,
 	signal: AbortSignal | undefined,
 ): Promise<{ commit: string; path: string } | { error: string }> {
-	if (!PLATFORM_TASK_NAME_RE.test(name))
+	if (!PLATFORM_REFERENCE_NAME_RE.test(name))
 		return { error: `reference "${name}" is not a valid name` };
 	const dir = `${PLATFORM_TASK_ROOT}/${name}`;
 	const r = await shell.execute(

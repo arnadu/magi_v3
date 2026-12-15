@@ -54,6 +54,7 @@ describe("parsePlatformTasks", () => {
 		["a branch with ..", { ...ok, params: { ...ok.params, branch: "a/../b" } }],
 		["a name with a slash", { ...ok, name: "../etc" }],
 		["a name in capitals", { ...ok, name: "Magi" }],
+		["a name holding the work-branch separator", { ...ok, name: "magi--v3" }],
 		["an interval under 5 minutes", { ...ok, everyMinutes: 1 }],
 		["an extra parameter", { ...ok, params: { ...ok.params, depth: 1 } }],
 	])("refuses %s", (_what, task) => {
