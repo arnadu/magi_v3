@@ -36,6 +36,17 @@ const GATES = Object.keys(quality.jobs).filter(
 const needsOf = (j: Job) =>
 	j.needs === undefined ? [] : Array.isArray(j.needs) ? j.needs : [j.needs];
 
+/** True when `expr` has an `||` outside every parenthesis. */
+function hasTopLevelOr(expr: string): boolean {
+	let depth = 0;
+	for (let k = 0; k < expr.length; k++) {
+		if (expr[k] === "(") depth++;
+		else if (expr[k] === ")") depth--;
+		else if (depth === 0 && expr.startsWith("||", k)) return true;
+	}
+	return false;
+}
+
 describe("delivery pipeline", () => {
 	it("deployment.gates-first: each deploy job waits for every gate and runs only when each passed", () => {
 		expect(GATES.length).toBeGreaterThan(0);
@@ -52,6 +63,20 @@ describe("delivery pipeline", () => {
 				);
 				expect(unchecked, `${name} runs without checking`).toEqual([]);
 			}
+		}
+	});
+
+	it("deployment.main-only: only main deploys or publishes, whatever the event; a work branch runs the gates", () => {
+		const on = (quality as unknown as { on: { push: { branches: string[] } } })
+			.on;
+		expect(on.push.branches).toEqual(["main", "work/**"]);
+		// A dispatch can name any branch, so the event alone does not say main: the condition
+		// starts with the ref, and no `||` outside parentheses can bypass it.
+		const MAIN = "github.ref == 'refs/heads/main' &&";
+		for (const name of [...DEPLOYS, "trace-publish"]) {
+			const condition = (quality.jobs[name].if ?? "").trim();
+			expect(condition.startsWith(MAIN), name).toBe(true);
+			expect(hasTopLevelOr(condition.slice(MAIN.length)), name).toBe(false);
 		}
 	});
 

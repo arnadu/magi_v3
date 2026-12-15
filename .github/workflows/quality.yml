@@ -1,8 +1,9 @@
 name: Quality
 
-# The single pipeline. Every gate runs on pull requests and on every push to main; the two deploy
-# jobs at the bottom run only on a push to main, only for the paths they own, and only after every
-# gate is green — a red lint, test, audit or secret scan can no longer auto-deploy dev.
+# The single pipeline. Every gate runs on pull requests and on every push to main or to a work
+# branch (`work/<item-id>`, reviewed before it merges); the two deploy jobs at the bottom run only
+# for main, only for the paths they own, and only after every gate is green — a red lint, test,
+# audit or secret scan can no longer auto-deploy dev, and a work branch never deploys.
 # Actions are pinned by commit SHA (the tag is in the trailing comment).
 #
 # The path filter compares against the push's base, so a push whose gates failed leaves its
@@ -13,7 +14,7 @@ name: Quality
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "work/**"]
   workflow_dispatch:
     inputs:
       deploy_control:
@@ -254,7 +255,7 @@ jobs:
     # only git on the downloaded reports, and pushes only the `trace` branch.
     name: Publish the trace
     needs: [trace]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -318,8 +319,9 @@ jobs:
     name: Deploy control plane (dev)
     needs: [changes, verify, semgrep, dependencies, secrets, workflows-and-shell, data-factory-python, control-image]
     if: >-
-      (github.event_name == 'push' && needs.changes.outputs.control == 'true') ||
-      (github.event_name == 'workflow_dispatch' && inputs.deploy_control)
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && needs.changes.outputs.control == 'true') ||
+       (github.event_name == 'workflow_dispatch' && inputs.deploy_control))
     uses: ./.github/workflows/deploy-control-plane.yml
     secrets:
       FLY_API_TOKEN_CI: ${{ secrets.FLY_API_TOKEN_CI }}
@@ -331,7 +333,7 @@ jobs:
     # two in parallel made the pin fail with "lease currently held" and left the secret staged.
     needs: [changes, verify, semgrep, dependencies, secrets, workflows-and-shell, data-factory-python, deploy-control-plane]
     if: >-
-      !cancelled() &&
+      github.ref == 'refs/heads/main' && !cancelled() &&
       (needs.deploy-control-plane.result == 'success' || needs.deploy-control-plane.result == 'skipped') &&
       needs.verify.result == 'success' && needs.semgrep.result == 'success' &&
       needs.dependencies.result == 'success' && needs.secrets.result == 'success' &&

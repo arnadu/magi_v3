@@ -30,7 +30,7 @@ export const DELIVERY_ACTORS: readonly Actor<DeliveryActorId>[] = [
 		id: "CI",
 		name: "The pipeline: GitHub Actions running the repository's workflows",
 		authority:
-			"Runs the gates on every pull request and push to `main`; deploys dev only after every gate passed; runs the nightly scan. Holds the deploy token, never the runtime secrets",
+			"Runs the gates on every pull request and every push to `main` or to a work branch (`work/<item-id>`); deploys dev only from `main`, after every gate passed; runs the nightly scan. Holds the deploy token, never the runtime secrets",
 		reachesThrough:
 			"`.github/workflows/`: `quality.yml` (gates, then the two deploy jobs), `deploy-control-plane.yml`, `build-execution-image.yml`, `security-nightly.yml`",
 	},
@@ -107,6 +107,11 @@ export const DELIVERY_ENTITIES: readonly DeliveryEntity[] = [
 			{
 				id: "deployment.gates-first",
 				text: "Nothing deploys dev unless every gate of the pipeline passed for that commit: a red gate stops both deploy jobs",
+				enforcedBy: [{ kind: "test" }],
+			},
+			{
+				id: "deployment.main-only",
+				text: "Only `main` deploys dev or publishes, whatever started the run: a work branch, pushed or dispatched, runs the gates and nothing more",
 				enforcedBy: [{ kind: "test" }],
 			},
 			{

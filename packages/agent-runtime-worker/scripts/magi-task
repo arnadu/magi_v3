@@ -7,7 +7,8 @@
 # mission chooses a kind and its parameters, never code.
 #
 #   magi-task git-mirror <name> <url> <branch>
-#       Keep /var/lib/magi/reference/<name>: a bare mirror (mirror.git), one
+#       Keep /var/lib/magi/reference/<name>: a bare mirror (mirror.git) of the
+#       branch and of every work/* branch, one
 #       snapshot of the branch's files per commit (snapshots/<commit>), a
 #       `current` link to the newest, and status.json. Agents (magi-shared)
 #       read it all and write none of it. Prints the commit.
@@ -52,8 +53,12 @@ git_mirror() {
 		mv "$d/mirror.git.tmp" "$d/mirror.git"
 	else
 		[ "$(g -C "$d/mirror.git" config --get remote.origin.url)" = "$url" ] || fail "$name already mirrors another repository"
-		g -C "$d/mirror.git" fetch --quiet --prune origin "+refs/heads/$branch:refs/heads/$branch"
 	fi
+	# Work branches (work/<item-id>) come too, so a change can be reviewed before it merges; a
+	# branch deleted upstream is pruned. The pattern is fixed here, never a parameter. Only the
+	# mirrored branch gets snapshots: a work branch is read from mirror.git.
+	g -C "$d/mirror.git" fetch --quiet --prune origin \
+		"+refs/heads/$branch:refs/heads/$branch" "+refs/heads/work/*:refs/heads/work/*"
 	used=$(du -sm "$d/mirror.git" | cut -f1)
 	[ "$used" -le "$MAX_MB" ] || fail "$name is ${used} MB, over the ${MAX_MB} MB limit"
 

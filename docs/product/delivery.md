@@ -9,7 +9,7 @@
 | Id | Actor | Authority | Reaches MAGI through |
 |---|---|---|---|
 | `MNT` | Maintainer: a person with push access to the repository and the Fly deploy token | Pushes to `main` (which deploys dev), dispatches the pipeline, promotes a commit to a named environment, sets up an environment | `git push` (through the pre-push hook), `gh workflow run`, the scripts `promote.sh`, `deploy-missions.sh` and `bootstrap.sh` |
-| `CI` | The pipeline: GitHub Actions running the repository's workflows | Runs the gates on every pull request and push to `main`; deploys dev only after every gate passed; runs the nightly scan. Holds the deploy token, never the runtime secrets | `.github/workflows/`: `quality.yml` (gates, then the two deploy jobs), `deploy-control-plane.yml`, `build-execution-image.yml`, `security-nightly.yml` |
+| `CI` | The pipeline: GitHub Actions running the repository's workflows | Runs the gates on every pull request and every push to `main` or to a work branch (`work/<item-id>`); deploys dev only from `main`, after every gate passed; runs the nightly scan. Holds the deploy token, never the runtime secrets | `.github/workflows/`: `quality.yml` (gates, then the two deploy jobs), `deploy-control-plane.yml`, `build-execution-image.yml`, `security-nightly.yml` |
 
 ## Deployment: one plane, at one commit, in one environment (`deployment`)
 
@@ -34,6 +34,7 @@ The two planes deploy separately: the control plane when a push touches what its
 
 Invariants:
 - `deployment.gates-first`: Nothing deploys dev unless every gate of the pipeline passed for that commit: a red gate stops both deploy jobs *(enforced by a test)*
+- `deployment.main-only`: Only `main` deploys dev or publishes, whatever started the run: a work branch, pushed or dispatched, runs the gates and nothing more *(enforced by a test)*
 - `deployment.actions-pinned`: Every action and container a workflow runs is pinned by digest, never by a tag that can move *(enforced by a test)*
 - `deployment.image-pinned`: Missions start from the exact image built for a commit, pinned on the control plane, never from a floating tag *(enforced by review)*
 - `deployment.paths-complete`: Every file a plane's image copies is in that plane's path filter, so no change that alters an image goes undeployed *(enforced by review; **open decision:** A push whose gates failed leaves its changes undeployed until another push touches the same paths: redeploy on the next green push, or keep the dispatch as the remedy)*
