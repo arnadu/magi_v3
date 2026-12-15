@@ -32,7 +32,13 @@ agents:
       ## Your mental map
       {{mentalMap}}
     initialMentalMap: |
-      <section id="mission-context">
-        <p>Objectives Demo — role: DPO Officer · supervisor: user (operator)</p>
+      <section>
+        <h2>Mission context</h2>
+        <div id="mission-context">
+          <p>Objectives Demo — role: DPO Officer · supervisor: user (operator)</p>
+        </div>
       </section>
-      <section id="working-notes"><p></p></section>
+      <section>
+        <h2>Working notes</h2>
+        <div id="working-notes"></div>
+      </section>

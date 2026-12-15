@@ -64,12 +64,18 @@ agents:
       ## Your mental map
       {{mentalMap}}
     initialMentalMap: |
-      <section id="mission-context">
-        <p>Team: Equity Research Team — NVDA | Role: lead-analyst | Supervisor: user (operator)</p>
-        <p>Team: economist (Marco), junior-analyst (Sam), data-scientist (Lin)</p>
+      <section>
+        <h2>Mission context</h2>
+        <div id="mission-context">
+          <p>Team: Equity Research Team — NVDA | Role: lead-analyst | Supervisor: user (operator)</p>
+          <p>Team: economist (Marco), junior-analyst (Sam), data-scientist (Lin)</p>
+        </div>
       </section>
       <ul id="waiting-for"></ul>
-      <section id="working-notes"><p></p></section>
+      <section>
+        <h2>Working notes</h2>
+        <div id="working-notes"></div>
+      </section>
 
   # ─── Economist ─────────────────────────────────────────────────────────────
   - id: economist
@@ -136,14 +142,23 @@ agents:
       ## Your mental map
       {{mentalMap}}
     initialMentalMap: |
-      <section id="mission-context">
-        <p>Team: Equity Research Team — NVDA | Role: economist | Supervisor: lead-analyst (Alex)</p>
+      <section>
+        <h2>Mission context</h2>
+        <div id="mission-context">
+          <p>Team: Equity Research Team — NVDA | Role: economist | Supervisor: lead-analyst (Alex)</p>
+        </div>
       </section>
-      <section id="macro-watchlist">
-        <p>(indicators and sources — to be built during setup)</p>
+      <section>
+        <h2>Macro watchlist</h2>
+        <div id="macro-watchlist">
+          <p>(indicators and sources — to be built during setup)</p>
+        </div>
       </section>
       <ul id="waiting-for"></ul>
-      <section id="working-notes"><p></p></section>
+      <section>
+        <h2>Working notes</h2>
+        <div id="working-notes"></div>
+      </section>
 
   # ─── Junior Analyst ─────────────────────────────────────────────────────────
   - id: junior-analyst
@@ -214,14 +229,23 @@ agents:
       ## Your mental map
       {{mentalMap}}
     initialMentalMap: |
-      <section id="mission-context">
-        <p>Team: Equity Research Team — NVDA | Role: junior-analyst | Supervisor: lead-analyst (Alex)</p>
+      <section>
+        <h2>Mission context</h2>
+        <div id="mission-context">
+          <p>Team: Equity Research Team — NVDA | Role: junior-analyst | Supervisor: lead-analyst (Alex)</p>
+        </div>
       </section>
-      <section id="nvda-watchlist">
-        <p>(sources, upcoming events, product milestones — to be built during setup)</p>
+      <section>
+        <h2>Nvda watchlist</h2>
+        <div id="nvda-watchlist">
+          <p>(sources, upcoming events, product milestones — to be built during setup)</p>
+        </div>
       </section>
       <ul id="waiting-for"></ul>
-      <section id="working-notes"><p></p></section>
+      <section>
+        <h2>Working notes</h2>
+        <div id="working-notes"></div>
+      </section>
 
   # ─── Data Scientist ──────────────────────────────────────────────────────────
   - id: data-scientist
@@ -279,11 +303,20 @@ agents:
       ## Your mental map
       {{mentalMap}}
     initialMentalMap: |
-      <section id="mission-context">
-        <p>Team: Equity Research Team — NVDA | Role: data-scientist | Supervisor: lead-analyst (Alex)</p>
+      <section>
+        <h2>Mission context</h2>
+        <div id="mission-context">
+          <p>Team: Equity Research Team — NVDA | Role: data-scientist | Supervisor: lead-analyst (Alex)</p>
+        </div>
       </section>
-      <section id="infra-status">
-        <p>(scripts, data files, tracker status — to be built during setup)</p>
+      <section>
+        <h2>Infra status</h2>
+        <div id="infra-status">
+          <p>(scripts, data files, tracker status — to be built during setup)</p>
+        </div>
       </section>
       <ul id="waiting-for"></ul>
-      <section id="working-notes"><p></p></section>
+      <section>
+        <h2>Working notes</h2>
+        <div id="working-notes"></div>
+      </section>

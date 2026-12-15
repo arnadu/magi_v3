@@ -66,12 +66,31 @@ procedures (make them a skill), and current status (that is the mental map's job
 
 ## 3. Designing the mental map
 
-The initial mental map is HTML. Two kinds of content:
-- **Permanent scaffolding**: elements **without** an `id`. The agent cannot change them. Use
-  them for headings and standing facts (role, supervisor, where the work lives).
-- **Working sections**: elements **with** an `id`. The agent edits these with its mental-map
-  tools. One section per kind of state: current focus, open items, decisions taken, questions
-  for the supervisor, lessons learned.
+The initial mental map is HTML. The agent's tools reach only elements with an `id`: they
+replace or append to one, add a child to one, or remove one. So the ids decide what can change
+and how much each change costs.
+
+- **Sections carry no `id`.** A section, its heading and the line saying what belongs in it are
+  permanent: the agent cannot erase them, so the structure you designed outlasts every edit.
+  Standing facts (role, supervisor, where the work lives) are scaffolding too.
+- **Ids go on the content inside a section.** One kind of state per section: current focus,
+  open items, decisions taken, questions for the supervisor, lessons learned. A single current
+  value is a `<p id="…">` the agent replaces; a collection is a `<ul id="…">` (or `<ol>`) whose
+  entries the agent adds and removes one at a time, each with its own id. An update then
+  touches only what changed.
+- **A further layer is fixed too.** When a section has parts (audiences, concerns, areas), each
+  part is a heading or a fixed line without an id, with its own id'd list beneath it.
+
+```html
+<section>
+  <h2>Open items</h2>
+  <p>One line each: id, what, since when.</p>
+  <ul id="open-items"></ul>
+</section>
+```
+
+Never put an `id` on an element that contains a heading: one `replace` would erase the heading
+and its instructions, and one `remove` the whole section (a test checks the shipped templates).
 
 Keep it short (it is paid on every call), and state, not history: the map says where things
 stand now. Logs and finished work go to files.

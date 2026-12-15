@@ -11,7 +11,7 @@ progress in your mental map's working notes so a later turn can continue.
 ## 1. Workspace
 
 `bash $SHARED_DIR/skills/_team/repo-workspace/scripts/repo-sync.sh`. If `cursor.py get` says
-you have no cursor yet, set it to the initial cursor given in your mental map's mission context;
+you have no cursor yet, set it to the head of main (skill `repo-workspace`, "No cursor yet");
 don't move it further during onboarding.
 
 ## 2. Read, in this order

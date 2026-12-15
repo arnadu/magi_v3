@@ -85,36 +85,57 @@ agents:
       ## Your mental map
       {{mentalMap}}
     initialMentalMap: |
-      <section id="mission-context">
-        <p>Mission: Gold Macro Digest | Role: macro-analyst | Supervisor: user (operator)</p>
-        <p>Data scientist: Lin (data-scientist) — manages data factory, reports to me</p>
+      <section>
+        <h2>Mission context</h2>
+        <div id="mission-context">
+          <p>Mission: Gold Macro Digest | Role: macro-analyst | Supervisor: user (operator)</p>
+          <p>Data scientist: Lin (data-scientist) — manages data factory, reports to me</p>
+        </div>
       </section>
-      <section id="structural-forces">
-        <p>Real rates: (not yet assessed)</p>
-        <p>USD: (not yet assessed)</p>
-        <p>Inflation expectations: (not yet assessed)</p>
-        <p>Risk-off demand: (not yet assessed)</p>
-        <p>Central bank demand: (not yet assessed)</p>
-        <p>Supply / positioning: (not yet assessed)</p>
-        <p>Sentiment: (not yet assessed)</p>
-        <p>Technicals: (not yet assessed)</p>
+      <section>
+        <h2>Structural forces</h2>
+        <div id="structural-forces">
+          <p>Real rates: (not yet assessed)</p>
+          <p>USD: (not yet assessed)</p>
+          <p>Inflation expectations: (not yet assessed)</p>
+          <p>Risk-off demand: (not yet assessed)</p>
+          <p>Central bank demand: (not yet assessed)</p>
+          <p>Supply / positioning: (not yet assessed)</p>
+          <p>Sentiment: (not yet assessed)</p>
+          <p>Technicals: (not yet assessed)</p>
+        </div>
       </section>
-      <section id="conviction-state">
-        <p>Direction: NOT YET ASSESSED</p>
-        <p>Bullish score: — | Bearish score: — | Imbalance: —</p>
-        <p>Confidence: —</p>
+      <section>
+        <h2>Conviction state</h2>
+        <div id="conviction-state">
+          <p>Direction: NOT YET ASSESSED</p>
+          <p>Bullish score: — | Bearish score: — | Imbalance: —</p>
+          <p>Confidence: —</p>
+        </div>
       </section>
-      <section id="directional-imbalance">
-        <p>(key forces and intensities — to be filled on first analysis)</p>
+      <section>
+        <h2>Directional imbalance</h2>
+        <div id="directional-imbalance">
+          <p>(key forces and intensities — to be filled on first analysis)</p>
+        </div>
       </section>
-      <section id="monitoring">
-        <p>(upcoming events, data releases, catalysts to watch — to be filled on first run)</p>
+      <section>
+        <h2>Monitoring</h2>
+        <div id="monitoring">
+          <p>(upcoming events, data releases, catalysts to watch — to be filled on first run)</p>
+        </div>
       </section>
-      <section id="last-analysis">
-        <p>Last full analysis: none</p>
+      <section>
+        <h2>Last analysis</h2>
+        <div id="last-analysis">
+          <p>Last full analysis: none</p>
+        </div>
       </section>
-      <section id="last-brief">
-        <p>Last brief: none</p>
+      <section>
+        <h2>Last brief</h2>
+        <div id="last-brief">
+          <p>Last brief: none</p>
+        </div>
       </section>
 
   # ─── Lin — Data Scientist ──────────────────────────────────────────────────
@@ -206,16 +227,28 @@ agents:
       ## Your mental map
       {{mentalMap}}
     initialMentalMap: |
-      <section id="mission-context">
-        <p>Mission: Gold Macro Digest | Role: data-scientist | Supervisor: macro-analyst (Alex)</p>
+      <section>
+        <h2>Mission context</h2>
+        <div id="mission-context">
+          <p>Mission: Gold Macro Digest | Role: data-scientist | Supervisor: macro-analyst (Alex)</p>
+        </div>
       </section>
-      <section id="factory-status">
-        <p>Factory initialised: no</p>
-        <p>Last refresh: none</p>
-        <p>Known errors: none</p>
+      <section>
+        <h2>Factory status</h2>
+        <div id="factory-status">
+          <p>Factory initialised: no</p>
+          <p>Last refresh: none</p>
+          <p>Known errors: none</p>
+        </div>
       </section>
-      <section id="scheduled-jobs">
-        <p>(jobs registered via run-background — to be filled during setup)</p>
+      <section>
+        <h2>Scheduled jobs</h2>
+        <div id="scheduled-jobs">
+          <p>(jobs registered via run-background — to be filled during setup)</p>
+        </div>
       </section>
       <ul id="waiting-for"></ul>
-      <section id="working-notes"><p></p></section>
+      <section>
+        <h2>Working notes</h2>
+        <div id="working-notes"></div>
+      </section>

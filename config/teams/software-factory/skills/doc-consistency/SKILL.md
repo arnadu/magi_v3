@@ -96,7 +96,7 @@ The answers are leads, not findings: before an inconsistency becomes a `DC-NNN`,
 cites (only those) and confirm it, as you would your own. The report describes each commit from
 its brief and its answer, and its coverage is the sum of the answers' `claims`.
 
-**Sweep** (weekly, one area at a time; keep the rotation in your mental map): one section or
+**Sweep** (weekly, one area at a time: the one swept longest ago in your mental map's coverage by audience; record the date and commit when done): one section or
 family, the method applied to every claim in it.
 
 **Coverage** (monthly): the claims checklist checks that what is written is true; it cannot see

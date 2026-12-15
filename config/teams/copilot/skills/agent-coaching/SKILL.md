@@ -64,9 +64,10 @@ with a `mentalMaps` payload to correct specific sections without a full restart.
 The mental map is an HTML string, and `mentalMaps` **replaces the agent's whole map** — there
 is no per-section merge. To patch a single section:
 1. Read the current map with `ReadMentalMap({ missionId, agentId })`
-2. Identify the `<section id="...">` element to replace
-3. Build the new section HTML and splice it into the map you read, leaving every other
-   section exactly as it was (in particular `#my-objectives`, which the daemon maintains)
+2. Identify the id'd element to correct: the paragraph or list entry inside its section
+   (sections and their headings carry no id; see `agent-design`, "Designing the mental map")
+3. Build the corrected element and splice it into the map you read, leaving everything else
+   exactly as it was (in particular `#my-objectives`, which the daemon maintains)
 4. Pass the full updated HTML string in `mentalMaps: { [agentId]: fullHtml }`
 
 **Example payload** (the `…` stands for the rest of the map you read, unchanged):
@@ -76,7 +77,7 @@ is no per-section merge. To patch a single section:
   "payload": {
     "missionId": "gold-digest-001",
     "mentalMaps": {
-      "lead-analyst": "…<section id=\"status\"><p>Ready. Awaiting daily brief task.</p></section>…"
+      "lead-analyst": "…<section><h2>Status</h2><p id=\"status\">Ready. Awaiting daily brief task.</p></section>…"
     }
   }
 }

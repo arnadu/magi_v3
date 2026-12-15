@@ -174,15 +174,22 @@ The Mental Map is the agent's scratchpad and plan, not its deliverable. Delivera
 
 ### Document structure
 
-The Mental Map is HTML with stable section IDs. The agent authors prose content freely; machine-readable metadata is carried in `data-*` attributes on task items.
+The Mental Map is HTML in two layers. Sections, their headings and the line saying what belongs
+in each carry no `id`, so the agent's tools cannot erase them and the designed structure persists.
+The content inside carries the ids: a `<p id>` for a single current value, a list with an id
+whose entries each have their own id, so an edit touches only what changed. The agent authors
+prose content freely; machine-readable metadata is carried in `data-*` attributes on task items.
 
 ```html
-<section id="mission-context">
-  <!-- agent's understanding of its role, mandate, current phase, env (dev/prod) -->
+<section>
+  <h2>Mission context</h2>
+  <p>Role, mandate, supervisor, where the work lives (fixed)</p>
+  <p id="current-phase"><!-- the agent's understanding of the current phase --></p>
 </section>
 
-<section id="tasks">
-  <ol>
+<section>
+  <h2>Tasks</h2>
+  <ol id="tasks">
     <li id="task-{id}"
         class="pending|in-progress|done|blocked"
         data-priority="{0-100}"
@@ -193,14 +200,19 @@ The Mental Map is HTML with stable section IDs. The agent authors prose content 
   </ol>
 </section>
 
-<section id="working-notes">
-  <!-- free-form notes: research findings, data observations, decisions made, constraints -->
+<section>
+  <h2>Working notes</h2>
+  <div id="working-notes"><!-- research findings, observations, decisions, constraints --></div>
 </section>
 
-<section id="waiting-for">
-  <!-- items this agent is blocked on: teammate responses, human approvals, running programs -->
+<section>
+  <h2>Waiting for</h2>
+  <ul id="waiting-for"><!-- teammate responses, human approvals, running programs --></ul>
 </section>
 ```
+
+No element that contains a heading carries an `id` (a unit test checks the shipped templates and
+the mission copilot's own map).
 
 The `data-priority` attribute (0–100 continuous scale) is set by the agent during planning. Tasks are surfaced in order of priority in the system prompt.
 

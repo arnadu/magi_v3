@@ -43,13 +43,22 @@ agents:
 
       {{mentalMap}}
     initialMentalMap: |
-      <section id="mission-context">
-        <p>Role: General Assistant | Supervisor: user (operator)</p>
+      <section>
+        <h2>Mission context</h2>
+        <div id="mission-context">
+          <p>Role: General Assistant | Supervisor: user (operator)</p>
+        </div>
       </section>
-      <section id="current-task">
-        <p>Idle — awaiting instruction.</p>
+      <section>
+        <h2>Current task</h2>
+        <div id="current-task">
+          <p>Idle — awaiting instruction.</p>
+        </div>
       </section>
       <ul id="waiting-for"></ul>
-      <section id="working-notes">
-        <p></p>
+      <section>
+        <h2>Working notes</h2>
+        <div id="working-notes">
+          <p></p>
+        </div>
       </section>

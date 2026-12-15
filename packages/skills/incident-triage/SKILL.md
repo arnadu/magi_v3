@@ -42,8 +42,8 @@ Two audiences read this skill:
 After you've looked into one, decide whether it's genuinely new or a recognized recurring
 pattern you've already diagnosed:
 
-- **Genuinely new or actionable** — append a new paragraph to your mental map's `#anomaly-log`
-  section: category, what you found, what you did.
+- **Genuinely new or actionable** — add an entry to your mental map's
+  `#anomaly-log` list: category, what you found, what you did.
 - **A recognized recurring benign pattern** (same category/cause combination you've already
   diagnosed, still needing no action) — update that pattern's existing counter line in place
   ("brave-429 tool errors: 18 occurrences to date, all benign, last seen Aug 23") instead of

@@ -174,11 +174,17 @@ agents:
       {{mentalMap}}
 
     initialMentalMap: |
-      <section id="status">
-        <p>Ready. Monitoring control plane.</p>
+      <section>
+        <h2>Status</h2>
+        <div id="status">
+          <p>Ready. Monitoring control plane.</p>
+        </div>
       </section>
-      <section id="active-missions">
-        <p>No missions checked yet.</p>
+      <section>
+        <h2>Active missions</h2>
+        <div id="active-missions">
+          <p>No missions checked yet.</p>
+        </div>
       </section>
       <h2>Anomaly log</h2>
       <p>Hard-severity anomalies relayed from missions (crashes, limit breaches, failed jobs,

@@ -31,6 +31,9 @@ The cursors live in `$SHARED_DIR/reports/review-cursor.json`, one entry per agen
 
 - **The triage is a hint, not a verdict.** A file marked `skip` can still matter (a test that
   was deleted, a doc that now contradicts the code). Read the commit message and decide.
+- **No cursor yet: start at the head of main.** When you join, set your cursor to the clone's
+  `HEAD` and review what comes after it. The history before you joined is a sweep's job, not a
+  change review's.
 - **Move the cursor only past what you reviewed.** If you stop part-way through a long range,
   set the cursor to the last commit you finished and say so in the report.
 - **Large ranges**: review in batches of the 60 the script prints, writing one report per batch.

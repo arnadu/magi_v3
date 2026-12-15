@@ -64,7 +64,7 @@ the user refers to tasks by these ids.
 |---|---|---|---|
 | T-01 | SEC | appsec | Onboard: clone the repository, read the security documents, practices and ADRs, write your system-model notes, set your review cursor (skill appsec-onboarding) |
 | T-02 | SEC-2 | appsec | Baseline register: import the open findings of docs/security/findings.md and the open security-labelled issues, with your assessment of each |
-| T-03 | SEC-1 | appsec | First change review: the commits from your initial cursor to HEAD, then move the cursor |
+| T-03 | SEC-1 | appsec | First change review: set your cursor (head of main if you have none), review the commits after it, then move the cursor |
 | T-04 | SEC-4 | appsec | Supply-chain baseline: advisory triage of production and development dependencies |
 | T-05 | SEC-5 | appsec | Design review of docs/plans/software-factory-requirements.md: production access (A), gateway (G), governance engine (E), egress (H), source control (B); a verdict and security requirements per deliverable |
 | T-06 | SEC-3 | appsec | First drift sweep: compare the security documents (threat model, trust boundaries, findings tracker) with the code |
@@ -72,9 +72,9 @@ the user refers to tasks by these ids.
 | T-08 | SEC-7 | appsec | Costed security backlog from the register and the roadmap's security items |
 | T-09 | SEC | appsec | First weekly summary to the user |
 | CR-01 | CODE | code-reviewer | Onboard: clone, read the CLAUDE.md files and docs/practices, set your review cursor |
-| CR-02 | CODE | code-reviewer | First change review: the commits from your initial cursor to HEAD |
+| CR-02 | CODE | code-reviewer | First change review: set your cursor (head of main if you have none), review the commits after it |
 | DC-01 | DOCS | documenter | Onboard: clone, read the documentation map (README, spec, user guide, docs/), set your review cursor |
-| DC-02 | DOCS | documenter | First check of the commits from your initial cursor to HEAD |
+| DC-02 | DOCS | documenter | First check: set your cursor (head of main if you have none), check the commits after it |
 | DC-03 | DOCS | documenter | First sweep: USER_GUIDE.md and the security documents |
 
 ## 3. Schedules — CreateScheduledMessage, one call each (cron in UTC)

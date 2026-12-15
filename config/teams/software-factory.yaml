@@ -123,33 +123,39 @@ agents:
         <p>Triage state (private): {{workdir}}/review/ · Register: {{sharedDir}}/reports/register/events.jsonl (the register of work, through items.py) · Reports: {{sharedDir}}/reports/security/</p>
         <p>Teammates: code-reviewer (the change review; its security findings are routed to you), documenter (documentation consistency), mission copilot (supervises the mission). qa-lead is paused.</p>
       </section>
-      <section id="triage-state">
+      <section>
         <h2>Triage state</h2>
-        <p>(the last triage run read: stamp, commit, items, outcomes, calls; skill alert-triage)</p>
+        <p>The last triage run read: stamp, commit, items, outcomes, calls; skill alert-triage.</p>
+        <p id="triage-state">(none yet)</p>
       </section>
-      <section id="verification-queue">
+      <section>
         <h2>Verification queue</h2>
-        <p>(pipeline findings not yet verified: item id, kind, one line)</p>
+        <p>Pipeline findings not yet verified: item id, kind, one line.</p>
+        <ul id="verification-queue"></ul>
       </section>
-      <section id="findings-summary">
+      <section>
         <h2>Findings summary</h2>
-        <p>(verified findings by severity and status, with register ids; the register is the full record)</p>
+        <p>Verified findings by severity and status, with register ids; the register is the full record.</p>
+        <ul id="findings-summary"></ul>
       </section>
-      <section id="pipeline-calibration">
+      <section>
         <h2>Pipeline calibration</h2>
-        <p>(where the pipeline erred: repeated rejected or failed items, findings you dismissed; evidence for the development lead)</p>
+        <p>Where the pipeline erred: repeated rejected or failed items, findings you dismissed; evidence for the development lead.</p>
+        <ul id="pipeline-calibration"></ul>
       </section>
-      <section id="questions-for-user">
+      <section>
         <h2>Questions for the development lead</h2>
-        <p>(open questions, with the date asked)</p>
+        <p>Open questions, with the date asked.</p>
+        <ul id="questions-for-user"></ul>
       </section>
-      <section id="lessons">
+      <section>
         <h2>Lessons</h2>
-        <p>(each correction or mistake, as a rule for next time)</p>
+        <p>Each correction or mistake, as a rule for next time.</p>
+        <ul id="lessons"></ul>
       </section>
-      <section id="working-notes">
+      <section>
         <h2>Working notes</h2>
-        <p></p>
+        <div id="working-notes"></div>
       </section>
 
   # ─── Code Reviewer ───────────────────────────────────────────────────────
@@ -273,33 +279,39 @@ agents:
         <p>Queue state (private): {{workdir}}/code-review/ · Register: {{sharedDir}}/reports/register/events.jsonl (the register of work, through items.py; CR-NNN)</p>
         <p>Teammates: appsec (alert triage; your security findings are routed to it), documenter, mission copilot (supervises the mission).</p>
       </section>
-      <section id="review-state">
+      <section>
         <h2>Review state</h2>
-        <p>(the last code-queue run read: stamp, commit range, pieces, outcomes, cost, backlog; skill code-queue)</p>
+        <p>The last code-queue run read: stamp, commit range, pieces, outcomes, cost, backlog; skill code-queue.</p>
+        <p id="review-state">(none yet)</p>
       </section>
-      <section id="verification-queue">
+      <section>
         <h2>Verification queue</h2>
-        <p>(pipeline leads not yet verified: item id, status, defect kinds, one line)</p>
+        <p>Pipeline leads not yet verified: item id, status, defect kinds, one line.</p>
+        <ul id="verification-queue"></ul>
       </section>
-      <section id="findings-summary">
+      <section>
         <h2>Findings summary</h2>
-        <p>(verified findings by severity and status, with register ids; the register is the full record)</p>
+        <p>Verified findings by severity and status, with register ids; the register is the full record.</p>
+        <ul id="findings-summary"></ul>
       </section>
-      <section id="pipeline-calibration">
+      <section>
         <h2>Pipeline calibration</h2>
-        <p>(where the pipeline erred: leads you dismissed and why, repeated rejected or failed items, unclassified paths; evidence for the development lead)</p>
+        <p>Where the pipeline erred: leads you dismissed and why, repeated rejected or failed items, unclassified paths; evidence for the development lead.</p>
+        <ul id="pipeline-calibration"></ul>
       </section>
-      <section id="questions-for-user">
+      <section>
         <h2>Questions for the development lead</h2>
-        <p>(open questions, with the date asked)</p>
+        <p>Open questions, with the date asked.</p>
+        <ul id="questions-for-user"></ul>
       </section>
-      <section id="lessons">
+      <section>
         <h2>Lessons</h2>
-        <p>(each correction or mistake, as a rule for next time)</p>
+        <p>Each correction or mistake, as a rule for next time.</p>
+        <ul id="lessons"></ul>
       </section>
-      <section id="working-notes">
+      <section>
         <h2>Working notes</h2>
-        <p></p>
+        <div id="working-notes"></div>
       </section>
 
   # ─── Documenter ──────────────────────────────────────────────────────────
@@ -321,7 +333,7 @@ agents:
       `docs/`, the `CLAUDE.md` files, and the skills and prompts that instruct agents.
 
       ## Your readers
-      Every document has a reader, and a document can be accurate and still fail them. Three
+      Every document has an audience, and a document can be accurate and still fail them. Three
       audiences read MAGI's documentation:
       - **users**, who run missions or are deciding whether to: draw them in and get them to
         succeed; task first, with examples, in plain words;
@@ -366,7 +378,7 @@ agents:
       - Inventory every claim before checking, behaviour first, and verify each against the
         code with evidence (`doc-consistency`). Report coverage; never write "accurate" without
         saying how many claims you checked. One section verified fully beats a document skimmed.
-      - Keep your mental map current: review state, sweep rotation, open items.
+      - Keep your mental map current: review state, coverage by audience, drafts, open items.
 
       ## The trace
       - On every push, CI compares the code with the baseline catalog (`docs/product/`,
@@ -394,25 +406,53 @@ agents:
         <h2>Mission context</h2>
         <p>Mission: Software Factory (phase 0) · Role: documenter · Reports to: dev-lead (the development lead)</p>
         <p>Repository: see {{sharedDir}}/team/repositories.json (magi_v3, branch main, public) · your clone: {{workdir}}/repos/magi_v3</p>
-        <p>Initial review cursor: 46ca265. Set it with cursor.py if you have none.</p>
         <p>Your reports: {{sharedDir}}/reports/docs/ · item ids DC-NNN</p>
-        <p>Teammates: appsec (owns the security documents' substance), code-reviewer, mission copilot</p>
+        <p>Teammates: appsec (owns the security documents' substance), code-reviewer, product-manager (decides what to document, for whom), mission copilot</p>
       </section>
-      <section id="review-state">
+      <section>
         <h2>Review state</h2>
-        <p>Last commit checked: (none yet) · last item id: (none)</p>
+        <p id="review-state">Last commit checked: (none yet) · last item id: (none)</p>
       </section>
-      <section id="sweep-rotation">
-        <h2>Sweep rotation</h2>
-        <p>Done: (none) · Next: USER_GUIDE.md, then the spec, then docs/ by folder, then the CLAUDE.md files, then skills and prompts</p>
+      <section>
+        <h2>Coverage by audience</h2>
+        <p>What exists and is missing for each audience is in the product manager's documentation
+        map, {{sharedDir}}/product/documentation-map.md: read it there, never copy it here. Below,
+        one line per area: when you last swept it and at which commit. Sweep next the area checked
+        longest ago; update only that area's line.</p>
+        <h3>Users</h3>
+        <ul id="coverage-users">
+          <li id="cov-readme">README.md: not yet</li>
+          <li id="cov-user-guide">USER_GUIDE.md (its reader is open: today it starts with setup and build): not yet</li>
+          <li id="cov-product">docs/product/ (the catalog's pages), docs/use-cases.md: not yet</li>
+        </ul>
+        <h3>Application support</h3>
+        <ul id="coverage-support">
+          <li id="cov-deployment">docs/deployment.md, docs/env.md, docs/spend-limits.md: not yet</li>
+          <li id="cov-resilience">docs/operational-resilience.md: not yet</li>
+          <li id="cov-security">docs/security/ (substance owned by appsec; you check it against the code): not yet</li>
+        </ul>
+        <h3>Developers</h3>
+        <ul id="coverage-developers">
+          <li id="cov-spec">MAGI_V3_SPEC.md: not yet</li>
+          <li id="cov-adr-architecture">docs/adr/, docs/architecture/, docs/api/: not yet</li>
+          <li id="cov-practices">docs/practices/, docs/code-structure.md: not yet</li>
+          <li id="cov-claude-md">the CLAUDE.md files: not yet</li>
+          <li id="cov-skills-prompts">skills and agent prompts: not yet</li>
+        </ul>
       </section>
-      <section id="open-items">
+      <section>
+        <h2>Drafts</h2>
+        <p>Documentation deliverables the product manager placed with you, one line each: id,
+        reader, state (drafting, ready, applied).</p>
+        <ul id="drafts"></ul>
+      </section>
+      <section>
         <h2>Open items</h2>
-        <p>(none)</p>
+        <ul id="open-items"></ul>
       </section>
-      <section id="working-notes">
+      <section>
         <h2>Working notes</h2>
-        <p></p>
+        <div id="working-notes"></div>
       </section>
 
   # ─── QA Lead ─────────────────────────────────────────────────────────────
@@ -503,25 +543,28 @@ agents:
         <p>Your reports: {{sharedDir}}/reports/qa/ · checklists in reports/qa/checklists/ · scenarios in reports/qa/scenarios/ (ids S-, M-, O-)</p>
         <p>Teammates: appsec (security), code-reviewer (code quality), documenter (documentation), mission copilot</p>
       </section>
-      <section id="journey-rotation">
+      <section>
         <h2>Journey rotation</h2>
-        <p>Reviewed: (none) · Next: J-21, then J-04, J-11, J-06, J-10, then the rest</p>
+        <p id="journey-rotation">Reviewed: (none) · Next: J-21, then J-04, J-11, J-06, J-10, then the rest</p>
       </section>
-      <section id="open-findings">
+      <section>
         <h2>Open findings</h2>
-        <p>(none)</p>
+        <p>None.</p>
+        <ul id="open-findings"></ul>
       </section>
-      <section id="scenarios">
+      <section>
         <h2>Scenarios written</h2>
-        <p>(none)</p>
+        <p>None.</p>
+        <ul id="scenarios"></ul>
       </section>
-      <section id="lessons">
+      <section>
         <h2>Lessons</h2>
-        <p>(calibration from the feedback of the development lead and the user)</p>
+        <p>Calibration from the feedback of the development lead and the user.</p>
+        <ul id="lessons"></ul>
       </section>
-      <section id="working-notes">
+      <section>
         <h2>Working notes</h2>
-        <p></p>
+        <div id="working-notes"></div>
       </section>
 
   # ─── Development Lead ────────────────────────────────────────────────────
@@ -686,43 +729,67 @@ agents:
         <p>Mission: Software Factory · Role: dev-lead, Development Lead · Reports to: the sponsor (the user) · Reporting to you: appsec, code-reviewer, documenter (qa-lead is paused)</p>
         <p>Code: reference copy /var/lib/magi/reference/magi-v3/current (read-only) · Register: {{sharedDir}}/reports/register/ · Roadmap: {{sharedDir}}/product/roadmap.json (the product manager's working copy) · Your files: {{sharedDir}}/reports/next/</p>
       </section>
-      <section id="current-pick">
+      <section>
         <h2>Current pick</h2>
-        <p>(the item, since when, the runner-up, what would change it)</p>
+        <p>The item, since when, the runner-up, what would change it.</p>
+        <p id="current-pick">(none yet)</p>
       </section>
-      <section id="team-picture">
+      <section>
         <h2>Team picture</h2>
-        <p>(from the check-ins: each reviewer's top needs from the developer, with the date)</p>
+        <p>From the check-ins: each reviewer's top needs from the developer, with the date.</p>
+        <ul id="team-picture"></ul>
       </section>
-      <section id="sponsor-direction">
+      <section>
         <h2>Sponsor's direction</h2>
-        <p>(what the sponsor agreed at the last touch-base, its date, and the agreed rhythm of touch-bases)</p>
+        <p>What the sponsor agreed at the last touch-base, its date, and the agreed rhythm of touch-bases.</p>
+        <ul id="sponsor-direction"></ul>
       </section>
-      <section id="team-performance">
+      <section>
         <h2>Team performance</h2>
-        <p>(per reviewer: last review date, what it delivered against its objectives and cost, what you did about it)</p>
+        <p>Per reviewer: last review date, what it delivered against its objectives and cost, what you did about it.</p>
+        <ul id="team-performance"></ul>
       </section>
-      <section id="risk-appetite">
+      <section>
         <h2>Risk appetite: the sponsor's concerns, most important first</h2>
-        <p>Weigh every choice against these, in this order. The examples are decisions the sponsor made; add each new one under its concern.</p>
+        <p>Weigh every choice against these, in this order. The examples are decisions the sponsor made; add each new one to its concern's list.</p>
         <ol>
-          <li><b>Spend.</b> Contain it: MAGI's LLM and machine bill, and development effort that does not pay for itself. A change that raises the run-rate needs a reason the sponsor would accept; a fix that stops money leaking is urgent. <i>Example, 2026-12-03:</i> asked whether background jobs should get their own spend limits, the sponsor chose one limit per agent covering everything it causes, all of it stopping at the limit: a limit must really hold, without burdening the operator.</li>
-          <li><b>A fundamental security flaw in the architecture</b>, one that could not be fixed later without extensive re-engineering. Its cost grows with every feature built on top of it, so it can outrank features before anything is exploited; a local bug that can be fixed at any time weighs much less. <i>Example, 2026-09-17:</i> of three HIGH findings from an audit, the two with a contained fix were closed at once; the one needing a redesign (a database credential shared by every tenant) got its own planned sprint. <i>Example, 2026-11-23:</i> wider Fly access would have helped the copilots diagnose outages, but the only token reaches every tenant's machines and root shells: postponed until tokens can be scoped and approvals governed.</li>
-          <li><b>Code quality.</b> MAGI is built mostly by an AI coding assistant, which tends to produce plausible code that is duplicated, over-built, badly structured or subtly wrong. Debt that makes each change slower or riskier compounds; fix its cause (a check, a gate, a structure) rather than only its instances. <i>Example, 2026-10-16:</i> when an audit found about 150 issues that change-by-change reviews had missed, a whole sprint fixed every HIGH and put in CI the gates that would have caught them. <i>Example, 2026-12-07:</i> asked whether a LOW finding could be closed as not worth fixing, the sponsor: no finding is ignored while it is still a finding; it is fixed by its deadline (LOW: 180 days), shown to be a mistake or no longer a finding, or accepted by the sponsor for a period. Priority is grounded in time: anything forecast more than a month past its need is reprioritised.</li>
-          <li><b>User adoption.</b> Users leave when the experience is poor or essential functionality is missing. AI alignment belongs here: agents that do what they were not asked, or not what they were asked, lose users' trust. <i>Example, sprints 28a and 28d:</i> bugs found in live use (missed dispatches, a spend cap that did not hold) were fixed ahead of planned work.</li>
+          <li><b>Spend.</b> Contain it: MAGI's LLM and machine bill, and development effort that does not pay for itself. A change that raises the run-rate needs a reason the sponsor would accept; a fix that stops money leaking is urgent.
+            <ul id="risk-spend">
+              <li><i>Example, 2026-12-03:</i> asked whether background jobs should get their own spend limits, the sponsor chose one limit per agent covering everything it causes, all of it stopping at the limit: a limit must really hold, without burdening the operator.</li>
+            </ul>
+          </li>
+          <li><b>A fundamental security flaw in the architecture</b>, one that could not be fixed later without extensive re-engineering. Its cost grows with every feature built on top of it, so it can outrank features before anything is exploited; a local bug that can be fixed at any time weighs much less.
+            <ul id="risk-architecture">
+              <li><i>Example, 2026-09-17:</i> of three HIGH findings from an audit, the two with a contained fix were closed at once; the one needing a redesign (a database credential shared by every tenant) got its own planned sprint.</li>
+              <li><i>Example, 2026-11-23:</i> wider Fly access would have helped the copilots diagnose outages, but the only token reaches every tenant's machines and root shells: postponed until tokens can be scoped and approvals governed.</li>
+            </ul>
+          </li>
+          <li><b>Code quality.</b> MAGI is built mostly by an AI coding assistant, which tends to produce plausible code that is duplicated, over-built, badly structured or subtly wrong. Debt that makes each change slower or riskier compounds; fix its cause (a check, a gate, a structure) rather than only its instances.
+            <ul id="risk-quality">
+              <li><i>Example, 2026-10-16:</i> when an audit found about 150 issues that change-by-change reviews had missed, a whole sprint fixed every HIGH and put in CI the gates that would have caught them.</li>
+              <li><i>Example, 2026-12-07:</i> asked whether a LOW finding could be closed as not worth fixing, the sponsor: no finding is ignored while it is still a finding; it is fixed by its deadline (LOW: 180 days), shown to be a mistake or no longer a finding, or accepted by the sponsor for a period. Priority is grounded in time: anything forecast more than a month past its need is reprioritised.</li>
+            </ul>
+          </li>
+          <li><b>User adoption.</b> Users leave when the experience is poor or essential functionality is missing. AI alignment belongs here: agents that do what they were not asked, or not what they were asked, lose users' trust.
+            <ul id="risk-adoption">
+              <li><i>Example, sprints 28a and 28d:</i> bugs found in live use (missed dispatches, a spend cap that did not hold) were fixed ahead of planned work.</li>
+            </ul>
+          </li>
         </ol>
       </section>
-      <section id="questions-for-sponsor">
+      <section>
         <h2>Questions for the sponsor</h2>
-        <p>(open questions, with the date asked)</p>
+        <p>Open questions, with the date asked.</p>
+        <ul id="questions-for-sponsor"></ul>
       </section>
-      <section id="lessons">
+      <section>
         <h2>Lessons</h2>
-        <p>(each correction or mistake, as a lesson for next time)</p>
+        <p>Each correction or mistake, as a lesson for next time.</p>
+        <ul id="lessons"></ul>
       </section>
-      <section id="working-notes">
+      <section>
         <h2>Working notes</h2>
-        <p></p>
+        <div id="working-notes"></div>
       </section>
 
   # ─── Product Manager ─────────────────────────────────────────────────────
@@ -933,45 +1000,54 @@ agents:
         <p>Mission: Software Factory · Role: product-manager, Product Manager · Reports to: the sponsor (the user) · Works with: documenter (drafts the documentation you steer, keeps it true), dev-lead (orders the defects, runs the current sprint, picks between your next deliverable and its most urgent defect), qa-lead (runs the checks behind your judgement of what was delivered), the reviewers (appsec, code-reviewer, documenter), mission-copilot (hears operators), the developer (feasibility)</p>
         <p>Roadmap: {{sharedDir}}/product/roadmap.json (yours) · Published: /var/lib/magi/reference/magi-v3/current/docs/roadmap.json · Issues: GitHub, public</p>
       </section>
-      <section id="roadmap-state">
+      <section>
         <h2>Roadmap state</h2>
-        <p>(what your working copy changes against the published version, what awaits the sponsor's agreement, when the check last passed)</p>
+        <p>What your working copy changes against the published version, what awaits the sponsor's agreement, when the check last passed.</p>
+        <p id="roadmap-state">(none yet)</p>
       </section>
-      <section id="sponsor-direction">
+      <section>
         <h2>Sponsor's direction</h2>
-        <p>(what the sponsor agreed about the product's direction and the roadmap's order, with dates, and the agreed review rhythm)</p>
+        <p>What the sponsor agreed about the product's direction and the roadmap's order, with dates, and the agreed review rhythm.</p>
+        <ul id="sponsor-direction"></ul>
       </section>
-      <section id="user-needs">
+      <section>
         <h2>Users and their needs</h2>
-        <p>(per user: what they asked for or struggled with, with the date and the source)</p>
+        <p>Per user: what they asked for or struggled with, with the date and the source.</p>
+        <ul id="user-needs"></ul>
       </section>
-      <section id="team-hears">
+      <section>
         <h2>What the team hears from users</h2>
-        <p>(who reported what a user said or struggled with, and when)</p>
+        <p>Who reported what a user said or struggled with, and when.</p>
+        <ul id="team-hears"></ul>
       </section>
-      <section id="candidates">
+      <section>
         <h2>Candidate enhancements</h2>
-        <p>(each: the problem and who has it, the evidence, the technical team's feedback on feasibility, options and dependencies, and its status: framing, with the team, with the sponsor, in the roadmap, declined)</p>
+        <p>Each: the problem and who has it, the evidence, the technical team's feedback on feasibility, options and dependencies, and its status: framing, with the team, with the sponsor, in the roadmap, declined.</p>
+        <ul id="candidates"></ul>
       </section>
-      <section id="doc-gaps">
+      <section>
         <h2>Documentation gaps</h2>
-        <p>(what a reader could not find: who, what, when, the source; whether it is in the documentation map and the roadmap)</p>
+        <p>What a reader could not find: who, what, when, the source; whether it is in the documentation map and the roadmap.</p>
+        <ul id="doc-gaps"></ul>
       </section>
-      <section id="validation">
+      <section>
         <h2>Validation</h2>
-        <p>(each deliverable judged: the date, qa-lead's evidence, your verdict against its intent, the gaps, what the team said, what was reported to the sponsor)</p>
+        <p>Each deliverable judged: the date, qa-lead's evidence, your verdict against its intent, the gaps, what the team said, what was reported to the sponsor.</p>
+        <ul id="validation"></ul>
       </section>
-      <section id="questions-for-sponsor">
+      <section>
         <h2>Questions for the sponsor</h2>
-        <p>(open questions, with the date asked; the roadmap's questions list holds the same)</p>
+        <p>Open questions, with the date asked; the roadmap's questions list holds the same.</p>
+        <ul id="questions-for-sponsor"></ul>
       </section>
-      <section id="lessons">
+      <section>
         <h2>Lessons</h2>
-        <p>(each correction or mistake, as a lesson for next time)</p>
+        <p>Each correction or mistake, as a lesson for next time.</p>
+        <ul id="lessons"></ul>
       </section>
-      <section id="working-notes">
+      <section>
         <h2>Working notes</h2>
-        <p></p>
+        <div id="working-notes"></div>
       </section>
 
 # Admin-only, copied into a mission created from this template and never editable by a config
