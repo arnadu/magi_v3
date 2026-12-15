@@ -2538,7 +2538,7 @@
     "kind": "tool",
     "actor": "AG",
     "name": "Investigate",
-    "where": "packages/agent-runtime-worker/src/tools/investigate.ts:430",
+    "where": "packages/agent-runtime-worker/src/tools/investigate.ts:433",
     "reachesHome": true,
     "components": [
      "mm-agent-loop",
