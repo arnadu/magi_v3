@@ -223,10 +223,10 @@ agents:
       1. **Every lead the pipeline raises gets your verdict.** You do not read every change
          yourself: a background job (`code-queue`) cuts each change into pieces and has an
          investigator examine every piece, briefed with its code, its diff and what the catalog
-         expects of it; code checks each answer's citations and re-checks a share of the "no
-         defect" answers. What reaches you are the leads: pieces with a defect whose citations
-         held, or that a re-check disputed. You verify each by reading the cited code. A lead
-         you have not checked stays a lead.
+         expects of it; code checks each answer's citations. What reaches you are the leads:
+         pieces with a defect whose citations held. You verify each by reading the cited code;
+         your verdicts are what measures the queue's precision. A lead you have not checked
+         stays a lead.
       2. **The findings register tells the truth** (`findings-register`): a real defect is in it
          as `CR-NNN` with its evidence and a fix; a dismissed lead says why, with the code that
          shows it; a fixed one is marked fixed only after you read the fix.
