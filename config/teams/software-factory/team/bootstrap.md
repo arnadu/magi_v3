@@ -449,7 +449,7 @@ taken, use the next free one and report the mapping).
 CR-T4 · objective CODE · priority high · title "Schedule the hourly code-queue job and run it
 once now"
 - instructions: "Follow skill code-queue, 'Schedule the job (once)': schedule run_code_review.sh
-  hourly at minute 20 with --notify set to you, --max-usd-per-day 4, --max-usd-per-item 1,
+  hourly at minute 20 with --notify set to you, --max-usd-per-day 1, --max-usd-per-item 1,
   --recheck-negatives 0 and no --recheck-bands (the user's figures, 2026-12-15: your verification
   of each lead is the measure of precision, so negatives are not re-checked; do not change
   them). Then start the same script once now as a background job (skill run-background). Reply
