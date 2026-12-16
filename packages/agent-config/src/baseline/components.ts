@@ -292,6 +292,7 @@ export const COMPONENTS: readonly Component<ComponentId>[] = [
 			"job-*",
 			"tool-api-server.ts",
 			"schedule-ingest.ts",
+			"schedule-spec.ts",
 			"platform-tasks.ts",
 		],
 	},

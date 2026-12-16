@@ -26,6 +26,7 @@ set -euo pipefail
 SHARED_DIR="$1"
 WORKDIR="$2"
 shift 2
+ARGS=("$@")
 MAX_CALLS=40
 MAX_MINUTES=12
 MAX_USD_PER_DAY=2
@@ -54,6 +55,11 @@ SK="$SHARED_DIR/skills/_team/alert-triage"
 OUT="$WORKDIR/review"
 mkdir -p "$OUT"
 chmod 700 "$OUT"
+# One run at a time on this state: a second one stops at once rather than race the first.
+if [[ -z "${MAGI_RUN_LOCKED:-}" ]]; then
+  MAGI_RUN_LOCKED=1 exec python3 "$SHARED_DIR/skills/_platform/review-pipeline/scripts/run_locked.py" \
+    "$OUT/.run.lock" bash "$0" "$SHARED_DIR" "$WORKDIR" "${ARGS[@]}"
+fi
 python3 "$SK/scripts/produce_items.py" --reference magi-v3 --out "$OUT/items.jsonl" \
   --dependencies "$OUT/dependencies.json"
 python3 "$SHARED_DIR/skills/_platform/review-pipeline/scripts/review.py" \

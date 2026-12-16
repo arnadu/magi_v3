@@ -34,8 +34,14 @@ runs/<stamp>/findings.json and summary.json. Prints the summary. Stops starting 
 investigations once --max-calls, the time or the day's budget is reached, the Tool API
 refuses one for a spend cap, or three in a row have failed (the provider down or out of credit);
 the items left are recorded as deferred.
+
+One run at a time per state: a run holds an exclusive lock on <state>/.lock, and a run that
+finds it held stops at once (exit 0, saying so). A store that no longer parses is kept aside
+(verdicts.json.corrupt-<stamp>) and every verdict that still parses is recovered; the others are
+reviewed again as new items.
 """
 import argparse
+import fcntl
 import hashlib
 import json
 import os
@@ -560,10 +566,56 @@ def recheck_counts(outcomes) -> dict:
 
 
 def _write_json(path: str, value) -> None:
-    tmp = f"{path}.tmp"
+    tmp = f"{path}.tmp.{os.getpid()}"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(value, f, indent=1)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, path)
+
+
+# A top-level entry of the store as json.dump(indent=1) writes it: one space, the key, the value.
+_STORE_ENTRY = re.compile(r'^ ("(?:[^"\\]|\\.)*"): ', re.M)
+
+
+def load_store(path: str, now: float) -> tuple:
+    """(store, a note when it had to be recovered). A store that does not parse (two runs once
+    wrote it at the same time) is kept aside, and each entry that still parses on its own and
+    looks like a verdict is recovered; the others are reviewed again as new."""
+    if not os.path.exists(path):
+        return {}, None
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    try:
+        return json.loads(text), None
+    except ValueError as e:
+        problem = str(e)
+    aside = f"{path}.corrupt-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime(now))}"
+    os.replace(path, aside)
+    decoder, store, entries = json.JSONDecoder(), {}, 0
+    for m in _STORE_ENTRY.finditer(text):
+        entries += 1
+        try:
+            key = json.loads(m.group(1))
+            value, _ = decoder.raw_decode(text, m.end())
+        except ValueError:
+            continue
+        if isinstance(value, dict) and "status" in value and key not in store:
+            store[key] = value
+    _write_json(path, store)
+    return store, (f"the store did not parse ({problem}); kept aside as {os.path.basename(aside)}; "
+                   f"recovered {len(store)} of about {entries} verdicts, the rest are reviewed again")
+
+
+def hold_state(state_dir: str):
+    """The state's lock, held until the process ends; None when another run holds it."""
+    f = open(os.path.join(state_dir, ".lock"), "a")  # noqa: SIM115 — held for the run's life
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        f.close()
+        return None
+    return f
 
 
 def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> int:
@@ -599,11 +651,15 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
         investigate = magi_tool.investigate
 
     os.makedirs(a.state, exist_ok=True)
+    lock = hold_state(a.state)
+    if lock is None:
+        print(f"review: another run is working {a.state}; this one stops (nothing reviewed)",
+              file=sys.stderr)
+        return 0
     store_path = os.path.join(a.state, "verdicts.json")
-    store = {}
-    if os.path.exists(store_path):
-        with open(store_path, encoding="utf-8") as f:
-            store = json.load(f)
+    store, recovered = load_store(store_path, time.time())
+    if recovered:
+        print(f"review: {recovered}", file=sys.stderr)
     try:
         ref = load_reference(a.reference, a.reference_root, a.reference_wait_seconds)
     except ReferenceNotReady as e:
@@ -640,7 +696,8 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
                    1 for i in items if store.get(i["id"], {}).get("status") == "over-budget"),
                    set_aside=sum(
                    1 for i in items if store.get(i["id"], {}).get("status") == "set-aside")),
-               **({"overrideNotes": override_notes} if override_notes else {})}
+               **({"overrideNotes": override_notes} if override_notes else {}),
+               **({"storeRecovered": recovered} if recovered else {})}
     _write_json(os.path.join(out_dir, "summary.json"), summary)
     with open(os.path.join(a.state, "ledger.jsonl"), "a", encoding="utf-8") as f:
         for o in outcomes:

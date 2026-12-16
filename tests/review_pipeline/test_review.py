@@ -436,6 +436,45 @@ def test_main_writes_the_store_the_findings_the_summary_and_the_ledger(w, capsys
     assert json.loads(ledger[0])["status"] == "finding"
 
 
+def test_a_second_run_on_the_same_state_stops_at_once(w, capsys):
+    """One run at a time per state: two runs together once corrupted a store."""
+    items = w.tmp / "items.jsonl"
+    items.write_text(json.dumps(ITEM) + "\n")
+    state = w.tmp / "state"
+    state.mkdir()
+    held = review.hold_state(str(state))
+    assert held is not None
+    w.answers = [REAL]
+    rc = review.main(["--items", str(items), "--kinds", str(w.kinds), "--state", str(state),
+                      "--reference", "repo"], investigate=w.investigate,
+                     reference_root=str(w.refroot))
+    assert rc == 0
+    assert "another run is working" in capsys.readouterr().err
+    assert not (state / "verdicts.json").exists() and w.answers == [REAL]  # nothing investigated
+    held.close()
+
+
+def test_a_corrupt_store_is_kept_aside_and_what_still_parses_is_recovered(w, capsys):
+    state = w.tmp / "state"
+    state.mkdir()
+    good = {"cs-1": {"status": "negative", "deps": []}, "cs-3": {"status": "finding", "deps": []},
+            "cs-4": {"status": "negative", "deps": []}}
+    text = json.dumps(good, indent=1)
+    # Two writers interleaved: the middle entry is cut and another's bytes run on.
+    cut = text.index('"cs-3"') + 30
+    broken = text[:cut] + '"deps": [{"dep' + text[cut:]
+    (state / "verdicts.json").write_text(broken)
+    with pytest.raises(ValueError):
+        json.loads(broken)
+
+    store, note = review.load_store(str(state / "verdicts.json"), 0)
+    assert set(store) == {"cs-1", "cs-4"}
+    assert "recovered 2 of about 3 verdicts" in note
+    assert (state / "verdicts.json.corrupt-19700101T000000Z").read_text() == broken
+    assert json.loads((state / "verdicts.json").read_text()) == store
+    assert review.load_store(str(state / "verdicts.json"), 0) == (store, None)
+
+
 def test_skill_paths_may_be_relative_to_the_descriptor(w):
     w.kind("rel", skill="../SKILL.md", recheck_skill="../RECHECK.md")
     k = review.load_kinds(str(w.kinds))["rel"]

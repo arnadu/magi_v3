@@ -26,6 +26,7 @@ set -euo pipefail
 SHARED_DIR="$1"
 WORKDIR="$2"
 shift 2
+ARGS=("$@")
 MAX_CALLS=40
 MAX_MINUTES=12
 MAX_USD_PER_DAY=4
@@ -52,6 +53,15 @@ TRIAGE="$SHARED_DIR/skills/_team/alert-triage/scripts"
 OUT="$WORKDIR/code-review"
 mkdir -p "$OUT"
 chmod 700 "$OUT"
+# One run at a time over the same state (main's, or one branch's): two runs together once
+# corrupted the verdicts. The whole run, producer included, holds the lock (run_locked.py).
+if [[ -z "${MAGI_RUN_LOCKED:-}" ]]; then
+  LOCK_DIR="$OUT"
+  [[ -n "$BRANCH" ]] && LOCK_DIR="$OUT/branches/${BRANCH#work/}"
+  mkdir -p "$LOCK_DIR"
+  MAGI_RUN_LOCKED=1 exec python3 "$SHARED_DIR/skills/_platform/review-pipeline/scripts/run_locked.py" \
+    "$LOCK_DIR/.run.lock" bash "$0" "$SHARED_DIR" "$WORKDIR" "${ARGS[@]}"
+fi
 review() {  # review <reference> <run dir>
   python3 "$SHARED_DIR/skills/_platform/review-pipeline/scripts/review.py" \
     --items "$2/items.jsonl" --kinds "$SK/kinds" --state "$2/state" \

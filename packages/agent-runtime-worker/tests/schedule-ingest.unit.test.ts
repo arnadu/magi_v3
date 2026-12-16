@@ -9,6 +9,7 @@ import {
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
+	renameSync,
 	rmSync,
 	symlinkSync,
 	unlinkSync,
@@ -485,6 +486,47 @@ describe("claimJobFires", () => {
 		docs[0].pendingFire = { dueAt, requestedAt: NOW };
 		await ing.claimJobFires();
 		expect(existsSync(join(dirs.queue, `${id}.json`))).toBe(false);
+	});
+
+	it("never runs a schedule on top of itself: a fire while its earlier occurrence is queued (or held) or running is skipped", async () => {
+		const { db, docs } = fakeDb();
+		const first = new Date(NOW.getTime() - 2 * 3600_000);
+		const ing = await seedJob(db, docs, first);
+		expect((await ing.claimJobFires()).fired).toEqual(["nightly.refresh"]);
+		const dirs = jobDirs(sharedDir);
+		const firstId = jobFireId("nightly.refresh", first);
+
+		// Still queued (an agent over its spend cap leaves it there): the next fire is skipped.
+		const second = new Date(NOW.getTime() - 3600_000);
+		docs[0].pendingFire = { dueAt: second, requestedAt: NOW };
+		const r = await ing.claimJobFires();
+		expect(r.fired).toEqual([]);
+		expect(r.skippedBusy).toEqual(["nightly.refresh"]);
+		expect(readdirSync(dirs.queue)).toEqual([`${firstId}.json`]);
+		expect(docs[0].pendingFire).toBeUndefined();
+
+		// Running: skipped too.
+		mkdirSync(dirs.running, { recursive: true });
+		renameSync(
+			join(dirs.queue, `${firstId}.json`),
+			join(dirs.running, `${firstId}.json`),
+		);
+		docs[0].pendingFire = { dueAt: second, requestedAt: NOW };
+		expect((await ing.claimJobFires()).skippedBusy).toEqual([
+			"nightly.refresh",
+		]);
+
+		// Finished: the next fire runs. Another schedule whose label starts the same is not a match.
+		unlinkSync(join(dirs.running, `${firstId}.json`));
+		writeFileSync(
+			join(dirs.running, `nightly_refresh-full-${first.getTime()}.json`),
+			"{}",
+		);
+		docs[0].pendingFire = { dueAt: second, requestedAt: NOW };
+		expect((await ing.claimJobFires()).fired).toEqual(["nightly.refresh"]);
+		expect(readdirSync(dirs.queue)).toEqual([
+			`${jobFireId("nightly.refresh", second)}.json`,
+		]);
 	});
 
 	it("runs once a fire held while the mission was suspended: lateness counts from the stamp, not the due time (mission.suspend-holds)", async () => {

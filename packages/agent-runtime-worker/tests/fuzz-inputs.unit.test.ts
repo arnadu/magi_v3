@@ -22,7 +22,7 @@ import fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { APP_NAME_RE, checkAppRequest } from "../src/app-requests.js";
 import { resolveInside } from "../src/safe-path.js";
-import { validateScheduleSpec } from "../src/schedule-ingest.js";
+import { validateScheduleSpec } from "../src/schedule-spec.js";
 import { checkToolArguments, MAX_REJECTION_CHARS } from "../src/tool-args.js";
 
 // Properties run hundreds of cases: under the parallel suite they need more than the 5 s default.

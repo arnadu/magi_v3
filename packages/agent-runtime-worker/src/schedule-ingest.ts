@@ -22,7 +22,10 @@
  *      `dueAt`. A stamp left unclaimed over MAX_JOB_FIRE_LATENESS_MS is
  *      skipped with a `scheduling-failure` anomaly. Counted from the stamp,
  *      not the due time: a suspended mission's fires are stamped at its
- *      resume and must run once (ADR-0042).
+ *      resume and must run once (ADR-0042). A schedule never runs on top of
+ *      itself: a fire while its earlier occurrence is still queued (a job
+ *      held for its agent's spend cap stays queued) or running is skipped,
+ *      so a hold that lifts starts one run, not every occurrence it held.
  *
  * Trust: a schedule file is agent-authored input acted on by the daemon. The
  * same rules as `job-runner.ts` apply — the author is the file's owner uid
@@ -38,11 +41,10 @@
 
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { join } from "node:path";
 import {
 	entryFile,
 	SCHEDULE_ORIGIN,
-	type ScheduledJobSpec,
 	type ScheduledMessageDoc,
 	storedCollection,
 	type TeamConfig,
@@ -52,9 +54,9 @@ import type { AnomalyRecorder } from "./anomaly.js";
 import type { JobSpec } from "./job-recovery.js";
 import { enqueuePrivateJob, jobDirs } from "./job-runner.js";
 import { MISSION_COPILOT_AGENT_ID } from "./mission-copilot.js";
-import { resolveDeliverAt } from "./mission-copilot-schedule-input.js";
 import { ensureDropDir } from "./safe-drop-dir.js";
 import { ownerOfRequestFile } from "./safe-owned-file.js";
+import { type Parsed, validateScheduleSpec } from "./schedule-spec.js";
 
 /** File stem = label. Lower-case slug so it is safe as a label, a job-id prefix and a path component. */
 export const SCHEDULE_LABEL_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -62,8 +64,6 @@ export const SCHEDULES_DIRNAME = "schedules";
 const MAX_SCHEDULE_FILE_BYTES = 64 * 1024;
 /** A job fire older than this when the daemon finally sees it is skipped, not run. */
 export const MAX_JOB_FIRE_LATENESS_MS = 6 * 3600_000;
-const MAX_ARGS = 64;
-const MAX_ARG_LEN = 4096;
 
 export interface ScheduleIngestDeps {
 	sharedDir: string;
@@ -92,6 +92,8 @@ export interface IngestSummary {
 export interface FireSummary {
 	fired: string[];
 	skippedLate: string[];
+	/** Schedules whose earlier occurrence is still queued, held or running: this one is skipped. */
+	skippedBusy: string[];
 }
 
 /** Partial unique index so two ticks (or a crash mid-insert) cannot create two documents for one label. */
@@ -112,142 +114,6 @@ export function jobFireId(label: string, dueAt: Date): string {
 }
 
 // ---------------------------------------------------------------------------
-// Validation
-// ---------------------------------------------------------------------------
-
-type ParsedMessage = {
-	kind: "message";
-	to: string[];
-	subject: string;
-	body: string;
-	cron: string;
-	deliverAt: Date;
-};
-type ParsedJob = {
-	kind: "job";
-	jobSpec: ScheduledJobSpec;
-	cron: string;
-	deliverAt: Date;
-};
-type Parsed = ParsedMessage | ParsedJob;
-type Rejected = { reject: string };
-
-function isStringArray(v: unknown, max: number, maxLen: number): v is string[] {
-	return (
-		Array.isArray(v) &&
-		v.length <= max &&
-		v.every((s) => typeof s === "string" && s.length <= maxLen)
-	);
-}
-
-function validateJobSpec(
-	js: unknown,
-	owner: string,
-	roster: ReadonlySet<string>,
-): ScheduledJobSpec | Rejected {
-	if (!js || typeof js !== "object" || Array.isArray(js)) {
-		return { reject: "jobSpec must be an object" };
-	}
-	const j = js as Record<string, unknown>;
-	if (j.agentId !== owner) {
-		return {
-			reject: `jobSpec.agentId "${String(j.agentId)}" but the file is owned by "${owner}" — a scheduled job runs as whoever created the schedule`,
-		};
-	}
-	if (typeof j.scriptPath !== "string" || !isAbsolute(j.scriptPath)) {
-		return { reject: "jobSpec.scriptPath must be an absolute path" };
-	}
-	const args = j.args ?? [];
-	if (!isStringArray(args, MAX_ARGS, MAX_ARG_LEN)) {
-		return {
-			reject: `jobSpec.args must be up to ${MAX_ARGS} strings of at most ${MAX_ARG_LEN} characters`,
-		};
-	}
-	const spec: ScheduledJobSpec = {
-		agentId: owner,
-		scriptPath: j.scriptPath,
-		args,
-	};
-	if (j.notifyAgentId !== undefined) {
-		const notifyAgentId = String(j.notifyAgentId);
-		if (!roster.has(notifyAgentId)) {
-			return {
-				reject: `jobSpec.notifyAgentId "${notifyAgentId}" is not an agent of this mission`,
-			};
-		}
-		spec.notifyAgentId = notifyAgentId;
-	}
-	if (j.notifySubject !== undefined) {
-		const notifySubject = String(j.notifySubject);
-		if (notifySubject.length > 200) {
-			return { reject: "jobSpec.notifySubject must be at most 200 characters" };
-		}
-		spec.notifySubject = notifySubject;
-	}
-	return spec;
-}
-
-function validateMessageFields(
-	spec: Record<string, unknown>,
-	roster: ReadonlySet<string>,
-): Omit<ParsedMessage, "kind" | "cron" | "deliverAt"> | Rejected {
-	if (!isStringArray(spec.to, 20, 128) || spec.to.length === 0) {
-		return { reject: "to must name 1–20 recipients" };
-	}
-	const to = [...new Set(spec.to.map((t) => t.trim()).filter(Boolean))];
-	const unknown = to.filter((t) => !roster.has(t));
-	if (unknown.length > 0) {
-		return {
-			reject: `unknown recipient(s) ${unknown.join(", ")} — not agents of this mission`,
-		};
-	}
-	const { subject, body } = spec;
-	if (typeof subject !== "string" || !subject.trim() || subject.length > 200) {
-		return { reject: "subject must be 1–200 characters" };
-	}
-	if (typeof body !== "string" || !body.trim() || body.length > 20_000) {
-		return { reject: "body must be 1–20000 characters" };
-	}
-	return { to, subject, body };
-}
-
-/**
- * Validate one parsed file against the roster and the author. Returns the
- * sanitised spec (only the fields the platform acts on) or the refusal.
- */
-export function validateScheduleSpec(
-	raw: unknown,
-	label: string,
-	owner: string,
-	roster: ReadonlySet<string>,
-	now: () => Date,
-): Parsed | Rejected {
-	if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-		return { reject: "not a JSON object" };
-	}
-	const spec = raw as Record<string, unknown>;
-	if (spec.label !== undefined && spec.label !== label) {
-		return {
-			reject: `label "${String(spec.label)}" does not match the file name "${label}"`,
-		};
-	}
-	if (typeof spec.cron !== "string" || !spec.cron.trim()) {
-		return { reject: "cron is required (5-field expression)" };
-	}
-	const when = resolveDeliverAt(undefined, spec.cron, () => now().getTime());
-	if ("error" in when) return { reject: when.error };
-	const common = { cron: spec.cron, deliverAt: when.deliverAt };
-
-	if (spec.jobSpec !== undefined) {
-		const jobSpec = validateJobSpec(spec.jobSpec, owner, roster);
-		if ("reject" in jobSpec) return jobSpec;
-		return { kind: "job", jobSpec, ...common };
-	}
-	const message = validateMessageFields(spec, roster);
-	if ("reject" in message) return message;
-	return { kind: "message", ...message, ...common };
-}
-
 /** Hash of the fields the platform acts on (plus the author), so a whitespace edit does not re-arm. */
 function specHashOf(parsed: Parsed, owner: string): string {
 	const { deliverAt: _ignored, ...rest } = parsed;
@@ -510,6 +376,25 @@ async function ingestSchedules(ctx: IngestContext): Promise<IngestSummary> {
 	return summary;
 }
 
+/**
+ * The job id of an earlier occurrence of `label` still queued (a job held for its agent's spend
+ * cap stays queued) or running, or null. A schedule never runs on top of itself: occurrences
+ * that piled up behind a hold would otherwise all start at once when it lifts, over the same
+ * state.
+ */
+function earlierOccurrence(sharedDir: string, label: string): string | null {
+	const dirs = jobDirs(sharedDir);
+	const prefix = `${label.replace(/\./g, "_")}-`;
+	const isOwn = (f: string) =>
+		f.startsWith(prefix) && /^\d+\.json$/.test(f.slice(prefix.length));
+	for (const d of [dirs.queue, dirs.running]) {
+		if (!existsSync(d)) continue;
+		const found = readdirSync(d).find(isOwn);
+		if (found) return found.slice(0, -".json".length);
+	}
+	return null;
+}
+
 function alreadyFired(sharedDir: string, jobId: string): boolean {
 	const dirs = jobDirs(sharedDir);
 	return [dirs.queue, dirs.running, dirs.status, dirs.failed].some((d) =>
@@ -518,7 +403,7 @@ function alreadyFired(sharedDir: string, jobId: string): boolean {
 }
 
 async function claimJobFires(ctx: IngestContext): Promise<FireSummary> {
-	const summary: FireSummary = { fired: [], skippedLate: [] };
+	const summary: FireSummary = { fired: [], skippedLate: [], skippedBusy: [] };
 	const docs = await ctx.col
 		.find({ ...ctx.base, kind: "job", pendingFire: { $exists: true } })
 		.toArray();
@@ -546,6 +431,17 @@ async function claimJobFires(ctx: IngestContext): Promise<FireSummary> {
 			continue;
 		}
 		const jobId = jobFireId(doc.label, dueAt);
+		const earlier = alreadyFired(ctx.deps.sharedDir, jobId)
+			? null
+			: earlierOccurrence(ctx.deps.sharedDir, doc.label);
+		if (earlier) {
+			await ack();
+			summary.skippedBusy.push(doc.label);
+			ctx.log(
+				`[daemon:scheduler] Skipped job schedule "${doc.label}" due ${dueAt.toISOString()}: its earlier occurrence ${earlier} is still queued or running, and a schedule never runs on top of itself`,
+			);
+			continue;
+		}
 		if (!alreadyFired(ctx.deps.sharedDir, jobId)) {
 			const spec: JobSpec = { id: jobId, ...doc.jobSpec };
 			try {
