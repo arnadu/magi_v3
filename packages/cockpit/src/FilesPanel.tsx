@@ -24,7 +24,7 @@ import {
 import { JsonNode } from "./JsonTree";
 import { LoadError, useLoadError } from "./load-error";
 import { Markdown } from "./Markdown";
-import { parseCsv } from "./markdown";
+import { parseCsv } from "./markdown-render";
 import { useFileNode } from "./use-file-node";
 
 const joinPath = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);

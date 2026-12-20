@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCsv, renderMarkdown } from "../src/markdown";
+import { parseCsv, renderMarkdown } from "../src/markdown-render";
 
 describe("renderMarkdown", () => {
 	it("renders a GFM table with alignment", () => {

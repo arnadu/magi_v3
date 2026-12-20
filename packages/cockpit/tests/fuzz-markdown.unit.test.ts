@@ -9,7 +9,7 @@
 import fc from "fast-check";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
-import { renderMarkdown } from "../src/markdown";
+import { renderMarkdown } from "../src/markdown-render";
 
 const RUNS = {
 	seed: Number(process.env.FAST_CHECK_SEED ?? 20261124),

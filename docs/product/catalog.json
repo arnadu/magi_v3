@@ -457,7 +457,7 @@
 			"root": "packages/cockpit/src",
 			"paths": [
 				"Markdown.tsx",
-				"markdown.ts",
+				"markdown-render.ts",
 				"JsonTree.tsx",
 				"LoadingView.tsx",
 				"load-error.tsx",

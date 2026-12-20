@@ -166,7 +166,7 @@ export const SECURITY_INVARIANTS: readonly Invariant[] = [
 			{
 				kind: "runtime",
 				where:
-					"cockpit/src/markdown.ts: renderMarkdown (escapes text, allow-lists link schemes)",
+					"cockpit/src/markdown-render.ts: renderMarkdown (escapes text, allow-lists link schemes)",
 			},
 			{
 				kind: "runtime",

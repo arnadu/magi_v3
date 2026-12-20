@@ -49,7 +49,7 @@
 | `ui-copilot` | Copilot panel | 2 | Talking to the copilot, confirming its proposals, its transcripts, files, limits and settings | `packages/cockpit/src` | `Copilot*.tsx`, `copilot/` |
 | `ui-apps` | Apps | 2 | The Apps tab: a mission's apps, their state, Open, copy the URL, start and stop; opening an app again when the apps host sends the operator back | `packages/cockpit/src` | `AppsPanel.tsx`, `open-app-param.ts`, `use-open-app-from-url.ts` |
 | `ui-api` | Cockpit API client | 1 | Every call from the cockpit to the control plane, and the polling around them | `packages/cockpit/src` | `api/`, `data.ts`, `use-api-resource.ts`, `use-visible-poll.ts` |
-| `ui-kit` | Cockpit building blocks | 1 | Shared display pieces: Markdown, JSON trees, loading and error states, the resizable message box | `packages/cockpit/src` | `Markdown.tsx`, `markdown.ts`, `JsonTree.tsx`, `LoadingView.tsx`, `load-error.tsx`, `InputResizeGrip.tsx`, `use-input-resize.ts` |
+| `ui-kit` | Cockpit building blocks | 1 | Shared display pieces: Markdown, JSON trees, loading and error states, the resizable message box | `packages/cockpit/src` | `Markdown.tsx`, `markdown-render.ts`, `JsonTree.tsx`, `LoadingView.tsx`, `load-error.tsx`, `InputResizeGrip.tsx`, `use-input-resize.ts` |
 
 ## Shared
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { renderMarkdown } from "./markdown";
+import { renderMarkdown } from "./markdown-render";
 
 // Lazy, shared (module-level) loaders: mermaid and katex are both sizeable
 // libraries (katex alone is ~260KB minified), so neither is in the main

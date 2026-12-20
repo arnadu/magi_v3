@@ -512,7 +512,7 @@ export const COMPONENTS: readonly Component<ComponentId>[] = [
 		root: UI,
 		paths: [
 			"Markdown.tsx",
-			"markdown.ts",
+			"markdown-render.ts",
 			"JsonTree.tsx",
 			"LoadingView.tsx",
 			"load-error.tsx",
