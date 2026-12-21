@@ -758,6 +758,27 @@
   "findings": 0
  },
  {
+  "id": "sec.own-authority",
+  "scope": "security",
+  "text": "Code runs with an agent's authority only if that agent or the platform wrote it: a job's spec and script, an app's code and a task's check come from the agent itself, its own workdir or a read-only skill tier, so no agent can make its code run as another.",
+  "enforcedBy": [
+   {
+    "kind": "runtime",
+    "where": "agent-runtime-worker/src/job-runner.ts: startJob (a spec runs as the owner of its file, never as the agent it names)"
+   },
+   {
+    "kind": "runtime",
+    "where": "agent-runtime-worker/src/agent-runner-work-orders.ts: resolveCheckScript (a task's check only from a team or platform skill)"
+   },
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": null,
+  "open": "A job's script and an app's code may still lie anywhere in shared/, which every agent can write (A-001): the job runner to accept only the agent's workdir and the read-only skill tiers (warning first, then refusing), and an app that only reads to run as an identity that holds no authority",
+  "findings": 0
+ },
+ {
   "id": "sec.confirmed-effects",
   "scope": "security",
   "text": "Every change the control copilot makes, and every GitHub write from either copilot, is a proposal the operator confirms. The mission copilot changes only its own mission, within its ceilings, and reports each change to the operator.",
@@ -1026,6 +1047,19 @@
   "id": "register-item.history-kept",
   "scope": "mission:software-factory",
   "text": "Every change is an event appended to the log, never an edit of an earlier one; a line that breaks the schema or the policy is reported and does not count.",
+  "enforcedBy": [
+   {
+    "kind": "test"
+   }
+  ],
+  "decidedBy": "ADR-0043",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "register-item.addressed-by",
+  "scope": "mission:software-factory",
+  "text": "An item names the roadmap deliverables that address it, each saying how; an item may be addressed by several deliverables and a deliverable may address several items. A link is added, changed or removed without losing the others, and names a deliverable of the roadmap.",
   "enforcedBy": [
    {
     "kind": "test"
