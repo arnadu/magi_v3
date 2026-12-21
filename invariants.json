@@ -705,7 +705,7 @@
   "enforcedBy": [
    {
     "kind": "runtime",
-    "where": "cockpit/src/markdown.ts: renderMarkdown (escapes text, allow-lists link schemes)"
+    "where": "cockpit/src/markdown-render.ts: renderMarkdown (escapes text, allow-lists link schemes)"
    },
    {
     "kind": "runtime",
