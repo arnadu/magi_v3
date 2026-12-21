@@ -10,8 +10,16 @@ set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
-echo "[pre-push] Running npm run verify…"
-if ! npm run verify --silent; then
+# On macOS the unit tests that exercise the daemon's isolation (getfacl/setfacl, a temp directory
+# that is not behind a symlink) cannot pass, so verify runs in a Linux container there.
+if [ "$(uname -s)" = Darwin ]; then
+	echo "[pre-push] Running npm run verify in the Linux container (scripts/linux/verify.sh)…"
+	verify=(bash scripts/linux/verify.sh npm run verify --silent)
+else
+	echo "[pre-push] Running npm run verify…"
+	verify=(npm run verify --silent)
+fi
+if ! "${verify[@]}"; then
     echo ""
     echo "[pre-push] BLOCKED: fix the failures above before pushing."
     exit 1

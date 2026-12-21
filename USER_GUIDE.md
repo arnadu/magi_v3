@@ -259,6 +259,23 @@ npm run trace              # compare the code with the catalog; reports in analy
 (cd tests/review_pipeline && python3 -m pytest -q)
 ```
 
+### On macOS
+
+The daemon's isolation rests on Linux (`getfacl`/`setfacl`, pool users from `setup-dev.sh`), so
+about 30 unit tests cannot pass on a Mac, and a mission daemon cannot run there with its
+isolation. Run the checks in a Linux container instead, with a Docker engine such as Colima
+(`brew install colima docker docker-buildx`, then `colima start`):
+
+```bash
+bash scripts/linux/verify.sh                        # npm run verify, on Linux
+bash scripts/linux/verify.sh npm test -- <file>     # any other command
+```
+
+The pre-push hook does this by itself on macOS. Only the files git sees are sent into the
+container (never `secrets.env`, `.env` or `.env.data-keys`); dependencies and build output are
+kept in the `magi-linux-work` volume between runs (`docker volume rm magi-linux-work` to start
+clean).
+
 Run a single integration test file:
 
 ```bash
