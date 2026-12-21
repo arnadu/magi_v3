@@ -206,6 +206,24 @@ export const SECURITY_INVARIANTS: readonly Invariant[] = [
 		],
 	},
 	{
+		id: "sec.own-authority",
+		text: "Code runs with an agent's authority only if that agent or the platform wrote it: a job's spec and script, an app's code and a task's check come from the agent itself, its own workdir or a read-only skill tier, so no agent can make its code run as another.",
+		enforcedBy: [
+			{
+				kind: "runtime",
+				where:
+					"agent-runtime-worker/src/job-runner.ts: startJob (a spec runs as the owner of its file, never as the agent it names)",
+			},
+			{
+				kind: "runtime",
+				where:
+					"agent-runtime-worker/src/agent-runner-work-orders.ts: resolveCheckScript (a task's check only from a team or platform skill)",
+			},
+			{ kind: "test" },
+		],
+		open: "A job's script and an app's code may still lie anywhere in shared/, which every agent can write (A-001): the job runner to accept only the agent's workdir and the read-only skill tiers (warning first, then refusing), and an app that only reads to run as an identity that holds no authority",
+	},
+	{
 		id: "sec.confirmed-effects",
 		text: "Every change the control copilot makes, and every GitHub write from either copilot, is a proposal the operator confirms. The mission copilot changes only its own mission, within its ceilings, and reports each change to the operator.",
 		enforcedBy: [

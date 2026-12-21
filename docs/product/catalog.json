@@ -2841,6 +2841,11 @@
 			"enforced": true
 		},
 		{
+			"id": "sec.own-authority",
+			"text": "Code runs with an agent's authority only if that agent or the platform wrote it: a job's spec and script, an app's code and a task's check come from the agent itself, its own workdir or a read-only skill tier, so no agent can make its code run as another.",
+			"enforced": true
+		},
+		{
 			"id": "sec.confirmed-effects",
 			"text": "Every change the control copilot makes, and every GitHub write from either copilot, is a proposal the operator confirms. The mission copilot changes only its own mission, within its ceilings, and reports each change to the operator.",
 			"enforced": true

@@ -132,7 +132,7 @@ describe("task.terms-guarded: what a work order may require, and who sets it", (
 		expect(text(stranger)).toContain("not an agent of this mission");
 	});
 
-	it("refuses a check script outside the read-only tiers", async () => {
+	it("sec.own-authority: refuses a check script outside the read-only tiers", async () => {
 		const { add } = tools(createFakeObjectivesRepository(), "user");
 		symlinkSync(
 			"/etc/passwd",

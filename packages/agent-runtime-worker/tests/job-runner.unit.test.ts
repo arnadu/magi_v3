@@ -239,7 +239,7 @@ describe("runPendingJobs — agent-submitted specs", () => {
 		expect(checked).toEqual(["a1"]);
 	});
 
-	it("refuses a spec whose agentId is not the file's owner — it would run as the other agent", async () => {
+	it("sec.own-authority: refuses a spec whose agentId is not the file's owner — it would run as the other agent", async () => {
 		const d = deps();
 		pending(d, spec({ scriptPath: script(), agentId: "a2" }), UID_A1);
 		await runPendingJobs(d);
