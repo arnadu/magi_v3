@@ -162,3 +162,79 @@ def test_the_item_in_progress_heads_the_line(tmp_path, monkeypatch):
     assert lead("start", "CR-002", "--note", "on it") == 0
     found, _ = items.replay(tmp_path)
     assert [i["id"] for i in items.in_line(found)] == ["CR-002", "CR-001"]
+
+
+def test_an_item_is_addressed_by_several_deliverables_each_saying_how(tmp_path, monkeypatch, capsys):
+    """register-item.addressed-by: links add up (many to many), a link says how, and one can be removed."""
+    assert opened(tmp_path, monkeypatch) == 0
+    lead = lambda *a: run(tmp_path, "dev-lead", monkeypatch, *a)  # noqa: E731
+    assert lead("place", "CR-018", "--top", "--note", "a", "--deliverable", "review-before-merge",
+                "--how", "the queue reviews the branch") == 0
+    assert lead("place", "CR-018", "--note", "b", "--deliverable", "truncation-fix",
+                "--how", "raises the cap") == 0
+    assert lead("place", "CR-018", "--note", "c", "--deliverable", "truncation-fix",
+                "--how", "pages the result instead") == 0
+    found, problems = items.replay(tmp_path)
+    assert problems == []
+    assert found["CR-018"]["deliverables"] == [
+        {"id": "review-before-merge", "how": "the queue reviews the branch"},
+        {"id": "truncation-fix", "how": "pages the result instead"},
+    ], "a second deliverable is added, not swapped in; linking one again changes its how"
+
+    assert run(tmp_path, "code-reviewer", monkeypatch, "update", "CR-018",
+               "--unlink", "review-before-merge", "--note", "not this one") == 0, "its owner may unlink"
+    assert [d["id"] for d in items.replay(tmp_path)[0]["CR-018"]["deliverables"]] == ["truncation-fix"]
+
+    capsys.readouterr()
+    assert run(tmp_path, "code-reviewer", monkeypatch, "show", "CR-018") == 0
+    out = capsys.readouterr().out
+    assert "addressed by truncation-fix: pages the result instead" in out
+    assert "history:" in out, "show keeps the history"
+
+
+def test_a_link_the_register_cannot_record_is_refused(tmp_path, monkeypatch, capsys):
+    """register-item.addressed-by: a link needs its how, goes with open, update or place, and names a deliverable."""
+    assert opened(tmp_path, monkeypatch) == 0
+    lead = lambda *a: run(tmp_path, "dev-lead", monkeypatch, *a)  # noqa: E731
+    assert lead("place", "CR-018", "--top", "--note", "a", "--deliverable", "truncation-fix") == 1
+    assert lead("place", "CR-018", "--top", "--note", "a", "--how", "raises the cap") == 1
+    assert lead("place", "CR-018", "--top", "--note", "a", "--unlink", "truncation-fix") == 1
+    assert lead("place", "CR-018", "--top", "--note", "a", "--deliverable", "Not A Slug",
+                "--how", "x") == 1, "the schema refuses an id that is not a deliverable's"
+    assert lead("start", "CR-018", "--note", "a", "--deliverable", "truncation-fix", "--how", "x") == 1
+    err = capsys.readouterr().err
+    assert "needs --how" in err and "goes with --deliverable" in err and "not linked" in err
+    assert "deliverables are linked with open, update, place" in err
+    assert "deliverables" not in items.replay(tmp_path)[0]["CR-018"]
+
+
+def test_check_reports_a_link_to_a_deliverable_the_roadmap_lacks(tmp_path, monkeypatch, capsys):
+    """register-item.addressed-by: a link names a deliverable of the roadmap."""
+    reg, roadmap = tmp_path / "register", tmp_path / "roadmap.json"
+    roadmap.write_text(json.dumps({"deliverables": [{"id": "truncation-fix"}]}))
+    assert opened(reg, monkeypatch) == 0
+    assert run(reg, "dev-lead", monkeypatch, "place", "CR-018", "--top", "--note", "a",
+               "--deliverable", "truncation-fix", "--how", "raises the cap") == 0
+    assert run(reg, "dev-lead", monkeypatch, "check", "--roadmap", str(roadmap)) == 0
+    assert run(reg, "code-reviewer", monkeypatch, "update", "CR-018", "--deliverable", "documentation-upkeep",
+               "--how", "keeps the docs true") == 0
+    capsys.readouterr()
+    assert run(reg, "dev-lead", monkeypatch, "check") == 0, "without --roadmap, links are not checked"
+    assert run(reg, "dev-lead", monkeypatch, "check", "--roadmap", str(roadmap)) == 1
+    assert "CR-018: linked to documentation-upkeep, which is not a deliverable" in capsys.readouterr().out
+
+
+def test_a_link_event_as_the_mission_first_wrote_it_still_replays(tmp_path):
+    """register-item.history-kept: the links written in the Software Factory before items.py had
+    --deliverable (2026-12-19) are valid events, so no line of the log is rewritten."""
+    (tmp_path / "events.jsonl").write_text("\n".join(json.dumps(e) for e in [
+        {"at": "2026-12-15T23:47:25Z", "by": "code-reviewer", "id": "CR-049", "move": "open",
+         "kind": "finding", "title": "a defect", "owner": "code-reviewer", "area": "code",
+         "severity": "LOW", "foundOn": "2026-12-15"},
+        {"at": "2026-12-19T12:41:02Z", "by": "dev-lead", "id": "CR-049", "move": "place",
+         "note": "n-to-n model", "rank": 1.0, "deliverables": [
+             {"id": "review-before-merge", "how": "fixes spend-report.mjs String.replace"}]},
+    ]) + "\n")
+    found, problems = items.replay(str(tmp_path))
+    assert problems == []
+    assert found["CR-049"]["deliverables"][0]["id"] == "review-before-merge"

@@ -61,6 +61,11 @@ export const REGISTER_SEVERITIES = [
 
 const text = (max: number) => z.string().min(1).max(max);
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** A roadmap deliverable's id, as docs/roadmap.json spells it. */
+const deliverableId = z
+	.string()
+	.max(100)
+	.regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 
 export const RegisterEventSchema = z
 	.object({
@@ -101,10 +106,20 @@ export const RegisterEventSchema = z
 			.array(z.string().regex(/^(F-\d{3,}|#\d+|cs-\d+)$/))
 			.max(10)
 			.optional(),
-		/** The deliverable this item belongs to. */
-		parent: z
-			.string()
-			.regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+		/**
+		 * The deliverable this item belongs to: a defect found on that deliverable's work branch,
+		 * which holds its merge. Not what addresses the item (that is `deliverables`).
+		 */
+		parent: deliverableId.optional(),
+		/**
+		 * The roadmap deliverables that address this item, each with how it does. Many to many: an
+		 * ask may take several deliverables, a deliverable answers several asks. Each event that
+		 * changes the links carries the whole list (items.py computes it), so the replay's "the
+		 * later value wins" keeps every link.
+		 */
+		deliverables: z
+			.array(z.object({ id: deliverableId, how: text(2000) }).strict())
+			.max(20)
 			.optional(),
 		/** A commit (fix) or a mail (a decision) the move rests on. */
 		ref: text(200).optional(),

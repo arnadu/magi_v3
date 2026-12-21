@@ -7,10 +7,14 @@
     items.py <register-dir> note|update|reclassify|place|start|fix|confirm|reopen|close <id> [fields]
              --note "..." [--ref <commit or mail>] [--reason "accepted risk"] [--parent <id>]
     items.py <register-dir> place <id> (--top | --bottom | --before <id> | --after <id>) --note "why here"
+    items.py <register-dir> open|update|place <id> [--deliverable <id> --how "what it does for this"]
+             [--unlink <deliverable id> ...]   the deliverables that address the item, many to many
     items.py <register-dir> show <id>          the item and its history
     items.py <register-dir> list [--open] [--owner <agent>] [--json]
                                                --open: the development lead's line, in order
-    items.py <register-dir> check              every line valid, every move allowed when it was made
+    items.py <register-dir> check [--roadmap <roadmap.json>]
+                                               every line valid, every move allowed when it was made;
+                                               with --roadmap, every linked deliverable exists
 
 The log is `<register-dir>/events.jsonl`, one JSON event per line; an item's state is the replay
 of its events, each field an event carries overriding the earlier value. Each event is checked
@@ -34,7 +38,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LOG = "events.jsonl"
 OPEN_STATES = ("verified", "placed", "in progress", "fixed")
 FIELDS = ("kind", "title", "owner", "area", "severity", "route", "where", "found", "foundOn",
-          "path", "verified", "fixProposed", "aliases", "parent", "ref", "reason", "rank")
+          "path", "verified", "fixProposed", "aliases", "parent", "ref", "reason", "rank",
+          "deliverables")
+LINK_MOVES = ("open", "update", "place")
 
 
 def load_json(name):
@@ -265,6 +271,37 @@ def event_from(a, by):
     return ev
 
 
+def linked(current, add=None, how=None, unlink=()):
+    """The item's whole list of deliverables after linking `add` (with `how`; an existing link to
+    it gets the new `how`) and removing `unlink`. An event carries the whole list, since the
+    replay keeps the later value of a field. Raises ValueError on a link it cannot make."""
+    if add and not how:
+        raise ValueError(f"--deliverable {add} needs --how: what it does for this item")
+    if how and not add:
+        raise ValueError("--how goes with --deliverable")
+    links = [dict(d) for d in current or []]
+    missing = [u for u in unlink if u not in {d["id"] for d in links}]
+    if missing:
+        raise ValueError(f"not linked: {', '.join(missing)}")
+    links = [d for d in links if d["id"] not in unlink]
+    if add:
+        old = next((d for d in links if d["id"] == add), None)
+        if old:
+            old["how"] = how
+        else:
+            links.append({"id": add, "how": how})
+    return links
+
+
+def unknown_deliverables(items, roadmap_path):
+    """Links to a deliverable the roadmap does not have."""
+    with open(roadmap_path, encoding="utf-8") as f:
+        known = {d["id"] for d in json.load(f).get("deliverables", [])}
+    return [f"{i['id']}: linked to {d['id']}, which is not a deliverable of {roadmap_path}"
+            for i in sorted(items.values(), key=lambda i: i["id"])
+            for d in i.get("deliverables", []) if d["id"] not in known]
+
+
 # ── reading ──────────────────────────────────────────────────────────────────
 
 def show(item):
@@ -274,6 +311,8 @@ def show(item):
         if item.get(f):
             v = item[f]
             lines.append(f"  {f}: {', '.join(v) if isinstance(v, list) else v}")
+    for d in item.get("deliverables", []):
+        lines.append(f"  addressed by {d['id']}: {d['how']}")
     lines.append("  history:")
     for h in item["history"]:
         extra = "".join(f" [{k} {h[k]}]" for k in ("reason", "ref") if h.get(k))
@@ -291,6 +330,10 @@ def main(argv):
         ap.add_argument(f"--{flag}")
     ap.add_argument("--where", action="append")
     ap.add_argument("--alias", action="append")
+    ap.add_argument("--deliverable")
+    ap.add_argument("--how")
+    ap.add_argument("--unlink", action="append", default=[])
+    ap.add_argument("--roadmap")
     ap.add_argument("--open", action="store_true")
     where = ap.add_mutually_exclusive_group()
     where.add_argument("--top", action="store_true")
@@ -303,6 +346,8 @@ def main(argv):
     if a.cmd in ("list", "check"):
         items, problems = replay(a.register)
         if a.cmd == "check":
+            if a.roadmap:
+                problems += unknown_deliverables(items, a.roadmap)
             print("\n".join(problems) if problems else f"sound: {len(items)} items")
             return 1 if problems else 0
         chosen = [i for i in items.values()
@@ -337,8 +382,18 @@ def main(argv):
         print(show(items[a.id]))
         return 0
     ev = event_from(a, actor())
+    items, _ = replay(a.register)
+    if a.deliverable or a.how or a.unlink:
+        if a.cmd not in LINK_MOVES:
+            print(f"{a.cmd} {a.id}: deliverables are linked with {', '.join(LINK_MOVES)}", file=sys.stderr)
+            return 1
+        try:
+            ev["deliverables"] = linked(items.get(a.id, {}).get("deliverables"), a.deliverable, a.how,
+                                        a.unlink)
+        except ValueError as e:
+            print(f"{a.cmd} {a.id}: {e}", file=sys.stderr)
+            return 1
     if a.cmd == "place":
-        items, _ = replay(a.register)
         spot = ("top" if a.top else "bottom" if a.bottom else "before" if a.before
                 else "after" if a.after else None)
         if spot:

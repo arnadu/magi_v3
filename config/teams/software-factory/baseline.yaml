@@ -266,6 +266,14 @@ entities:
           breaks the schema or the policy is reported and does not count.
         enforcedBy: [{ kind: test }]
         decidedBy: ADR-0043
+      - id: register-item.addressed-by
+        text: >-
+          An item names the roadmap deliverables that address it, each saying how; an item may be
+          addressed by several deliverables and a deliverable may address several items. A link is
+          added, changed or removed without losing the others, and names a deliverable of the
+          roadmap.
+        enforcedBy: [{ kind: test }]
+        decidedBy: ADR-0043
       - id: register-item.none-ignored
         text: >-
           No finding is ignored. An item leaves the list only when its fix is confirmed, or closed as a

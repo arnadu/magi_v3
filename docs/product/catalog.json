@@ -2612,6 +2612,11 @@
 					"enforced": true
 				},
 				{
+					"id": "register-item.addressed-by",
+					"text": "An item names the roadmap deliverables that address it, each saying how; an item may be addressed by several deliverables and a deliverable may address several items. A link is added, changed or removed without losing the others, and names a deliverable of the roadmap.",
+					"enforced": true
+				},
+				{
 					"id": "register-item.none-ignored",
 					"text": "No finding is ignored. An item leaves the list only when its fix is confirmed, or closed as a mistake, no longer a finding, a duplicate, withdrawn, or a risk the sponsor accepts for a stated period, the last naming the sponsor's decision. \"Not worth fixing\" is not a reason.",
 					"enforced": true

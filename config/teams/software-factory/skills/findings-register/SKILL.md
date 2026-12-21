@@ -94,6 +94,14 @@ finding shown not to be one becomes an ordinary code finding, keeps its date, an
 fixed. Anything worth recording without a change (you reported it to the user, the user
 answered): `$I note <id> --note "..."`.
 
+**What addresses an item.** An item names the roadmap deliverables that address it, each with
+how: `--deliverable <id> --how "what it does for this item"` on `open`, `update` or `place`.
+Links add up (an item may need several deliverables, a deliverable answers several items);
+linking a deliverable again changes its `how`; `--unlink <id>` removes one. The id is the
+deliverable's in the roadmap (`$SHARED_DIR/product/roadmap.json`); `$I check --roadmap
+$SHARED_DIR/product/roadmap.json` lists links to a deliverable it does not have. This is not
+`--parent`, which marks a defect found on a deliverable's work branch (skill `code-queue`).
+
 **A lead you dismissed** does not become an item: add a line to your dismissed list,
 `dismissed-<your agent id>.md` in the same folder, with the lead's item id and run stamp, the
 reason, and the file and line that show it. The triage status reads both, so a lead counts as

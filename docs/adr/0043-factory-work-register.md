@@ -1,6 +1,7 @@
 # ADR-0043: The Software Factory's work: one register, one ordered list, reviewed before merge
 
-**Status:** Accepted (2026-12-07), amended 2026-12-08 (the development life cycle, below).
+**Status:** Accepted (2026-12-07), amended 2026-12-08 (the development life cycle, below) and
+2026-12-18 (what addresses an item, below).
 Decided by the sponsor; not yet built (roadmap deliverables `developer-address`, `work-register`,
 `review-before-merge` and `one-backlog`, sprint 30).
 **Relates to:** ADR-0019 (the objectives store's events), ADR-0038 (tasks as work orders),
@@ -114,3 +115,30 @@ its mechanics: [docs/plans/review-before-merge.md](../plans/review-before-merge.
 - **Cost:** tight lifetime and per-turn caps per reviewer for now; budgets by objective and task
   per period are a platform deliverable (`budgets-by-objective`), enforced at the model-call
   gate, whose design names the objective and task that pay for each call.
+
+## Amendment (2026-12-18): what addresses an item
+
+**Decided by the sponsor, 2026-12-18, in the Software Factory; built in the repository 2026-12-21.**
+
+An ask (a register item, a GitHub issue, a sponsor's question) and the deliverables that answer it
+are **many to many, and each link says how**: an item carries `deliverables: [{id, how}]`, the ids
+of roadmap deliverables. Linking adds to the list, linking the same deliverable again changes its
+`how`, and a link is removed only by name (`items.py --deliverable … --how …`, `--unlink …`).
+Because the replay keeps the later value of a field, every event that changes the links carries
+the whole list, which `items.py` computes; the log stays append-only.
+
+- **Not `parent`.** `parent` keeps its meaning: the deliverable on whose work branch a defect was
+  found, which holds that branch's merge. One item can have a parent and be addressed by other
+  deliverables.
+- **Alternative: one deliverable per item** (`parent`, or `placement` as roadmap issues have).
+  Refused: an ask the sponsor raised is often answered in parts by several deliverables, and a
+  single link loses the others and says nothing of how.
+- **Alternative: links kept on the deliverable** (the roadmap lists the asks each answers).
+  Refused for now: the deliverable belongs to the product manager's roadmap and the ask to its
+  owner's register, and the lead links them when placing. The roadmap's issues and questions
+  carry the same `{id, how}` shape in the mission's working copy; bringing it into
+  `docs/roadmap.json` is a separate step with the product manager.
+- **Consequence:** a link names a deliverable the roadmap has (`items.py check --roadmap`); an
+  unknown id is reported, not refused at write time, since the roadmap may gain the deliverable
+  later.
+

@@ -115,7 +115,32 @@
   },
   "parent": {
    "type": "string",
+   "maxLength": 100,
    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "deliverables": {
+   "maxItems": 20,
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "maxLength": 100,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+     },
+     "how": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+     }
+    },
+    "required": [
+     "id",
+     "how"
+    ],
+    "additionalProperties": false
+   }
   },
   "ref": {
    "type": "string",

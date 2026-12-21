@@ -65,6 +65,11 @@ $I place DC-903 --bottom --note "LOW, wording; nothing depends on it"
 `--top`, `--bottom`, `--before <id>` or `--after <id>`; the item named must already be placed.
 Placing an item again moves it; placing it with only a new `--note` keeps its place.
 
+When you place an item, say which roadmap deliverable addresses it and how, if one does:
+`--deliverable truncation-fix --how "pages the config instead of cutting it"`. A second
+deliverable adds a link rather than replacing the first; `--unlink <id>` removes a wrong one
+(skill `findings-register`, "What addresses an item").
+
 - **Every verified item is placed within a day**, with the reason for its place. The daily brief
   shows the sponsor your top ten with their reasons, and what waits to be placed.
 - **How to sort:** by the sponsor's concerns, in their order; within them by severity and by its
