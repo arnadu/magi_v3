@@ -146,6 +146,26 @@ unchanged, the runner-up, and why in a sentence.
 - **Unchanged:** no mail; the daily brief and the touch-base show it.
 - The details of an unfixed vulnerability never leave the mission.
 
+## The work branch, until it merges
+
+The developer builds the pick on a branch `work/<id>`; nothing reaches `main` (which deploys dev)
+before the reviewers have reviewed it and the sponsor has approved the merge
+(`docs/plans/review-before-merge.md`).
+
+- **"ready <id> at work/<id> <commit>"** (from the developer, to you and the code reviewer): the
+  code reviewer reviews the branch (skill `code-queue`, "A work branch"). Nothing to do but note
+  it; if no answer has come a day later, ask the code reviewer.
+- **The code reviewer's answer:** the open defects on the branch are the items with that parent:
+  `$I list --open --parent <id>`. Each blocks the merge, whatever its severity: place them at the
+  top of your line ("blocks work/<id>") and mail the developer the list. The developer fixes them
+  on the branch and signals ready again.
+- **"no open defect at <commit>":** check it with the same command. Then recommend the merge to
+  the sponsor (PostMessage the user, subject "Merge <id>?": the commit, the review's counts, what
+  was fixed on the way). The sponsor approves to the developer, who merges and mails you
+  "merged <id> at <commit>".
+- **After the merge:** the deliverable's owner performs its acceptance check on dev, and the
+  owners verify the items fixed on the way. Then pick again (section 2).
+
 ## When someone answers
 
 - **The sponsor decides.** Agreement marks the pick confirmed; a different choice is followed,

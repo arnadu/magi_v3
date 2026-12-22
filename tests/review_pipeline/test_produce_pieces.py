@@ -389,6 +389,29 @@ def test_a_branch_is_reviewed_from_where_it_left_main_then_commit_by_commit(worl
     assert (report["base"], report["head"]) == (new_main, rebased)
 
 
+def test_main_merged_into_a_branch_is_not_reviewed_again_as_the_branch_s_work(world):
+    work, state = world["work"], world["tmp"] / "merge-state"
+    git(work, "checkout", "-qb", "work/x")
+    write(work, "deploy.sh", "#!/bin/sh\necho three\n")
+    git(work, "commit", "-qam", "deploy three")
+    first = branch_copy(world)
+    run_branch(world, state)
+
+    # main moves on; the developer merges it into the branch (never a rebase).
+    git(work, "checkout", "-q", "main")
+    write(work, "pkg/src/calc.py", PY_HEAD.replace("x + 2", "x + 5"))
+    git(work, "commit", "-qam", "calc on main")
+    new_main = git(work, "rev-parse", "HEAD").strip()
+    git(work, "checkout", "-q", "work/x")
+    git(work, "merge", "-q", "--no-edit", "main")
+    merged = branch_copy(world)
+    assert git(work, "merge-base", "--is-ancestor", first, merged) == ""
+
+    _, report = run_branch(world, state)
+    assert (report["base"], report["head"]) == (new_main, merged)
+    assert report["files"] == 1  # deploy.sh only: main's calc.py change is main's, not the branch's
+
+
 def test_a_merged_branch_s_judgements_become_main_s_and_an_open_one_s_do_not(world, tmp_path):
     work, root = world["work"], world["ref"].parent
     out = tmp_path / "code-review"

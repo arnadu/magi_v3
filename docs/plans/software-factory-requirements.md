@@ -1018,13 +1018,13 @@ Letters refer to the deliverables above.
 
 ### 4. Development, source control, testing, release
 
-- **Source control.** Branch per change, pull requests, protected `main`, per-role credentials (B) [new].
+- **Source control.** Branch per change: a `work/<item-id>` branch, reviewed before it merges ([review-before-merge](review-before-merge.md)) [exists]. Pull requests, protected `main`, per-role credentials (B) [new].
 - **Supply chain.** Lockfile, audit, pinned versions [partial].
 - **Test tiers.** Sandbox (D), staging (C) [new]. Evaluation harness for agent behaviour (#45) [new].
-- **Pipeline.** The existing gates (verify, tripwires, ratchets, SAST, secret scan, dependency audit) [exists], made required checks on pull requests (B) [new].
-- **Code review** by an agent that did not write the change [new skill]. Author-reviewing-self was a root cause in the October 2026 audit.
+- **Pipeline.** The existing gates (verify, tripwires, ratchets, SAST, secret scan, dependency audit) [exists], run on every pull request and work branch [exists], made required checks before a merge (B) [new].
+- **Code review** by an agent that did not write the change: the code reviewer's `code-review` skill and code-queue job, on `main` and on work branches [exists]. Author-reviewing-self was a root cause in the October 2026 audit.
 - **Release.** Staging, then beta, then production. Versioning, changelog, rollout and rollback (F) [partial].
-- **Merge policy.** The user merges at first; policy-based auto-merge for low-risk changes later (E) [new].
+- **Merge policy.** The user merges at first [exists]; policy-based auto-merge for low-risk changes later (E) [new].
 
 ### 5. Security
 

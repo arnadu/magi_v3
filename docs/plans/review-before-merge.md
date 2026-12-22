@@ -2,8 +2,10 @@
 
 **Status:** agreed with the sponsor on 2026-12-08 (amends
 [ADR-0043](../adr/0043-factory-work-register.md)); rescoped on 2026-12-15 (below). Built:
-`developer-address`, `work-register`; of `review-before-merge`, work branches in CI and in the
-mirror, and the code queue's review of a branch. Then the model-call gate.
+`developer-address`, `work-register`, and `review-before-merge`: work branches in CI and in the
+mirror, the code queue's review of a branch, the developer's `ready` mail
+(`scripts/dev-mail.mjs ready <item-id>`), and the procedures in CLAUDE.md and the lead's
+`next-item` skill. Then the model-call gate.
 
 **The sponsor's decision of 2026-12-15.** No mechanism records or enforces the sponsor's
 approvals in the meantime: the formal one is the governance engine (sprint 31). Until it exists,
@@ -39,8 +41,9 @@ sponsor, 2026-12-08). A defect the developer believes wrong is disputed with evi
 reviewer verifies the dispute; a disagreement goes to the sponsor. Withdrawn defects are counted.
 
 **Expedite.** An item in the expedite lane runs the same steps on a second branch from `main`. It
-merges first; the deliverable's branch is then rebased, and only its changed pieces are reviewed
-again. Never more than these two branches.
+merges first; `main` is then merged into the deliverable's branch (never a rebase: the reviewed
+commits stay as they are, and the code queue adopts a branch's judgements only for a commit that
+reaches `main`), and only its changed pieces are reviewed again. Never more than these two branches.
 
 **Sprint closure.** A sprint ends when its scope is done, not on a date. The product manager, the
 lead and the developer recommend closing it (what was delivered against the aim, what moved and

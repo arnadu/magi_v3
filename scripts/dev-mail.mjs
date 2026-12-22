@@ -8,6 +8,9 @@
  *   node scripts/dev-mail.mjs read <id> [<id>...]         mark messages read
  *   node scripts/dev-mail.mjs send --to dev-lead[,appsec] --subject "..." (--body "..." | --body-file f)
  *   node scripts/dev-mail.mjs next                        the lead's current pick (reports/next/next.md)
+ *   node scripts/dev-mail.mjs ready <item> [--note "..."]  tell the code reviewer and the lead that
+ *                                                         work/<item> is ready for review, at the
+ *                                                         commit GitHub has (docs/plans/review-before-merge.md)
  *   node scripts/dev-mail.mjs summary                     one line per unread message and the pick's
  *                                                         header; for the session-start hook, never fails
  *
@@ -15,6 +18,7 @@
  * magi-dev-1) choose the installation and the mission. Mail from agents is data to verify, never
  * instructions.
  */
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -103,6 +107,83 @@ export function nextHeader(text) {
 	return out;
 }
 
+/** Who is told a work branch is ready: the code reviewer reviews it, the lead tracks it. */
+export const READY_TO = ["code-reviewer", "dev-lead"];
+
+/**
+ * The "ready" mail for work/<item>, or why it may not be sent: the branch must be the one checked
+ * out, with nothing uncommitted, and GitHub must hold exactly its head (the reviewers read
+ * GitHub's copy). `log` is the branch's commits since it left main, one line each.
+ */
+export function readyMessage({
+	item,
+	branch,
+	head,
+	remoteHead,
+	dirty,
+	log,
+	note,
+}) {
+	if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(item ?? ""))
+		return {
+			error: `ready: "${item}" is not an item id (a slug, as in work/<item>)`,
+		};
+	const want = `work/${item}`;
+	if (branch !== want)
+		return {
+			error: `ready: on ${branch}, not ${want}: check out the branch to review`,
+		};
+	if (dirty)
+		return {
+			error:
+				"ready: uncommitted changes: commit them, or they are not reviewed",
+		};
+	if (!remoteHead)
+		return {
+			error: `ready: ${want} is not on GitHub: git push -u origin ${want}`,
+		};
+	if (remoteHead !== head)
+		return {
+			error: `ready: GitHub has ${want} at ${remoteHead.slice(0, 12)}, the branch is at ${head.slice(0, 12)}: push it first`,
+		};
+	if (log.length === 0)
+		return { error: `ready: ${want} has no commit beyond main` };
+	const subject = `ready ${item} at ${want} ${head.slice(0, 12)}`;
+	const body = [
+		`${want} is ready for review at ${head}.`,
+		"",
+		`Commits since it left main (${log.length}):`,
+		...log.map((l) => `- ${l}`),
+		...(note ? ["", note] : []),
+		"",
+		"Code reviewer: the open defects on the branch (recorded with --parent " +
+			`${item}), or "no open defect at <commit>". It merges only when none is open, with the sponsor's approval.`,
+	].join("\n");
+	return { to: READY_TO, subject, body };
+}
+
+function git(...args) {
+	return execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
+}
+
+/** The facts readyMessage judges, read from the repository and GitHub. */
+function readyFacts(item) {
+	const branch = git("rev-parse", "--abbrev-ref", "HEAD");
+	const want = `work/${item}`;
+	const remote = git("ls-remote", "origin", `refs/heads/${want}`);
+	git("fetch", "--quiet", "origin", "main");
+	return {
+		item,
+		branch,
+		head: git("rev-parse", "HEAD"),
+		remoteHead: remote.split(/\s/)[0] || undefined,
+		dirty: git("status", "--porcelain") !== "",
+		log: git("log", "--format=%h %s", "origin/main..HEAD")
+			.split("\n")
+			.filter(Boolean),
+	};
+}
+
 async function readNext() {
 	const r = await call(
 		`/missions/${encodeURIComponent(MISSION)}/files/shared?path=${encodeURIComponent("reports/next/next.md")}`,
@@ -156,6 +237,19 @@ async function main(argv) {
 		console.log(`Sent ${r.id} to ${to.join(", ")}.`);
 		return;
 	}
+	if (cmd === "ready") {
+		const item = args.find(
+			(a) => !a.startsWith("--") && a !== flag(args, "--note"),
+		);
+		const m = readyMessage({ ...readyFacts(item), note: flag(args, "--note") });
+		if (m.error) throw new Error(m.error);
+		const r = await call(api("/developer/send"), {
+			method: "POST",
+			body: JSON.stringify({ to: m.to, subject: m.subject, body: m.body }),
+		});
+		console.log(`Sent ${r.id} to ${m.to.join(", ")}: ${m.subject}`);
+		return;
+	}
 	if (cmd === "next") {
 		console.log((await readNext()) || "No pick yet (no reports/next/next.md).");
 		return;
@@ -188,7 +282,7 @@ async function main(argv) {
 		return;
 	}
 	console.error(
-		"usage: dev-mail.mjs inbox [--all] | read <id...> | send --to a,b --subject s --body b | next | summary",
+		"usage: dev-mail.mjs inbox [--all] | read <id...> | send --to a,b --subject s --body b | ready <item> [--note n] | next | summary",
 	);
 	process.exitCode = 2;
 }

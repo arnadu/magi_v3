@@ -174,8 +174,9 @@ machine config.
 
 ## 3. GitHub Actions CI/CD setup
 
-One pipeline, `quality.yml`, runs every gate on pull requests and on every push to `main`, and on
-a push to `main` also deploys — but only after every gate is green, and only for the paths each
+One pipeline, `quality.yml`, runs every gate on pull requests and on every push to `main` or to a
+work branch (`work/<item-id>`, reviewed before it merges: `docs/plans/review-before-merge.md`), and
+on a push to `main`, and only there, also deploys — but only after every gate is green, and only for the paths each
 deploy owns. The two deploy workflows below are reusable workflows it calls (`uses:`), not
 independent triggers, so a red lint, test, dependency audit, secret scan or tripwire can no longer
 auto-deploy dev (audit finding CI1, 2026-10-16). Gates, all pinned by commit SHA:
