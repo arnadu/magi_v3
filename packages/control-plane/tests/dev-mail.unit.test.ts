@@ -8,6 +8,7 @@ import {
 	nextHeader,
 	READY_TO,
 	readKey,
+	readyItem,
 	readyMessage,
 } from "../../../scripts/dev-mail.mjs";
 
@@ -44,6 +45,13 @@ describe("dev-mail", () => {
 	});
 
 	describe("ready", () => {
+		it("finds the item by position, even when the note says the same", () => {
+			expect(readyItem(["my-item", "--note", "my-item"])).toBe("my-item");
+			expect(readyItem(["--note", "see DC-054", "my-item"])).toBe("my-item");
+			expect(readyItem(["my-item"])).toBe("my-item");
+			expect(readyItem(["--note", "only a note"])).toBeUndefined();
+		});
+
 		const head = "0123456789abcdef0123456789abcdef01234567";
 		const ok = {
 			item: "model-call-gate",

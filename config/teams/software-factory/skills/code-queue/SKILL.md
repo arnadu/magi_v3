@@ -129,8 +129,9 @@ minutes.
    `$WORKDIR/code-review/branches/<item>/`). Record each defect that holds with
    `--parent <item>`, so it belongs to the deliverable.
 4. **Answer the developer and the lead:** the ids of the defects open on the branch, or "no open
-   defect at <commit>", with the run's counts. Whether it merges is the sponsor's decision, not
-   yours.
+   defect at <commit>", with the run's counts. Every open defect blocks the merge, whatever its
+   severity or kind (`factory.every-defect-blocks`): never write that one does not. Whether it
+   merges is the sponsor's decision, not yours.
 
 When the developer has fixed and mails "ready" again, run again. Once the branch is merged, your
 next scheduled run adopts its judgements, so its pieces are not reviewed a second time on `main`.

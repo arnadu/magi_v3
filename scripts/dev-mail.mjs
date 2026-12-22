@@ -110,6 +110,14 @@ export function nextHeader(text) {
 /** Who is told a work branch is ready: the code reviewer reviews it, the lead tracks it. */
 export const READY_TO = ["code-reviewer", "dev-lead"];
 
+/** The item of `ready <item> [--note n]`: found by position, so a note may equal it. */
+export function readyItem(args) {
+	const note = args.indexOf("--note");
+	return args.find(
+		(a, i) => !a.startsWith("--") && (note < 0 || i !== note + 1),
+	);
+}
+
 /**
  * The "ready" mail for work/<item>, or why it may not be sent: the branch must be the one checked
  * out, with nothing uncommitted, and GitHub must hold exactly its head (the reviewers read
@@ -238,9 +246,7 @@ async function main(argv) {
 		return;
 	}
 	if (cmd === "ready") {
-		const item = args.find(
-			(a) => !a.startsWith("--") && a !== flag(args, "--note"),
-		);
+		const item = readyItem(args);
 		const m = readyMessage({ ...readyFacts(item), note: flag(args, "--note") });
 		if (m.error) throw new Error(m.error);
 		const r = await call(api("/developer/send"), {
