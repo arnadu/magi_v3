@@ -108,7 +108,14 @@ export function nextHeader(text) {
 }
 
 /** Who is told a work branch is ready: the code reviewer reviews it, the lead tracks it. */
-export const READY_TO = ["code-reviewer", "dev-lead"];
+/** Every reviewer of a change, and the lead, who checks that each has answered. */
+export const READY_TO = [
+	"code-reviewer",
+	"appsec",
+	"documenter",
+	"product-manager",
+	"dev-lead",
+];
 
 /** The item of `ready <item> [--note n]`: found by position, so a note may equal it. */
 export function readyItem(args) {
@@ -164,8 +171,9 @@ export function readyMessage({
 		...log.map((l) => `- ${l}`),
 		...(note ? ["", note] : []),
 		"",
-		"Code reviewer: the open defects on the branch (recorded with --parent " +
-			`${item}), or "no open defect at <commit>". It merges only when none is open, with the sponsor's approval.`,
+		`Each reviewer: your part (working-agreements, rule 12); defects with --parent ${item}; answer with them, ` +
+			"what you reviewed and what you did not. It merges only when every reviewer has answered at this " +
+			"commit with none open, with the sponsor's approval.",
 	].join("\n");
 	return { to: READY_TO, subject, body };
 }

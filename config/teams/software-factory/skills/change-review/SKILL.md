@@ -8,6 +8,12 @@ description: Security review of the commits since your cursor — triage each ch
 Objective SEC-1: every change to the main branch is security-reviewed promptly. Run on your
 schedule (every few hours) or when asked.
 
+A **work branch** declared ready ("ready <item> at work/<item> <commit>") is reviewed the same
+way before it merges, over the branch's commits instead of those since your cursor, and answered
+as `working-agreements` rule 12 says. Your cursor does not move. The merge is a fast-forward, so the
+same commits reach `main` with the same sha: when your cursor passes them, skip those you
+answered on the branch (keep their shas in your review state).
+
 ## Procedure
 
 1. **Sync and list.** (`repo-workspace`)

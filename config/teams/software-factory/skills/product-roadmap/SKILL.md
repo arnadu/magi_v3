@@ -72,6 +72,11 @@ platform until each works well. So the roadmap starts from the missions:
 
 ## Keeping it (the product manager)
 
+A **work branch** declared ready ("ready <item> at work/<item> <commit>") for a deliverable you
+own: check its "done when" against the branch where it can be shown before the merge (the
+documents and procedures it names, the tests it adds), and answer as `working-agreements` rule 12
+says, naming each criterion that can only be checked on dev after the merge.
+
 1. **Gather every source:**
    - the open GitHub issues;
    - the sponsor's decisions and requests;

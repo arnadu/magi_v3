@@ -13,6 +13,15 @@ the developer asks the sponsor in conversation and tells the agents by mail. So 
 gains no approval moves, and no pre-push check refuses an unapproved push; "unreviewed code
 cannot reach main" moves to the governance engine.
 
+**Learned on 2026-12-22, from this deliverable's own first review.** The first procedures sent
+"ready" to the code reviewer and the lead only, and the lead recommended a merge on the code
+reviewer's "no open defect": appsec, the documenter and the product manager never saw the branch,
+the code queue routes Markdown away from itself, and 4 of its 16 pieces had been deferred for
+budget. Each answer was true of its own part; together they read as an all-clear nobody gave. The
+sponsor caught it by asking. Two invariants now say it (`factory.every-reviewer-answers`: the lead
+checks that every reviewer answered at the head; `factory.review-states-coverage`: each answer
+says what it did not review), and "ready" goes to every reviewer (`working-agreements`, rule 12).
+
 ## Why
 
 A push to `main` deploys dev, where the sponsor's own missions run, and every review happened

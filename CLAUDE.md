@@ -199,20 +199,24 @@ mission's register (`reports/register/events.jsonl`, written through `items.py`)
    expedite branch the user asks for, which merges first.
 2. **Ready:** everything committed and pushed, the gates green (the pre-push hook ran them): run
    `node scripts/dev-mail.mjs ready <item-id>` (after the user agrees, as any mail). It refuses
-   unless GitHub has exactly your head, and mails the code reviewer and the lead "ready <item> at
+   unless GitHub has exactly your head, and mails every reviewer and the lead "ready <item> at
    work/<item> <commit>".
-3. **Review:** the code reviewer runs the code queue on the branch and answers with the defects open
-   on it (items with `parent: <item-id>`; `items.py list --open --parent <item-id>`), or "no open
-   defect at <commit>". **Every defect blocks**, debt and missing tests included; dispute one with
-   evidence to its owner, never by merging past it.
+3. **Review:** each reviewer reviews its part (the code reviewer the code, appsec the
+   security-relevant changes, the documenter the documentation, the product manager the
+   deliverable's acceptance) and answers with the defects it opened (items with `parent:
+   <item-id>`; `items.py list --open --parent <item-id>`), what it reviewed and what it did not.
+   **Every defect blocks**, debt and missing tests included; dispute one with evidence to its
+   owner, never by merging past it. A missing answer, or one that left part of its share
+   unreviewed, is not a "none" (`factory.every-reviewer-answers`, `factory.review-states-coverage`).
 4. **Return:** fix on the branch (`Fixes-finding:` trailers as usual), push, `ready` again; only
    what changed is reviewed again. If `main` moved meanwhile, merge `main` into the branch, never
    rebase: the reviewed commits must stay as they are, and force-pushes are blocked here.
-5. **Merge:** when no defect is open at the head you mean to merge, ask the user; with their
+5. **Merge:** when every reviewer has answered at the head you mean to merge, its whole share
+   reviewed, and no defect is open, ask the user, with each answer; with their
    approval, `git switch main && git merge --ff-only work/<item-id> && git push origin main`. Never
    squash or rebase: the code queue adopts a branch's judgements only when the commit it reviewed
-   is in `main`. The last commit carries `Closes-item: <Id>`. Then mail the lead and the code
-   reviewer "merged <item> at <commit>" and delete the branch (`git push origin --delete
+   is in `main`. The last commit carries `Closes-item: <Id>`. Then mail the lead and the
+   reviewers "merged <item> at <commit>" and delete the branch (`git push origin --delete
    work/<item-id>`).
 
 A change goes straight to `main` only when the user says so for that change (an incident, say);

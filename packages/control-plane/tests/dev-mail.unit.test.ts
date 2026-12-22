@@ -45,6 +45,16 @@ describe("dev-mail", () => {
 	});
 
 	describe("ready", () => {
+		it("factory.every-reviewer-answers: is sent to every reviewer and the lead", () => {
+			expect([...READY_TO].sort()).toEqual([
+				"appsec",
+				"code-reviewer",
+				"dev-lead",
+				"documenter",
+				"product-manager",
+			]);
+		});
+
 		it("finds the item by position, even when the note says the same", () => {
 			expect(readyItem(["my-item", "--note", "my-item"])).toBe("my-item");
 			expect(readyItem(["--note", "see DC-054", "my-item"])).toBe("my-item");

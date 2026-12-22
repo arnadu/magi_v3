@@ -152,17 +152,21 @@ The developer builds the pick on a branch `work/<id>`; nothing reaches `main` (w
 before the reviewers have reviewed it and the sponsor has approved the merge
 (`docs/plans/review-before-merge.md`).
 
-- **"ready <id> at work/<id> <commit>"** (from the developer, to you and the code reviewer): the
-  code reviewer reviews the branch (skill `code-queue`, "A work branch"). Nothing to do but note
-  it; if no answer has come a day later, ask the code reviewer.
-- **The code reviewer's answer:** the open defects on the branch are the items with that parent:
-  `$I list --open --parent <id>`. Each blocks the merge, whatever its severity: place them at the
-  top of your line ("blocks work/<id>") and mail the developer the list. The developer fixes them
-  on the branch and signals ready again.
-- **"no open defect at <commit>":** check it with the same command. Then recommend the merge to
-  the sponsor (PostMessage the user, subject "Merge <id>?": the commit, the review's counts, what
-  was fixed on the way). The sponsor approves to the developer, who merges and mails you
-  "merged <id> at <commit>".
+- **"ready <id> at work/<id> <commit>"** (from the developer, to you and every reviewer): each
+  reviews its part (`working-agreements`, rule 12). Note who owes an answer at that commit: the
+  code reviewer, appsec, the documenter and the product manager. One that has not answered a day
+  later, ask.
+- **A reviewer's answer with defects:** the open defects on the branch are the items with that
+  parent: `$I list --open --parent <id>`. Each blocks the merge, whatever its severity: place them
+  at the top of your line ("blocks work/<id>") and mail the developer the list. The developer
+  fixes them on the branch and signals ready again.
+- **The merge is yours to check before it is the sponsor's to approve**
+  (`factory.every-reviewer-answers`). Recommend it only when, at the same commit, every reviewer
+  has answered; `$I list --open --parent <id>` is empty; and no answer leaves part of its share
+  unreviewed (deferred for budget, set aside), unless the sponsor accepted that gap. Then
+  PostMessage the user, subject "Merge <id>?": the commit, each reviewer's answer and coverage,
+  what was fixed on the way. A missing or partial answer is not a "none": say which, and wait.
+  The sponsor approves to the developer, who merges and mails you "merged <id> at <commit>".
 - **After the merge:** the deliverable's owner performs its acceptance check on dev, and the
   owners verify the items fixed on the way. Then pick again (section 2).
 

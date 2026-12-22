@@ -968,6 +968,22 @@ invariants:
       sponsor; withdrawn defects are counted.
     enforcedBy: []
     decidedBy: ADR-0043
+  - id: factory.every-reviewer-answers
+    text: >-
+      A change is reviewed only when every reviewer whose part it touches has answered at its head: the
+      code reviewer for its code, appsec for its security-relevant changes, the documenter for its
+      documentation, the product manager for the deliverable's acceptance where it can be shown before
+      the merge. The development lead checks that each has answered before recommending the merge.
+    enforcedBy: [{ kind: review }, { kind: test }]
+    decidedBy: ADR-0043
+  - id: factory.review-states-coverage
+    text: >-
+      A reviewer's answer on a change says what it reviewed and what it did not, and why (deferred for
+      budget, set aside, outside its part); "no open defect" speaks only for what was reviewed, and a part
+      left unreviewed keeps the change from being reviewed until it is covered or the sponsor accepts
+      the gap.
+    enforcedBy: [{ kind: review }]
+    decidedBy: ADR-0043
   - id: factory.reviewer-approves
     text: >-
       The code reviewer approves the review of a change; no verdict on a change is computed by code

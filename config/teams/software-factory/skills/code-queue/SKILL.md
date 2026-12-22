@@ -128,10 +128,13 @@ minutes.
 3. **Verify its leads** as after any run ("Code review of work/<item>"; its folder is
    `$WORKDIR/code-review/branches/<item>/`). Record each defect that holds with
    `--parent <item>`, so it belongs to the deliverable.
-4. **Answer the developer and the lead:** the ids of the defects open on the branch, or "no open
-   defect at <commit>", with the run's counts. Every open defect blocks the merge, whatever its
-   severity or kind (`factory.every-defect-blocks`): never write that one does not. Whether it
-   merges is the sponsor's decision, not yours.
+4. **Answer the developer and the lead** (`working-agreements`, rule 12): the ids of the defects
+   open on the branch, or "none open at <commit>", with the run's counts. Name every piece not
+   reviewed (deferred, over budget, set aside, failed) and those routed to another reviewer; with
+   one deferred, the answer is not "none open" but "<n> pieces not reviewed yet", and you run
+   again within the budget. Every open defect blocks the merge, whatever its severity or kind
+   (`factory.every-defect-blocks`): never write that one does not. Whether it merges is the
+   sponsor's decision, not yours.
 
 When the developer has fixed and mails "ready" again, run again. Once the branch is merged, your
 next scheduled run adopts its judgements, so its pieces are not reviewed a second time on `main`.
