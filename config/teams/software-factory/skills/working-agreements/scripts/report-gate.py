@@ -64,7 +64,9 @@ def post(shared, to, subject, body):
 
 def documents(shared, since):
     """(key, author, text) of every dated report since `since` and every item of the register
-    of work (its fields and history as items.py shows them; the owner is its author)."""
+    of work (its fields as items.py shows them; the owner is its author). Not its history nor the
+    lead's "addressed by" lines: a note is append-only, so a wrong reference in one could never be
+    corrected, and either may be another agent's words."""
     root = os.path.join(shared, "reports")
     for area in sorted(AREA_OWNER):
         d = os.path.join(root, area)
@@ -79,7 +81,7 @@ def documents(shared, since):
     for iid, item in sorted(found.items()):
         owner = item.get("owner") or REGISTER_OWNER.get(iid[:2])
         if owner:
-            yield f"register/{iid}", owner, items.show(item)
+            yield f"register/{iid}", owner, items.show(item, notes=False)
 
 
 def gate_one(checker, clone, author, text, prior, now):

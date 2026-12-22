@@ -105,3 +105,13 @@ def test_an_unchanged_document_is_not_gated_again(shared):
     first = dict(state["reports"]["register/DC-001"])
     run(shared, state, 5)
     assert state["reports"]["register/DC-001"] == first
+
+
+def test_only_what_the_owner_can_correct_is_gated_not_the_notes(shared):
+    record(shared, "MD-010", "OK")
+    assert items.append(str(shared / "reports" / "register"), {
+        "at": "2026-11-28T11:00:00Z", "by": "dev-lead", "id": "MD-010", "move": "place",
+        "rank": 1, "note": "BAD", "deliverables": [{"id": "some-deliverable", "how": "BAD too"}]}) == []
+    state = {"since": "2026-11-01", "reports": {}}
+    assert run(shared, state, 0) == []
+    assert state["reports"]["register/MD-010"]["status"] == "accepted"

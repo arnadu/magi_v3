@@ -305,13 +305,17 @@ def unknown_deliverables(items, roadmap_path):
 
 # ── reading ──────────────────────────────────────────────────────────────────
 
-def show(item):
+def show(item, notes=True):
+    """The item as text. Without notes, only what its owner wrote and can still correct: no
+    "addressed by" lines (the lead's) and no history (append-only), as the report gate checks it."""
     lines = [f"{item['id']} · {item.get('severity', '-')} · {item['state']} — {item.get('title', '')}"]
     for f in ("kind", "owner", "area", "route", "parent", "where", "aliases", "found", "foundOn",
               "path", "verified", "fixProposed", "reason", "ref"):
         if item.get(f):
             v = item[f]
             lines.append(f"  {f}: {', '.join(v) if isinstance(v, list) else v}")
+    if not notes:
+        return "\n".join(lines)
     for d in item.get("deliverables", []):
         lines.append(f"  addressed by {d['id']}: {d['how']}")
     lines.append("  history:")
