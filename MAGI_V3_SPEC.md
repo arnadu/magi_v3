@@ -600,7 +600,10 @@ It writes a request file into `sharedDir/apps/requests/` (`declare`, `start`, `s
 the app as its owner on a loopback port (20000–20099) that only the daemon and the owner can
 reach (the machine firewall, `magi-net`). At most three apps run at once (`mission.apps`);
 a crashed app is restarted up to three times an hour; an app unopened for four hours is
-stopped; nothing survives a daemon restart. Records live in `missionApps`.
+stopped; nothing survives a daemon restart. Records live in `missionApps`. The owner sees its
+app as the operator does with `serve-app`'s `look-at-app.mjs`: a headless Chromium, run as the
+owner, loads the app from its loopback port only (the apps host's `/a/<capability>` prefix
+stripped, every other host refused) and saves a screenshot the agent reads with `InspectImage`.
 
 **Python environments**: agents run Python with `magi-python3`. It uses the agent's own
 environment, `$WORKDIR/.venv` on the mission volume, when the agent has made one with the

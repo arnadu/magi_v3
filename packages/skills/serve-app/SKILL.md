@@ -74,6 +74,18 @@ demo.launch()
 Test it yourself while it runs: `curl -s http://127.0.0.1:<port>/` with the port from
 `serve-app.sh status`.
 
+**Look at it as the operator will see it** before you show it to anyone, and after each change:
+
+```bash
+node $S/look-at-app.mjs forecast                       # a 1440x900 screenshot of the page
+node $S/look-at-app.mjs forecast --full-page --width 1024 --path /some/page
+```
+
+It prints where it saved the PNG (in `$WORKDIR/apps/screenshots/`), then the page's errors, if
+any. Read the PNG with `InspectImage`, asking a precise question ("is the table readable at this
+width? what is above the fold?"). The page loads only from your app: anything it fetches from
+elsewhere (fonts, a CDN) is refused, and listed, so serve it yourself.
+
 ## Website
 
 Put `index.html` and its files in a folder. **Use relative links only** (`href="page2.html"`,

@@ -609,7 +609,8 @@ agents:
       - python-env
       - run-background
       - git-provenance
-    disabledTools: [BrowseWeb, CreateImage, Research, InspectImage]
+    # InspectImage: it looks at screenshots of the apps it builds (serve-app, look-at-app.mjs).
+    disabledTools: [BrowseWeb, CreateImage, Research]
     systemPrompt: |
       You are the Development Lead of Software Factory, the team of agents that reviews and steers the
       development of MAGI, a multi-agent platform whose source code is in a public GitHub

@@ -67,19 +67,21 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
     nftables \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Chromium for BrowseWeb (Playwright). Adds ~400 MB but required for
-# JS-rendered financial sites used by gold-digest agents.
-# Use npx playwright@<version> matching the resolved playwright-core version so
-# Chromium's revision hash aligns. The full 'playwright' package is only needed
-# here for the install CLI — runtime uses playwright-core.
+# Install Chromium for BrowseWeb, image previews and serve-app's look-at-app
+# (Playwright). Adds ~400 MB. The install runs the CLI of the very
+# playwright-core the runtime ships (copied from the builder), so Chromium's
+# revision is the one it looks for: a separately pinned `playwright@<version>`
+# fell behind the lockfile (1.58.2 against 1.65.1, found 2026-12-23), and
+# every tool that needs the browser silently went missing.
 #
 # Installed to a shared, world-readable path: the daemon runs as
 # magi-operator, and a default install lands in /root/.cache (mode 700),
 # where magi-operator's Playwright never looked — BrowseWeb could not
 # launch on any mission machine until this was fixed (found 2026-10-18).
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
-RUN npx --yes playwright@1.58.2 install chromium --with-deps && \
-    chmod -R a+rX /opt/ms-playwright
+COPY --from=builder /app/node_modules/playwright-core /tmp/playwright-core
+RUN node /tmp/playwright-core/cli.js install chromium --with-deps && \
+    chmod -R a+rX /opt/ms-playwright && rm -rf /tmp/playwright-core
 
 # Managed Chromium policy: the browser may not open file://, chrome:// and
 # other non-web schemes. Stagehand's agent can navigate to any URL the model
