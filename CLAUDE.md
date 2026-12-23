@@ -208,9 +208,11 @@ mission's register (`reports/register/events.jsonl`, written through `items.py`)
    **Every defect blocks**, debt and missing tests included; dispute one with evidence to its
    owner, never by merging past it. A missing answer, or one that left part of its share
    unreviewed, is not a "none" (`factory.every-reviewer-answers`, `factory.review-states-coverage`).
-4. **Return:** fix on the branch (`Fixes-finding:` trailers as usual), push, `ready` again; only
-   what changed is reviewed again. If `main` moved meanwhile, merge `main` into the branch, never
-   rebase: the reviewed commits must stay as they are, and force-pushes are blocked here.
+4. **Return:** fix on the branch (`Fixes-finding:` trailers as usual), push, `ready` again with
+   `--note` naming the defects fixed: each owner verifies its fix on the branch and confirms it
+   there, before the merge. Only what changed is reviewed again. If `main` moved meanwhile, merge
+   `main` into the branch, never rebase: the reviewed commits must stay as they are, and Claude
+   Code's settings here (`.claude/settings.json`) refuse a force-push; GitHub does not.
 5. **Merge:** when every reviewer has answered at the head you mean to merge, its whole share
    reviewed, and no defect is open, ask the user, with each answer; with their
    approval, `git switch main && git merge --ff-only work/<item-id> && git push origin main`. Never

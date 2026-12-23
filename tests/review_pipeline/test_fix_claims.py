@@ -136,3 +136,16 @@ def test_alerts_are_announced_once_and_a_failed_fetch_announces_nothing(tmp_path
     alerts.write_text("not json")
     assert fix_claims.main(args) == 0
     assert len(calls) == 2
+
+
+def test_a_fix_confirmed_on_its_work_branch_is_not_announced_again_when_it_merges(tmp_path, capsys):
+    work, ref, register, base = world(tmp_path)
+    commit(work, "b", "fix: on a branch, merged\n\nFixes-finding: MD-005, CR-009")
+    mirror(work, ref)
+    state = tmp_path / "state"
+    state.mkdir()
+    (state / "fix-claims-cursor.json").write_text(json.dumps({"commit": base}))
+    assert fix_claims.main(["commits", "--state", str(state), "--register", str(register),
+                            "--dry-run"], reference_root=str(tmp_path / "reference")) == 0
+    sent = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [m["to"] for m in sent] == ["code-reviewer"]  # MD-005 is done: nothing to verify

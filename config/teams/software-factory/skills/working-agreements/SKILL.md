@@ -179,7 +179,11 @@ $G log --reverse --format='%h %s' --stat $BASE..refs/heads/work/<item>   # files
 ```
 
 Each defect becomes an item with `--parent <item>`; every one blocks the merge, whatever its
-severity or kind. Answer by mail to the developer and the lead, subject "review <item> at
+severity or kind. **A defect of yours fixed on the branch** (the developer's next "ready" names it):
+verify the fix at the branch's head as `findings-register` says ("A claimed fix"), then record it
+there, so it stops blocking: `$I fix <id> --ref "work/<item> <commit>"`, then `$I confirm <id>
+--note "..."`. Do not wait for the merge: the hourly job records a fix only once it reaches `main`,
+and the merge waits for none to be open. Answer by mail to the developer and the lead, subject "review <item> at
 <commit>: <n> open" or "...: none open":
 - the defects you opened;
 - **what you reviewed and what you did not**, and why (deferred for budget, set aside, not

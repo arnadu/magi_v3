@@ -163,7 +163,9 @@ before the reviewers have reviewed it and the sponsor has approved the merge
 - **The merge is yours to check before it is the sponsor's to approve**
   (`factory.every-reviewer-answers`). Recommend it only when, at the same commit, every reviewer
   has answered; `$I list --open --parent <id>` is empty; and no answer leaves part of its share
-  unreviewed (deferred for budget, set aside), unless the sponsor accepted that gap. Then
+  unreviewed (deferred for budget, set aside), unless the sponsor accepted that gap. A defect
+  fixed on the branch is done there, confirmed by its owner before the merge (rule 12): one still
+  open or `fixed` blocks it, so ask its owner to verify. Then
   PostMessage the user, subject "Merge <id>?": the commit, each reviewer's answer and coverage,
   what was fixed on the way. A missing or partial answer is not a "none": say which, and wait.
   The sponsor approves to the developer, who merges and mails you "merged <id> at <commit>".

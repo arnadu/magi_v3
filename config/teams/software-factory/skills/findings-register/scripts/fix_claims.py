@@ -15,7 +15,8 @@ when that alert is no longer open on GitHub (fixed, or dismissed there). Each al
 once. A failed alert fetch announces nothing.
 
 Each claim is also recorded in the register of work as a `fix` event (items.py) naming the commit
-or the alert, by the job's own identity; an item already fixed, done or closed is left as it is.
+or the alert, by the job's own identity; an item already fixed, done or closed is left as it is,
+and one done or closed is not announced (its fix was verified on its work branch, before the merge).
 One mail per owner (the item's owner), holding item ids, commits and alert ids only. The state
 stays in the job's private workdir. --dry-run prints the mails and records nothing.
 """
@@ -53,10 +54,13 @@ def write_json(path, data):
 
 
 def register_entries(register_dir):
-    """{item id: {"owner", "text", "ended"}} for every item of the register of work."""
+    """{item id: {"owner", "text", "ended", "settled"}} for every item of the register of work:
+    `ended`, no `fix` to record (fixed already, or done or closed); `settled`, nothing for its
+    owner to verify (done or closed, as a defect fixed and confirmed on its work branch is)."""
     found, _ = items.replay(register_dir)
     return {iid: {"owner": i.get("owner"), "text": items.show(i),
-                  "ended": i["state"] not in items.OPEN_STATES or i["state"] == "fixed"}
+                  "ended": i["state"] not in items.OPEN_STATES or i["state"] == "fixed",
+                  "settled": i["state"] not in items.OPEN_STATES}
             for iid, i in found.items()}
 
 
@@ -156,7 +160,8 @@ def run_commits(a, reference_root):
         return 0
     claims = claimed_in_commits(os.path.join(root, "mirror.git"), base, head, a.since_days)
     entries = register_entries(a.register)
-    lines = [(e, f"- {e}: commit {sha} \"{subject}\" claims to fix it.") for e, sha, subject in claims]
+    lines = [(e, f"- {e}: commit {sha} \"{subject}\" claims to fix it.") for e, sha, subject in claims
+             if not entries.get(e, {}).get("settled")]
     send(mails(lines, entries), "Fix claimed", a.dry_run)
     record_fixes(a.register, [(e, f"commit {sha}") for e, sha, _ in claims
                               if e in entries and not entries[e]["ended"]], a.dry_run)
