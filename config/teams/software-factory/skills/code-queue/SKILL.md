@@ -34,9 +34,11 @@ record the result in the findings register. The pipeline narrows; it does not de
   what it checked. A piece that grew over the range is also asked whether the change fits its
   design or works around it. Code checks the citations; an answer with a defect whose citations
   check out is a lead for you.
-- **Re-checks a share of the "no defect" answers** (the share and bands are the user's decision):
-  a second investigator checks what the first one checked: the callers, the failure paths, the
-  tests. A defect it finds and cites makes the piece `disputed`.
+- **Can re-check a share of the "no defect" answers** (`--recheck-negatives <percent>`, with
+  `--recheck-bands`; the share is the user's decision, and today it is none: your schedule passes
+  `--recheck-negatives 0`). When set, a second investigator checks what the first one checked:
+  the callers, the failure paths, the tests; a defect it finds and cites makes the piece
+  `disputed`.
 - **Keeps a piece queued 14 days after its last change.** The queue is worked highest priority
   first (trust-boundary files, larger changes, a source file changed without its usual test,
   files with past fixes; tests and configuration last) within a daily budget; a piece already
@@ -120,14 +122,19 @@ minutes.
    ```
 
    The first run covers everything the branch changed since it left `main`; a later run, only
-   the commits since the last (after a rebase, the whole branch again; pieces already judged are
-   not investigated again unless their code changed).
+   the commits since the last (after a rebase or a merge of `main` into the branch, the whole
+   branch again, never `main`'s own changes; pieces already judged are not investigated again
+   unless their code changed).
 3. **Verify its leads** as after any run ("Code review of work/<item>"; its folder is
    `$WORKDIR/code-review/branches/<item>/`). Record each defect that holds with
    `--parent <item>`, so it belongs to the deliverable.
-4. **Answer the developer and the lead:** the ids of the defects open on the branch, or "no open
-   defect at <commit>", with the run's counts. Whether it merges is the sponsor's decision, not
-   yours.
+4. **Answer the developer and the lead** (`working-agreements`, rule 12): the ids of the defects
+   open on the branch, or "none open at <commit>", with the run's counts. Name every piece not
+   reviewed (deferred, over budget, set aside, failed) and those routed to another reviewer; with
+   one deferred, the answer is not "none open" but "<n> pieces not reviewed yet", and you run
+   again within the budget. Every open defect blocks the merge, whatever its severity or kind
+   (`factory.every-defect-blocks`): never write that one does not. Whether it merges is the
+   sponsor's decision, not yours.
 
 When the developer has fixed and mails "ready" again, run again. Once the branch is merged, your
 next scheduled run adopts its judgements, so its pieces are not reviewed a second time on `main`.

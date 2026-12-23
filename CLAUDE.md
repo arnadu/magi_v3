@@ -190,9 +190,39 @@ memory note on DB writes).
 **The life cycle (ADR-0043; [review-before-merge.md](docs/plans/review-before-merge.md)).** The
 reviewers verify their own findings; the lead orders the work; you build what you are handed; the
 sponsor (the user) decides scope, merges and sprint closures. Every record is an event in the
-mission's register (`reports/register/events.jsonl`, written through `items.py`). Built so far:
-your mailbox and the register; review of a branch before merge is still to come, so you commit to
-`main` as before.
+mission's register (`reports/register/events.jsonl`, written through `items.py`).
+
+**Every change is reviewed before it reaches `main`**, because a push to `main` deploys dev:
+1. **Branch** from `main`: `git switch -c work/<item-id> origin/main && git branch --unset-upstream`
+   (the item id: the pick's `Id`, a slug). Commit there; push with `git push -u origin work/<item-id>`.
+   CI runs every gate on `work/**` and deploys nothing. At most two branches: the item's, and one
+   expedite branch the user asks for, which merges first.
+2. **Ready:** everything committed and pushed, the gates green (the pre-push hook ran them): run
+   `node scripts/dev-mail.mjs ready <item-id>` (after the user agrees, as any mail). It refuses
+   unless GitHub has exactly your head, and mails every reviewer and the lead "ready <item> at
+   work/<item> <commit>".
+3. **Review:** each reviewer reviews its part (the code reviewer the code, appsec the
+   security-relevant changes, the documenter the documentation, the product manager the
+   deliverable's acceptance) and answers with the defects it opened (items with `parent:
+   <item-id>`; `items.py list --open --parent <item-id>`), what it reviewed and what it did not.
+   **Every defect blocks**, debt and missing tests included; dispute one with evidence to its
+   owner, never by merging past it. A missing answer, or one that left part of its share
+   unreviewed, is not a "none" (`factory.every-reviewer-answers`, `factory.review-states-coverage`).
+4. **Return:** fix on the branch (`Fixes-finding:` trailers as usual), push, `ready` again with
+   `--note` naming the defects fixed: each owner verifies its fix on the branch and confirms it
+   there, before the merge. Only what changed is reviewed again. If `main` moved meanwhile, merge
+   `main` into the branch, never rebase: the reviewed commits must stay as they are, and Claude
+   Code's settings here (`.claude/settings.json`) refuse a force-push; GitHub does not.
+5. **Merge:** when every reviewer has answered at the head you mean to merge, its whole share
+   reviewed, and no defect is open, ask the user, with each answer; with their
+   approval, `git switch main && git merge --ff-only work/<item-id> && git push origin main`. Never
+   squash or rebase: the code queue adopts a branch's judgements only when the commit it reviewed
+   is in `main`. The last commit carries `Closes-item: <Id>`. Then mail the lead and the
+   reviewers "merged <item> at <commit>" and delete the branch (`git push origin --delete
+   work/<item-id>`).
+
+A change goes straight to `main` only when the user says so for that change (an incident, say);
+its commit message says why.
 
 **1. Work what the lead hands you.**
 - **Register items arrive verified.** A reviewer turns a lead into an item only after reading the
@@ -212,7 +242,7 @@ your mailbox and the register; review of a branch before merge is still to come,
 - **Your address in the mission is `developer`.** Agents mail it as they mail `user` (in a
   mission with `mission.developerMailbox`); you read and answer through the control plane's
   admin-only routes with `scripts/dev-mail.mjs`: `inbox` (`--all`), `read <ids>`, `send --to
-  dev-lead --subject … --body …`, `next`. The session-start hook runs `dev-mail.mjs summary`
+  dev-lead --subject … --body …`, `ready <item-id>`, `next`. The session-start hook runs `dev-mail.mjs summary`
   (unread mail and the lead's pick); report it to the user before anything else, and mark mail
   read once you have reported it. Sending mail into the mission writes to it: only after the user
   agrees. Protocol with the lead: "started <Id>"; "done <Id>" (also the `Closes-item:` trailer);

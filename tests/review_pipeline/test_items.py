@@ -238,3 +238,18 @@ def test_a_link_event_as_the_mission_first_wrote_it_still_replays(tmp_path):
     found, problems = items.replay(str(tmp_path))
     assert problems == []
     assert found["CR-049"]["deliverables"][0]["id"] == "review-before-merge"
+
+
+def test_the_defects_open_on_a_work_branch(tmp_path, monkeypatch, capsys):
+    """Whether a work branch may merge is a question to the register: its open defects, by --parent."""
+    assert opened(tmp_path, monkeypatch, "CR-001", parent="model-call-gate") == 0
+    assert opened(tmp_path, monkeypatch, "CR-002", parent="model-call-gate") == 0
+    assert opened(tmp_path, monkeypatch, "CR-003") == 0
+    assert run(tmp_path, "code-reviewer", monkeypatch, "close", "CR-002", "--reason", "mistake",
+               "--note", "the branch already checks it") == 0
+    capsys.readouterr()
+    assert run(tmp_path, "dev-lead", monkeypatch, "list", "--open", "--parent", "model-call-gate") == 0
+    out = capsys.readouterr().out
+    assert "CR-001" in out and "CR-002" not in out and "CR-003" not in out
+    assert run(tmp_path, "dev-lead", monkeypatch, "list", "--open", "--parent", "other-branch") == 0
+    assert capsys.readouterr().out == ""

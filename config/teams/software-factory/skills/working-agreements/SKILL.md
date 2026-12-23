@@ -152,3 +152,44 @@ PostMessage the mission copilot at once, with the exact command, its error, and 
 and `id` show. You may carry on in a way that keeps your work visible, but say so in the
 message and in your report. Never move your output to a new folder, or your clone to `/tmp`,
 without telling anyone: nobody will find it there, and the fault stays hidden.
+
+
+## 12. A work branch: every reviewer answers before it merges
+
+The developer mails "ready <item> at work/<item> <commit>" to the code reviewer, appsec, the
+documenter, the product manager and the lead. Nothing reaches `main` (which deploys dev) until
+each reviewer whose part the change touches has answered at that commit
+(`factory.every-reviewer-answers`). Your part:
+- **code reviewer:** every changed piece of code (`code-queue`, "A work branch");
+- **appsec:** the security-relevant changes, those `change-review` always reads deeply (processes
+  and `sudo`, paths from input, outbound HTTP, routes and ports, authentication and secrets, what
+  an LLM may do unconfirmed, Dockerfiles, CI, deployment, dependencies, the security documents),
+  and the pieces the code queue routes to you;
+- **documenter:** the documents the branch changes, and those its code makes untrue
+  (`doc-consistency`, the after-commits method on the branch's commits);
+- **product manager:** the deliverable's "done when", where it can be shown before the merge.
+
+The branch's commits, from its read-only copy (after a second "ready", only those since the
+commit you last answered):
+
+```bash
+C=/var/lib/magi/reference/magi-v3--<item>; G="git -c safe.directory=$C/mirror.git --git-dir=$C/mirror.git"
+BASE=$($G merge-base refs/heads/main refs/heads/work/<item>)
+$G log --reverse --format='%h %s' --stat $BASE..refs/heads/work/<item>   # files at its head: $C/current
+```
+
+Each defect becomes an item with `--parent <item>`; every one blocks the merge, whatever its
+severity or kind. **A defect of yours fixed on the branch** (the developer's next "ready" names it):
+verify the fix at the branch's head as `findings-register` says ("A claimed fix"), then record it
+there, so it stops blocking: `$I fix <id> --ref "work/<item> <commit>"`, then `$I confirm <id>
+--note "..."`. Do not wait for the merge: the hourly job records a fix only once it reaches `main`,
+and the merge waits for none to be open. Answer by mail to the developer and the lead, subject "review <item> at
+<commit>: <n> open" or "...: none open":
+- the defects you opened;
+- **what you reviewed and what you did not**, and why (deferred for budget, set aside, not
+  established): "none open" speaks only for what you reviewed (`factory.review-states-coverage`).
+  A part left unreviewed is said, never folded into "none";
+- "nothing in my part", when the change touches none of it, with the files that show it.
+
+Stay within the budget the sponsor set for your reviews; when it runs out before your part is
+covered, say so: the branch is not reviewed until it is, or the sponsor accepts the gap.

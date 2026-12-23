@@ -10,8 +10,9 @@
     items.py <register-dir> open|update|place <id> [--deliverable <id> --how "what it does for this"]
              [--unlink <deliverable id> ...]   the deliverables that address the item, many to many
     items.py <register-dir> show <id>          the item and its history
-    items.py <register-dir> list [--open] [--owner <agent>] [--json]
-                                               --open: the development lead's line, in order
+    items.py <register-dir> list [--open] [--owner <agent>] [--parent <deliverable>] [--json]
+                                               --open: the development lead's line, in order;
+                                               --parent: the defects found on that work branch
     items.py <register-dir> check [--roadmap <roadmap.json>]
                                                every line valid, every move allowed when it was made;
                                                with --roadmap, every linked deliverable exists
@@ -304,13 +305,17 @@ def unknown_deliverables(items, roadmap_path):
 
 # ── reading ──────────────────────────────────────────────────────────────────
 
-def show(item):
+def show(item, notes=True):
+    """The item as text. Without notes, only what its owner wrote and can still correct: no
+    "addressed by" lines (the lead's) and no history (append-only), as the report gate checks it."""
     lines = [f"{item['id']} · {item.get('severity', '-')} · {item['state']} — {item.get('title', '')}"]
     for f in ("kind", "owner", "area", "route", "parent", "where", "aliases", "found", "foundOn",
               "path", "verified", "fixProposed", "reason", "ref"):
         if item.get(f):
             v = item[f]
             lines.append(f"  {f}: {', '.join(v) if isinstance(v, list) else v}")
+    if not notes:
+        return "\n".join(lines)
     for d in item.get("deliverables", []):
         lines.append(f"  addressed by {d['id']}: {d['how']}")
     lines.append("  history:")
@@ -351,7 +356,8 @@ def main(argv):
             print("\n".join(problems) if problems else f"sound: {len(items)} items")
             return 1 if problems else 0
         chosen = [i for i in items.values()
-                  if (not a.open or i["state"] in OPEN_STATES) and (not a.owner or i.get("owner") == a.owner)]
+                  if (not a.open or i["state"] in OPEN_STATES) and (not a.owner or i.get("owner") == a.owner)
+                  and (not a.parent or i.get("parent") == a.parent)]
         if a.open:
             line = in_line(items)
             fixed = sorted((i for i in chosen if i["state"] == "fixed"), key=lambda i: i["id"])

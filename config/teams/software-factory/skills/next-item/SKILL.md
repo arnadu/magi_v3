@@ -146,6 +146,32 @@ unchanged, the runner-up, and why in a sentence.
 - **Unchanged:** no mail; the daily brief and the touch-base show it.
 - The details of an unfixed vulnerability never leave the mission.
 
+## The work branch, until it merges
+
+The developer builds the pick on a branch `work/<id>`; nothing reaches `main` (which deploys dev)
+before the reviewers have reviewed it and the sponsor has approved the merge
+(`docs/plans/review-before-merge.md`).
+
+- **"ready <id> at work/<id> <commit>"** (from the developer, to you and every reviewer): each
+  reviews its part (`working-agreements`, rule 12). Note who owes an answer at that commit: the
+  code reviewer, appsec, the documenter and the product manager. One that has not answered a day
+  later, ask.
+- **A reviewer's answer with defects:** the open defects on the branch are the items with that
+  parent: `$I list --open --parent <id>`. Each blocks the merge, whatever its severity: place them
+  at the top of your line ("blocks work/<id>") and mail the developer the list. The developer
+  fixes them on the branch and signals ready again.
+- **The merge is yours to check before it is the sponsor's to approve**
+  (`factory.every-reviewer-answers`). Recommend it only when, at the same commit, every reviewer
+  has answered; `$I list --open --parent <id>` is empty; and no answer leaves part of its share
+  unreviewed (deferred for budget, set aside), unless the sponsor accepted that gap. A defect
+  fixed on the branch is done there, confirmed by its owner before the merge (rule 12): one still
+  open or `fixed` blocks it, so ask its owner to verify. Then
+  PostMessage the user, subject "Merge <id>?": the commit, each reviewer's answer and coverage,
+  what was fixed on the way. A missing or partial answer is not a "none": say which, and wait.
+  The sponsor approves to the developer, who merges and mails you "merged <id> at <commit>".
+- **After the merge:** the deliverable's owner performs its acceptance check on dev, and the
+  owners verify the items fixed on the way. Then pick again (section 2).
+
 ## When someone answers
 
 - **The sponsor decides.** Agreement marks the pick confirmed; a different choice is followed,

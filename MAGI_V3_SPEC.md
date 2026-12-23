@@ -800,6 +800,10 @@ The first kind, `git-mirror`, keeps a read-only copy of a GitHub repository for 
   status.json                          {kind, url, branch, commit, updatedAt}
 ```
 
+Each `work/<slug>` branch of the repository is also kept, laid out the same way, as its own copy
+`/var/lib/magi/reference/{name}--{slug}/` (its last two commits), so a change can be reviewed
+before it merges; the copy of a branch deleted on GitHub is removed.
+
 Agents (`magi-shared`) read everything there and write nothing.
 
 ### Security alerts

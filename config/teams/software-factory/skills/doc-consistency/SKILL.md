@@ -96,6 +96,12 @@ The answers are leads, not findings: before an inconsistency becomes a `DC-NNN`,
 cites (only those) and confirm it, as you would your own. The report describes each commit from
 its brief and its answer, and its coverage is the sum of the answers' `claims`.
 
+**A work branch** declared ready ("ready <item> at work/<item> <commit>"): the after-commits
+method on the branch's commits, before it merges (`working-agreements`, rule 12, lists them),
+with `commit-brief.py brief $C/mirror.git <sha>` and `check ... --reference magi-v3--<item>`.
+Answer as that rule says. The merge is a fast-forward, so the same commits reach `main` with the
+same sha: one with an answer in `$WORKDIR/commits/<sha>.json` is not checked again.
+
 **Sweep** (weekly, one area at a time: the one swept longest ago in your mental map's coverage by audience; record the date and commit when done): one section or
 family, the method applied to every claim in it.
 

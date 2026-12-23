@@ -120,7 +120,11 @@ names (`cs-<number>`) is no longer open on GitHub. For each id:
 3. It holds: `$I confirm <id> --note "..."`, naming the commit and what you read. It does not, or
    only partly: `$I reopen <id> --note "what is still open, and where"`, and say so in your next
    summary.
-4. An alert dismissed on GitHub with no fix in the code: reopen it, note who dismissed it and
+4. **Fixed on a work branch**, before it merges (a defect with `parent: <deliverable>`, named in the
+   developer's "ready" mail): the same steps on the branch's copy (`working-agreements`, rule 12),
+   then `$I fix <id> --ref "work/<item> <commit>"` and `$I confirm <id> --note "..."` at once. When
+   the branch merges, the job finds the item done and announces nothing.
+5. An alert dismissed on GitHub with no fix in the code: reopen it, note who dismissed it and
    why if the alert says, and keep it open until the user decides (`accepted risk` needs their
    word).
 

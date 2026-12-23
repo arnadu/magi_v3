@@ -7,9 +7,10 @@ description: The trace of the MAGI repository against its baseline catalog — w
 
 ## What it is
 
-The repository's CI runs `npm run trace` on every push to `main`: it scans the code and joins
-what it finds to the baseline catalog (`docs/product/`, `docs/architecture/components.md`,
-ADR-0036), and publishes its reports to the repository's `trace` branch. A scheduled job of this
+The repository's CI runs `npm run trace` on every push, to `main` and to a work branch
+(`work/**`): it scans the code and joins what it finds to the baseline catalog (`docs/product/`,
+`docs/architecture/components.md`, ADR-0036). Only a push to `main` publishes its reports, to the
+repository's `trace` branch. A scheduled job of this
 mission fetches the latest of them into `$SHARED_DIR/analysis/`:
 
 | File | Question it answers |
