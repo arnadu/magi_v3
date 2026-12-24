@@ -112,13 +112,93 @@ command, `magi-config`:
 - the same for objectives (`magi-config export <target> objectives`) and for an agent's mental map
   or tasks (section 4).
 
-The command holds no rule: it calls the service through the Tool API with the caller's identity
-(the same channel background jobs use), and the service decides. Tools this replaces for the
+The command holds no rule: it sends the changes and its caller's identity, and the service
+decides (section 3a says how each copilot reaches it). Tools this replaces for the
 mission copilot: `ReadMissionConfig`, `SaveMissionConfig`, `ReadMissionObjectives`,
 `EditObjectiveTree`, `ReadAgentMentalMap`; for the control copilot: `ReadMissionConfig`,
 `EditDraftConfig`, `SaveObjectiveTree` and the `save_session_config` action (its confirmations
 become approvals of proposals). Tools that stay: those that act rather than configure, such as
 `PauseAgent` and `SetMissionSpendCap`, until each is reviewed on its own.
+
+## 3a. How each part uses the service
+
+The service is a library in `agent-config`, not a new server: the control plane and the daemon
+both import it, and it reads and writes MongoDB directly. Every caller goes through its `read`
+and `apply` (or `propose`); what differs is only how the caller reaches them.
+
+**The daemon** keeps its internal structures. Its modules still receive the `TeamConfig` type
+they use today; what changes is where it comes from and when:
+
+```ts
+// today (daemon-boot/team-config.ts): one read at boot, handed to ~32 modules
+const doc = await missions.findOne({ missionId });
+const teamConfig = parseTeamConfig({ mission: doc.mission, agents: doc.agents, … });
+
+// target: one reader per daemon, asked at the start of each turn
+const config = configService.reader(missionId);
+const { version, teamConfig } = await config.current(); // reads the version; re-reads only when it changed
+runTurn(agent, teamConfig, …);
+```
+
+The work is in the modules that hold their own copy from boot: each takes the configuration as an
+argument or a getter instead (step 6). The daemon writes no configuration. What it writes is
+agent state (mental map, tasks, KPI values, costs), through its own repositories, when the change
+is made (principle 3); no version check or approval applies to an agent's own state.
+
+**Limits.** Checking a limit already reads fresh today (`spendLimitFor`,
+`daemon-boot/repositories.ts`); in the target it reads only the nodes it needs through the same
+reader (`config.read(["mission.maxCostUsd", "agents.<id>.limits"])`). Changing one is a single
+`apply`, whoever asks:
+
+```ts
+await configService.apply(
+  { mission: missionId },
+  [{ path: "mission.maxCostUsd", value: 350 }],
+  { actor: "OP", user },   // who asks
+  expectedVersion,         // the version they saw
+);
+// refused if the version moved, if this actor may not write the node, or above the ceiling
+// otherwise written with its revision: { "mission.maxCostUsd": "next check" }
+```
+
+`writeMissionCap` and its read-modify-write go away.
+
+**The cockpit.** Routes keep only authentication and the shape of the answer:
+
+```
+GET /api/configurations/<id>?paths=agents.dev-lead   → read, with the version
+PUT /api/configurations/<id> {changes, version}      → apply
+    200 {version, takesEffect}  ·  409 changed since you opened it  ·  202 {proposal}
+```
+
+**The copilots** export what they need to a scratch folder, edit it with ordinary tools, and
+apply it back:
+
+```console
+$ magi-config ls                              # an index with sizes and the version, never the content
+$ magi-config export cfg agents/dev-lead team-files/skills/next-item
+$ sed -i 's/maxCostUsd: 60/maxCostUsd: 70/' cfg/agents/dev-lead/settings.yaml
+$ magi-config diff cfg
+agents/dev-lead/settings.yaml: limits.maxCostUsd 60 → 70
+$ magi-config apply cfg --note "dev-lead ran out mid-review"
+proposal P-17 recorded: raising an agent's cap needs the operator's approval
+```
+
+The folder is never a truth: `apply` sends the exported version, and a change made meanwhile by
+anyone else makes it refuse, so the copilot exports again. Each copilot reaches the service by
+its own channel, and the caller's actor comes from that channel's credential, never from the
+request:
+
+- **mission copilot** (on the mission machine): the command calls the daemon's Tool API with the
+  copilot's own token; the daemon resolves the token to `MC` and calls the service;
+- **control copilot** (in the control-plane container, with its own Bash as `magi-copilot`):
+  there is no Tool API there. The command calls a control-plane endpoint on loopback,
+  authenticated by a token issued for the copilot's session, which carries `CC` and the operator
+  the session belongs to;
+- **cockpit**: the operator's session gives `OP`; **developer**: the admin key gives `DEV`
+  (section 5); **admin**: `ADM`.
+
+Proposals are stored in MongoDB (`configurationProposals`) and approved in the cockpit (section 5).
 
 ## 4. Rules while a mission runs
 
@@ -147,6 +227,13 @@ for a suspend and resume. A team-file change writes a new `/missions/config/v<N>
 accepts it. The authorities, from the top: the platform admin; the operator (the mission's
 owner, the sponsor); the copilots; the agents. A change made directly by the operator needs no
 approval; the developer's changes reach a mission only through the operator's approval.
+
+**The admin key does not bypass these rules.** The service applies the rules of the actor the
+key carries (`DEV` for the developer, `ADM` for the admin), not an exemption. `DEV` may apply
+directly only what a commit in `main` contains, which review-before-merge has reviewed (a
+template's content carried into a mission, the service checking the content against that
+commit); any other change from `DEV` is a proposal the operator approves. Without this, the
+developer's path would keep gap 8 open.
 
 | Change | Proposed by | Approved by | Why |
 |---|---|---|---|
@@ -180,6 +267,14 @@ exists, the mission copilot's proposals show in the cockpit's configuration pane
 | An agent's lifetime cost is added at the end of its turn; the running turn's cost exists only in memory | added with every model call |
 | Team files are overwritten into `shared/`; removed files stay | rebuilt into a new `/missions/config/v<N>/`; an old version is deleted once no job uses it |
 | Platform skills copied into `shared/skills/_platform/` | read in place from the image |
+
+**When a change takes effect within a turn.** A change that narrows what an agent may do
+(pausing it, lowering a cap or a limit, disabling a tool or a skill) applies at the next check,
+even in the middle of a turn. A change that widens it (a tool or a skill enabled, a limit raised,
+a model changed, a prompt or a team script changed) applies only from the next turn's start: the
+turn reads its configuration once, when it starts, and keeps it until it ends. Every widening
+needs the operator's approval (section 5), so nothing widens an agent mid-turn, and nothing an
+agent writes can widen itself.
 
 ## 7. Catalog changes (draft)
 
@@ -326,8 +421,13 @@ the main source of risk, and the reason for the order in section 12.
 **Documentation to change** (about 32 files mention the current paths or concepts today):
 - a new ADR replacing ADR-0021 and ADR-0022, and notes in ADR-0018, ADR-0019, ADR-0033;
 - `MAGI_V3_SPEC.md`: configuration, skills tiers, the mission copilot's tools;
-- the threat model: the new `magi-config` path through the Tool API, approvals, the derived
-  directory, the change to ACLs;
+- the threat model: the new `magi-config` paths (the Tool API for the mission copilot, the
+  control plane's loopback endpoint for the control copilot), the caller's actor taken from each
+  credential, approvals and who can forge or approve a proposal, the admin key under the rules,
+  when a change takes effect within a turn, the derived directory, the change to ACLs;
+- `docs/env.md` (generated): any variable the service or the derived copies add or retire;
+- `docs/deployment.md`: the volume layout, the ACLs, the seed templates reloaded at each deploy,
+  and the migration's steps;
 - `docs/operational-resilience.md`: transactions, version-based reads, the rebuild of derived
   copies, the migration;
 - `docs/architecture/configuration.md` rewritten to the new current state when the work closes;
