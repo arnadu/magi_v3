@@ -54,7 +54,8 @@ The agent loop is the operations `agent.dispatch`, `agent.turn` and `agent.refle
 | `running` | A turn is running |
 | `paused` | Switched off (`active: false` in the mission's configuration, the same switch whether set by a pause or a config save): never dispatched until resumed |
 | `cooling-down` | Its last turn ended on a model error; not dispatched until the cooldown ends |
-| `held` | The mission's spend has reached its cap; not dispatched until the cap is raised |
+| `held-budget` | A money limit that governs it is reached (its lifetime cap, the mission's cap; with ADR-0046 also a queue's budget, later an objective's or a task's): not dispatched, and a running turn waits at its next model call, until the limit is raised. The hold is recorded with the limit and its time |
+| `held-provider` (planned) | The model provider refused a call for lack of credit: no call to that provider is made, for any agent of any mission, until its credit returns (ADR-0046) |
 
 | From | Event | To | Who | Note |
 |---|---|---|---|---|
@@ -62,16 +63,20 @@ The agent loop is the operations `agent.dispatch`, `agent.turn` and `agent.refle
 | `running` | turn ends | `idle` | PLT |  |
 | `running` | turn ends on a model error | `cooling-down` | PLT |  |
 | `cooling-down` | cooldown ends | `idle` | PLT | Dispatched again without new mail if mail is still unread |
-| `idle` | the mission's spend reaches its cap | `held` | PLT |  |
-| `held` | the cap is raised above the spend | `idle` | OP, CC, MC | Through `mission.set-spend-cap` |
+| `idle` | a money limit that governs it is reached | `held-budget` | PLT |  |
+| `running` | a money limit is reached before a model call | `held-budget` | PLT | The turn waits at that call, unchanged; time held does not count against its wall-clock limit (ADR-0046) |
+| `held-budget` | the limit is raised above the spend | `idle` | OP, CC, MC | Through `mission.set-spend-cap` or `mission.change-config`; a waiting turn makes its call and goes on |
+| `running` | the provider refuses a call for lack of credit | `held-provider` | PLT | One platform-wide hold for that provider; idle agents are held at their next call |
+| `held-provider` | the provider's credit returns | `idle` | OP, PLT | Lifted by the operator, or by the platform when a check of the provider's credit shows it available |
 | `idle` | pause | `paused` | OP, CC, MC |  |
 | `running` | pause | `paused` | OP, CC, MC | The running turn finishes; no next turn |
 | `paused` | resume | `idle` | OP, CC, MC |  |
 
 Invariants:
 - `agent.one-turn`: An agent runs at most one turn at a time. *(not yet enforced)*
-- `agent.turn-ends`: Every turn ends, within the agent's limits and a wall-clock timeout. *(not yet enforced)*
-- `agent.within-budget`: No turn starts once the mission's spend has reached its cap. *(not yet enforced)*
+- `agent.turn-ends`: Every turn ends, within the agent's limits and a wall-clock timeout. Time a turn spends held (`held-budget`, `held-provider`) does not count against the timeout, which exists to stop hung calls. *(not yet enforced)*
+- `agent.within-budget`: No model call is made once a money limit that governs it is reached: the agent's lifetime cap, the mission's cap, a queue's budget, later an objective's or a task's. A limit per turn ends the turn instead (one last call without tools, then the turn closes with its reason). *(not yet enforced; decided in ADR-0046)*
+- `agent.hold-surfaces`: Every hold is recorded with its reason (the limit, its value and the spend) and when it began, and reaches the operator once, with what lifts it; the cockpit tells a held agent from one the operator paused. *(not yet enforced; decided in ADR-0046)*
 - `agent.spend-limit`: Everything done on an agent's behalf (its turns, its background jobs and their sub-agents) is charged to that agent's lifetime cost, and all of it stops while that cost is over the agent's cap: no turn or job starts and no job's model call is made until the cap is raised. *(enforced by a test)*
 - `agent.pause-holds`: A pause holds until someone resumes the agent, across any restart of the mission (resume, upgrade, crash). *(enforced by a test)*
 - `agent.no-teammate-control`: Agents never act on a teammate. A supervisor agent works with the agents it oversees through the mailbox only. *(not yet enforced)*
@@ -231,6 +236,8 @@ Invariants:
 
 Stored as `llmCallLog` (`LlmCallLogEntry`).
 
+Who pays, per situation (ADR-0046): an agent's turn: its mission, the agent, the turn, the task it names; reflection: the same turn, `overhead`; a sub-agent or a tool in a turn: the calling agent's turn and allocation; a background job and its tools and sub-agents: the job's author, the job and its queue, the job's or the queue's allocation; the mission copilot: its mission, `mission-copilot`, `overhead`; the control copilot: the operator, `copilot`, `overhead`; processing an uploaded file: the mission, `operator-upload`, `overhead`. Totals are moved by every call in the same write as its record, so pruning the log never changes them.
+
 | State | Meaning |
 |---|---|
 | `recorded` | Its row (who, model, tokens, cost, time) and its full input and output are stored |
@@ -242,8 +249,34 @@ Stored as `llmCallLog` (`LlmCallLogEntry`).
 | `recorded` | the retention period ends | `summarized` | PLT |  |
 
 Invariants:
-- `llm-call.recorded`: Every model call made on a mission's behalf (by an agent, a copilot, a sub-agent, a tool or a job) is recorded with who made it, the model, tokens, cost and time, and its full input and output are kept for the retention period the operator sets. *(enforced by runtime check in agent-runtime-worker/src/llm-meter.ts: createLogOnlyMeter (loopModel required); agent-runtime-worker/src/tools/sub-agent-hooks.ts: SubAgentHooks, a test; decided in ADR-0017; **open decision:** The retention period and where the bodies are kept (MongoDB, the mission's volume, object storage); whether tool results are kept in full)*
-- `llm-call.cost-counted`: Every recorded call's cost counts against its mission's spend. A sub-agent's calls count as its calling agent's: in a turn, that turn's; in a background job, the job's agent's. *(enforced by runtime check in agent-runtime-worker/src/daemon-boot/monitor-tool-servers.ts: createJobSpend; agent-runtime-worker/src/tool-api-server.ts: jobSubAgentHooks, a test; decided in ADR-0017)*
+- `llm-call.recorded`: Every model call made on a mission's behalf (by an agent, a copilot, a sub-agent, a tool or a job) is recorded with who made it, the model, tokens, cost and time, and its full input and output are kept for the retention period the operator sets. *(enforced by runtime check in agent-runtime-worker/src/llm-meter.ts: createLogOnlyMeter (loopModel required); agent-runtime-worker/src/tools/sub-agent-hooks.ts: SubAgentHooks, a test; decided in ADR-0017; **open decision:** The retention period and where the bodies are kept (MongoDB, the mission's volume, object storage); whether tool results are kept in full. Not yet true for every call: BrowseWeb's calls (Stagehand) are not recorded, and a cost is lost when its write fails; model-call-gate closes both (ADR-0046))*
+- `llm-call.cost-counted`: Every recorded call's cost counts against its mission's spend. A sub-agent's calls count as its calling agent's: in a turn, that turn's; in a background job, the job's agent's. *(enforced by runtime check in agent-runtime-worker/src/daemon-boot/monitor-tool-servers.ts: createJobSpend; agent-runtime-worker/src/tool-api-server.ts: jobSubAgentHooks, a test; decided in ADR-0017; **open decision:** Not yet true for every call: BrowseWeb's calls are not counted, uploads' calls are recorded but not counted, and a turn's spend reaches the lifetime totals only at its end, so a crash mid-turn loses it; model-call-gate closes these (ADR-0046))*
+- `llm-call.through-gate`: No code calls a model except the gate: it checks the payer's limits before the call and records the call and its cost before returning, and refuses further calls when a cost cannot be recorded. A model call planted anywhere else fails the build. *(not yet enforced; decided in ADR-0046)*
+- `llm-call.payer-named`: Every call names its payer: the account (a mission, or the operator for the control copilot), the agent, the run (a turn, a job and its queue, an upload), the origin (turn, reflection, sub-agent, tool and which, job, copilot, upload) and the allocation (an objective and a task, `unallocated` when an agent names none, `overhead` for the copilots, reflection and uploads). The definition per situation is in this entity's notes. *(not yet enforced; decided in ADR-0046)*
+- `llm-call.cost-source`: A call's cost is the one the provider reports; only when none is reported is it estimated from the model's list price, and the record says it was estimated. *(not yet enforced; decided in ADR-0046)*
+
+## Limit (a bound on spend or on a turn) (`limit`)
+
+Stored in: The mission's configuration (`agents[].limits`, `mission.maxCostUsd`, the mission copilot's limits), the `missions` document's ceiling, the users' copilot caps, and today the review pipelines' own budget files; the totals it is measured against are `missionStats` and `agentTurnStats`. ADR-0046 adds the totals `spendTotals`, the record of holds `holds`, and queues' budgets in the mission's configuration.
+
+Soft limits (warn at a number of calls, a context size, tool errors, empty turns) never stop anything: they raise alerts.
+
+| State | Meaning |
+|---|---|
+| `within` | Usage is below the warning threshold |
+| `near` (planned) | Usage has passed the threshold the operator sets (80% by default): shown first in the cockpit |
+| `reached` | A money limit holds its payer (`agent` state `held-budget`); a limit per turn ends the turn |
+
+| From | Event | To | Who | Note |
+|---|---|---|---|---|
+| `within` | usage passes the threshold | `near` | PLT |  |
+| `near` | usage reaches the limit | `reached` | PLT |  |
+| `within` | usage reaches the limit | `reached` | PLT |  |
+| `reached` | the limit is raised above the usage | `within` | OP, CC, MC | Never above the limit above it: a mission's cap below its ceiling, an agent's cap within the mission's |
+
+Invariants:
+- `limit.one-evaluation`: One evaluation decides every limit, for the gate before each model call and for every figure the cockpit and the copilots show: the figure shown is the figure enforced. *(not yet enforced; decided in ADR-0046)*
+- `limit.kinds`: The limits are: per turn (model calls, cost), an agent's lifetime cost, a mission's cap under its ceiling, the control copilot's cap per operator, a review queue's budget per day and per item, and later an objective's or a task's budget per period. Each is set by the actor above the one it binds; a queue's budget only by the operator. *(not yet enforced; decided in ADR-0046)*
 
 ## Template (planned: editable templates, on the roadmap) (`template`)
 

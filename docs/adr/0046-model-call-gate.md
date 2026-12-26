@@ -241,18 +241,20 @@ Four branches in a row, each reviewed and merged before the next:
 
 ## Catalog changes
 
-To make in this deliverable's first branch, each marked planned until built:
+Made with this ADR (`packages/agent-config/src/baseline/`, the review pipeline's
+`baseline.yaml`), each marked planned or unenforced until built:
 
 - **Operation `llm.call`** (new; PLT, every caller): make a model call on someone's behalf. Rules:
   the payer is named; every applicable limit is checked first; the call is recorded before it
-  returns; when it cannot be, further calls are refused. Home: a new component `mm-model-gate`, a
-  library both processes use.
+  returns; when it cannot be, further calls are refused. Home: `mm-agent-loop`, which already owns
+  the model and metering code (`llm-*`, `limits.ts`, `agent-spend-limit.ts`); the control plane
+  imports it as it already imports the agent runner.
 - **Operation `spend.reconcile`** (new; PLT, daily): compare the totals with the provider's and
   alert above a set gap.
-- **Entity `limit`** (new): its kinds (per turn, agent lifetime, mission, copilot per operator,
-  queue per day and per item, later objective and task per period); who sets each and the
-  ceiling above it; states within, near, reached. Invariants: one evaluation behind every check
-  and every figure shown; a money limit reached holds its payer, a per-turn limit ends the turn.
+- **Entity `limit`** (new): states within, near (planned), reached. Invariants `limit.kinds` (per
+  turn, agent lifetime, mission under its ceiling, copilot per operator, queue per day and per
+  item, later objective and task per period; each set by the actor above the one it binds) and
+  `limit.one-evaluation` (one evaluation behind every check and every figure shown).
 - **Entity `agent`**: `held` splits into `held-budget` (naming the limit) and `held-provider`; both
   also entered from `running` (a turn waits at a call); `held-provider` → `idle` by the operator,
   the admin, or the platform when the provider's credit returns.
@@ -270,11 +272,13 @@ To make in this deliverable's first branch, each marked planned until built:
   afterwards; `overhead` is never moved.
 - **`work-item.within-budget`** and **`queue.set-limits`** (decision D2): the budget is enforced by
   the platform at the gate; the queue is registered in the mission's configuration.
-- **`spend.report`**: its home moves to `mm-model-gate` (today half of it is in the monitor,
-  `monitor-routes/budget.ts`); a rule: what needs the operator first (held, near a limit).
+- **`spend.report`**: rules for the per-payer view and for what needs the operator first (held,
+  near a limit). Its home (`cp-mission-ops`, while half of it is in the monitor,
+  `monitor-routes/budget.ts`) is settled when the read is built, in branch 4.
 - **Journey J-10**, "Watch and control cost": a step for being told of a hold.
-- **Stores**: `spendTotals` and `holds` (new, owner `mm-model-gate`); `missionStats`' cost fields
-  become a view.
+- **Stores**: `spendTotals` and `holds` (new, owner `mm-agent-loop`) are added to the catalog's
+  stores with their collections, in branch 2 and 3; `missionStats`' cost fields become a view.
+  The new entity `limit` names them in its store description meanwhile.
 - **Corrections now**, independent of the build: `llm-call.recorded` and `llm-call.cost-counted`
   claim to be enforced, but BrowseWeb's calls are neither recorded nor counted, and a cost is lost
   when its write fails or the daemon crashes mid-turn: both are marked unenforced until the gate

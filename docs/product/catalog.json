@@ -785,8 +785,42 @@
 			"rules": [
 				"Scope: one mission, or all of one's own missions; ADM: all missions; MC: its own mission only",
 				"One calculation behind every figure shown, always the same figure",
-				"Both copilots receive regular cost reports"
+				"Both copilots receive regular cost reports",
+				"For each payer: every limit that applies, its usage including the turn in progress, the headroom, and the state (running, paused, held for budget, held for provider credit, with the reason)",
+				"What needs the operator comes first: the payers held, then those near a limit"
 			]
+		},
+		{
+			"id": "llm.call",
+			"scope": "platform",
+			"intent": "Make a model call on someone's behalf",
+			"actors": [
+				"PLT"
+			],
+			"home": "mm-agent-loop",
+			"rules": [
+				"The only way any code calls a model, the control copilot's and BrowseWeb's included",
+				"The payer is named: account, agent, run, origin, allocation",
+				"Every limit that applies is checked before the call; a money limit reached holds the payer, a limit per turn ends the turn",
+				"The call and its cost are recorded, with the totals they move, in one write, before it returns",
+				"When a cost cannot be recorded, further calls are refused until it can",
+				"A provider out of credit holds every call to it, platform-wide, until its credit returns"
+			],
+			"planned": true
+		},
+		{
+			"id": "spend.reconcile",
+			"scope": "platform",
+			"intent": "Compare the recorded spend with the provider's own figures",
+			"actors": [
+				"PLT"
+			],
+			"home": "cp-oversight",
+			"rules": [
+				"Daily",
+				"A gap above the set share is an alert to the operator and the admin, never a correction"
+			],
+			"planned": true
 		},
 		{
 			"id": "machine.upgrade",
@@ -1306,7 +1340,8 @@
 			"home": "mm-state",
 			"rules": [
 				"Only one's own spend",
-				"To existing objectives"
+				"To existing objectives",
+				"With ADR-0046, a call names its allocation when it is made: this moves only `unallocated` spend to a task afterwards; `overhead` is never moved"
 			]
 		},
 		{
@@ -1548,7 +1583,8 @@
 			"home": "skills",
 			"rules": [
 				"Takes effect at the next run",
-				"MC: only as the operator asked"
+				"MC: only as the operator asked",
+				"The queue is registered in the mission's configuration (its owner, its job, its budgets), where only the operator sets the budgets (ADR-0046)"
 			],
 			"planned": true
 		},
@@ -2040,7 +2076,8 @@
 				"running",
 				"paused",
 				"cooling-down",
-				"held"
+				"held-budget",
+				"held-provider"
 			],
 			"invariants": [
 				{
@@ -2050,12 +2087,17 @@
 				},
 				{
 					"id": "agent.turn-ends",
-					"text": "Every turn ends, within the agent's limits and a wall-clock timeout.",
+					"text": "Every turn ends, within the agent's limits and a wall-clock timeout. Time a turn spends held (`held-budget`, `held-provider`) does not count against the timeout, which exists to stop hung calls.",
 					"enforced": false
 				},
 				{
 					"id": "agent.within-budget",
-					"text": "No turn starts once the mission's spend has reached its cap.",
+					"text": "No model call is made once a money limit that governs it is reached: the agent's lifetime cap, the mission's cap, a queue's budget, later an objective's or a task's. A limit per turn ends the turn instead (one last call without tools, then the turn closes with its reason).",
+					"enforced": false
+				},
+				{
+					"id": "agent.hold-surfaces",
+					"text": "Every hold is recorded with its reason (the limit, its value and the spend) and when it began, and reaches the operator once, with what lifts it; the cockpit tells a held agent from one the operator paused.",
 					"enforced": false
 				},
 				{
@@ -2240,6 +2282,43 @@
 					"id": "llm-call.cost-counted",
 					"text": "Every recorded call's cost counts against its mission's spend. A sub-agent's calls count as its calling agent's: in a turn, that turn's; in a background job, the job's agent's.",
 					"enforced": true
+				},
+				{
+					"id": "llm-call.through-gate",
+					"text": "No code calls a model except the gate: it checks the payer's limits before the call and records the call and its cost before returning, and refuses further calls when a cost cannot be recorded. A model call planted anywhere else fails the build.",
+					"enforced": false
+				},
+				{
+					"id": "llm-call.payer-named",
+					"text": "Every call names its payer: the account (a mission, or the operator for the control copilot), the agent, the run (a turn, a job and its queue, an upload), the origin (turn, reflection, sub-agent, tool and which, job, copilot, upload) and the allocation (an objective and a task, `unallocated` when an agent names none, `overhead` for the copilots, reflection and uploads). The definition per situation is in this entity's notes.",
+					"enforced": false
+				},
+				{
+					"id": "llm-call.cost-source",
+					"text": "A call's cost is the one the provider reports; only when none is reported is it estimated from the model's list price, and the record says it was estimated.",
+					"enforced": false
+				}
+			]
+		},
+		{
+			"id": "limit",
+			"scope": "platform",
+			"name": "Limit (a bound on spend or on a turn)",
+			"states": [
+				"within",
+				"near",
+				"reached"
+			],
+			"invariants": [
+				{
+					"id": "limit.one-evaluation",
+					"text": "One evaluation decides every limit, for the gate before each model call and for every figure the cockpit and the copilots show: the figure shown is the figure enforced.",
+					"enforced": false
+				},
+				{
+					"id": "limit.kinds",
+					"text": "The limits are: per turn (model calls, cost), an agent's lifetime cost, a mission's cap under its ceiling, the control copilot's cap per operator, a review queue's budget per day and per item, and later an objective's or a task's budget per period. Each is set by the actor above the one it binds; a queue's budget only by the operator.",
+					"enforced": false
 				}
 			]
 		},
@@ -2430,7 +2509,7 @@
 			"invariants": [
 				{
 					"id": "work-item.within-budget",
-					"text": "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that settles nothing twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too.",
+					"text": "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that settles nothing twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too. The day's and the item's budgets are enforced by the platform's model-call gate, on the queue the job names, not by the queue's own scripts (ADR-0046).",
 					"enforced": true
 				},
 				{

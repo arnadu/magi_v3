@@ -1,5 +1,5 @@
 import { defineEntity } from "./define-entity.js";
-import { LLM_CALL, TURN } from "./entities-record.js";
+import { LIMIT, LLM_CALL, TURN } from "./entities-record.js";
 import { RESOURCE_ENTITIES } from "./entities-resources.js";
 
 const mission = defineEntity({
@@ -171,9 +171,15 @@ const agent = defineEntity({
 				"Its last turn ended on a model error; not dispatched until the cooldown ends",
 		},
 		{
-			id: "held",
+			id: "held-budget",
 			meaning:
-				"The mission's spend has reached its cap; not dispatched until the cap is raised",
+				"A money limit that governs it is reached (its lifetime cap, the mission's cap; with ADR-0046 also a queue's budget, later an objective's or a task's): not dispatched, and a running turn waits at its next model call, until the limit is raised. The hold is recorded with the limit and its time",
+		},
+		{
+			id: "held-provider",
+			meaning:
+				"The model provider refused a call for lack of credit: no call to that provider is made, for any agent of any mission, until its credit returns (ADR-0046)",
+			planned: true,
 		},
 	],
 	transitions: [
@@ -199,16 +205,37 @@ const agent = defineEntity({
 		},
 		{
 			from: "idle",
-			event: "the mission's spend reaches its cap",
-			to: "held",
+			event: "a money limit that governs it is reached",
+			to: "held-budget",
 			actors: ["PLT"],
 		},
 		{
-			from: "held",
-			event: "the cap is raised above the spend",
+			from: "running",
+			event: "a money limit is reached before a model call",
+			to: "held-budget",
+			actors: ["PLT"],
+			note: "The turn waits at that call, unchanged; time held does not count against its wall-clock limit (ADR-0046)",
+		},
+		{
+			from: "held-budget",
+			event: "the limit is raised above the spend",
 			to: "idle",
 			actors: ["OP", "CC", "MC"],
-			note: "Through `mission.set-spend-cap`",
+			note: "Through `mission.set-spend-cap` or `mission.change-config`; a waiting turn makes its call and goes on",
+		},
+		{
+			from: "running",
+			event: "the provider refuses a call for lack of credit",
+			to: "held-provider",
+			actors: ["PLT"],
+			note: "One platform-wide hold for that provider; idle agents are held at their next call",
+		},
+		{
+			from: "held-provider",
+			event: "the provider's credit returns",
+			to: "idle",
+			actors: ["OP", "PLT"],
+			note: "Lifted by the operator, or by the platform when a check of the provider's credit shows it available",
 		},
 		{
 			from: "idle",
@@ -238,13 +265,20 @@ const agent = defineEntity({
 		},
 		{
 			id: "agent.turn-ends",
-			text: "Every turn ends, within the agent's limits and a wall-clock timeout.",
+			text: "Every turn ends, within the agent's limits and a wall-clock timeout. Time a turn spends held (`held-budget`, `held-provider`) does not count against the timeout, which exists to stop hung calls.",
 			enforcedBy: [],
 		},
 		{
 			id: "agent.within-budget",
-			text: "No turn starts once the mission's spend has reached its cap.",
+			text: "No model call is made once a money limit that governs it is reached: the agent's lifetime cap, the mission's cap, a queue's budget, later an objective's or a task's. A limit per turn ends the turn instead (one last call without tools, then the turn closes with its reason).",
 			enforcedBy: [],
+			decidedBy: "ADR-0046",
+		},
+		{
+			id: "agent.hold-surfaces",
+			text: "Every hold is recorded with its reason (the limit, its value and the spend) and when it began, and reaches the operator once, with what lifts it; the cockpit tells a held agent from one the operator paused.",
+			enforcedBy: [],
+			decidedBy: "ADR-0046",
 		},
 		{
 			id: "agent.spend-limit",
@@ -582,6 +616,7 @@ export const ENTITIES = [
 	message,
 	TURN,
 	LLM_CALL,
+	LIMIT,
 	...RESOURCE_ENTITIES,
 ] as const;
 

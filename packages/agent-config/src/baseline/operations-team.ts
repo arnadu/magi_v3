@@ -365,7 +365,11 @@ export const TEAM_OPERATIONS = defineOperations([
 		intent: "Attribute one's spend to objectives",
 		actors: ["AG"],
 		home: "mm-state",
-		rules: ["Only one's own spend", "To existing objectives"],
+		rules: [
+			"Only one's own spend",
+			"To existing objectives",
+			"With ADR-0046, a call names its allocation when it is made: this moves only `unallocated` spend to a task afterwards; `overhead` is never moved",
+		],
 	},
 	{
 		id: "objectives.progress",

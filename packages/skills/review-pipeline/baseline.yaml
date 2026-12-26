@@ -109,6 +109,8 @@ entities:
           No investigation starts once the day's budget is spent, and an item's investigations together stay
           within the item's budget; an item that settles nothing twice in a row is not paid for again until
           something changes or the agent pins it; every investigation's cost is counted, a failed one's too.
+          The day's and the item's budgets are enforced by the platform's model-call gate, on the queue
+          the job names, not by the queue's own scripts (ADR-0046).
         enforcedBy: [{ kind: test }]
         decidedBy: ADR-0040
       - id: work-item.ordered
@@ -191,6 +193,7 @@ operations:
     rules:
       - Takes effect at the next run
       - "MC: only as the operator asked"
+      - "The queue is registered in the mission's configuration (its owner, its job, its budgets), where only the operator sets the budgets (ADR-0046)"
     planned: true
   - id: queue.list-items
     intent: "Bring the queue's items up to date: add, change and remove"

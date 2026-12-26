@@ -54,7 +54,9 @@
 |---|---|---|---|---|
 | `mission.set-spend-cap` | Set the most a mission may spend | OP, CC, MC | `cp-mission-ops` | Never above the ceiling; Takes effect without a restart; A cap above current spend lifts a budget pause; The operator is told |
 | `mission.set-ceiling` | Set the most anyone may set the cap to | OP | `cp-mission-ops` | OP up to the platform maximum; ADM above it; Not reachable by any copilot or agent |
-| `spend.report` (read) | Spend against cap and ceiling: in total, per agent, over time, and runtime by machine shape; for one mission or all of one's missions | OP, CC, MC | `cp-mission-ops` | The same figure wherever it is shown; reading never changes it; Scope: one mission, or all of one's own missions; ADM: all missions; MC: its own mission only; One calculation behind every figure shown, always the same figure; Both copilots receive regular cost reports |
+| `spend.report` (read) | Spend against cap and ceiling: in total, per agent, over time, and runtime by machine shape; for one mission or all of one's missions | OP, CC, MC | `cp-mission-ops` | The same figure wherever it is shown; reading never changes it; Scope: one mission, or all of one's own missions; ADM: all missions; MC: its own mission only; One calculation behind every figure shown, always the same figure; Both copilots receive regular cost reports; For each payer: every limit that applies, its usage including the turn in progress, the headroom, and the state (running, paused, held for budget, held for provider credit, with the reason); What needs the operator comes first: the payers held, then those near a limit |
+| `llm.call` (planned) | Make a model call on someone's behalf | PLT | `mm-agent-loop` | The only way any code calls a model, the control copilot's and BrowseWeb's included; The payer is named: account, agent, run, origin, allocation; Every limit that applies is checked before the call; a money limit reached holds the payer, a limit per turn ends the turn; The call and its cost are recorded, with the totals they move, in one write, before it returns; When a cost cannot be recorded, further calls are refused until it can; A provider out of credit holds every call to it, platform-wide, until its credit returns |
+| `spend.reconcile` (planned) | Compare the recorded spend with the provider's own figures | PLT | `cp-oversight` | Daily; A gap above the set share is an alert to the operator and the admin, never a correction |
 | `machine.upgrade` | Run on a bigger machine for a while, then go back | MC, PLT | `cp-machines` | AG asks through MC; Within the duration and daily caps; PLT reverts it on time; The operator is told |
 | `machine.reset-upgrade-allowance` | Reset the cumulative upgrade cap | OP | `cp-machines` | Not reachable by any copilot or agent |
 
@@ -119,7 +121,7 @@
 | `task.create` | Add a task under an objective | AG, MC | `mm-state` | Under an existing objective |
 | `task.update` | Record progress on a task | AG, MC | `mm-state` | Assignee, creator, objective owner or MC only |
 | `kpi.record` | Record a KPI's value | AG, CC | `mm-state` | AG: KPIs of objectives it owns; CC: KPIs assessed by judgement |
-| `cost.allocate` | Attribute one's spend to objectives | AG | `mm-state` | Only one's own spend; To existing objectives |
+| `cost.allocate` | Attribute one's spend to objectives | AG | `mm-state` | Only one's own spend; To existing objectives; With ADR-0046, a call names its allocation when it is made: this moves only `unallocated` spend to a task afterwards; `overhead` is never moved |
 | `objectives.progress` (read) | Objectives, tasks and KPIs, and their progress | OP, CC, MC | `mm-state` | The same figure wherever it is shown; reading never changes it |
 
 ## Images

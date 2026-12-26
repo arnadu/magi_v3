@@ -134,7 +134,7 @@ export const LLM_CALL = defineEntity({
 				{ kind: "test" },
 			],
 			decidedBy: "ADR-0017",
-			open: "The retention period and where the bodies are kept (MongoDB, the mission's volume, object storage); whether tool results are kept in full",
+			open: "The retention period and where the bodies are kept (MongoDB, the mission's volume, object storage); whether tool results are kept in full. Not yet true for every call: BrowseWeb's calls (Stagehand) are not recorded, and a cost is lost when its write fails; model-call-gate closes both (ADR-0046)",
 		},
 		{
 			id: "llm-call.cost-counted",
@@ -148,6 +148,95 @@ export const LLM_CALL = defineEntity({
 				{ kind: "test" },
 			],
 			decidedBy: "ADR-0017",
+			open: "Not yet true for every call: BrowseWeb's calls are not counted, uploads' calls are recorded but not counted, and a turn's spend reaches the lifetime totals only at its end, so a crash mid-turn loses it; model-call-gate closes these (ADR-0046)",
+		},
+		{
+			id: "llm-call.through-gate",
+			text: "No code calls a model except the gate: it checks the payer's limits before the call and records the call and its cost before returning, and refuses further calls when a cost cannot be recorded. A model call planted anywhere else fails the build.",
+			enforcedBy: [],
+			decidedBy: "ADR-0046",
+		},
+		{
+			id: "llm-call.payer-named",
+			text: "Every call names its payer: the account (a mission, or the operator for the control copilot), the agent, the run (a turn, a job and its queue, an upload), the origin (turn, reflection, sub-agent, tool and which, job, copilot, upload) and the allocation (an objective and a task, `unallocated` when an agent names none, `overhead` for the copilots, reflection and uploads). The definition per situation is in this entity's notes.",
+			enforcedBy: [],
+			decidedBy: "ADR-0046",
+		},
+		{
+			id: "llm-call.cost-source",
+			text: "A call's cost is the one the provider reports; only when none is reported is it estimated from the model's list price, and the record says it was estimated.",
+			enforcedBy: [],
+			decidedBy: "ADR-0046",
 		},
 	],
+	notes:
+		"Who pays, per situation (ADR-0046): an agent's turn: its mission, the agent, the turn, the task it names; reflection: the same turn, `overhead`; a sub-agent or a tool in a turn: the calling agent's turn and allocation; a background job and its tools and sub-agents: the job's author, the job and its queue, the job's or the queue's allocation; the mission copilot: its mission, `mission-copilot`, `overhead`; the control copilot: the operator, `copilot`, `overhead`; processing an uploaded file: the mission, `operator-upload`, `overhead`. Totals are moved by every call in the same write as its record, so pruning the log never changes them.",
+});
+
+/** A bound on spend or on a turn's work, set by an actor above the one it binds. */
+export const LIMIT = defineEntity({
+	id: "limit",
+	name: "Limit (a bound on spend or on a turn)",
+	store: {
+		kind: "other",
+		where:
+			"The mission's configuration (`agents[].limits`, `mission.maxCostUsd`, the mission copilot's limits), the `missions` document's ceiling, the users' copilot caps, and today the review pipelines' own budget files; the totals it is measured against are `missionStats` and `agentTurnStats`. ADR-0046 adds the totals `spendTotals`, the record of holds `holds`, and queues' budgets in the mission's configuration",
+	},
+	states: [
+		{ id: "within", meaning: "Usage is below the warning threshold" },
+		{
+			id: "near",
+			meaning:
+				"Usage has passed the threshold the operator sets (80% by default): shown first in the cockpit",
+			planned: true,
+		},
+		{
+			id: "reached",
+			meaning:
+				"A money limit holds its payer (`agent` state `held-budget`); a limit per turn ends the turn",
+		},
+	],
+	transitions: [
+		{
+			from: "within",
+			event: "usage passes the threshold",
+			to: "near",
+			actors: ["PLT"],
+		},
+		{
+			from: "near",
+			event: "usage reaches the limit",
+			to: "reached",
+			actors: ["PLT"],
+		},
+		{
+			from: "within",
+			event: "usage reaches the limit",
+			to: "reached",
+			actors: ["PLT"],
+		},
+		{
+			from: "reached",
+			event: "the limit is raised above the usage",
+			to: "within",
+			actors: ["OP", "CC", "MC"],
+			note: "Never above the limit above it: a mission's cap below its ceiling, an agent's cap within the mission's",
+		},
+	],
+	invariants: [
+		{
+			id: "limit.one-evaluation",
+			text: "One evaluation decides every limit, for the gate before each model call and for every figure the cockpit and the copilots show: the figure shown is the figure enforced.",
+			enforcedBy: [],
+			decidedBy: "ADR-0046",
+		},
+		{
+			id: "limit.kinds",
+			text: "The limits are: per turn (model calls, cost), an agent's lifetime cost, a mission's cap under its ceiling, the control copilot's cap per operator, a review queue's budget per day and per item, and later an objective's or a task's budget per period. Each is set by the actor above the one it binds; a queue's budget only by the operator.",
+			enforcedBy: [],
+			decidedBy: "ADR-0046",
+		},
+	],
+	notes:
+		"Soft limits (warn at a number of calls, a context size, tool errors, empty turns) never stop anything: they raise alerts.",
 });

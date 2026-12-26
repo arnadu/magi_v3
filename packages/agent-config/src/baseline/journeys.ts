@@ -123,7 +123,9 @@ export const JOURNEYS = defineJourneys([
 			"spend.report",
 			"mission.set-spend-cap",
 			"mission.set-ceiling",
+			"mission.change-config",
 		],
+		note: "The operator is told once when an agent is held, with the limit and what lifts it (`agent.hold-surfaces`), and raises the cap or the agent's limit; the Limits tab opens on what is held or near a limit",
 	},
 	{
 		id: "J-11",
