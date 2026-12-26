@@ -240,3 +240,36 @@ export const LIMIT = defineEntity({
 	notes:
 		"Soft limits (warn at a number of calls, a context size, tool errors, empty turns) never stop anything: they raise alerts.",
 });
+
+export const MESSAGE = defineEntity({
+	id: "message",
+	name: "Message",
+	store: { kind: "collection", collection: "mailbox", type: "MailboxMessage" },
+	states: [
+		{ id: "unread", meaning: "Not yet read by a recipient" },
+		{ id: "read", meaning: "Read" },
+	],
+	transitions: [
+		{
+			from: null,
+			event: "send",
+			to: "unread",
+			actors: ["OP", "MC", "AG", "PLT"],
+			note: "PLT: alerts and audits",
+		},
+		{
+			from: "unread",
+			event: "read by the recipient",
+			to: "read",
+			actors: ["AG", "MC"],
+		},
+	],
+	invariants: [
+		{
+			id: "message.wakes",
+			text: "A message wakes its recipient.",
+			enforcedBy: [],
+		},
+	],
+	notes: "Read or unread per recipient.",
+});

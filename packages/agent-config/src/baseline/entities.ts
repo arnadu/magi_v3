@@ -1,5 +1,5 @@
 import { defineEntity } from "./define-entity.js";
-import { LIMIT, LLM_CALL, TURN } from "./entities-record.js";
+import { LIMIT, LLM_CALL, MESSAGE, TURN } from "./entities-record.js";
 import { RESOURCE_ENTITIES } from "./entities-resources.js";
 
 const mission = defineEntity({
@@ -571,39 +571,6 @@ const task = defineEntity({
 		"A piece of work under an objective, with an assignee and a status; agents create and update tasks with their objectives tools. A task may be a work order (ADR-0038): instructions, a finish line (`doneWhen`, optionally checked by a script), and the skills it must follow, all shown to the assignee every turn. `objective.well-formed` covers who may change it. Its transitions are not yet specified.",
 });
 
-const message = defineEntity({
-	id: "message",
-	name: "Message",
-	store: { kind: "collection", collection: "mailbox", type: "MailboxMessage" },
-	states: [
-		{ id: "unread", meaning: "Not yet read by a recipient" },
-		{ id: "read", meaning: "Read" },
-	],
-	transitions: [
-		{
-			from: null,
-			event: "send",
-			to: "unread",
-			actors: ["OP", "MC", "AG", "PLT"],
-			note: "PLT: alerts and audits",
-		},
-		{
-			from: "unread",
-			event: "read by the recipient",
-			to: "read",
-			actors: ["AG", "MC"],
-		},
-	],
-	invariants: [
-		{
-			id: "message.wakes",
-			text: "A message wakes its recipient.",
-			enforcedBy: [],
-		},
-	],
-	notes: "Read or unread per recipient.",
-});
-
 /** What actors work with, each one's states, and the transitions the product intends. */
 export const ENTITIES = [
 	mission,
@@ -613,7 +580,7 @@ export const ENTITIES = [
 	job,
 	objective,
 	task,
-	message,
+	MESSAGE,
 	TURN,
 	LLM_CALL,
 	LIMIT,
