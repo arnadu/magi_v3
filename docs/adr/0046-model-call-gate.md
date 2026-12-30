@@ -202,8 +202,10 @@ left) writes one platform-wide hold for that provider. Every later call to that 
 refused before it is made (`provider-exhausted`); other agents hitting the same 402 find the hold
 already there. The control plane reads the same record: an admin banner, a notice to the
 operators. The hold is lifted by the admin or an operator, or by the gate when a check of the
-provider's credit (`GET /api/v1/key`) shows it available again. Rate limits and transient errors
-stay retried as today; they are not holds.
+provider's credit (`GET /api/v1/key`) shows it available again. Only the platform sets this hold,
+and only on a credit refusal: no one sets it by hand, and no copilot or agent can set or lift it.
+An outage, a rate limit or a transient error is retried as today and is not a hold; the daily
+reconciliation only raises an alert.
 
 ### 6. Spend against limits, in one read
 
