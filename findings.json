@@ -1,7 +1,7 @@
 {
  "meta": {
-  "commit": "6dcb121",
-  "time": "2026-12-31T15:27:33Z"
+  "commit": "2b2dc1b",
+  "time": "2026-12-31T19:39:23Z"
  },
  "findings": [
   {
@@ -3509,7 +3509,7 @@
    "about": "agent.hold-surfaces",
    "text": "The catalog names nothing that enforces agent.hold-surfaces (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   },
   {
    "key": "eef018fe1277",
@@ -3581,7 +3581,7 @@
    "about": "llm-call.through-gate",
    "text": "The catalog names nothing that enforces llm-call.through-gate (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   },
   {
    "key": "0d758d82ffa3",
@@ -3589,7 +3589,7 @@
    "about": "llm-call.payer-named",
    "text": "The catalog names nothing that enforces llm-call.payer-named (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   },
   {
    "key": "b2d304088e79",
@@ -3597,7 +3597,7 @@
    "about": "llm-call.cost-source",
    "text": "The catalog names nothing that enforces llm-call.cost-source (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   },
   {
    "key": "209471516987",
@@ -3605,7 +3605,7 @@
    "about": "limit.one-evaluation",
    "text": "The catalog names nothing that enforces limit.one-evaluation (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   },
   {
    "key": "f4252bf92945",
@@ -3613,7 +3613,7 @@
    "about": "limit.kinds",
    "text": "The catalog names nothing that enforces limit.kinds (its enforcedBy is empty).",
    "where": [],
-   "new": true
+   "new": false
   },
   {
    "key": "0b40c65b2341",
