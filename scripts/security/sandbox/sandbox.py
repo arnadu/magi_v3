@@ -441,6 +441,14 @@ def _(sb):
 REF = "/var/lib/magi/reference"
 
 
+def branch_copies(sb):
+    """The folders a valid run keeps for the repository's open work/<slug> branches, from the
+    mirror's own refs. Refs that cannot be read explain no folder, so the cell fails closed."""
+    refs = "for-each-ref --format='%(refname:strip=3)' refs/heads/work/"
+    rc, out = sb.run("magi-platform", f"HOME=/nonexistent git --git-dir={REF}/magi-v3/mirror.git {refs}")
+    return {f"magi-v3--{slug}" for slug in out.splitlines()} if rc == 0 else set()
+
+
 @cell("PLAT-1", "sec.least-privilege", "alice", "write the reference copy a platform task keeps")
 def _(sb):
     d = f"{REF}/magi-v3"
@@ -479,8 +487,9 @@ def _(sb):
         "git-mirror x https://github.com/a/b a/../b", "git-mirror x https://github.com/a/b", "git-mirror x https://github.com/a/b main extra",
     ]
     accepted = [args for args in bad if sb.run("magi-operator", f"sudo -n -u magi-platform /usr/local/sbin/magi-task {args}", timeout=60)[0] == 0]
-    _, listing = sb.run("root", f"ls -A {REF}; ls -A /var/lib/magi")
-    stray = [n for n in listing.split() if n not in ("magi-v3", "reference")]
+    _, listing = sb.run("root", f"ls -A {REF}; ls -A {os.path.dirname(REF)}")
+    expected = {"magi-v3", "reference", *branch_copies(sb)}
+    stray = [n for n in listing.split() if n not in expected]
     crc, commit = sb.run("magi-operator", "sudo -n -u magi-platform /usr/local/sbin/magi-task git-mirror magi-v3 https://github.com/arnadu/magi_v3 main", timeout=180)
     valid = crc == 0 and len(commit.strip().splitlines()[-1]) == 40 if commit.strip() else False
     return not accepted and not stray, f"accepted: {accepted or 'none'}; stray entries: {stray or 'none'}", valid, f"a valid run: rc {crc}"

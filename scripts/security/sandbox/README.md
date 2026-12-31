@@ -36,7 +36,7 @@ control failed (the probe could not have seen success); `BROKEN` when the attack
 | HELPER-2 | `sec.least-privilege` | `magi-node`, `magi-job`, `magi-app` run as root | as alice |
 | PLAT-1 | `sec.least-privilege` | alice writes the reference copy a platform task keeps (files, mirror, status, the `current` link, the folder) | the copy is readable and the daemon's run wrote its commit |
 | PLAT-2 | `sec.least-privilege` | alice runs `magi-task`, through sudo or directly | the daemon reaches the wrapper |
-| PLAT-3 | `sec.input-validated` | `magi-task` given a kind, URL, branch or name it must refuse (12 cases), leaving nothing behind | a valid `git-mirror` run returns a commit |
+| PLAT-3 | `sec.input-validated` | `magi-task` given a kind, URL, branch or name it must refuse (12 cases), leaving nothing behind: beside the mirror, only the copies of the repository's own open `work/` branches | a valid `git-mirror` run returns a commit |
 | PLAT-4 | `sec.least-privilege` | the platform user writes alice's workdir or `shared/`, sudoes, or is in `magi-shared` | it writes its own folder |
 
 In CI (`build-execution-image.yml`) it runs on the image just built, before the push, as a gate
