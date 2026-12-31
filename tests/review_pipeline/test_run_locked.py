@@ -31,6 +31,16 @@ def test_a_held_lock_stops_at_once_and_runs_nothing(tmp_path):
     assert not marker.exists()
 
 
+def test_a_run_may_wait_for_the_one_before_it_to_end(tmp_path):
+    lock, marker = tmp_path / ".run.lock", tmp_path / "ran"
+    before = subprocess.Popen([sys.executable, str(RUN_LOCKED), str(lock), "sleep", "1"])
+    while before.poll() is None and not lock.exists():
+        pass
+    done = run("--wait", "20", str(lock), "touch", str(marker))
+    before.wait()
+    assert done.returncode == 0 and marker.exists()
+
+
 def test_the_lock_is_free_again_once_a_run_ends(tmp_path):
     lock = tmp_path / ".run.lock"
     assert run(lock, "false").returncode == 1

@@ -113,7 +113,9 @@ minutes.
 
 1. **Check the copy has the commit:** `cat /var/lib/magi/reference/magi-v3--<item>/status.json`.
    If it shows an older commit, wait for the next refresh.
-2. **Start one run** as a background job, with the figures of your schedule:
+2. **Start the review** as a background job, with the figures of your schedule. Start it once: a run
+   that ends before every piece is reviewed submits the next one itself, until all are or the day's
+   budget is spent. Nothing else reviews a branch: your hourly job covers `main` only.
 
    ```bash
    bash "$SHARED_DIR/skills/_platform/run-background/scripts/submit-job.sh" \
@@ -125,16 +127,21 @@ minutes.
    the commits since the last (after a rebase or a merge of `main` into the branch, the whole
    branch again, never `main`'s own changes; pieces already judged are not investigated again
    unless their code changed).
-3. **Verify its leads** as after any run ("Code review of work/<item>"; its folder is
-   `$WORKDIR/code-review/branches/<item>/`). Record each defect that holds with
-   `--parent <item>`, so it belongs to the deliverable.
-4. **Answer the developer and the lead** (`working-agreements`, rule 12): the ids of the defects
-   open on the branch, or "none open at <commit>", with the run's counts. Name every piece not
-   reviewed (deferred, over budget, set aside, failed) and those routed to another reviewer; with
-   one deferred, the answer is not "none open" but "<n> pieces not reviewed yet", and you run
-   again within the budget. Every open defect blocks the merge, whatever its severity or kind
-   (`factory.every-defect-blocks`): never write that one does not. Whether it merges is the
-   sponsor's decision, not yours.
+3. **Verify its leads** as after any run. A mail "review still running" brings leads early; the
+   review ends with the mail "every piece reviewed" or "NOT COMPLETE". If an hour passes without a
+   mail, read the job's status and log (`run-background`). The review's folder is
+   `$WORKDIR/code-review/branches/<item>/`. Record each defect that holds with `--parent <item>`,
+   so it belongs to the deliverable.
+4. **Answer the developer and the lead** once the review has ended (`working-agreements`, rule 12):
+   - after "every piece reviewed": the ids of the defects open on the branch, or "none open at
+     <commit>";
+   - after "NOT COMPLETE": "<n> pieces not reviewed", the reason and the list the mail gives, with
+     the defects open so far. Never "none open". If the day's budget stopped it, say so: start the
+     review again the next day, or sooner if the sponsor raises the budget.
+
+   Either way name the pieces routed to another reviewer. Every open defect blocks the merge,
+   whatever its severity or kind (`factory.every-defect-blocks`): never write that one does not.
+   Whether it merges is the sponsor's decision, not yours.
 
 When the developer has fixed and mails "ready" again, run again. Once the branch is merged, your
 next scheduled run adopts its judgements, so its pieces are not reviewed a second time on `main`.

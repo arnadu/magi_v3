@@ -330,6 +330,29 @@ def test_the_budget_defers_what_it_cannot_reach(w):
     assert "cs-2" not in store
 
 
+def test_the_summary_says_what_stopped_the_run_and_names_what_was_not_reviewed(w, capsys):
+    items = w.tmp / "items.jsonl"
+    items.write_text("\n".join(json.dumps({**ITEM, "id": f"cs-{i}"}) for i in range(3)))
+    state = w.tmp / "state"
+
+    def go(calls):
+        capsys.readouterr()
+        assert review.main(["--items", str(items), "--kinds", str(w.kinds), "--state", str(state),
+                            "--reference", "repo", "--max-calls", str(calls)],
+                           investigate=w.investigate, reference_root=str(w.refroot)) == 0
+        newest = sorted((state / "runs").iterdir())[-1]
+        return json.loads((newest / "summary.json").read_text()), capsys.readouterr().out
+
+    summary, printed = go(2)
+    assert summary["stoppedBy"] == "calls"
+    assert summary["notReviewed"] == [{"item": "cs-2", "status": "deferred"}]
+    assert "cs-2" not in printed
+    store = json.loads((state / "verdicts.json").read_text())
+    store["cs-0"]["status"] = "set-aside"
+    outcomes = [review.Outcome("cs-0", "skipped"), review.Outcome("cs-1", "skipped")]
+    assert review.not_reviewed(outcomes, store) == [{"item": "cs-0", "status": "set-aside"}]
+
+
 def test_past_the_deadline_nothing_starts_and_the_rest_is_deferred(w):
     ref = review.load_reference("repo", str(w.refroot))
     budget = review.Budget(40, deadline=review.time.monotonic() - 1)

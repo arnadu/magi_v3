@@ -20,8 +20,11 @@
 # budget (default 4) sets the pace; --max-usd-per-item (default 1) bounds one piece's
 # investigations together; --recheck-negatives (default 0) is the share of "no defect" answers
 # re-checked, --recheck-bands the bands always re-checked (high, medium, low).
+# A branch's run that leaves pieces for lack of time submits the next one itself, until every piece
+# is reviewed or the day's budget is spent, and mails the agent the outcome (finish_branch_run.py).
 # --max-minutes (default 12) and --max-calls (default 40) keep a run inside the job's limit.
-# --notify <agent>: mails the agent only when there is work (notify_triage.py).
+# --notify <agent>: mails the agent only when there is work (notify_triage.py); a branch's runs need
+# it, to go on and to report.
 set -euo pipefail
 SHARED_DIR="$1"
 WORKDIR="$2"
@@ -57,10 +60,14 @@ chmod 700 "$OUT"
 # corrupted the verdicts. The whole run, producer included, holds the lock (run_locked.py).
 if [[ -z "${MAGI_RUN_LOCKED:-}" ]]; then
   LOCK_DIR="$OUT"
-  [[ -n "$BRANCH" ]] && LOCK_DIR="$OUT/branches/${BRANCH#work/}"
+  WAIT=0
+  if [[ -n "$BRANCH" ]]; then
+    LOCK_DIR="$OUT/branches/${BRANCH#work/}"
+    WAIT=30  # the run that submitted this one may still be ending
+  fi
   mkdir -p "$LOCK_DIR"
   MAGI_RUN_LOCKED=1 exec python3 "$SHARED_DIR/skills/_platform/review-pipeline/scripts/run_locked.py" \
-    "$LOCK_DIR/.run.lock" bash "$0" "$SHARED_DIR" "$WORKDIR" "${ARGS[@]}"
+    --wait "$WAIT" "$LOCK_DIR/.run.lock" bash "$0" "$SHARED_DIR" "$WORKDIR" "${ARGS[@]}"
 fi
 review() {  # review <reference> <run dir>
   python3 "$SHARED_DIR/skills/_platform/review-pipeline/scripts/review.py" \
@@ -70,6 +77,7 @@ review() {  # review <reference> <run dir>
     --recheck-negatives "$RECHECK_NEGATIVES" --recheck-bands "$RECHECK_BANDS"
 }
 if [[ -n "$BRANCH" ]]; then
+  [[ -n "$NOTIFY" ]] || { echo "run_code_review.sh: --branch needs --notify <agent>" >&2; exit 2; }
   SLUG="${BRANCH#work/}"
   [[ "$BRANCH" == work/* && "$SLUG" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] ||
     { echo "run_code_review.sh: --branch must be work/<lowercase-slug> (got $BRANCH)" >&2; exit 2; }
@@ -78,10 +86,9 @@ if [[ -n "$BRANCH" ]]; then
   python3 "$SK/scripts/produce_pieces.py" --reference "magi-v3--$SLUG" --main-branch main \
     --state "$RUN/producer" --out "$RUN/items.jsonl"
   review "magi-v3--$SLUG" "$RUN"
-  if [[ -n "$NOTIFY" ]]; then
-    python3 "$TRIAGE/notify_triage.py" "$RUN/state" "$NOTIFY" "Code review of $BRANCH" code-queue
-  fi
-  exit 0
+  # Last, because it may submit the next run, which needs the lock this one holds.
+  exec python3 "$SK/scripts/finish_branch_run.py" "$RUN/state" "$BRANCH" "$NOTIFY" "$SHARED_DIR" \
+    -- "$SHARED_DIR" "$WORKDIR" "${ARGS[@]}"
 fi
 python3 "$SK/scripts/produce_pieces.py" --reference magi-v3 --state "$OUT/producer" \
   --out "$OUT/items.jsonl"

@@ -71,7 +71,10 @@ the sponsor plays their parts in conversation, and the developer records the eve
   `magi-v3--<slug>`, so a branch is investigated exactly as `main` is.
 - **The code queue** reviews a ready branch (`run_code_review.sh --branch work/<slug>`, started by
   the code reviewer on the developer's mail): first everything since it left `main`, then the
-  commits since its last run, in a state of its own. Once the branch is in `main`, the next main
+  commits since its last run, in a state of its own. A run is bounded at 12 minutes (about 17
+  pieces), so it submits the next one itself until every piece is reviewed or the day's budget is
+  spent; its last mail says whether the review is complete (2026-12-31: `model-call-gate-1` had
+  been answered "none open" with 23 of 40 pieces never examined). Once the branch is in `main`, the next main
   run adopts its judgements, so its pieces are not reviewed twice.
 
 ## Who writes the register

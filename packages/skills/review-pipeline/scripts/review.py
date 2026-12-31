@@ -30,7 +30,9 @@ For each item, in order:
      next run can tell what changed.
 
 Writes, under --state: verdicts.json (the store), ledger.jsonl (every item examined, appended),
-runs/<stamp>/findings.json and summary.json. Prints the summary. Stops starting new
+runs/<stamp>/findings.json and summary.json (its `stoppedBy` is the limit that ended the run, empty
+when it reached every item; its `notReviewed` lists the items without a verdict). Prints the
+summary, without that list. Stops starting new
 investigations once --max-calls, the time or the day's budget is reached, the Tool API
 refuses one for a spend cap, or three in a row have failed (the provider down or out of credit);
 the items left are recorded as deferred.
@@ -555,6 +557,15 @@ def run(items, kinds, ref, store, investigate, budget, now, save=None,
 # ── Command line ─────────────────────────────────────────────────────────────
 
 
+def not_reviewed(outcomes, store) -> list:
+    """The items this run leaves without a verdict: those left for the next run, those whose
+    answer's citations failed, and those an earlier run set aside (this one skipped them)."""
+    without = (*LEFT, *SET_ASIDE, "rejected")
+    now = {o.item_id: (store.get(o.item_id, {}).get("status", "") if o.status == "skipped"
+                       else o.status) for o in outcomes}
+    return [{"item": i, "status": s} for i, s in now.items() if s in without]
+
+
 def recheck_counts(outcomes) -> dict:
     """Re-checks run and how many found what the first investigation missed: their ratio is the
     false-negative rate, the measure of whether the share re-checked is enough."""
@@ -690,7 +701,7 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
         counts[o.status] = counts.get(o.status, 0) + 1
     summary = {"commit": ref.commit, "items": len(outcomes), "calls": budget.used,
                "maxCalls": budget.max_calls, "counts": counts, "findings": len(findings),
-               "costUsd": round(budget.spent_usd, 4),
+               "costUsd": round(budget.spent_usd, 4), "stoppedBy": budget.stopped,
                **recheck_counts(outcomes),
                "backlog": work_queue.backlog(left, seen, now, day, over_budget=sum(
                    1 for i in items if store.get(i["id"], {}).get("status") == "over-budget"),
@@ -698,7 +709,9 @@ def main(argv: list, investigate=None, reference_root: str = REFERENCE_ROOT) -> 
                    1 for i in items if store.get(i["id"], {}).get("status") == "set-aside")),
                **({"overrideNotes": override_notes} if override_notes else {}),
                **({"storeRecovered": recovered} if recovered else {})}
-    _write_json(os.path.join(out_dir, "summary.json"), summary)
+    # The list stays in the private state: the printed summary goes to a log every agent can read.
+    _write_json(os.path.join(out_dir, "summary.json"),
+                {**summary, "notReviewed": not_reviewed(outcomes, store)})
     with open(os.path.join(a.state, "ledger.jsonl"), "a", encoding="utf-8") as f:
         for o in outcomes:
             f.write(json.dumps({"run": stamp, "commit": ref.commit, "item": o.item_id,
