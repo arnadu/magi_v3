@@ -4,6 +4,16 @@
  * A pi-ai upgrade changes requests without failing a type check: a reasoning
  * level raised, an output limit lifted, a header added. The snapshot makes each
  * such change a line in the diff, to be fixed or accepted with a reason.
+ *
+ * Accepted from 0.82.1 to 1.12.0:
+ * - every request: the user agent names pi instead of the provider's SDK;
+ * - Claude, direct: Anthropic's beta endpoint (`?beta=true`), same body;
+ * - Claude through OpenRouter: the system prompt's role is `system`, not
+ *   `developer`, and tools no longer carry `strict: false`, the default;
+ * - the vision call: an output limit of 32,000 (MAX_OUTPUT_TOKENS), where the
+ *   old registry said 4,096;
+ * - Recraft and FLUX: OpenRouter's `/images` endpoint;
+ * - images: no `usage.include`, which OpenRouter no longer needs to report cost.
  */
 
 import type { Context, Message } from "@mariozechner/pi-ai";
@@ -130,13 +140,8 @@ describe("requests sent to the providers", () => {
 	});
 
 	it("an agent's turn on Claude, through OpenRouter", async () => {
-		const model = resolveModel("anthropic/claude-sonnet-5");
 		expect(
-			await turnRequest(model.id, () =>
-				model.api === "anthropic-messages"
-					? anthropicAnswer({ cost: 0.001, is_byok: false })
-					: chatAnswer(USAGE),
-			),
+			await turnRequest("anthropic/claude-sonnet-5", () => chatAnswer(USAGE)),
 		).toMatchSnapshot();
 	});
 

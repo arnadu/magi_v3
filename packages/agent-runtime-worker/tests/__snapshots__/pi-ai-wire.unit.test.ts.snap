@@ -4,7 +4,7 @@ exports[`requests sent to the providers > a tool's vision call 1`] = `
 [
   {
     "body": {
-      "max_completion_tokens": 4096,
+      "max_completion_tokens": 32000,
       "messages": [
         {
           "content": [
@@ -33,7 +33,7 @@ exports[`requests sent to the providers > a tool's vision call 1`] = `
       "accept": "application/json",
       "authorization": "[key]",
       "content-type": "application/json",
-      "user-agent": "OpenAI",
+      "user-agent": "pi",
     },
     "url": "https://openrouter.ai/api/v1/chat/completions",
   },
@@ -131,10 +131,10 @@ exports[`requests sent to the providers > an agent's turn on Claude, direct 1`] 
       "anthropic-dangerous-direct-browser-access": "true",
       "anthropic-version": "2023-06-01",
       "content-type": "application/json",
-      "user-agent": "Anthropic",
+      "user-agent": "pi",
       "x-api-key": "[key]",
     },
-    "url": "https://api.anthropic.com/v1/messages",
+    "url": "https://api.anthropic.com/v1/messages?beta=true",
   },
 ]
 `;
@@ -155,7 +155,7 @@ exports[`requests sent to the providers > an agent's turn on Claude, through Ope
               "type": "text",
             },
           ],
-          "role": "developer",
+          "role": "system",
         },
         {
           "content": "Read a.txt",
@@ -222,7 +222,6 @@ exports[`requests sent to the providers > an agent's turn on Claude, through Ope
               ],
               "type": "object",
             },
-            "strict": false,
           },
           "type": "function",
         },
@@ -232,7 +231,7 @@ exports[`requests sent to the providers > an agent's turn on Claude, through Ope
       "accept": "application/json",
       "authorization": "[key]",
       "content-type": "application/json",
-      "user-agent": "OpenAI",
+      "user-agent": "pi",
       "x-session-id": "mission:agent",
     },
     "url": "https://openrouter.ai/api/v1/chat/completions",
@@ -311,7 +310,7 @@ exports[`requests sent to the providers > an agent's turn on deepseek-chat (no r
       "accept": "application/json",
       "authorization": "[key]",
       "content-type": "application/json",
-      "user-agent": "OpenAI",
+      "user-agent": "pi",
       "x-session-id": "mission:agent",
     },
     "url": "https://openrouter.ai/api/v1/chat/completions",
@@ -393,7 +392,7 @@ exports[`requests sent to the providers > an agent's turn on glm-5.2 1`] = `
       "accept": "application/json",
       "authorization": "[key]",
       "content-type": "application/json",
-      "user-agent": "OpenAI",
+      "user-agent": "pi",
       "x-session-id": "mission:agent",
     },
     "url": "https://openrouter.ai/api/v1/chat/completions",
@@ -431,15 +430,11 @@ exports[`requests sent to the providers > an image from google/gemini-3.1-flash-
       ],
       "model": "google/gemini-3.1-flash-lite-image",
       "stream": false,
-      "usage": {
-        "include": true,
-      },
     },
     "headers": {
-      "accept": "application/json",
       "authorization": "[key]",
       "content-type": "application/json",
-      "user-agent": "OpenAI",
+      "user-agent": "pi",
     },
     "url": "https://openrouter.ai/api/v1/chat/completions",
   },
@@ -450,42 +445,25 @@ exports[`requests sent to the providers > an image from recraft/recraft-v4.1-vec
 [
   {
     "body": {
-      "image_config": {
-        "aspect_ratio": "16:9",
-      },
-      "messages": [
+      "aspect_ratio": "16:9",
+      "input_references": [
         {
-          "content": [
-            {
-              "text": "A green leaf.",
-              "type": "text",
-            },
-            {
-              "image_url": {
-                "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-              },
-              "type": "image_url",
-            },
-          ],
-          "role": "user",
+          "image_url": {
+            "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          },
+          "type": "image_url",
         },
       ],
-      "modalities": [
-        "image",
-      ],
       "model": "recraft/recraft-v4.1-vector",
-      "stream": false,
-      "usage": {
-        "include": true,
-      },
+      "prompt": "A green leaf.",
+      "response_format": "b64_json",
     },
     "headers": {
-      "accept": "application/json",
       "authorization": "[key]",
       "content-type": "application/json",
-      "user-agent": "OpenAI",
+      "user-agent": "pi",
     },
-    "url": "https://openrouter.ai/api/v1/chat/completions",
+    "url": "https://openrouter.ai/api/v1/images",
   },
 ]
 `;

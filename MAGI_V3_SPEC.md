@@ -102,7 +102,7 @@ For local development setup and environment variables, see [USER_GUIDE.md](USER_
 |-----------|-----------|
 | Language | TypeScript throughout |
 | Linter / formatter | Biome |
-| LLM provider | `@mariozechner/pi-ai` — `completeSimple()` wraps Anthropic API |
+| LLM provider | `@mariozechner/pi-ai` (alias of `@earendil-works/pi-ai` 1.x) — `piModels.completeSimple()`, over Anthropic and OpenRouter |
 | State store | MongoDB (conversations, mailbox, llmCallLog, scheduled_messages, agentTurnStats, missionStats) |
 | Process supervision | pm2 (local dev); node-cron (scheduling) |
 | Browser automation | Playwright + Stagehand |
@@ -928,9 +928,10 @@ future capability (Sprint 20+).
 
 ## 14. External Dependencies and References
 
-- **`@mariozechner/pi-ai`** — `completeSimple(model, context)` is the non-streaming LLM call
-  used by `runInnerLoop` and `runReflection`. `getModel("openrouter", id)` provides OpenRouter
-  model descriptors. This is the only direct runtime dependency on pi-mono.
+- **`@mariozechner/pi-ai`** (an alias of `@earendil-works/pi-ai`, pinned exactly) —
+  `piModels.completeSimple(model, context)` is the LLM call used by `runInnerLoop` and
+  `runReflection`; `resolveModel(id)` (`models.ts`) provides the model descriptors, from pi-ai's
+  registry for OpenRouter ids. It is the only direct runtime dependency on pi (ADR-0023).
 - **MAGI v2** — Mental Map design (§4), image handling strategy (§5), and the mental-map editing tools
   semantics are adapted from v2's `Editor` tool and vision pipeline.
 

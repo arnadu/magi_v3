@@ -113,8 +113,8 @@ export function computeCost(
 
 /**
  * Resolve the effective cost + costEstimated flag for one call, preferring
- * the provider-reported cost (OpenRouter's `usage.cost`, surfaced by pi-ai as
- * `AssistantMessage.usage.providerCost` — see issue #10) over the
+ * the provider-reported cost (OpenRouter's `usage.cost`, read by `reportedCost` in
+ * llm-meter.ts — see issue #10) over the
  * static-price-table estimate for `totalCostUsd`. The itemized per-component
  * breakdown is always the static estimate — OpenRouter reports one total
  * figure, not a per-component split.

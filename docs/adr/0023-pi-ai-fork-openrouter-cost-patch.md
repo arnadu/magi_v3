@@ -1,6 +1,7 @@
 # ADR-0023 — pi-ai upgrade + local patch for OpenRouter's real cost, delivered via patch-package
 
-**Status**: Accepted
+**Status**: Superseded on the patch and its delivery (2026-12-31, `model-call-gate-1`, ADR-0046);
+the `Models` API and the preference for the provider's charge stand
 **Sprint**: 26c
 **Date**: 2026-07-29
 
@@ -130,6 +131,32 @@ production, not just in the patch's own isolated logic.
 `issue #10` stays open for one remaining piece: submitting the patch upstream. Cost accounting itself
 is now wired end to end.
 
+## Amendment (2026-12-31): pi-ai 1.12.0, no patch
+
+pi-ai 1.x reads OpenRouter's charge itself: `usage.cost.total` holds it when
+`usage.cost.totalFromProvider` is true, the own-key case included. The patch, `patch-package` and
+the Dockerfile steps are gone; `reportedCost` (`llm-meter.ts`) is the one place that reads the
+field. Messages stored before keep their `providerCost`; nothing reads it back.
+
+The package is pinned exactly in the three `package.json` files that name it. What an upgrade can
+change without a type error is held by tests that run the real library against recorded or canned
+answers: `pi-ai-wire.unit.test.ts` (each request, as a snapshot) and
+`pi-ai-provider.unit.test.ts` (charge, errors, replay of stored conversations).
+
+Three of the library's new defaults are overridden, all in `models.ts` (`openRouterModel`,
+`anthropicModel`):
+
+- **Reasoning level.** The registry marks `medium` unsupported for glm-5.2 and pi-ai would raise it
+  to `high`. MAGI sends `medium`, as before.
+- **Claude through OpenRouter stays on the chat endpoint.** The registry moves it to OpenRouter's
+  Anthropic-format endpoint, where pi-ai sends the key as `x-api-key`; OpenRouter refused it with a
+  401 and accepted the same key as `Authorization`. Only a live call showed this: repeat one per
+  provider path at every upgrade.
+- **No Anthropic message threads.** They keep the conversation on Anthropic's side; MAGI stores its
+  own.
+
+Tool arguments are no longer checked by pi-ai's validator, whose coercions changed (F-054).
+
 ## Related
 
 - [GitHub issue #10](https://github.com/arnadu/magi_v3/issues/10) — OpenRouter real-cost tracking;
@@ -138,6 +165,4 @@ is now wired end to end.
 - `packages/agent-runtime-worker/src/agent-runner.ts` — `makeOnLlmCall`
 - `packages/agent-runtime-worker/src/models.ts` — `piModels`, `getBuiltinModel` usage
 - `packages/agent-runtime-worker/src/loop.ts` — default `completeFn`
-- `patches/@mariozechner+pi-ai+0.82.1.patch` — the patch itself
-- `packages/agent-runtime-worker/Dockerfile`, `packages/control-plane/Dockerfile` — the explicit
-  `patch-package` step
+- `patches/@mariozechner+pi-ai+0.82.1.patch` — the patch itself (removed 2026-12-31, in git history)

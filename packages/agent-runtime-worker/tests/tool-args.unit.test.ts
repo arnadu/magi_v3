@@ -96,6 +96,34 @@ describe("checkToolArguments (LP2)", () => {
 		expect(call({ to: { name: "lead" }, body: "hi" }).ok).toBe(false);
 	});
 
+	it("refuses a null for a required text, never passing the word null (F-054)", () => {
+		const r = checkToolArguments(writeTool, {
+			id: "c1",
+			name: "WriteFile",
+			arguments: { path: "a.txt", content: null },
+		});
+		expect(r).toMatchObject({ ok: false });
+	});
+
+	it("refuses arguments that were not valid JSON, even when every parameter is optional", () => {
+		const r = checkToolArguments(
+			{
+				name: "List",
+				parameters: Type.Object({ dir: Type.Optional(Type.String()) }),
+			},
+			{
+				id: "c1",
+				name: "List",
+				arguments: {},
+				argumentsError: "Unexpected end of JSON input",
+			},
+		);
+		expect(r).toMatchObject({
+			ok: false,
+			message: expect.stringContaining("Unexpected end of JSON input"),
+		});
+	});
+
 	it("treats absent arguments as an empty object", () => {
 		const r = checkToolArguments(
 			{ name: "Noop", parameters: Type.Object({}) },

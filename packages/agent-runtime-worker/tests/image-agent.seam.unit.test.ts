@@ -52,9 +52,15 @@ function assistant(calls: Call[], text = ""): AssistantMessage {
 			cacheRead: 0,
 			cacheWrite: 0,
 			totalTokens: 110,
-			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
-			providerCost: 0.01,
-		} as AssistantMessage["usage"],
+			cost: {
+				input: 0,
+				output: 0,
+				cacheRead: 0,
+				cacheWrite: 0,
+				total: 0.01,
+				totalFromProvider: true,
+			},
+		},
 		stopReason: calls.length ? "toolUse" : "stop",
 		timestamp: Date.now(),
 	};

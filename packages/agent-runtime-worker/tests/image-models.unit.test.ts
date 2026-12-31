@@ -1,4 +1,3 @@
-import { builtinImagesModels } from "@mariozechner/pi-ai/providers/all";
 import { describe, expect, it } from "vitest";
 import {
 	IMAGE_KINDS,
@@ -7,15 +6,13 @@ import {
 	imageMenuEntry,
 	resolveImageModel,
 } from "../src/images/image-models.js";
+import { piModels } from "../src/models.js";
 
 describe("image menu validation (ADR-0035 decision 9)", () => {
-	const registry = builtinImagesModels();
-
-	it("names only models in pi-ai's image registry, on OpenRouter's images API", () => {
+	it("names only image models OpenRouter serves through pi-ai", () => {
 		for (const entry of IMAGE_MENU) {
-			const model = registry.getModel("openrouter", entry.id);
-			expect(model, entry.id).toBeDefined();
-			expect(model?.api).toBe("openrouter-images");
+			const model = piModels.getModelOfType("image", "openrouter", entry.id);
+			expect(model?.api, entry.id).toMatch(/^openrouter-(chat-)?images$/);
 		}
 	});
 

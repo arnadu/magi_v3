@@ -1,8 +1,8 @@
 /**
  * OpenRouter live pricing — Sprint 24 phase 3 (GitHub #10, Track 1).
  *
- * pi-ai computes cost from a static per-model table and never reads the
- * provider-reported cost (see issue #10). For OpenRouter that table is, at best,
+ * When a response reports no charge, a call is priced from pi-ai's static
+ * per-model table (see issue #10). For OpenRouter that table is, at best,
  * a snapshot; for slugs not in pi-ai's generated registry it falls back to a
  * hardcoded $3/$15 with zeroed cache pricing — a gross over-estimate for cheap
  * models. This module fetches OpenRouter's published per-model pricing once at
@@ -13,8 +13,8 @@
  * This is still an ESTIMATE — it uses OpenRouter's list price, not the exact
  * amount charged for the upstream that actually served each request. It remains
  * the fallback: agent-runner.ts's makeOnLlmCall prefers the provider-reported
- * per-call cost (AssistantMessage.usage.providerCost, Track 2 on issue #10,
- * wired via the pi-ai patch in ADR-0023) when the response includes it, and
+ * per-call cost (`usage.cost.total` with `totalFromProvider`, Track 2 on issue
+ * #10, ADR-0023) when the response includes it, and
  * falls back to this module's live-priced estimate otherwise.
  *
  * No API key required — `/api/v1/models` is public. The URL is constant (not

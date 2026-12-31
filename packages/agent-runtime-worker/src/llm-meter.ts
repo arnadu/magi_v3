@@ -17,6 +17,7 @@ import type {
 	Message,
 	Model,
 	SimpleStreamOptions,
+	Usage,
 } from "@mariozechner/pi-ai";
 import {
 	computeCost,
@@ -45,18 +46,17 @@ export interface LlmCallEvent {
 	fixedCost?: { totalUsd: number; estimated: boolean };
 }
 
+/** What the provider says it charged; undefined when pi-ai's total is only its own estimate. */
+export function reportedCost(usage: Usage | undefined): number | undefined {
+	return usage?.cost.totalFromProvider ? usage.cost.total : undefined;
+}
+
 /** The cost both meters record for an event: its fixed cost if any, else tokens × prices, with the provider's charge preferred. */
 export function resolveEventCost(
 	event: LlmCallEvent,
 	model: Model<string>,
 ): { cost: LlmCallCost; costEstimated: boolean } {
-	const usage = event.response.usage as {
-		input: number;
-		output: number;
-		cacheRead: number;
-		cacheWrite: number;
-		providerCost?: number;
-	};
+	const { usage } = event.response;
 	const estimated = computeCost(usage, model.cost);
 	if (event.fixedCost) {
 		return {
@@ -64,7 +64,7 @@ export function resolveEventCost(
 			costEstimated: event.fixedCost.estimated,
 		};
 	}
-	return resolveCallCost(estimated, model.provider, usage.providerCost);
+	return resolveCallCost(estimated, model.provider, reportedCost(usage));
 }
 
 export type LlmCallMeter = (event: LlmCallEvent) => Promise<void>;

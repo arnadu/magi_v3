@@ -1,3 +1,4 @@
+import { getBuiltinModels } from "@mariozechner/pi-ai/providers/all";
 import { describe, expect, it } from "vitest";
 import {
 	assertKnownModels,
@@ -24,13 +25,27 @@ describe("known model ids (MD1)", () => {
 		expect(isKnownModelId("someone/made-this-up-v0")).toBe(false);
 	});
 
-	it("rejects a router whose registry price is a negative placeholder (openrouter/auto)", () => {
-		// Metered at a negative price, such a model would keep a mission's spend
+	it("rejects every id whose registry price is a placeholder, routers first (F-079)", () => {
+		// Estimated at $0 or less, such a model would keep a mission's spend
 		// below any cap forever.
+		const routers = getBuiltinModels("openrouter").filter(
+			(m) =>
+				m.id.startsWith("openrouter/") ||
+				(m.cost.input <= 0 && m.cost.output <= 0 && !m.id.endsWith(":free")),
+		);
+		expect(routers.length).toBeGreaterThan(3);
+		for (const { id } of routers) expect(isKnownModelId(id), id).toBe(false);
 		expect(isKnownModelId("openrouter/auto")).toBe(false);
 		expect(assertKnownModelsMessage({ model: "openrouter/auto" })).toContain(
 			"openrouter/auto",
 		);
+	});
+
+	it("accepts a model OpenRouter offers for nothing, marked :free", () => {
+		const free = getBuiltinModels("openrouter").find((m) =>
+			m.id.endsWith(":free"),
+		);
+		expect(free && isKnownModelId(free.id)).toBe(true);
 	});
 
 	it("lists the unknown ids a config names, so the caller can refuse it", () => {
