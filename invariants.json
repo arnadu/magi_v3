@@ -60,7 +60,7 @@
  {
   "id": "agent.turn-ends",
   "scope": "agent",
-  "text": "Every turn ends, within the agent's limits and a wall-clock timeout.",
+  "text": "Every turn ends, within the agent's limits and a wall-clock timeout. Time a turn spends held (`held-budget`, `held-provider`) does not count against the timeout, which exists to stop hung calls.",
   "enforcedBy": [],
   "decidedBy": null,
   "open": null,
@@ -69,9 +69,18 @@
  {
   "id": "agent.within-budget",
   "scope": "agent",
-  "text": "No turn starts once the mission's spend has reached its cap.",
+  "text": "No model call is made once a money limit that governs it is reached: the agent's lifetime cap, the mission's cap, a queue's budget, later an objective's or a task's. A limit per turn ends the turn instead (one last call without tools, then the turn closes with its reason).",
   "enforcedBy": [],
-  "decidedBy": null,
+  "decidedBy": "ADR-0046",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "agent.hold-surfaces",
+  "scope": "agent",
+  "text": "Every hold is recorded with its reason (the limit, its value and the spend) and when it began, and reaches the operator once, with what lifts it; the cockpit tells a held agent from one the operator paused.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0046",
   "open": null,
   "findings": 0
  },
@@ -255,7 +264,7 @@
    }
   ],
   "decidedBy": "ADR-0017",
-  "open": "The retention period and where the bodies are kept (MongoDB, the mission's volume, object storage); whether tool results are kept in full",
+  "open": "The retention period and where the bodies are kept (MongoDB, the mission's volume, object storage); whether tool results are kept in full. Not yet true for every call: BrowseWeb's calls (Stagehand) are not recorded, and a cost is lost when its write fails; model-call-gate closes both (ADR-0046)",
   "findings": 0
  },
  {
@@ -272,6 +281,51 @@
    }
   ],
   "decidedBy": "ADR-0017",
+  "open": "Not yet true for every call: BrowseWeb's calls are not counted, uploads' calls are recorded but not counted, and a turn's spend reaches the lifetime totals only at its end, so a crash mid-turn loses it; model-call-gate closes these (ADR-0046)",
+  "findings": 0
+ },
+ {
+  "id": "llm-call.through-gate",
+  "scope": "llm-call",
+  "text": "No code calls a model except the gate: it checks the payer's limits before the call and records the call and its cost before returning, and refuses further calls when a cost cannot be recorded. A model call planted anywhere else fails the build.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0046",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "llm-call.payer-named",
+  "scope": "llm-call",
+  "text": "Every call names its payer: the account (a mission, or the operator for the control copilot), the agent, the run (a turn, a job and its queue, an upload), the origin (turn, reflection, sub-agent, tool and which, job, copilot, upload) and the allocation (an objective and a task, `unallocated` when an agent names none, `overhead` for the copilots, reflection and uploads). The definition per situation is in this entity's notes.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0046",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "llm-call.cost-source",
+  "scope": "llm-call",
+  "text": "A call's cost is the one the provider reports; only when none is reported is it estimated from the model's list price, and the record says it was estimated.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0046",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "limit.one-evaluation",
+  "scope": "limit",
+  "text": "One evaluation decides every limit, for the gate before each model call and for every figure the cockpit and the copilots show: the figure shown is the figure enforced.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0046",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "limit.kinds",
+  "scope": "limit",
+  "text": "The limits are: per turn (model calls, cost), an agent's lifetime cost, a mission's cap under its ceiling, the control copilot's cap per operator, a review queue's budget per day and per item, and later an objective's or a task's budget per period. Each is set by the actor above the one it binds; a queue's budget only by the operator.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0046",
   "open": null,
   "findings": 0
  },
@@ -829,7 +883,7 @@
  {
   "id": "work-item.within-budget",
   "scope": "skill:review-pipeline",
-  "text": "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that settles nothing twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too.",
+  "text": "No investigation starts once the day's budget is spent, and an item's investigations together stay within the item's budget; an item that settles nothing twice in a row is not paid for again until something changes or the agent pins it; every investigation's cost is counted, a failed one's too. The day's and the item's budgets are enforced by the platform's model-call gate, on the queue the job names, not by the queue's own scripts (ADR-0046).",
   "enforcedBy": [
    {
     "kind": "test"

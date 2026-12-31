@@ -1564,6 +1564,28 @@
   ]
  },
  {
+  "id": "llm.call",
+  "intent": "Make a model call on someone's behalf",
+  "home": "mm-agent-loop",
+  "actors": [
+   "PLT"
+  ],
+  "planned": true,
+  "startedBy": null,
+  "entryPoints": []
+ },
+ {
+  "id": "spend.reconcile",
+  "intent": "Compare the recorded spend with the provider's own figures",
+  "home": "cp-oversight",
+  "actors": [
+   "PLT"
+  ],
+  "planned": true,
+  "startedBy": null,
+  "entryPoints": []
+ },
+ {
   "id": "machine.upgrade",
   "intent": "Run on a bigger machine for a while, then go back",
   "home": "cp-machines",
