@@ -99,3 +99,13 @@ def test_the_next_run_is_a_job_of_the_same_agent_with_the_same_arguments(tmp_pat
     job = json.loads(spec.read_text())
     assert job["agentId"] == "code-reviewer" and job["args"] == ARGS
     assert job["scriptPath"] == str(SCRIPTS / "run_code_review.sh")
+
+
+@pytest.mark.parametrize("given", ["code-review", "code-review/"])
+def test_the_code_review_folder_is_refused_as_the_workdir(tmp_path, given):
+    (tmp_path / "code-review").mkdir()
+    r = subprocess.run(["bash", str(SCRIPTS / "run_code_review.sh"), str(tmp_path / "shared"),
+                        f"{tmp_path}/{given}", "--branch", "work/x", "--notify", "code-reviewer"],
+                       capture_output=True, text=True, timeout=30, check=False)
+    assert r.returncode == 2 and f"use {tmp_path}" in r.stderr
+    assert not list((tmp_path / "code-review").iterdir())

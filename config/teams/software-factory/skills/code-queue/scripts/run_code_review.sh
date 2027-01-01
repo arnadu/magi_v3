@@ -53,6 +53,12 @@ while [[ $# -gt 0 ]]; do
 done
 SK="$SHARED_DIR/skills/_team/code-queue"
 TRIAGE="$SHARED_DIR/skills/_team/alert-triage/scripts"
+# The folder this script makes, given as the workdir, would hide a branch's judgements from main's
+# run: it adopts them from <workdir>/code-review/branches, and would pay for every piece again.
+if [[ "$(basename "$WORKDIR")" == code-review ]]; then
+  echo "run_code_review.sh: <workdir> is the agent's own folder (\$WORKDIR), not its code-review/ folder: use $(dirname "$WORKDIR")" >&2
+  exit 2
+fi
 OUT="$WORKDIR/code-review"
 mkdir -p "$OUT"
 chmod 700 "$OUT"
