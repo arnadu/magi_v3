@@ -1,7 +1,7 @@
 {
  "meta": {
-  "commit": "2b2dc1b",
-  "time": "2026-12-31T19:39:23Z"
+  "commit": "09c5aa8",
+  "time": "2027-01-01T14:08:54Z"
  },
  "findings": [
   {
@@ -3378,14 +3378,14 @@
    "new": false
   },
   {
-   "key": "cd85b356136a",
+   "key": "4b96db3af59d",
    "kind": "layer.against",
    "about": "mm-tools",
-   "text": "mm-tools (layer 2) imports mm-agent-loop (layer 3) 19 time(s), against the declared layering.",
+   "text": "mm-tools (layer 2) imports mm-agent-loop (layer 3) 20 time(s), against the declared layering.",
    "where": [],
    "to": "mm-agent-loop",
-   "imports": 19,
-   "new": false
+   "imports": 20,
+   "new": true
   },
   {
    "key": "a3e96df030e5",

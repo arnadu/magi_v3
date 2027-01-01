@@ -2088,7 +2088,6 @@
      "error",
      "execute",
      "get",
-     "getModel",
      "getTurn",
      "has",
      "json",
@@ -4724,7 +4723,6 @@
     "unresolved": [
      "error",
      "get",
-     "getModel",
      "has",
      "push",
      "reject",
@@ -4747,7 +4745,6 @@
     "writes": [],
     "unresolved": [
      "get",
-     "getModel",
      "has",
      "push",
      "resolve",
