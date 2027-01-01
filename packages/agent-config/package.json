@@ -12,7 +12,7 @@
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {
-		"@mariozechner/pi-ai": "npm:@earendil-works/pi-ai@0.82.1",
+		"@mariozechner/pi-ai": "npm:@earendil-works/pi-ai@1.12.0",
 		"@types/node": "^22.0.0",
 		"mongodb": "^7.10.0",
 		"typescript": "^6.0.0"

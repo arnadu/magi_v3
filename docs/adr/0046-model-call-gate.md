@@ -232,7 +232,7 @@ for) and its handling of OpenRouter's cost. Its API changes are assessed at the 
 Four branches in a row, each reviewed and merged before the next:
 
 1. **pi-ai 1.x**, alone: the upgrade, the patch removed, the model checks moved to the new
-   registry.
+   registry. Built on 1.12.0, released since (ADR-0023, amendment).
 2. **The gate and the ledger**: the gate, `spendTotals` with the opening balances, recording that
    fails closed, the one evaluation of limits, every caller through the gate, BrowseWeb's client,
    the build test.

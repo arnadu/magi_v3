@@ -6,8 +6,7 @@
  */
 
 import { config } from "dotenv";
-import { completeSimple } from "@mariozechner/pi-ai";
-import { DEEPSEEK_V3_2, MINISTRAL_14B } from "../packages/agent-runtime-worker/src/models.js";
+import { DEEPSEEK_V3_2, MINISTRAL_14B, piModels } from "../packages/agent-runtime-worker/src/models.js";
 
 config(); // load .env
 
@@ -16,7 +15,7 @@ const PROMPT = "What is 2 + 2? Reply in exactly one sentence.";
 async function testModel(model: typeof DEEPSEEK_V3_2 | typeof MINISTRAL_14B, label: string) {
 	console.log(`\n── ${label} (${model.id}) ──`);
 	const start = Date.now();
-	const result = await completeSimple(model, {
+	const result = await piModels.completeSimple(model, {
 		systemPrompt: "You are a helpful assistant.",
 		messages: [{ role: "user", content: PROMPT, timestamp: Date.now() }],
 		tools: [],
@@ -30,10 +29,11 @@ async function testModel(model: typeof DEEPSEEK_V3_2 | typeof MINISTRAL_14B, lab
 
 	const u = result.usage;
 	const cost = (u.cost.total * 1000).toFixed(4);
+	const source = u.cost.totalFromProvider ? "charged" : "estimated";
 
 	console.log(`Response : ${text}`);
 	console.log(`Tokens   : ${u.input} in / ${u.output} out`);
-	console.log(`Cost     : $${cost} (×1000) | ${elapsed}s`);
+	console.log(`Cost     : $${cost} (×1000, ${source}) | ${elapsed}s`);
 
 	if (result.stopReason === "error") {
 		console.error("ERROR: stop reason is 'error'");

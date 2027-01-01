@@ -133,3 +133,11 @@ Two facts about the plumbing shape the decision:
 - New failure modes for `docs/operational-resilience.md`: provider error or timeout mid-job
   (partial manifest), an unknown charge (ceiling estimate), a model removed from OpenRouter
   (menu entry fails, the sub-agent falls back within its kind).
+
+## Amendment (2026-12-31): pi-ai 1.12.0
+
+- pi-ai reads OpenRouter's charge for images itself, so the patch extension of decisions 4 and 9 is
+  gone. The rule is unchanged: the reported charge, else the menu's ceiling, never $0.
+- Recraft and FLUX are now called on OpenRouter's `/images` endpoint, the Gemini models still on
+  chat completions; the registry decides. The `/images` answer carries no response id.
+- Images go through the same model collection as chat (`piModels`).

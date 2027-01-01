@@ -119,3 +119,8 @@ fragility for a secondary gain. Worth a follow-up if warranted, not blocking her
 - `packages/agent-runtime-worker/src/loop.ts` — `runInnerLoop`'s `sessionId`/`getDynamicContext`
 - `packages/agent-runtime-worker/src/prompt.ts` — `buildSystemPrompt`, `buildDynamicContextMessage`
 - `packages/agent-runtime-worker/src/agent-runner.ts` — call sites
+
+## Amendment (2026-12-31): pi-ai 1.12.0
+
+pi-ai now sends `x-session-id` to OpenRouter by default, so `withOpenRouterAffinity()` is gone.
+`models.unit` checks that the header is sent, for a registered and an unregistered model.

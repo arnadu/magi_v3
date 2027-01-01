@@ -10,7 +10,7 @@ import type {
 	SimpleStreamOptions,
 } from "@mariozechner/pi-ai";
 import type { CompleteFn, InnerLoopConfig } from "./loop.js";
-import { piModels } from "./models.js";
+import { MAX_OUTPUT_TOKENS, piModels } from "./models.js";
 
 export function is429(msg: AssistantMessage): boolean {
 	return (
@@ -98,9 +98,7 @@ export async function callLlmWithRetry(
 		config.completeFn ??
 		((model, context, options) =>
 			piModels.completeSimple(model, context, options));
-	// Cap max output tokens: some OpenRouter model entries set maxTokens == contextWindow
-	// (no room for input). Mirror the 32k cap that the Anthropic provider uses.
-	const maxOutputTokens = Math.min(model.maxTokens, 32_000);
+	const maxOutputTokens = Math.min(model.maxTokens, MAX_OUTPUT_TOKENS);
 	async function callWithDeadline(): Promise<AssistantMessage> {
 		const deadline = deriveDeadline(llmCallTimeoutMs, signal);
 		const callOpts: SimpleStreamOptions = {

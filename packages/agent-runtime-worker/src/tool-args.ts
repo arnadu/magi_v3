@@ -21,14 +21,10 @@
  * make that a list of one string, `'["user"]'`.
  */
 
-import {
-	validateToolArguments as piValidate,
-	type ToolCall,
-} from "@mariozechner/pi-ai";
 import { Value } from "@sinclair/typebox/value";
 import type { MagiTool } from "./tools.js";
 
-/** A rejection message must fit comfortably in the model's context; the received-arguments dump pi-ai appends can be megabytes (a WriteFile body). */
+/** A rejection message must fit comfortably in the model's context; the received-arguments dump at its end can be megabytes (a WriteFile body). */
 export const MAX_REJECTION_CHARS = 4_000;
 
 export type ToolArgsCheck =
@@ -37,32 +33,43 @@ export type ToolArgsCheck =
 
 export function checkToolArguments(
 	tool: Pick<MagiTool, "name" | "parameters">,
-	call: { id: string; name: string; arguments: unknown },
+	call: {
+		id: string;
+		name: string;
+		arguments: unknown;
+		argumentsError?: string;
+	},
 ): ToolArgsCheck {
-	// pi-ai's own convert pass is a no-op for schemas built with this
-	// package's TypeBox (it only coerces plain JSON-schema objects), so the
-	// unambiguous conversions ("5" → 5, "true" → true) are applied here first,
-	// on a copy; what the tool receives is this converted copy.
+	// The provider's text was not valid JSON: pi-ai then passes `{}`, on which a
+	// tool whose parameters are all optional would run.
+	if (call.argumentsError) {
+		return {
+			ok: false,
+			message: boundedRejection(
+				`Validation failed for tool "${call.name}": ${call.argumentsError}`,
+			),
+		};
+	}
+	// Checked here and not by pi-ai's validator, whose coercions go further
+	// than "unambiguous": a null for a text field can become the text "null".
 	const raw = (call.arguments ?? {}) as Record<string, unknown>;
 	const converted = Value.Convert(
 		tool.parameters,
 		decodeStructuredStrings(tool.parameters, structuredClone(raw)),
 	);
-	const toolCall: ToolCall = {
-		type: "toolCall",
-		id: call.id,
-		name: call.name,
-		arguments: converted as Record<string, unknown>,
+	const errors = [...Value.Errors(tool.parameters, converted)];
+	if (errors.length === 0)
+		return { ok: true, args: converted as Record<string, unknown> };
+	const lines = errors.map(
+		(e) =>
+			`  - ${e.path.slice(1).replaceAll("/", ".") || "root"}: ${e.message}`,
+	);
+	return {
+		ok: false,
+		message: boundedRejection(
+			`Validation failed for tool "${call.name}":\n${lines.join("\n")}\n\nReceived arguments:\n${JSON.stringify(raw, null, 2)}`,
+		),
 	};
-	try {
-		const args = piValidate(
-			{ name: tool.name, description: "", parameters: tool.parameters },
-			toolCall,
-		) as Record<string, unknown>;
-		return { ok: true, args };
-	} catch (e) {
-		return { ok: false, message: boundedRejection(e) };
-	}
 }
 
 interface PropertySchema {
@@ -106,8 +113,7 @@ function parseJson(text: string): unknown {
 	}
 }
 
-function boundedRejection(e: unknown): string {
-	const full = e instanceof Error ? e.message : String(e);
+function boundedRejection(full: string): string {
 	if (full.length <= MAX_REJECTION_CHARS) return full;
 	// Keep the per-field errors (first lines) and drop the tail of the echoed
 	// arguments; the model still has its own call in context.

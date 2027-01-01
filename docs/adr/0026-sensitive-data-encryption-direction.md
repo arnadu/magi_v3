@@ -59,7 +59,7 @@ existing feature.
   Anthropic calls is "7 days, documented," not zero.
 - **OpenRouter (routes DeepSeek, Kimi, Z.AI, Mistral per `models.ts`)** — has a self-serve `zdr:
   true` provider-routing flag, settable per-request through the same `compat.openRouterRouting`
-  mechanism `withOpenRouterAffinity()` already uses for cache-affinity routing (ADR-0024). Cheap,
+  mechanism pi-ai uses for cache-affinity routing (ADR-0024). Cheap,
   concrete, no new infrastructure. The caveat: the effective guarantee is the union of OpenRouter's
   setting and each specific upstream provider's own ZDR support, and OpenRouter's docs don't state
   whether a request fails closed or silently falls back to a non-ZDR endpoint when no compliant
@@ -128,7 +128,7 @@ guessed at in this ADR.
 
 ## Related
 
-- `packages/agent-runtime-worker/src/models.ts` — `withOpenRouterAffinity()`, the existing
+- `packages/agent-runtime-worker/src/models.ts` — `openRouterModel()`, the existing
   `compat.openRouterRouting` mechanism `zdr: true` would extend (ADR-0024)
 - `packages/agent-runtime-worker/src/conversation-repository.ts`,
   `packages/agent-runtime-worker/src/mailbox.ts` — chokepoints for MongoDB explicit encryption

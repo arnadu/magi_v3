@@ -166,9 +166,8 @@ export interface InnerLoopConfig {
 	reasoning?: ThinkingLevel;
 	/**
 	 * Stable identifier passed through to the provider as options.sessionId —
-	 * on OpenRouter (with Model.compat.sendSessionAffinityHeaders set, see
-	 * models.ts's withOpenRouterAffinity) this becomes the x-session-id header,
-	 * OpenRouter's own sticky-routing guarantee. Should stay stable for the
+	 * on OpenRouter this becomes the x-session-id header, OpenRouter's own
+	 * sticky-routing guarantee. Should stay stable for the
 	 * agent's whole lifetime, not just one turn, to maximize routing/cache
 	 * consistency across sessions. Ignored by providers that don't support it.
 	 */

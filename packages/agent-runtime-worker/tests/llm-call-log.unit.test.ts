@@ -1,8 +1,7 @@
 /**
  * Issue #10 (Track 2): resolveCallCost prefers the provider-reported cost
- * (OpenRouter's usage.cost, surfaced by the patched pi-ai as
- * AssistantMessage.usage.providerCost — ADR-0023) over the static-price-table
- * estimate.
+ * (OpenRouter's usage.cost) over the static-price-table estimate. Reading it
+ * from a real answer: pi-ai-provider.unit.test.ts.
  */
 
 import type { Message, UserMessage } from "@mariozechner/pi-ai";
@@ -29,7 +28,7 @@ describe("resolveCallCost", () => {
 		expect(cost.totalCostUsd).toBe(0.018);
 	});
 
-	it("openrouter with providerCost: costEstimated is false and totalCostUsd is overridden", () => {
+	it("openrouter with a reported charge: costEstimated is false and totalCostUsd is overridden", () => {
 		const { cost, costEstimated } = resolveCallCost(
 			estimatedCost,
 			"openrouter",
@@ -43,7 +42,7 @@ describe("resolveCallCost", () => {
 		expect(cost.outputCostUsd).toBe(0.015);
 	});
 
-	it("openrouter without providerCost: falls back to the static estimate, costEstimated is true", () => {
+	it("openrouter without a reported charge: falls back to the static estimate, costEstimated is true", () => {
 		const { cost, costEstimated } = resolveCallCost(
 			estimatedCost,
 			"openrouter",
@@ -53,7 +52,7 @@ describe("resolveCallCost", () => {
 		expect(cost.totalCostUsd).toBe(0.018);
 	});
 
-	it("a provider other than anthropic/openrouter without providerCost is also treated as estimated", () => {
+	it("a provider other than anthropic/openrouter without a reported charge is also treated as estimated", () => {
 		const { costEstimated } = resolveCallCost(
 			estimatedCost,
 			"google",

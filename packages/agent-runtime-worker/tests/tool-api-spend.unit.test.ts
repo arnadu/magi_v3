@@ -68,7 +68,14 @@ const event = {
 		role: "assistant",
 		content: [{ type: "text", text: "ok" }],
 		stopReason: "stop",
-		usage: { input: 10_000, output: 1_000, cacheRead: 0, cacheWrite: 0 },
+		usage: {
+			input: 10_000,
+			output: 1_000,
+			cacheRead: 0,
+			cacheWrite: 0,
+			totalTokens: 11_000,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+		},
 	},
 } as never;
 

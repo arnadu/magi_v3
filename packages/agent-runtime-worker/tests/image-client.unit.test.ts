@@ -1,4 +1,4 @@
-import type { ImagesResponse } from "@mariozechner/pi-ai";
+import type { AssistantImages } from "@mariozechner/pi-ai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLlmCallHook } from "../src/agent-runner-llm-log.js";
 import {
@@ -16,7 +16,7 @@ import { CLAUDE_HAIKU } from "../src/models.js";
 const PNG = "iVBORw0KGgo=";
 const FLUX = "black-forest-labs/flux.2-pro";
 
-function stubResponse(over: Partial<ImagesResponse> = {}): ImagesResponse {
+function stubResponse(over: Partial<AssistantImages> = {}): AssistantImages {
 	return {
 		api: "openrouter-images",
 		provider: "openrouter",
@@ -25,7 +25,7 @@ function stubResponse(over: Partial<ImagesResponse> = {}): ImagesResponse {
 		stopReason: "stop",
 		timestamp: 0,
 		...over,
-	} as ImagesResponse;
+	} as AssistantImages;
 }
 
 const anyModel = () => ({ id: FLUX }) as never;
@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 describe("generateImage through pi-ai (stubbed network)", () => {
-	it("sends usage and aspect ratio, and records OpenRouter's reported charge", async () => {
+	it("sends the aspect ratio, and records OpenRouter's reported charge", async () => {
 		vi.stubEnv("OPENROUTER_API_KEY", "test-key");
 		let sent: Record<string, unknown> | undefined;
 		let url = "";
@@ -48,20 +48,7 @@ describe("generateImage through pi-ai (stubbed network)", () => {
 				return new Response(
 					JSON.stringify({
 						id: "gen-1",
-						choices: [
-							{
-								message: {
-									role: "assistant",
-									content: "",
-									images: [
-										{
-											type: "image_url",
-											image_url: { url: `data:image/png;base64,${PNG}` },
-										},
-									],
-								},
-							},
-						],
+						data: [{ b64_json: PNG, media_type: "image/png" }],
 						usage: { prompt_tokens: 12, completion_tokens: 0, cost: 0.03 },
 					}),
 					{ status: 200, headers: { "content-type": "application/json" } },
@@ -73,20 +60,18 @@ describe("generateImage through pi-ai (stubbed network)", () => {
 			prompt: "a fern",
 			aspectRatio: "16:9",
 		});
-		expect(url).toContain("openrouter.ai");
+		expect(url).toBe("https://openrouter.ai/api/v1/images");
 		expect(sent?.model).toBe(FLUX);
-		expect(sent?.usage).toEqual({ include: true });
-		expect(sent?.image_config).toEqual({ aspect_ratio: "16:9" });
+		expect(sent?.aspect_ratio).toBe("16:9");
 		expect(result.costUsd).toBe(0.03);
 		expect(result.costEstimated).toBe(false);
-		expect(result.responseId).toBe("gen-1");
 		expect(result.images[0].bytes).toEqual(Buffer.from(PNG, "base64"));
 	});
 });
 
 describe("generateImage (stubbed generate)", () => {
 	const run = (
-		resp: ImagesResponse,
+		resp: AssistantImages,
 		req: Partial<Parameters<typeof generateImage>[0]> = {},
 	) =>
 		generateImage(
@@ -120,9 +105,15 @@ describe("generateImage (stubbed generate)", () => {
 					cacheRead: 0,
 					cacheWrite: 0,
 					totalTokens: 0,
-					cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
-					providerCost: 0,
-				} as never,
+					cost: {
+						input: 0,
+						output: 0,
+						cacheRead: 0,
+						cacheWrite: 0,
+						total: 0,
+						totalFromProvider: true,
+					},
+				},
 			}),
 		);
 		expect(zero).toMatchObject({ costUsd: 0.4, costEstimated: true });

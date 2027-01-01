@@ -1,10 +1,22 @@
-import { createModels, type Model } from "@mariozechner/pi-ai";
+import {
+	type Api,
+	createModels,
+	hasApi,
+	type Model,
+} from "@mariozechner/pi-ai";
 import { getBuiltinModel } from "@mariozechner/pi-ai/providers/all";
 import { anthropicProvider } from "@mariozechner/pi-ai/providers/anthropic";
 import { openrouterProvider } from "@mariozechner/pi-ai/providers/openrouter";
 
 /** Output cap for a model descriptor that names none (8K; it read 8_096, a typo — LP6). */
 const DEFAULT_MAX_OUTPUT_TOKENS = 8_192;
+
+/**
+ * The most output any call may ask for. pi-ai sends a model's own `maxTokens`
+ * when the caller names none; the registry's run to 943,718 (glm-5.2), and
+ * OpenRouter refuses a call (402) whose output limit the credit left cannot cover.
+ */
+export const MAX_OUTPUT_TOKENS = 32_000;
 
 /**
  * Shared Models collection for the two providers MAGI_V3 calls (Anthropic
@@ -16,21 +28,30 @@ export const piModels = createModels();
 piModels.setProvider(anthropicProvider());
 piModels.setProvider(openrouterProvider());
 
+const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
+
 /**
- * OpenRouter's own sticky-routing guarantee (session_id / x-session-id — see the
- * OpenRouter caching investigation, issue #10/#24) is opt-in in pi-ai:
- * `sendSessionAffinityHeaders` defaults to false for every provider, OpenRouter
- * included, even though pi-ai already auto-detects the correct header format
- * for it. Every OpenRouter Model MAGI builds should carry this — without it,
- * pi-ai never sends the `x-session-id` header even when a caller passes
- * `options.sessionId`.
+ * An OpenRouter model as MAGI calls it:
+ * - Output capped (above).
+ * - `medium` reasoning sent as asked. pi-ai raises a level the registry marks
+ *   unsupported to the next one up (glm-5.2: `medium` becomes `high`), which
+ *   costs more on every turn; OpenRouter accepts `medium` and maps it for the
+ *   upstream itself.
+ * - Always OpenRouter's chat endpoint. The registry sends Claude to its
+ *   Anthropic-format endpoint, where pi-ai 1.12.0 puts the key in `x-api-key`;
+ *   OpenRouter answers that with a 401 (measured 2026-12-31).
  */
-function withOpenRouterAffinity(
-	model: Model<"openai-completions">,
-): Model<"openai-completions"> {
+function openRouterModel(model: Model<Api>): Model<"openai-completions"> {
+	const levels = model.thinkingLevelMap;
 	return {
 		...model,
-		compat: { ...model.compat, sendSessionAffinityHeaders: true },
+		api: "openai-completions",
+		baseUrl: OPENROUTER_BASE_URL,
+		compat: hasApi(model, "openai-completions") ? model.compat : undefined,
+		maxTokens: Math.min(model.maxTokens, MAX_OUTPUT_TOKENS),
+		...(levels?.medium === null
+			? { thinkingLevelMap: { ...levels, medium: "medium" } }
+			: {}),
 	};
 }
 
@@ -70,6 +91,9 @@ export function anthropicModel(
 		},
 		contextWindow: opts.contextWindow ?? 200_000,
 		maxTokens: opts.maxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
+		// No server-side message threads: Anthropic would keep the conversation,
+		// and a turn would depend on state MAGI neither stores nor can inspect.
+		compat: { supportsMessageThreads: false },
 	};
 }
 
@@ -98,12 +122,12 @@ export const CLAUDE_HAIKU = anthropicModel("claude-haiku-4-5-20251001", {
 });
 
 /** DeepSeek V3.2 via OpenRouter — text-only, strong reasoning, cheap ($0.25/$0.38 per MTok). */
-export const DEEPSEEK_V3_2 = withOpenRouterAffinity(
+export const DEEPSEEK_V3_2 = openRouterModel(
 	getBuiltinModel("openrouter", "deepseek/deepseek-v3.2"),
 );
 
 /** Mistral Ministral 14B 2512 via OpenRouter — text + image, cheap vision model ($0.20/$0.20 per MTok). */
-export const MINISTRAL_14B = withOpenRouterAffinity(
+export const MINISTRAL_14B = openRouterModel(
 	getBuiltinModel("openrouter", "mistralai/ministral-14b-2512"),
 );
 
@@ -159,29 +183,14 @@ function supportsVisionFallback(id: string): boolean {
  * generated registry. Each price is OpenRouter's (`/api/v1/models`) on the
  * date noted; a test fails once the registry ships the id, so the entry is
  * removed rather than left to drift. Metered costs come from OpenRouter's own
- * per-call figure, not from this table (see the pi-ai cost patch).
+ * per-call figure, not from this table (ADR-0023).
  */
 export const PLATFORM_OPENROUTER_MODELS: Readonly<
 	Record<string, Model<"openai-completions">>
-> = {
-	// 2026-11-22: $0.035 / $0.1405 per MTok, cache read $0.0015; tools, reasoning, images.
-	"tencent/hy4-flash": {
-		id: "tencent/hy4-flash",
-		name: "Tencent: Hy4 flash",
-		api: "openai-completions",
-		provider: "openrouter",
-		baseUrl: "https://openrouter.ai/api/v1",
-		reasoning: true,
-		input: ["text", "image"],
-		cost: { input: 0.035, output: 0.1405, cacheRead: 0.0015, cacheWrite: 0 },
-		contextWindow: 1_048_576,
-		maxTokens: 65_536,
-		compat: { thinkingFormat: "openrouter" },
-	},
-};
+> = {};
 
 /** The pi-ai registry entry for an id, else the platform's own (above). */
-function registeredOpenRouterModel(id: string) {
+function registeredOpenRouterModel(id: string): Model<Api> | undefined {
 	return (
 		// biome-ignore lint/suspicious/noExplicitAny: getBuiltinModel expects a literal from models.generated; arbitrary IDs require the cast
 		getBuiltinModel("openrouter", id as any) ??
@@ -194,14 +203,14 @@ function registeredOpenRouterModel(id: string) {
 export function parseModel(id: string): Model<string> {
 	if (id.includes("/")) {
 		const registered = registeredOpenRouterModel(id);
-		if (registered) return withOpenRouterAffinity(registered);
+		if (registered) return openRouterModel(registered);
 		// Not in the pre-generated registry — construct a descriptor directly.
-		return withOpenRouterAffinity({
+		return openRouterModel({
 			id,
 			name: id,
 			api: "openai-completions",
 			provider: "openrouter",
-			baseUrl: "https://openrouter.ai/api/v1",
+			baseUrl: OPENROUTER_BASE_URL,
 			reasoning: false,
 			input: supportsVisionFallback(id) ? ["text", "image"] : ["text"],
 			cost: { input: 3, output: 15, cacheRead: 0, cacheWrite: 0 },
@@ -228,17 +237,19 @@ export const KNOWN_ANTHROPIC_MODEL_IDS: readonly string[] = [
 export function isKnownModelId(id: string): boolean {
 	if (id.includes("/")) {
 		const registered = registeredOpenRouterModel(id);
-		return registered !== undefined && hasRealPrice(registered.cost);
+		return registered !== undefined && hasRealPrice(registered);
 	}
 	return KNOWN_ANTHROPIC_MODEL_IDS.includes(id);
 }
 
 /**
- * The registry marks routers whose price depends on the model they pick
- * (`openrouter/auto`) with a negative placeholder. Metering such a model
- * records negative costs, so a spend cap would never trip.
+ * A router's price depends on the model it picks (`openrouter/auto`), so the
+ * registry gives it a placeholder: $0, or a negative number in older releases.
+ * Estimated at that price, a call would never move a spend cap (F-079). Only
+ * an id OpenRouter itself marks `:free` may cost nothing.
  */
-function hasRealPrice(cost: { input: number; output: number }): boolean {
+function hasRealPrice({ id, cost }: Model<Api>): boolean {
+	if (cost.input === 0 && cost.output === 0) return id.endsWith(":free");
 	return (
 		Number.isFinite(cost.input) &&
 		Number.isFinite(cost.output) &&

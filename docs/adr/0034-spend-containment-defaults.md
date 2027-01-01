@@ -36,7 +36,9 @@ Separately, `parseModel` accepted any model id and priced an unknown one at Sonn
    `visionModel` is neither a platform Anthropic id (`KNOWN_ANTHROPIC_MODEL_IDS`) nor an
    OpenRouter id in pi-ai's generated registry — at mission creation, config save, draft launch,
    the copilot's `save_session_config`/`launch_draft` and the mission copilot's
-   `SaveMissionConfig`. `parseModel` is unchanged for developer use.
+   `SaveMissionConfig`. `parseModel` is unchanged for developer use. (2026-12-31: a registry price
+   of $0 counts as unknown too, unless the id ends in `:free`; since pi-ai 1.x that is how routers
+   such as `openrouter/auto` are listed, F-079.)
 
 ## Alternatives considered
 

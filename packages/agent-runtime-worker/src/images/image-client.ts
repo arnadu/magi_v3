@@ -1,22 +1,23 @@
 /**
- * One image generation through OpenRouter's images endpoint (ADR-0035), over
- * pi-ai's `generateImages`, and the meter event that charges it.
+ * One image generation through OpenRouter (ADR-0035), over pi-ai's
+ * `generateImages`, and the meter event that charges it. pi-ai picks the
+ * endpoint by model: `/images` for Recraft and FLUX, chat completions for Gemini.
  *
- * Cost: OpenRouter reports its charge in `usage.cost`; MAGI's pi-ai patch
- * surfaces it as `usage.providerCost` for this path as for chat. When no
+ * Cost: OpenRouter's reported charge, read as for chat (`reportedCost`). When no
  * positive charge is reported for a call that returned images, the menu's
  * ceiling price is used and flagged as estimated — an image is never free.
  */
 
 import type {
 	AssistantMessage,
+	ImageApi,
 	ImageContent,
-	ImagesModel,
-	ImagesModels,
+	ImageModel,
 	Model,
+	Models,
 } from "@mariozechner/pi-ai";
-import { builtinImagesModels } from "@mariozechner/pi-ai/providers/all";
-import type { LlmCallEvent } from "../llm-meter.js";
+import { type LlmCallEvent, reportedCost } from "../llm-meter.js";
+import { piModels } from "../models.js";
 import { imageMenuEntry } from "./image-models.js";
 
 export const ASPECT_RATIOS = [
@@ -77,14 +78,7 @@ export interface GenerateImageResult {
 	tokens: { input: number; output: number };
 }
 
-export type GenerateImagesFn = ImagesModels["generateImages"];
-
-let defaultImagesModels: ImagesModels | undefined;
-/** pi-ai's image collection with its built-in providers (OpenRouter's reads OPENROUTER_API_KEY). */
-function imagesModels(): ImagesModels {
-	defaultImagesModels ??= builtinImagesModels();
-	return defaultImagesModels;
-}
+export type GenerateImagesFn = Models["generateImages"];
 
 function decodedSize(base64: string): number {
 	return Math.floor((base64.length * 3) / 4);
@@ -117,7 +111,7 @@ export function validateReferences(refs: ImageReference[] = []): void {
 export async function generateImage(
 	req: GenerateImageRequest,
 	deps: {
-		getModel?: (id: string) => ImagesModel<string> | undefined;
+		getModel?: (id: string) => ImageModel<ImageApi> | undefined;
 		generate?: GenerateImagesFn;
 	} = {},
 ): Promise<GenerateImageResult> {
@@ -126,7 +120,8 @@ export async function generateImage(
 		throw new Error(`Image model ${req.modelId} is not in the image menu`);
 	validateReferences(req.references);
 	const model = (
-		deps.getModel ?? ((id: string) => imagesModels().getModel("openrouter", id))
+		deps.getModel ??
+		((id: string) => piModels.getModelOfType("image", "openrouter", id))
 	)(req.modelId);
 	if (!model) {
 		throw new Error(
@@ -134,7 +129,7 @@ export async function generateImage(
 		);
 	}
 	const generate: GenerateImagesFn =
-		deps.generate ?? ((m, c, o) => imagesModels().generateImages(m, c, o));
+		deps.generate ?? ((m, c, o) => piModels.generateImages(m, c, o));
 
 	const input: Array<{ type: "text"; text: string } | ImageContent> = [
 		{ type: "text", text: req.prompt },
@@ -155,13 +150,7 @@ export async function generateImage(
 		{ input },
 		{
 			signal,
-			onPayload: (payload) => ({
-				...(payload as Record<string, unknown>),
-				usage: { include: true },
-				...(req.aspectRatio
-					? { image_config: { aspect_ratio: req.aspectRatio } }
-					: {}),
-			}),
+			...(req.aspectRatio ? { aspectRatio: req.aspectRatio } : {}),
 		},
 	);
 	if (response.stopReason !== "stop") {
@@ -176,7 +165,7 @@ export async function generateImage(
 		images,
 		...(text ? { text } : {}),
 		...chargeFor(
-			response.usage?.providerCost,
+			reportedCost(response.usage),
 			entry.ceilingUsdPerImage,
 			images.length,
 		),
