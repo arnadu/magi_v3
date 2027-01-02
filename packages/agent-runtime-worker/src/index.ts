@@ -130,6 +130,9 @@ export {
 export {
 	createMongoTurnRecords,
 	type DispatchedTurn,
+	type FailedChain,
+	failedChainMessage,
+	nextTurn,
 	type TurnRecords,
 } from "./turn-records.js";
 export { type TurnStop, turnStop } from "./turn-stop.js";

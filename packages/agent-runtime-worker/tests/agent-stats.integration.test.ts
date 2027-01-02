@@ -290,7 +290,7 @@ describe("readMissionSnapshot + incrementLifetimeCostOnly against real MongoDB",
 		await collector.endTurn("alpha", DONE);
 	}, 30_000);
 
-	it("adds a crashed turn's spend to the lifetime total when the next turn closes it, exactly once (AS1)", async () => {
+	it("adds a crashed turn's spend to the lifetime total when the next start closes it, exactly once (AS1)", async () => {
 		const conn = await connectMongo(MONGODB_URI);
 		client ??= conn.client;
 		const statsRepo = createMongoAgentStatsRepository(conn.db);
@@ -306,8 +306,9 @@ describe("readMissionSnapshot + incrementLifetimeCostOnly against real MongoDB",
 			costUsd: 0.7,
 		});
 
-		// A fresh daemon starts the next turn; a late duplicate close follows.
+		// A fresh daemon closes it at start; a late duplicate close follows.
 		const fresh = new StatsCollector(statsRepo);
+		expect(await fresh.closeCrashed(missionId)).toBe(1);
 		await fresh.startTurn(missionId, "gamma", 1);
 		expect(
 			await statsRepo.closeTurn(

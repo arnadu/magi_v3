@@ -152,9 +152,9 @@ export class StatsCollector {
 
 	/**
 	 * Begin a turn, before its first model call (reflection's included): create
-	 * its record if the dispatch has not, and close any earlier turn of the
-	 * agent still marked running (its process is gone: the dispatcher runs one
-	 * turn per agent) as interrupted by a crash.
+	 * its record if the dispatch has not. A turn left running by a process that
+	 * died is closed at the next start (closeCrashed), never here: while the
+	 * daemon runs, a running turn is a live one.
 	 */
 	async startTurn(
 		missionId: string,
@@ -163,24 +163,6 @@ export class StatsCollector {
 	): Promise<void> {
 		const key = { missionId, agentId, turnNumber };
 		this.current.set(agentId, key);
-		try {
-			const stale = await this.repo.listRunning(missionId, agentId, turnNumber);
-			for (const s of stale) {
-				await this.repo.closeTurn(s, {
-					status: "interrupted",
-					endedBy: { kind: "crash", detail: "its process ended mid-turn" },
-				});
-			}
-			if (stale.length > 0) {
-				console.warn(
-					`[agent-stats] closed ${stale.length} stale 'running' turn(s) for ${agentId} in ${missionId} as interrupted`,
-				);
-			}
-		} catch (e) {
-			console.error(
-				`[agent-stats] closing stale running turns failed { missionId: ${missionId}, agentId: ${agentId} }: ${(e as Error).message} — they stay running until the next start`,
-			);
-		}
 		await this.write(agentId, "create the turn record", (k) =>
 			this.repo.openTurn(
 				freshTurn(k.missionId, k.agentId, k.turnNumber, false),

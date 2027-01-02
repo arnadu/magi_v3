@@ -20,7 +20,8 @@ import { createErrorCooldown } from "./retry-backoff.js";
 import {
 	type DispatchedTurn,
 	type FailedChain,
-	MAX_INTERRUPTIONS,
+	failedChainMessage,
+	nextTurn,
 } from "./turn-records.js";
 import { turnStop } from "./turn-stop.js";
 import type { AgentIdentity } from "./workspace-manager.js";
@@ -245,25 +246,16 @@ export class Dispatcher {
 	 * has one (its new mail waits for the next turn), else a turn with its
 	 * unread mail. Both are one write with the turn record (ADR-0047).
 	 */
-	private async nextTurn(agentId: string): Promise<DispatchedTurn | null> {
-		const { turnRecords } = this.deps.config;
-		const interrupted = await turnRecords.interrupted(agentId);
-		if (interrupted === null) return turnRecords.dispatch(agentId);
-		const result = await turnRecords.continueTurn(agentId, interrupted);
-		if (result === null) return null;
-		if ("turn" in result) return result.turn;
-		this.reportFailedChain(agentId, result.failed);
-		return turnRecords.dispatch(agentId);
+	private nextTurn(agentId: string): Promise<DispatchedTurn | null> {
+		return nextTurn(this.deps.config.turnRecords, agentId, (failed) =>
+			this.reportFailedChain(agentId, failed),
+		);
 	}
 
 	/** A turn interrupted for the last time: failed, and the operator alerted. */
 	private reportFailedChain(agentId: string, failed: FailedChain): void {
 		const { config } = this.deps;
-		const message =
-			`Agent "${agentId}" was interrupted ${MAX_INTERRUPTIONS} times on the same work ` +
-			`(turn ${failed.turnNumber}, last: ${failed.endedBy.detail}); the turn is closed as ` +
-			`failed and its mail (${failed.consumedMail.join(", ") || "none"}) stays read. ` +
-			`Investigate with ReadAgentSessionDetail before deciding what to do with it.`;
+		const message = failedChainMessage(agentId, failed);
 		console.error(`[orchestrator] ${message}`);
 		config.onAgentError?.(agentId, message);
 		config.anomalyRecorder

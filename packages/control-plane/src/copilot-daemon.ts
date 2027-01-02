@@ -25,10 +25,13 @@ import {
 	createMongoLlmCallLogRepository,
 	createMongoMailboxRepository,
 	createMongoTurnRecords,
+	failedChainMessage,
 	failureBackoffMs,
 	type LlmCallLogRepository,
+	nextTurn,
 	resolveModel,
 	StatsCollector,
+	type TurnRecords,
 } from "@magi/agent-runtime-worker";
 import type { Collection, Db } from "mongodb";
 import { checkCopilotSpendCap } from "./copilot-spend.js";
@@ -309,17 +312,41 @@ async function runWatchLoop(
 		},
 	};
 
+	// A turn left running by a process that is gone is interrupted, to be
+	// continued (ADR-0047): one control plane machine runs this loop.
+	await statsCollector
+		.closeCrashed(missionId)
+		.catch((e: unknown) =>
+			console.error(
+				`[copilot-daemon] closing crashed turns failed { missionId: "${missionId}", error: "${(e as Error).message}" } — they stay running and are not continued until the next start`,
+			),
+		);
+
 	let readySignaled = false;
-	let failedTurns = 0;
+	const step: TurnStep = {
+		db,
+		missionId,
+		agentId,
+		mailboxRepo,
+		turnRecords,
+		turnDeps,
+		pushEvent,
+		signal,
+		busyRef,
+		failedTurns: 0,
+	};
 
 	while (!signal.aborted) {
-		// Drain any messages that arrived while the previous turn was running.
-		const hasUnread = await mailboxRepo.hasUnread(agentId).catch(() => false);
-		if (hasUnread && !readySignaled) {
+		// Drain any messages that arrived while the previous turn was running,
+		// and continue an interrupted turn before anything else.
+		const hasWork =
+			(await mailboxRepo.hasUnread(agentId).catch(() => false)) ||
+			(await turnRecords.interrupted(agentId).catch(() => null)) !== null;
+		if (hasWork && !readySignaled) {
 			readySignaled = true;
 			onReady();
 		}
-		if (!hasUnread) {
+		if (!hasWork) {
 			// Fire onReady once the Change Stream is open so callers know it is
 			// safe to post messages without missing the insert event.
 			const notifyOnce = readySignaled
@@ -361,42 +388,82 @@ async function runWatchLoop(
 
 		if (signal.aborted) break;
 
-		const capStop = await copilotCapReached(db, missionId);
-		if (capStop) {
-			const over = await mailboxRepo.listUnread(agentId).catch(() => []);
-			if (over.length === 0) continue;
-			pushEvent("copilot-error", { errorMessage: capStop });
-			await markCapRead(mailboxRepo, agentId, over);
-			continue;
+		await takeTurn(step);
+	}
+}
+
+export interface TurnStep {
+	db: Db;
+	missionId: string;
+	agentId: string;
+	mailboxRepo: ReturnType<typeof createMongoMailboxRepository>;
+	turnRecords: TurnRecords;
+	turnDeps: CopilotTurnDeps;
+	pushEvent: (type: string, data: unknown) => void;
+	signal: AbortSignal;
+	busyRef: { current: boolean };
+	/** Turns in a row that threw or ended interrupted: the back-off grows with it. */
+	failedTurns: number;
+}
+
+/**
+ * One copilot turn: the spend cap, then the next turn (a continuation first,
+ * ADR-0047), run, and a back-off when it failed or ended interrupted.
+ */
+export async function takeTurn(s: TurnStep): Promise<void> {
+	const { db, missionId, agentId, mailboxRepo, turnRecords, pushEvent } = s;
+	const capStop = await copilotCapReached(db, missionId);
+	if (capStop) {
+		const over = await mailboxRepo.listUnread(agentId).catch(() => []);
+		// Only an interrupted turn waits: it is continued once under the cap.
+		if (over.length === 0) return sleepMs(POLL_FALLBACK_MS, s.signal);
+		pushEvent("copilot-error", { errorMessage: capStop });
+		await markCapRead(mailboxRepo, agentId, over);
+		return;
+	}
+	// The turn record and its mail's read marks are one write (ADR-0047).
+	const turn = await nextTurn(turnRecords, agentId, (failed) => {
+		const errorMessage = failedChainMessage(agentId, failed);
+		console.error(`[copilot-daemon] ${errorMessage}`);
+		pushEvent("copilot-error", { errorMessage });
+	}).catch((e: unknown) => {
+		console.error(
+			`[copilot-daemon] dispatch failed { missionId: "${missionId}", error: "${(e as Error).message}" } — the mail stays unread and is retried at the next wakeup`,
+		);
+		return null;
+	});
+	if (!turn) return;
+	s.busyRef.current = true;
+	try {
+		await runCopilotTurn(s.turnDeps, turn, s.signal);
+		// A turn that ended interrupted (a model error, say) is continued next,
+		// after the same back-off as a failure.
+		const left = await turnRecords.interrupted(agentId).catch(() => null);
+		if (left === null) s.failedTurns = 0;
+		else if (!s.signal.aborted) {
+			s.failedTurns++;
+			await afterFailedTurn(
+				s.failedTurns,
+				new Error(`turn ${left} was interrupted; it is continued`),
+				pushEvent,
+				s.signal,
+			);
 		}
-		// The turn record and its mail's read marks are one write (ADR-0047).
-		const turn = await turnRecords.dispatch(agentId).catch((e: unknown) => {
+	} catch (e) {
+		if (!s.signal.aborted) {
+			s.failedTurns++;
+			await afterFailedTurn(s.failedTurns, e, pushEvent, s.signal);
+		}
+	} finally {
+		s.busyRef.current = false;
+		// Push updated usage totals so the UI cost indicator stays current.
+		const usage = await lifetimeUsage(db, missionId).catch((e: unknown) => {
 			console.error(
-				`[copilot-daemon] dispatch failed { missionId: "${missionId}", error: "${(e as Error).message}" } — the mail stays unread and is retried at the next wakeup`,
+				`[copilot-daemon] usage totals failed { missionId: "${missionId}", error: "${(e as Error).message}" } — the cockpit cost indicator is not refreshed`,
 			);
 			return null;
 		});
-		if (!turn) continue;
-		busyRef.current = true;
-		try {
-			await runCopilotTurn(turnDeps, turn, signal);
-			failedTurns = 0;
-		} catch (e) {
-			if (!signal.aborted) {
-				failedTurns++;
-				await afterFailedTurn(failedTurns, e, pushEvent, signal);
-			}
-		} finally {
-			busyRef.current = false;
-			// Push updated usage totals so the UI cost indicator stays current.
-			const usage = await lifetimeUsage(db, missionId).catch((e: unknown) => {
-				console.error(
-					`[copilot-daemon] usage totals failed { missionId: "${missionId}", error: "${(e as Error).message}" } — the cockpit cost indicator is not refreshed`,
-				);
-				return null;
-			});
-			if (usage) pushEvent("copilot-usage", usage);
-		}
+		if (usage) pushEvent("copilot-usage", usage);
 	}
 }
 

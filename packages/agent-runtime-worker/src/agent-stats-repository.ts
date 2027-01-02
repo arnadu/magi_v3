@@ -96,12 +96,6 @@ export interface AgentStatsRepository {
 	}): Promise<AgentTurnStats[]>;
 	/** Every turn of the mission still `running`, oldest first. */
 	listRunningInMission(missionId: string): Promise<TurnKey[]>;
-	/** The agent's turns still `running` other than `exceptTurn`, oldest first. */
-	listRunning(
-		missionId: string,
-		agentId: string,
-		exceptTurn?: number,
-	): Promise<TurnKey[]>;
 }
 
 const zeroOutputStreak = (turn: AgentTurnStats, prior: MissionStats | null) =>
@@ -195,25 +189,6 @@ export function createMongoAgentStatsRepository(db: Db): AgentStatsRepository {
 			return docs.map((d) => ({
 				missionId,
 				agentId: d.agentId,
-				turnNumber: d.turnNumber,
-			}));
-		},
-
-		async listRunning(missionId, agentId, exceptTurn) {
-			const docs = await turns
-				.find({
-					missionId,
-					agentId,
-					status: "running",
-					...(exceptTurn !== undefined
-						? { turnNumber: { $ne: exceptTurn } }
-						: {}),
-				})
-				.sort({ turnNumber: 1 })
-				.toArray();
-			return docs.map((d) => ({
-				missionId,
-				agentId,
 				turnNumber: d.turnNumber,
 			}));
 		},

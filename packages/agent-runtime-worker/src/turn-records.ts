@@ -69,6 +69,41 @@ export interface TurnRecords {
 	continueTurn(agentId: string, turnNumber: number): Promise<ContinueResult>;
 }
 
+/**
+ * An agent's next turn, for every caller that runs turns (the dispatcher, the
+ * control copilot): the continuation of its interrupted turn if it has one
+ * (new mail waits for the turn after), else a turn with its unread mail.
+ * A chain at its last interruption is closed failed and reported through
+ * `onFailed`; the agent then takes its new mail. Null when there is nothing
+ * to run or another caller got there first.
+ */
+export async function nextTurn(
+	turnRecords: TurnRecords,
+	agentId: string,
+	onFailed: (failed: FailedChain) => void,
+): Promise<DispatchedTurn | null> {
+	const interrupted = await turnRecords.interrupted(agentId);
+	if (interrupted === null) return turnRecords.dispatch(agentId);
+	const result = await turnRecords.continueTurn(agentId, interrupted);
+	if (result === null) return null;
+	if ("turn" in result) return result.turn;
+	onFailed(result.failed);
+	return turnRecords.dispatch(agentId);
+}
+
+/** What the operator is told when a chain of interruptions ends failed. */
+export function failedChainMessage(
+	agentId: string,
+	failed: FailedChain,
+): string {
+	return (
+		`Agent "${agentId}" was interrupted ${MAX_INTERRUPTIONS} times on the same work ` +
+		`(turn ${failed.turnNumber}, last: ${failed.endedBy.detail}); the turn is closed as ` +
+		`failed and its mail (${failed.consumedMail.join(", ") || "none"}) stays read. ` +
+		"Investigate with ReadAgentSessionDetail before deciding what to do with it."
+	);
+}
+
 /** Raised inside a transaction to abort it when another caller got there first. */
 class MailTaken extends Error {}
 

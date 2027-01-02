@@ -85,38 +85,14 @@ describe("StatsCollector", () => {
 		expect(doc?.reflectionTriggered).toBe(false);
 	});
 
-	it("closes a stale 'running' turn left over from a crash as interrupted when the next turn starts, counting its cost once", async () => {
-		// Turn 0 starts, spends, and never finalizes (its process died).
+	it("leaves the agent's other turns as they are when a turn starts: only the start-up pass closes crashed ones", async () => {
 		await collector.startTurn(MISSION, AGENT, 0);
-		await collector.recordLlmCall(AGENT, {
-			inputTokens: 1,
-			outputTokens: 1,
-			cacheReadTokens: 0,
-			cacheWriteTokens: 0,
-			costUsd: 0.4,
-		});
-		expect(turnDoc(0)?.status).toBe("running");
-
-		// Turn 1 starting is proof turn 0 is no longer really running.
 		await collector.startTurn(MISSION, AGENT, 1);
+		expect(turnDoc(0)?.status).toBe("running");
+		expect(turnDoc(1)?.status).toBe("running");
+		await collector.closeCrashed(MISSION);
 		expect(turnDoc(0)?.status).toBe("interrupted");
 		expect(turnDoc(0)?.endedBy?.kind).toBe("crash");
-		expect(turnDoc(0)?.completedAt).toBeInstanceOf(Date);
-		expect(
-			(await repo.loadMission(MISSION, AGENT))?.lifetimeCostUsd,
-		).toBeCloseTo(0.4, 10);
-		// The NEW turn itself must not be touched by its own reconciliation pass.
-		expect(turnDoc(1)?.status).toBe("running");
-	});
-
-	it("does not reconcile a turn that already finalized normally", async () => {
-		await collector.startTurn(MISSION, AGENT, 0);
-		await collector.endTurn(AGENT, DONE);
-		expect(turnDoc(0)?.status).toBe("complete");
-
-		await collector.startTurn(MISSION, AGENT, 1);
-		// Still 'complete', not overwritten.
-		expect(turnDoc(0)?.status).toBe("complete");
 	});
 
 	it("aggregates LLM calls and tracks peak context", async () => {
