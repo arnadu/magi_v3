@@ -60,7 +60,7 @@
  {
   "id": "agent.turn-ends",
   "scope": "agent",
-  "text": "Every turn ends, within the agent's limits and a wall-clock timeout. Time a turn spends held (`held-budget`, `held-provider`) does not count against the timeout, which exists to stop hung calls.",
+  "text": "Every turn ends, within the agent's limits and a wall-clock timeout. A held turn is not running: it ends as `held`, and its continuation is a turn with its own timeout.",
   "enforcedBy": [],
   "decidedBy": null,
   "open": null,
@@ -78,7 +78,7 @@
  {
   "id": "agent.hold-surfaces",
   "scope": "agent",
-  "text": "Every hold is recorded with its reason (the limit, its value and the spend) and when it began, and reaches the operator once, with what lifts it; the cockpit tells a held agent from one the operator paused.",
+  "text": "Every hold is recorded with its reason (the limit, its value and the spend) and when it began, and reaches the operator once, with what lifts it, however many calls it refuses; the cockpit tells a held agent from one the operator paused, and shows the hold lifted.",
   "enforcedBy": [],
   "decidedBy": "ADR-0046",
   "open": null,
@@ -147,6 +147,15 @@
   "findings": 0
  },
  {
+  "id": "job.held-continues",
+  "scope": "job",
+  "text": "A job that a hold stops waits as `held` and is restarted once when the hold lifts; a schedule that fires meanwhile starts no second copy. A sub-agent it had called is continued from its stored steps, never run again from the start.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0047",
+  "open": null,
+  "findings": 0
+ },
+ {
   "id": "objective.well-formed",
   "scope": "objective",
   "text": "Objectives and their tasks form one tree (no duplicate ids, unknown parents or cycles), and each is changed only by those entitled to: the objective tree by the copilots; a task by its assignee, its creator, the objective's owner or the mission copilot.",
@@ -192,7 +201,7 @@
  {
   "id": "message.wakes",
   "scope": "message",
-  "text": "A message wakes its recipient.",
+  "text": "A message wakes its recipient. Mail read at a dispatch is named by the turn that read it, and a continuation of that turn carries it, so a crash or a hold never loses a message a turn had not finished handling.",
   "enforcedBy": [],
   "decidedBy": null,
   "open": null,
@@ -244,16 +253,43 @@
  {
   "id": "turn.no-silent-loss",
   "scope": "turn",
-  "text": "An interrupted turn is either resumed from its last stored step or closed with a recorded reason; it is never silently dropped or replayed from the start.",
+  "text": "An unfinished turn (held or interrupted) is continued from its stored steps by a new turn, with the mail it consumed; it is never silently dropped, replayed from the start or kept waiting in memory. A turn interrupted before its first step is given the same mail again. A turn interrupted a third time is closed as failed and the operator is told.",
   "enforcedBy": [],
-  "decidedBy": null,
-  "open": "Resume from the last stored step (needs tools that are safe to repeat), or close the turn and start a new one",
+  "decidedBy": "ADR-0047",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "turn.dispatch-recorded",
+  "scope": "turn",
+  "text": "A turn's record, naming the mail it consumes, is written in the same transaction that marks that mail read, before the turn's first model call: mail is never read without a turn that holds it.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0047",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "turn.record-incremental",
+  "scope": "turn",
+  "text": "The turn record is updated field by field as each step happens (counters added, lists appended), never rewritten whole from the daemon's memory. It holds no money: a turn's cost is its total in `spendTotals`, moved by each call (`llm-call.cost-counted`).",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0047",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "turn.sub-agent-continued",
+  "scope": "turn",
+  "text": "A sub-agent cut off with its caller (Investigate and its repair step, Research, the image agent) is continued from its own stored steps with the same arguments and what is left of its budgets; the image agent reopens its job folder. What cannot be stored (a browser session, a shell command cut off mid-run) comes back as a lost result, never repeated silently.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0047",
+  "open": null,
   "findings": 0
  },
  {
   "id": "llm-call.recorded",
   "scope": "llm-call",
-  "text": "Every model call made on a mission's behalf (by an agent, a copilot, a sub-agent, a tool or a job) is recorded with who made it, the model, tokens, cost and time, and its full input and output are kept for the retention period the operator sets.",
+  "text": "Every model call made on a mission's behalf (by an agent, a copilot, a sub-agent, a tool or a job) is recorded with who made it, the model, tokens, cost and time, and its full input and output are kept for the retention period the operator sets. Each attempt is its own row, written before the request is sent and completed after it, failed attempts included.",
   "enforcedBy": [
    {
     "kind": "runtime",
@@ -281,7 +317,7 @@
    }
   ],
   "decidedBy": "ADR-0017",
-  "open": "Not yet true for every call: BrowseWeb's calls are not counted, uploads' calls are recorded but not counted, and a turn's spend reaches the lifetime totals only at its end, so a crash mid-turn loses it; model-call-gate closes these (ADR-0046)",
+  "open": "Not yet true for every call: BrowseWeb's calls are not counted, uploads' calls are recorded but not counted, and a turn's spend reaches the lifetime totals only at its end, so a crash mid-turn loses it; model-call-gate closes these (ADR-0046: 2a the totals, 2c BrowseWeb)",
   "findings": 0
  },
  {
@@ -324,6 +360,24 @@
   "id": "limit.kinds",
   "scope": "limit",
   "text": "The limits are: per turn (model calls, cost), an agent's lifetime cost, a mission's cap under its ceiling, the control copilot's cap per operator, a review queue's budget per day and per item, and later an objective's or a task's budget per period. Each is set by the actor above the one it binds; a queue's budget only by the operator.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0046",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "limit.stable-id",
+  "scope": "limit",
+  "text": "Each limit has a stable id (account, scope, period: `mission:<id> / agent:<id> / lifetime`, `operator:<user> / copilot / lifetime`, `mission:<id> / queue:<id> / <day>`), the same id as the total it is measured against and as its holds, and keeps it when limits move to another home.",
+  "enforcedBy": [],
+  "decidedBy": "ADR-0046",
+  "open": null,
+  "findings": 0
+ },
+ {
+  "id": "limit.hold-lifecycle",
+  "scope": "limit",
+  "text": "A hold records one episode of a reached money limit that stopped something: at most one is open per limit, it names the limit, its value and the spend, and when it began. The gate opens it when it refuses a call or a dispatch; it reaches the operator once; what it stopped (turns, jobs, the copilot's messages) names it. It is lifted only when the limit no longer is reached: raised, or in branch 3 its period rolled over or the provider's credit returned, never by a switch that leaves the limit reached. The gate checks right after every change of a limit and every minute, records who lifted it and when, and what it stopped is continued. Lifted holds are kept as history for the mission's lifetime.",
   "enforcedBy": [],
   "decidedBy": "ADR-0046",
   "open": null,

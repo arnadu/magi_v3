@@ -1,7 +1,7 @@
 {
  "meta": {
-  "commit": "63ef17c",
-  "time": "2027-01-01T17:17:56Z"
+  "commit": "25da84f",
+  "time": "2027-01-02T12:41:45Z"
  },
  "findings": [
   {
@@ -3288,6 +3288,46 @@
    "new": false
   },
   {
+   "key": "93ab4504e01f",
+   "kind": "status.unseen-transition",
+   "about": "turn",
+   "text": "No code writes the turn transition running → held that the catalog allows.",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "5630e3239c55",
+   "kind": "status.unseen-transition",
+   "about": "turn",
+   "text": "No code writes the turn transition held → continued that the catalog allows.",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "83cb4c9adb1f",
+   "kind": "status.unseen-transition",
+   "about": "turn",
+   "text": "No code writes the turn transition aborted → continued that the catalog allows.",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "e971b6ce23aa",
+   "kind": "status.unseen-transition",
+   "about": "turn",
+   "text": "No code writes the turn transition aborted → held that the catalog allows.",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "f988d4fcbcf1",
+   "kind": "status.unseen-transition",
+   "about": "turn",
+   "text": "No code writes the turn transition aborted → failed that the catalog allows.",
+   "where": [],
+   "new": true
+  },
+  {
    "key": "37b125f047ba",
    "kind": "layer.against",
    "about": "cp-machines",
@@ -3544,6 +3584,14 @@
    "new": false
   },
   {
+   "key": "ef1220bbcf3a",
+   "kind": "inv.unenforced",
+   "about": "job.held-continues",
+   "text": "The catalog names nothing that enforces job.held-continues (its enforcedBy is empty).",
+   "where": [],
+   "new": true
+  },
+  {
    "key": "3254f6ba48ee",
    "kind": "inv.unenforced",
    "about": "objective.well-formed",
@@ -3574,6 +3622,30 @@
    "text": "The catalog names nothing that enforces turn.no-silent-loss (its enforcedBy is empty).",
    "where": [],
    "new": false
+  },
+  {
+   "key": "5b621a5f8ae1",
+   "kind": "inv.unenforced",
+   "about": "turn.dispatch-recorded",
+   "text": "The catalog names nothing that enforces turn.dispatch-recorded (its enforcedBy is empty).",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "8f6425f9500c",
+   "kind": "inv.unenforced",
+   "about": "turn.record-incremental",
+   "text": "The catalog names nothing that enforces turn.record-incremental (its enforcedBy is empty).",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "345476d7d99e",
+   "kind": "inv.unenforced",
+   "about": "turn.sub-agent-continued",
+   "text": "The catalog names nothing that enforces turn.sub-agent-continued (its enforcedBy is empty).",
+   "where": [],
+   "new": true
   },
   {
    "key": "10ffa207c772",
@@ -3614,6 +3686,22 @@
    "text": "The catalog names nothing that enforces limit.kinds (its enforcedBy is empty).",
    "where": [],
    "new": false
+  },
+  {
+   "key": "bda2b57c73ed",
+   "kind": "inv.unenforced",
+   "about": "limit.stable-id",
+   "text": "The catalog names nothing that enforces limit.stable-id (its enforcedBy is empty).",
+   "where": [],
+   "new": true
+  },
+  {
+   "key": "36df3b19c6d1",
+   "kind": "inv.unenforced",
+   "about": "limit.hold-lifecycle",
+   "text": "The catalog names nothing that enforces limit.hold-lifecycle (its enforcedBy is empty).",
+   "where": [],
+   "new": true
   },
   {
    "key": "0b40c65b2341",
