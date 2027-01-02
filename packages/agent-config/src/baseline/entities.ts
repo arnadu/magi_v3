@@ -173,7 +173,7 @@ const agent = defineEntity({
 		{
 			id: "held-budget",
 			meaning:
-				"A money limit that governs it is reached (its lifetime cap, the mission's cap; with ADR-0046 also a queue's budget, later an objective's or a task's): not dispatched, and a running turn waits at its next model call, until the limit is raised. The hold is recorded with the limit and its time",
+				"A money limit that governs it is reached (its lifetime cap, the mission's cap; with ADR-0046 also a queue's budget, later an objective's or a task's) and something of it asked to spend: not dispatched, its mail stays unread, and a running turn stops at the refused call as `held` (`turn`), until the limit is raised. The hold is recorded in `holds` (`limit.hold-lifecycle`)",
 		},
 		{
 			id: "held-provider",
@@ -211,17 +211,17 @@ const agent = defineEntity({
 		},
 		{
 			from: "running",
-			event: "a money limit is reached before a model call",
+			event: "a money limit refuses a model call",
 			to: "held-budget",
 			actors: ["PLT"],
-			note: "The turn waits at that call, unchanged; time held does not count against its wall-clock limit (ADR-0046)",
+			note: "The call is not made; the turn is stored as `held` and nothing waits in memory (ADR-0047)",
 		},
 		{
 			from: "held-budget",
 			event: "the limit is raised above the spend",
 			to: "idle",
 			actors: ["OP", "CC", "MC"],
-			note: "Through `mission.set-spend-cap` or `mission.change-config`; a waiting turn makes its call and goes on",
+			note: "Through `mission.set-spend-cap` or `mission.change-config`; a held turn is continued by a new turn from its stored steps, and the agent is running again",
 		},
 		{
 			from: "running",
@@ -265,7 +265,7 @@ const agent = defineEntity({
 		},
 		{
 			id: "agent.turn-ends",
-			text: "Every turn ends, within the agent's limits and a wall-clock timeout. Time a turn spends held (`held-budget`, `held-provider`) does not count against the timeout, which exists to stop hung calls.",
+			text: "Every turn ends, within the agent's limits and a wall-clock timeout. A held turn is not running: it ends as `held`, and its continuation is a turn with its own timeout.",
 			enforcedBy: [],
 		},
 		{
@@ -276,7 +276,7 @@ const agent = defineEntity({
 		},
 		{
 			id: "agent.hold-surfaces",
-			text: "Every hold is recorded with its reason (the limit, its value and the spend) and when it began, and reaches the operator once, with what lifts it; the cockpit tells a held agent from one the operator paused.",
+			text: "Every hold is recorded with its reason (the limit, its value and the spend) and when it began, and reaches the operator once, with what lifts it, however many calls it refuses; the cockpit tells a held agent from one the operator paused, and shows the hold lifted.",
 			enforcedBy: [],
 			decidedBy: "ADR-0046",
 		},
@@ -297,7 +297,7 @@ const agent = defineEntity({
 		},
 	],
 	notes:
-		"The agent loop is the operations `agent.dispatch`, `agent.turn` and `agent.reflect`. A turn's work is the agent's tool calls, each an operation of its own. The copilots are agents with privileged access; the control copilot belongs to no mission, runs on the control plane and is stored there.",
+		"The agent loop is the operations `agent.dispatch`, `agent.turn` and `agent.reflect`. A turn's work is the agent's tool calls, each an operation of its own. The copilots are agents with privileged access; the control copilot belongs to no mission, runs on the control plane and is stored there. Both copilots' turns are recorded, held and continued like any agent's (ADR-0047): a message to a held copilot waits, never dropped.",
 });
 
 const schedule = defineEntity({
@@ -432,6 +432,12 @@ const job = defineEntity({
 	states: [
 		{ id: "pending", meaning: "Submitted, not started" },
 		{ id: "running", meaning: "Running as its author" },
+		{
+			id: "held",
+			meaning:
+				"Stopped cleanly when the Tool API answered that a money limit holds its author; it names the hold and is neither restarted nor duplicated by a schedule while held (ADR-0047)",
+			planned: true,
+		},
 		{ id: "done", meaning: "Finished" },
 		{ id: "failed", meaning: "Finished with an error, or lost" },
 		{ id: "cancelled", meaning: "Stopped on request while running" },
@@ -473,6 +479,20 @@ const job = defineEntity({
 		},
 		{
 			from: "running",
+			event: "a money limit refuses one of its model calls",
+			to: "held",
+			actors: ["PLT"],
+			note: "The Tool API answers `held` and the daemon records the job held, with its hold, in its own record and the status file; the script stops cleanly",
+		},
+		{
+			from: "held",
+			event: "the hold is lifted",
+			to: "running",
+			actors: ["PLT"],
+			note: "Restarted, same script, author and id. A sub-agent it called is continued from its stored steps, found by the call id the script gives each Tool API call, only within the job's agent and mission",
+		},
+		{
+			from: "running",
 			event: "cancel",
 			to: "cancelled",
 			actors: ["MC"],
@@ -492,6 +512,12 @@ const job = defineEntity({
 			text: "A job runs as its author, with no secrets, whether its author submitted it or scheduled it; a job schedule names only its author.",
 			enforcedBy: [],
 			decidedBy: "ADR-0033",
+		},
+		{
+			id: "job.held-continues",
+			text: "A job that a hold stops waits as `held` and is restarted once when the hold lifts; a schedule that fires meanwhile starts no second copy. A sub-agent it had called is continued from its stored steps, never run again from the start.",
+			enforcedBy: [],
+			decidedBy: "ADR-0047",
 		},
 	],
 });

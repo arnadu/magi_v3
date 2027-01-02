@@ -41,12 +41,14 @@ export const DATA_STORES: readonly DataStore<ComponentId>[] = [
 	},
 	{
 		collection: "agentTurnStats",
-		holds: "turn (its statistics)",
+		holds:
+			"turn (its record: status, mail consumed, continuation, what it did; from model-call-gate-2a no money)",
 		owner: "mm-agent-loop",
 	},
 	{
 		collection: "missionStats",
-		holds: "Lifetime totals per agent",
+		holds:
+			"Lifetime totals per agent (replaced by `spendTotals` and removed in model-call-gate-2a, ADR-0046)",
 		owner: "mm-agent-loop",
 	},
 	{

@@ -621,6 +621,7 @@
 				"Validated as a launch",
 				"A write based on an outdated version is refused",
 				"The operator is told what changed",
+				"A change of a limit makes the gate re-check the holds right after",
 				"OP: their own control copilot's model and limits (it belongs to no mission)"
 			]
 		},
@@ -756,6 +757,7 @@
 				"Never above the ceiling",
 				"Takes effect without a restart",
 				"A cap above current spend lifts a budget pause",
+				"The gate re-checks the holds right after, and what they stopped is continued (ADR-0046, ADR-0047)",
 				"The operator is told"
 			]
 		},
@@ -802,7 +804,8 @@
 				"The only way any code calls a model, the control copilot's and BrowseWeb's included",
 				"The payer is named: account, agent, run, origin, allocation",
 				"Every limit that applies is checked before the call; a money limit reached holds the payer, a limit per turn ends the turn",
-				"The call and its cost are recorded, with the totals they move, in one write, before it returns",
+				"A refused call is not made and leaves no trace in the conversation. An agent's or a copilot's turn, with its sub-agents, stops as held and is continued when the hold lifts; a job stops as held and is restarted; a tool that makes one call (InspectImage, FetchUrl's captions, an image generated or judged) returns \"not done: held by <limit>\" and the turn is held; BrowseWeb is run again in full; an uploaded file is processed without its vision steps, with a note",
+				"The call's row is written before the request and completed after it; the completion and the totals it moves are one transaction",
 				"When a cost cannot be recorded, further calls are refused until it can",
 				"A provider out of credit holds every call to it, platform-wide, until its credit returns"
 			],
@@ -2087,7 +2090,7 @@
 				},
 				{
 					"id": "agent.turn-ends",
-					"text": "Every turn ends, within the agent's limits and a wall-clock timeout. Time a turn spends held (`held-budget`, `held-provider`) does not count against the timeout, which exists to stop hung calls.",
+					"text": "Every turn ends, within the agent's limits and a wall-clock timeout. A held turn is not running: it ends as `held`, and its continuation is a turn with its own timeout.",
 					"enforced": false
 				},
 				{
@@ -2097,7 +2100,7 @@
 				},
 				{
 					"id": "agent.hold-surfaces",
-					"text": "Every hold is recorded with its reason (the limit, its value and the spend) and when it began, and reaches the operator once, with what lifts it; the cockpit tells a held agent from one the operator paused.",
+					"text": "Every hold is recorded with its reason (the limit, its value and the spend) and when it began, and reaches the operator once, with what lifts it, however many calls it refuses; the cockpit tells a held agent from one the operator paused, and shows the hold lifted.",
 					"enforced": false
 				},
 				{
@@ -2160,6 +2163,7 @@
 			"states": [
 				"pending",
 				"running",
+				"held",
 				"done",
 				"failed",
 				"cancelled"
@@ -2168,6 +2172,11 @@
 				{
 					"id": "job.as-author",
 					"text": "A job runs as its author, with no secrets, whether its author submitted it or scheduled it; a job schedule names only its author.",
+					"enforced": false
+				},
+				{
+					"id": "job.held-continues",
+					"text": "A job that a hold stops waits as `held` and is restarted once when the hold lifts; a schedule that fires meanwhile starts no second copy. A sub-agent it had called is continued from its stored steps, never run again from the start.",
 					"enforced": false
 				}
 			]
@@ -2226,7 +2235,7 @@
 			"invariants": [
 				{
 					"id": "message.wakes",
-					"text": "A message wakes its recipient.",
+					"text": "A message wakes its recipient. Mail read at a dispatch is named by the turn that read it, and a continuation of that turn carries it, so a crash or a hold never loses a message a turn had not finished handling.",
 					"enforced": false
 				}
 			]
@@ -2237,9 +2246,11 @@
 			"name": "Turn (one agent's run from dispatch to its end)",
 			"states": [
 				"running",
+				"held",
 				"completed",
 				"failed",
-				"interrupted"
+				"interrupted",
+				"continued"
 			],
 			"invariants": [
 				{
@@ -2259,7 +2270,22 @@
 				},
 				{
 					"id": "turn.no-silent-loss",
-					"text": "An interrupted turn is either resumed from its last stored step or closed with a recorded reason; it is never silently dropped or replayed from the start.",
+					"text": "An unfinished turn (held or interrupted) is continued from its stored steps by a new turn, with the mail it consumed; it is never silently dropped, replayed from the start or kept waiting in memory. A turn interrupted before its first step is given the same mail again. A turn interrupted a third time is closed as failed and the operator is told.",
+					"enforced": false
+				},
+				{
+					"id": "turn.dispatch-recorded",
+					"text": "A turn's record, naming the mail it consumes, is written in the same transaction that marks that mail read, before the turn's first model call: mail is never read without a turn that holds it.",
+					"enforced": false
+				},
+				{
+					"id": "turn.record-incremental",
+					"text": "The turn record is updated field by field as each step happens (counters added, lists appended), never rewritten whole from the daemon's memory. It holds no money: a turn's cost is its total in `spendTotals`, moved by each call (`llm-call.cost-counted`).",
+					"enforced": false
+				},
+				{
+					"id": "turn.sub-agent-continued",
+					"text": "A sub-agent cut off with its caller (Investigate and its repair step, Research, the image agent) is continued from its own stored steps with the same arguments and what is left of its budgets; the image agent reopens its job folder. What cannot be stored (a browser session, a shell command cut off mid-run) comes back as a lost result, never repeated silently.",
 					"enforced": false
 				}
 			]
@@ -2269,13 +2295,14 @@
 			"scope": "platform",
 			"name": "Model call",
 			"states": [
+				"sent",
 				"recorded",
 				"summarized"
 			],
 			"invariants": [
 				{
 					"id": "llm-call.recorded",
-					"text": "Every model call made on a mission's behalf (by an agent, a copilot, a sub-agent, a tool or a job) is recorded with who made it, the model, tokens, cost and time, and its full input and output are kept for the retention period the operator sets.",
+					"text": "Every model call made on a mission's behalf (by an agent, a copilot, a sub-agent, a tool or a job) is recorded with who made it, the model, tokens, cost and time, and its full input and output are kept for the retention period the operator sets. Each attempt is its own row, written before the request is sent and completed after it, failed attempts included.",
 					"enforced": true
 				},
 				{
@@ -2318,6 +2345,16 @@
 				{
 					"id": "limit.kinds",
 					"text": "The limits are: per turn (model calls, cost), an agent's lifetime cost, a mission's cap under its ceiling, the control copilot's cap per operator, a review queue's budget per day and per item, and later an objective's or a task's budget per period. Each is set by the actor above the one it binds; a queue's budget only by the operator.",
+					"enforced": false
+				},
+				{
+					"id": "limit.stable-id",
+					"text": "Each limit has a stable id (account, scope, period: `mission:<id> / agent:<id> / lifetime`, `operator:<user> / copilot / lifetime`, `mission:<id> / queue:<id> / <day>`), the same id as the total it is measured against and as its holds, and keeps it when limits move to another home.",
+					"enforced": false
+				},
+				{
+					"id": "limit.hold-lifecycle",
+					"text": "A hold records one episode of a reached money limit that stopped something: at most one is open per limit, it names the limit, its value and the spend, and when it began. The gate opens it when it refuses a call or a dispatch; it reaches the operator once; what it stopped (turns, jobs, the copilot's messages) names it. It is lifted only when the limit no longer is reached: raised, or in branch 3 its period rolled over or the provider's credit returned, never by a switch that leaves the limit reached. The gate checks right after every change of a limit and every minute, records who lifted it and when, and what it stopped is continued. Lifted holds are kept as history for the mission's lifetime.",
 					"enforced": false
 				}
 			]

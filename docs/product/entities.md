@@ -46,7 +46,7 @@ Invariants:
 
 Stored in: The mission's configuration (`agents`, the roster; a paused agent is `active: false` there) and the daemon's dispatch state.
 
-The agent loop is the operations `agent.dispatch`, `agent.turn` and `agent.reflect`. A turn's work is the agent's tool calls, each an operation of its own. The copilots are agents with privileged access; the control copilot belongs to no mission, runs on the control plane and is stored there.
+The agent loop is the operations `agent.dispatch`, `agent.turn` and `agent.reflect`. A turn's work is the agent's tool calls, each an operation of its own. The copilots are agents with privileged access; the control copilot belongs to no mission, runs on the control plane and is stored there. Both copilots' turns are recorded, held and continued like any agent's (ADR-0047): a message to a held copilot waits, never dropped.
 
 | State | Meaning |
 |---|---|
@@ -54,7 +54,7 @@ The agent loop is the operations `agent.dispatch`, `agent.turn` and `agent.refle
 | `running` | A turn is running |
 | `paused` | Switched off (`active: false` in the mission's configuration, the same switch whether set by a pause or a config save): never dispatched until resumed |
 | `cooling-down` | Its last turn ended on a model error; not dispatched until the cooldown ends |
-| `held-budget` | A money limit that governs it is reached (its lifetime cap, the mission's cap; with ADR-0046 also a queue's budget, later an objective's or a task's): not dispatched, and a running turn waits at its next model call, until the limit is raised. The hold is recorded with the limit and its time |
+| `held-budget` | A money limit that governs it is reached (its lifetime cap, the mission's cap; with ADR-0046 also a queue's budget, later an objective's or a task's) and something of it asked to spend: not dispatched, its mail stays unread, and a running turn stops at the refused call as `held` (`turn`), until the limit is raised. The hold is recorded in `holds` (`limit.hold-lifecycle`) |
 | `held-provider` (planned) | The model provider refused a call for lack of credit: no call to that provider is made, for any agent of any mission, until its credit returns (ADR-0046) |
 
 | From | Event | To | Who | Note |
@@ -64,8 +64,8 @@ The agent loop is the operations `agent.dispatch`, `agent.turn` and `agent.refle
 | `running` | turn ends on a model error | `cooling-down` | PLT |  |
 | `cooling-down` | cooldown ends | `idle` | PLT | Dispatched again without new mail if mail is still unread |
 | `idle` | a money limit that governs it is reached | `held-budget` | PLT |  |
-| `running` | a money limit is reached before a model call | `held-budget` | PLT | The turn waits at that call, unchanged; time held does not count against its wall-clock limit (ADR-0046) |
-| `held-budget` | the limit is raised above the spend | `idle` | OP, CC, MC | Through `mission.set-spend-cap` or `mission.change-config`; a waiting turn makes its call and goes on |
+| `running` | a money limit refuses a model call | `held-budget` | PLT | The call is not made; the turn is stored as `held` and nothing waits in memory (ADR-0047) |
+| `held-budget` | the limit is raised above the spend | `idle` | OP, CC, MC | Through `mission.set-spend-cap` or `mission.change-config`; a held turn is continued by a new turn from its stored steps, and the agent is running again |
 | `running` | the provider refuses a call for lack of credit | `held-provider` | PLT | One platform-wide hold for that provider; idle agents are held at their next call |
 | `held-provider` | the provider's credit returns | `idle` | OP, PLT | Lifted by the operator, or by the platform when a check of the provider's credit shows it available |
 | `idle` | pause | `paused` | OP, CC, MC |  |
@@ -74,9 +74,9 @@ The agent loop is the operations `agent.dispatch`, `agent.turn` and `agent.refle
 
 Invariants:
 - `agent.one-turn`: An agent runs at most one turn at a time. *(not yet enforced)*
-- `agent.turn-ends`: Every turn ends, within the agent's limits and a wall-clock timeout. Time a turn spends held (`held-budget`, `held-provider`) does not count against the timeout, which exists to stop hung calls. *(not yet enforced)*
+- `agent.turn-ends`: Every turn ends, within the agent's limits and a wall-clock timeout. A held turn is not running: it ends as `held`, and its continuation is a turn with its own timeout. *(not yet enforced)*
 - `agent.within-budget`: No model call is made once a money limit that governs it is reached: the agent's lifetime cap, the mission's cap, a queue's budget, later an objective's or a task's. A limit per turn ends the turn instead (one last call without tools, then the turn closes with its reason). *(not yet enforced; decided in ADR-0046)*
-- `agent.hold-surfaces`: Every hold is recorded with its reason (the limit, its value and the spend) and when it began, and reaches the operator once, with what lifts it; the cockpit tells a held agent from one the operator paused. *(not yet enforced; decided in ADR-0046)*
+- `agent.hold-surfaces`: Every hold is recorded with its reason (the limit, its value and the spend) and when it began, and reaches the operator once, with what lifts it, however many calls it refuses; the cockpit tells a held agent from one the operator paused, and shows the hold lifted. *(not yet enforced; decided in ADR-0046)*
 - `agent.spend-limit`: Everything done on an agent's behalf (its turns, its background jobs and their sub-agents) is charged to that agent's lifetime cost, and all of it stops while that cost is over the agent's cap: no turn or job starts and no job's model call is made until the cap is raised. *(enforced by a test)*
 - `agent.pause-holds`: A pause holds until someone resumes the agent, across any restart of the mission (resume, upgrade, crash). *(enforced by a test)*
 - `agent.no-teammate-control`: Agents never act on a teammate. A supervisor agent works with the agents it oversees through the mailbox only. *(not yet enforced)*
@@ -135,6 +135,7 @@ Stored in: Files under `shared/jobs/`; the daemon's private record is authoritat
 |---|---|
 | `pending` | Submitted, not started |
 | `running` | Running as its author |
+| `held` (planned) | Stopped cleanly when the Tool API answered that a money limit holds its author; it names the hold and is neither restarted nor duplicated by a schedule while held (ADR-0047) |
 | `done` | Finished |
 | `failed` | Finished with an error, or lost |
 | `cancelled` | Stopped on request while running |
@@ -146,11 +147,14 @@ Stored in: Files under `shared/jobs/`; the daemon's private record is authoritat
 | `running` | finished | `done` | PLT | The author is told |
 | `running` | finished with an error | `failed` | PLT | The author is told |
 | `running` | daemon restarted, job lost | `failed` | PLT | A job still running after the restart stays `running` |
+| `running` | a money limit refuses one of its model calls | `held` | PLT | The Tool API answers `held` and the daemon records the job held, with its hold, in its own record and the status file; the script stops cleanly |
+| `held` | the hold is lifted | `running` | PLT | Restarted, same script, author and id. A sub-agent it called is continued from its stored steps, found by the call id the script gives each Tool API call, only within the job's agent and mission |
 | `running` | cancel | `cancelled` | MC | The operator is told |
 | — | restart a failed or cancelled job, as a new job | `pending` | MC | Same script and author as the original |
 
 Invariants:
 - `job.as-author`: A job runs as its author, with no secrets, whether its author submitted it or scheduled it; a job schedule names only its author. *(not yet enforced; decided in ADR-0033)*
+- `job.held-continues`: A job that a hold stops waits as `held` and is restarted once when the hold lifts; a schedule that fires meanwhile starts no second copy. A sub-agent it had called is continued from its stored steps, never run again from the start. *(not yet enforced; decided in ADR-0047)*
 
 ## Objective (`objective`)
 
@@ -204,68 +208,82 @@ Read or unread per recipient.
 | `unread` | read by the recipient | `read` | AG, MC |  |
 
 Invariants:
-- `message.wakes`: A message wakes its recipient. *(not yet enforced)*
+- `message.wakes`: A message wakes its recipient. Mail read at a dispatch is named by the turn that read it, and a continuation of that turn carries it, so a crash or a hold never loses a message a turn had not finished handling. *(not yet enforced)*
 
 ## Turn (one agent's run from dispatch to its end) (`turn`)
 
 Stored as `agentTurnStats` (`AgentTurnStats`, field `status`).
 
-Its messages are in `conversationMessages`, one per step; its model calls are `llm-call`s.
+Its messages are in `conversationMessages`, one per step (a sub-agent's under its `parentToolUseId`); its model calls are `llm-call`s. The record (`agentTurnStats`) holds the status, the mail consumed, the links between a turn and its continuation and the count of interruptions, how it ended, and what it did (tools, errors, files written, messages sent, links visited, the git commit). The control copilot's turns are kept the same way.
 
 | State | Meaning |
 |---|---|
 | `running` | Dispatched; its steps are being stored as they happen |
+| `held` (planned) | Stopped at a model call that a money limit refused; the call was not made, its steps so far are stored, and it names its hold. Nothing of it waits in memory |
 | `completed` (stored as `complete`) | Ended normally |
-| `failed` | Ended on a model error, a limit or the wall-clock timeout, with the reason recorded |
-| `interrupted` (stored as `aborted`) | Cut short by a crash or a restart of the daemon |
+| `failed` | Ended on a model error, a limit per turn, the wall-clock timeout, or a third interruption, with the reason recorded |
+| `interrupted` (stored as `aborted`) | Cut short by a crash, a deploy or a suspend of the mission; to be continued from its stored steps |
+| `continued` (planned) | Closed: a new turn, which it names, continues it from its stored conversation with the mail it consumed |
 
 | From | Event | To | Who | Note |
 |---|---|---|---|---|
-| — | dispatched | `running` | PLT |  |
+| — | dispatched | `running` | PLT | The turn record, naming the mail it consumes, is written in the same transaction that marks that mail read (`turn.dispatch-recorded`) |
+| — | continues a held or interrupted turn | `running` | PLT | One transaction closes the old turn as `continued` and creates this one with the old turn's mail and its count of interruptions; it starts from the stored conversation, with a note that it was interrupted and why |
 | `running` | ends normally | `completed` | PLT |  |
-| `running` | a model error, a limit or the timeout | `failed` | PLT |  |
-| `running` | the daemon crashes or restarts | `interrupted` | PLT | What happens next is an open decision (`turn.no-silent-loss`) |
+| `running` | a model error, a limit per turn or the timeout | `failed` | PLT |  |
+| `running` | a money limit refuses a model call | `held` | PLT | The gate opens the limit's hold, or names the one already open (`limit`) |
+| `held` | the hold is lifted | `continued` | PLT | The limit was raised (`mission.set-spend-cap`, `mission.change-config`, the copilot's cap), or in branch 3 its period rolled over or the provider's credit returned |
+| `running` | the daemon crashes, restarts or the mission is suspended | `interrupted` | PLT | Found at the daemon's next start, before the first dispatch |
+| `interrupted` | the daemon starts, no limit holds the agent | `continued` | PLT |  |
+| `interrupted` | the daemon starts while a money limit holds the agent | `held` | PLT |  |
+| `interrupted` | the daemon starts, and the turn is its third interruption | `failed` | PLT | The operator is told; the mail it consumed is named in the alert. Holds do not count: a hold is not a fault |
 
 Invariants:
 - `turn.reconstructible`: Any turn can be reconstructed from what is stored: the prompt and mental map it started from, every model call, every tool call with its arguments and result, its cost, and how it ended. *(not yet enforced)*
 - `turn.persisted-per-step`: Each step of a turn (a model answer, a tool result) is stored before the next step starts, so a crash loses at most the step in progress. A sub-agent's steps are stored the same way, whether it runs in a turn or in a background job. *(enforced by runtime check in agent-runtime-worker/src/loop.ts: runInnerLoop (onMessage before the next step); agent-runtime-worker/src/tools/sub-agent-hooks.ts: SubAgentHooks (required by Investigate and Research), a test)*
 - `turn.sub-agent-bounded`: A sub-agent (Investigate, Research) ends within its time, turn and (Investigate) money budget: its last step has no tools and tells it to answer from what it has, and its answer says what it did not finish and why. It is never extended, and never cut off without that last step except by its caller's abort or the backstop above its budget. *(enforced by runtime check in agent-runtime-worker/src/loop.ts: windDownReason, runInnerLoop (finalStep), a test; decided in ADR-0039)*
-- `turn.no-silent-loss`: An interrupted turn is either resumed from its last stored step or closed with a recorded reason; it is never silently dropped or replayed from the start. *(not yet enforced; **open decision:** Resume from the last stored step (needs tools that are safe to repeat), or close the turn and start a new one)*
+- `turn.no-silent-loss`: An unfinished turn (held or interrupted) is continued from its stored steps by a new turn, with the mail it consumed; it is never silently dropped, replayed from the start or kept waiting in memory. A turn interrupted before its first step is given the same mail again. A turn interrupted a third time is closed as failed and the operator is told. *(not yet enforced; decided in ADR-0047)*
+- `turn.dispatch-recorded`: A turn's record, naming the mail it consumes, is written in the same transaction that marks that mail read, before the turn's first model call: mail is never read without a turn that holds it. *(not yet enforced; decided in ADR-0047)*
+- `turn.record-incremental`: The turn record is updated field by field as each step happens (counters added, lists appended), never rewritten whole from the daemon's memory. It holds no money: a turn's cost is its total in `spendTotals`, moved by each call (`llm-call.cost-counted`). *(not yet enforced; decided in ADR-0047)*
+- `turn.sub-agent-continued`: A sub-agent cut off with its caller (Investigate and its repair step, Research, the image agent) is continued from its own stored steps with the same arguments and what is left of its budgets; the image agent reopens its job folder. What cannot be stored (a browser session, a shell command cut off mid-run) comes back as a lost result, never repeated silently. *(not yet enforced; decided in ADR-0047)*
 
 ## Model call (`llm-call`)
 
 Stored as `llmCallLog` (`LlmCallLogEntry`).
 
-Who pays, per situation (ADR-0046): an agent's turn: its mission, the agent, the turn, the task it names; reflection: the same turn, `overhead`; a sub-agent or a tool in a turn: the calling agent's turn and allocation; a background job and its tools and sub-agents: the job's author, the job and its queue, the job's or the queue's allocation; the mission copilot: its mission, `mission-copilot`, `overhead`; the control copilot: the operator, `copilot`, `overhead`; processing an uploaded file: the mission, `operator-upload`, `overhead`. Totals are moved by every call in the same write as its record, so pruning the log never changes them.
+Who pays, per situation (ADR-0046): an agent's turn: its mission, the agent, the turn, the task it names; reflection: the same turn, `overhead`; a sub-agent or a tool in a turn: the calling agent's turn and allocation; a background job and its tools and sub-agents: the job's author, the job and its queue, the job's or the queue's allocation; the mission copilot: its mission, `mission-copilot`, `overhead`; the control copilot: the operator, `copilot`, `overhead`; processing an uploaded file: the mission, `operator-upload`, `overhead`. Totals are moved by every call in the same transaction as its record, so pruning the log never changes them. The totals (`spendTotals`, ADR-0046) are one document per scope and period: the scopes an agent, a mission, the operator (the control copilot) and a turn, later a job, a queue, an objective and a task; the periods its lifetime, a UTC day and an hour. They are the only place money is kept: a turn's record and `missionStats` (removed in model-call-gate-2a) hold none.
 
 | State | Meaning |
 |---|---|
+| `sent` (planned) | Its row (payer, model, input) is stored and the request is on its way; a crash leaves it here, visible, with its cost unknown |
 | `recorded` | Its row (who, model, tokens, cost, time) and its full input and output are stored |
 | `summarized` | Past the retention period: the full input and output are removed, the row is kept |
 
 | From | Event | To | Who | Note |
 |---|---|---|---|---|
 | — | a model is called | `recorded` | PLT |  |
+| — | the gate sends a request | `sent` | PLT | Written before the request; one row per attempt, so a retry is a new row (ADR-0046) |
+| `sent` | the provider answers or the attempt fails | `recorded` | PLT | The same row is completed, in the same transaction as the totals the call moves; a row already completed is never counted twice |
 | `recorded` | the retention period ends | `summarized` | PLT |  |
 
 Invariants:
-- `llm-call.recorded`: Every model call made on a mission's behalf (by an agent, a copilot, a sub-agent, a tool or a job) is recorded with who made it, the model, tokens, cost and time, and its full input and output are kept for the retention period the operator sets. *(enforced by runtime check in agent-runtime-worker/src/llm-meter.ts: createLogOnlyMeter (loopModel required); agent-runtime-worker/src/tools/sub-agent-hooks.ts: SubAgentHooks, a test; decided in ADR-0017; **open decision:** The retention period and where the bodies are kept (MongoDB, the mission's volume, object storage); whether tool results are kept in full. Not yet true for every call: BrowseWeb's calls (Stagehand) are not recorded, and a cost is lost when its write fails; model-call-gate closes both (ADR-0046))*
-- `llm-call.cost-counted`: Every recorded call's cost counts against its mission's spend. A sub-agent's calls count as its calling agent's: in a turn, that turn's; in a background job, the job's agent's. *(enforced by runtime check in agent-runtime-worker/src/daemon-boot/monitor-tool-servers.ts: createJobSpend; agent-runtime-worker/src/tool-api-server.ts: jobSubAgentHooks, a test; decided in ADR-0017; **open decision:** Not yet true for every call: BrowseWeb's calls are not counted, uploads' calls are recorded but not counted, and a turn's spend reaches the lifetime totals only at its end, so a crash mid-turn loses it; model-call-gate closes these (ADR-0046))*
+- `llm-call.recorded`: Every model call made on a mission's behalf (by an agent, a copilot, a sub-agent, a tool or a job) is recorded with who made it, the model, tokens, cost and time, and its full input and output are kept for the retention period the operator sets. Each attempt is its own row, written before the request is sent and completed after it, failed attempts included. *(enforced by runtime check in agent-runtime-worker/src/llm-meter.ts: createLogOnlyMeter (loopModel required); agent-runtime-worker/src/tools/sub-agent-hooks.ts: SubAgentHooks, a test; decided in ADR-0017; **open decision:** The retention period and where the bodies are kept (MongoDB, the mission's volume, object storage); whether tool results are kept in full. Not yet true for every call: BrowseWeb's calls (Stagehand) are not recorded, and a cost is lost when its write fails; model-call-gate closes both (ADR-0046))*
+- `llm-call.cost-counted`: Every recorded call's cost counts against its mission's spend. A sub-agent's calls count as its calling agent's: in a turn, that turn's; in a background job, the job's agent's. *(enforced by runtime check in agent-runtime-worker/src/daemon-boot/monitor-tool-servers.ts: createJobSpend; agent-runtime-worker/src/tool-api-server.ts: jobSubAgentHooks, a test; decided in ADR-0017; **open decision:** Not yet true for every call: BrowseWeb's calls are not counted, uploads' calls are recorded but not counted, and a turn's spend reaches the lifetime totals only at its end, so a crash mid-turn loses it; model-call-gate closes these (ADR-0046: 2a the totals, 2c BrowseWeb))*
 - `llm-call.through-gate`: No code calls a model except the gate: it checks the payer's limits before the call and records the call and its cost before returning, and refuses further calls when a cost cannot be recorded. A model call planted anywhere else fails the build. *(not yet enforced; decided in ADR-0046)*
 - `llm-call.payer-named`: Every call names its payer: the account (a mission, or the operator for the control copilot), the agent, the run (a turn, a job and its queue, an upload), the origin (turn, reflection, sub-agent, tool and which, job, copilot, upload) and the allocation (an objective and a task, `unallocated` when an agent names none, `overhead` for the copilots, reflection and uploads). The definition per situation is in this entity's notes. *(not yet enforced; decided in ADR-0046)*
 - `llm-call.cost-source`: A call's cost is the one the provider reports; only when none is reported is it estimated from the model's list price, and the record says it was estimated. *(not yet enforced; decided in ADR-0046)*
 
 ## Limit (a bound on spend or on a turn) (`limit`)
 
-Stored in: The mission's configuration (`agents[].limits`, `mission.maxCostUsd`, the mission copilot's limits), the `missions` document's ceiling, the users' copilot caps, and today the review pipelines' own budget files; the totals it is measured against are `missionStats` and `agentTurnStats`. ADR-0046 adds the totals `spendTotals`, the record of holds `holds`, and queues' budgets in the mission's configuration.
+Stored in: The limit's value: the mission's configuration (`agents[].limits`, `mission.maxCostUsd`, the mission copilot's limits), the `missions` document's ceiling, the users' copilot caps, and today the review pipelines' own budget files. What it is measured against: today `missionStats` and `agentTurnStats`; from model-call-gate-2a `spendTotals`, under the limit's id. Its holds: `holds` (model-call-gate-2b), its own collection, never in the configuration, which operators and copilots edit and revision. Queues' budgets join the configuration with ADR-0046.
 
-Soft limits (warn at a number of calls, a context size, tool errors, empty turns) never stop anything: they raise alerts.
+Soft limits (warn at a number of calls, a context size, tool errors, empty turns) never stop anything: they raise alerts. Two limits reached at once are two holds: what is stopped names the first found, and when it lifts the check finds the second. Not a hold: an operator's pause (`active: false`), and a failure to record spend: while the database cannot be written nothing runs, and the one cost that could not be written goes to the daemon's log and becomes an anomaly once it can.
 
 | State | Meaning |
 |---|---|
 | `within` | Usage is below the warning threshold |
 | `near` (planned) | Usage has passed the threshold the operator sets (80% by default): shown first in the cockpit |
-| `reached` | A money limit holds its payer (`agent` state `held-budget`); a limit per turn ends the turn |
+| `reached` | The total under its id is at or above the limit. A money limit holds what it governs once something asks to spend (`agent` state `held-budget`); a limit per turn ends the turn |
 
 | From | Event | To | Who | Note |
 |---|---|---|---|---|
@@ -277,6 +295,8 @@ Soft limits (warn at a number of calls, a context size, tool errors, empty turns
 Invariants:
 - `limit.one-evaluation`: One evaluation decides every limit, for the gate before each model call and for every figure the cockpit and the copilots show: the figure shown is the figure enforced. *(not yet enforced; decided in ADR-0046)*
 - `limit.kinds`: The limits are: per turn (model calls, cost), an agent's lifetime cost, a mission's cap under its ceiling, the control copilot's cap per operator, a review queue's budget per day and per item, and later an objective's or a task's budget per period. Each is set by the actor above the one it binds; a queue's budget only by the operator. *(not yet enforced; decided in ADR-0046)*
+- `limit.stable-id`: Each limit has a stable id (account, scope, period: `mission:<id> / agent:<id> / lifetime`, `operator:<user> / copilot / lifetime`, `mission:<id> / queue:<id> / <day>`), the same id as the total it is measured against and as its holds, and keeps it when limits move to another home. *(not yet enforced; decided in ADR-0046)*
+- `limit.hold-lifecycle`: A hold records one episode of a reached money limit that stopped something: at most one is open per limit, it names the limit, its value and the spend, and when it began. The gate opens it when it refuses a call or a dispatch; it reaches the operator once; what it stopped (turns, jobs, the copilot's messages) names it. It is lifted only when the limit no longer is reached: raised, or in branch 3 its period rolled over or the provider's credit returned, never by a switch that leaves the limit reached. The gate checks right after every change of a limit and every minute, records who lifted it and when, and what it stopped is continued. Lifted holds are kept as history for the mission's lifetime. *(not yet enforced; decided in ADR-0046)*
 
 ## Template (planned: editable templates, on the roadmap) (`template`)
 

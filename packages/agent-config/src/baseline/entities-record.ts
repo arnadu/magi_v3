@@ -15,20 +15,46 @@ export const TURN = defineEntity({
 			id: "running",
 			meaning: "Dispatched; its steps are being stored as they happen",
 		},
+		{
+			id: "held",
+			meaning:
+				"Stopped at a model call that a money limit refused; the call was not made, its steps so far are stored, and it names its hold. Nothing of it waits in memory",
+			planned: true,
+		},
 		{ id: "completed", meaning: "Ended normally", stored: "complete" },
 		{
 			id: "failed",
 			meaning:
-				"Ended on a model error, a limit or the wall-clock timeout, with the reason recorded",
+				"Ended on a model error, a limit per turn, the wall-clock timeout, or a third interruption, with the reason recorded",
 		},
 		{
 			id: "interrupted",
-			meaning: "Cut short by a crash or a restart of the daemon",
+			meaning:
+				"Cut short by a crash, a deploy or a suspend of the mission; to be continued from its stored steps",
 			stored: "aborted",
+		},
+		{
+			id: "continued",
+			meaning:
+				"Closed: a new turn, which it names, continues it from its stored conversation with the mail it consumed",
+			planned: true,
 		},
 	],
 	transitions: [
-		{ from: null, event: "dispatched", to: "running", actors: ["PLT"] },
+		{
+			from: null,
+			event: "dispatched",
+			to: "running",
+			actors: ["PLT"],
+			note: "The turn record, naming the mail it consumes, is written in the same transaction that marks that mail read (`turn.dispatch-recorded`)",
+		},
+		{
+			from: null,
+			event: "continues a held or interrupted turn",
+			to: "running",
+			actors: ["PLT"],
+			note: "One transaction closes the old turn as `continued` and creates this one with the old turn's mail and its count of interruptions; it starts from the stored conversation, with a note that it was interrupted and why",
+		},
 		{
 			from: "running",
 			event: "ends normally",
@@ -37,16 +63,49 @@ export const TURN = defineEntity({
 		},
 		{
 			from: "running",
-			event: "a model error, a limit or the timeout",
+			event: "a model error, a limit per turn or the timeout",
 			to: "failed",
 			actors: ["PLT"],
 		},
 		{
 			from: "running",
-			event: "the daemon crashes or restarts",
+			event: "a money limit refuses a model call",
+			to: "held",
+			actors: ["PLT"],
+			note: "The gate opens the limit's hold, or names the one already open (`limit`)",
+		},
+		{
+			from: "held",
+			event: "the hold is lifted",
+			to: "continued",
+			actors: ["PLT"],
+			note: "The limit was raised (`mission.set-spend-cap`, `mission.change-config`, the copilot's cap), or in branch 3 its period rolled over or the provider's credit returned",
+		},
+		{
+			from: "running",
+			event: "the daemon crashes, restarts or the mission is suspended",
 			to: "interrupted",
 			actors: ["PLT"],
-			note: "What happens next is an open decision (`turn.no-silent-loss`)",
+			note: "Found at the daemon's next start, before the first dispatch",
+		},
+		{
+			from: "interrupted",
+			event: "the daemon starts, no limit holds the agent",
+			to: "continued",
+			actors: ["PLT"],
+		},
+		{
+			from: "interrupted",
+			event: "the daemon starts while a money limit holds the agent",
+			to: "held",
+			actors: ["PLT"],
+		},
+		{
+			from: "interrupted",
+			event: "the daemon starts, and the turn is its third interruption",
+			to: "failed",
+			actors: ["PLT"],
+			note: "The operator is told; the mail it consumed is named in the alert. Holds do not count: a hold is not a fault",
 		},
 	],
 	invariants: [
@@ -82,13 +141,31 @@ export const TURN = defineEntity({
 		},
 		{
 			id: "turn.no-silent-loss",
-			text: "An interrupted turn is either resumed from its last stored step or closed with a recorded reason; it is never silently dropped or replayed from the start.",
+			text: "An unfinished turn (held or interrupted) is continued from its stored steps by a new turn, with the mail it consumed; it is never silently dropped, replayed from the start or kept waiting in memory. A turn interrupted before its first step is given the same mail again. A turn interrupted a third time is closed as failed and the operator is told.",
 			enforcedBy: [],
-			open: "Resume from the last stored step (needs tools that are safe to repeat), or close the turn and start a new one",
+			decidedBy: "ADR-0047",
+		},
+		{
+			id: "turn.dispatch-recorded",
+			text: "A turn's record, naming the mail it consumes, is written in the same transaction that marks that mail read, before the turn's first model call: mail is never read without a turn that holds it.",
+			enforcedBy: [],
+			decidedBy: "ADR-0047",
+		},
+		{
+			id: "turn.record-incremental",
+			text: "The turn record is updated field by field as each step happens (counters added, lists appended), never rewritten whole from the daemon's memory. It holds no money: a turn's cost is its total in `spendTotals`, moved by each call (`llm-call.cost-counted`).",
+			enforcedBy: [],
+			decidedBy: "ADR-0047",
+		},
+		{
+			id: "turn.sub-agent-continued",
+			text: "A sub-agent cut off with its caller (Investigate and its repair step, Research, the image agent) is continued from its own stored steps with the same arguments and what is left of its budgets; the image agent reopens its job folder. What cannot be stored (a browser session, a shell command cut off mid-run) comes back as a lost result, never repeated silently.",
+			enforcedBy: [],
+			decidedBy: "ADR-0047",
 		},
 	],
 	notes:
-		"Its messages are in `conversationMessages`, one per step; its model calls are `llm-call`s.",
+		"Its messages are in `conversationMessages`, one per step (a sub-agent's under its `parentToolUseId`); its model calls are `llm-call`s. The record (`agentTurnStats`) holds the status, the mail consumed, the links between a turn and its continuation and the count of interruptions, how it ended, and what it did (tools, errors, files written, messages sent, links visited, the git commit). The control copilot's turns are kept the same way.",
 });
 
 /** One call to a model made on a mission's behalf. */
@@ -101,6 +178,12 @@ export const LLM_CALL = defineEntity({
 		type: "LlmCallLogEntry",
 	},
 	states: [
+		{
+			id: "sent",
+			meaning:
+				"Its row (payer, model, input) is stored and the request is on its way; a crash leaves it here, visible, with its cost unknown",
+			planned: true,
+		},
 		{
 			id: "recorded",
 			meaning:
@@ -115,6 +198,20 @@ export const LLM_CALL = defineEntity({
 	transitions: [
 		{ from: null, event: "a model is called", to: "recorded", actors: ["PLT"] },
 		{
+			from: null,
+			event: "the gate sends a request",
+			to: "sent",
+			actors: ["PLT"],
+			note: "Written before the request; one row per attempt, so a retry is a new row (ADR-0046)",
+		},
+		{
+			from: "sent",
+			event: "the provider answers or the attempt fails",
+			to: "recorded",
+			actors: ["PLT"],
+			note: "The same row is completed, in the same transaction as the totals the call moves; a row already completed is never counted twice",
+		},
+		{
 			from: "recorded",
 			event: "the retention period ends",
 			to: "summarized",
@@ -124,7 +221,7 @@ export const LLM_CALL = defineEntity({
 	invariants: [
 		{
 			id: "llm-call.recorded",
-			text: "Every model call made on a mission's behalf (by an agent, a copilot, a sub-agent, a tool or a job) is recorded with who made it, the model, tokens, cost and time, and its full input and output are kept for the retention period the operator sets.",
+			text: "Every model call made on a mission's behalf (by an agent, a copilot, a sub-agent, a tool or a job) is recorded with who made it, the model, tokens, cost and time, and its full input and output are kept for the retention period the operator sets. Each attempt is its own row, written before the request is sent and completed after it, failed attempts included.",
 			enforcedBy: [
 				{
 					kind: "runtime",
@@ -148,7 +245,7 @@ export const LLM_CALL = defineEntity({
 				{ kind: "test" },
 			],
 			decidedBy: "ADR-0017",
-			open: "Not yet true for every call: BrowseWeb's calls are not counted, uploads' calls are recorded but not counted, and a turn's spend reaches the lifetime totals only at its end, so a crash mid-turn loses it; model-call-gate closes these (ADR-0046)",
+			open: "Not yet true for every call: BrowseWeb's calls are not counted, uploads' calls are recorded but not counted, and a turn's spend reaches the lifetime totals only at its end, so a crash mid-turn loses it; model-call-gate closes these (ADR-0046: 2a the totals, 2c BrowseWeb)",
 		},
 		{
 			id: "llm-call.through-gate",
@@ -170,7 +267,7 @@ export const LLM_CALL = defineEntity({
 		},
 	],
 	notes:
-		"Who pays, per situation (ADR-0046): an agent's turn: its mission, the agent, the turn, the task it names; reflection: the same turn, `overhead`; a sub-agent or a tool in a turn: the calling agent's turn and allocation; a background job and its tools and sub-agents: the job's author, the job and its queue, the job's or the queue's allocation; the mission copilot: its mission, `mission-copilot`, `overhead`; the control copilot: the operator, `copilot`, `overhead`; processing an uploaded file: the mission, `operator-upload`, `overhead`. Totals are moved by every call in the same write as its record, so pruning the log never changes them.",
+		"Who pays, per situation (ADR-0046): an agent's turn: its mission, the agent, the turn, the task it names; reflection: the same turn, `overhead`; a sub-agent or a tool in a turn: the calling agent's turn and allocation; a background job and its tools and sub-agents: the job's author, the job and its queue, the job's or the queue's allocation; the mission copilot: its mission, `mission-copilot`, `overhead`; the control copilot: the operator, `copilot`, `overhead`; processing an uploaded file: the mission, `operator-upload`, `overhead`. Totals are moved by every call in the same transaction as its record, so pruning the log never changes them. The totals (`spendTotals`, ADR-0046) are one document per scope and period: the scopes an agent, a mission, the operator (the control copilot) and a turn, later a job, a queue, an objective and a task; the periods its lifetime, a UTC day and an hour. They are the only place money is kept: a turn's record and `missionStats` (removed in model-call-gate-2a) hold none.",
 });
 
 /** A bound on spend or on a turn's work, set by an actor above the one it binds. */
@@ -180,7 +277,7 @@ export const LIMIT = defineEntity({
 	store: {
 		kind: "other",
 		where:
-			"The mission's configuration (`agents[].limits`, `mission.maxCostUsd`, the mission copilot's limits), the `missions` document's ceiling, the users' copilot caps, and today the review pipelines' own budget files; the totals it is measured against are `missionStats` and `agentTurnStats`. ADR-0046 adds the totals `spendTotals`, the record of holds `holds`, and queues' budgets in the mission's configuration",
+			"The limit's value: the mission's configuration (`agents[].limits`, `mission.maxCostUsd`, the mission copilot's limits), the `missions` document's ceiling, the users' copilot caps, and today the review pipelines' own budget files. What it is measured against: today `missionStats` and `agentTurnStats`; from model-call-gate-2a `spendTotals`, under the limit's id. Its holds: `holds` (model-call-gate-2b), its own collection, never in the configuration, which operators and copilots edit and revision. Queues' budgets join the configuration with ADR-0046",
 	},
 	states: [
 		{ id: "within", meaning: "Usage is below the warning threshold" },
@@ -193,7 +290,7 @@ export const LIMIT = defineEntity({
 		{
 			id: "reached",
 			meaning:
-				"A money limit holds its payer (`agent` state `held-budget`); a limit per turn ends the turn",
+				"The total under its id is at or above the limit. A money limit holds what it governs once something asks to spend (`agent` state `held-budget`); a limit per turn ends the turn",
 		},
 	],
 	transitions: [
@@ -236,9 +333,21 @@ export const LIMIT = defineEntity({
 			enforcedBy: [],
 			decidedBy: "ADR-0046",
 		},
+		{
+			id: "limit.stable-id",
+			text: "Each limit has a stable id (account, scope, period: `mission:<id> / agent:<id> / lifetime`, `operator:<user> / copilot / lifetime`, `mission:<id> / queue:<id> / <day>`), the same id as the total it is measured against and as its holds, and keeps it when limits move to another home.",
+			enforcedBy: [],
+			decidedBy: "ADR-0046",
+		},
+		{
+			id: "limit.hold-lifecycle",
+			text: "A hold records one episode of a reached money limit that stopped something: at most one is open per limit, it names the limit, its value and the spend, and when it began. The gate opens it when it refuses a call or a dispatch; it reaches the operator once; what it stopped (turns, jobs, the copilot's messages) names it. It is lifted only when the limit no longer is reached: raised, or in branch 3 its period rolled over or the provider's credit returned, never by a switch that leaves the limit reached. The gate checks right after every change of a limit and every minute, records who lifted it and when, and what it stopped is continued. Lifted holds are kept as history for the mission's lifetime.",
+			enforcedBy: [],
+			decidedBy: "ADR-0046",
+		},
 	],
 	notes:
-		"Soft limits (warn at a number of calls, a context size, tool errors, empty turns) never stop anything: they raise alerts.",
+		"Soft limits (warn at a number of calls, a context size, tool errors, empty turns) never stop anything: they raise alerts. Two limits reached at once are two holds: what is stopped names the first found, and when it lifts the check finds the second. Not a hold: an operator's pause (`active: false`), and a failure to record spend: while the database cannot be written nothing runs, and the one cost that could not be written goes to the daemon's log and becomes an anomaly once it can.",
 });
 
 export const MESSAGE = defineEntity({
@@ -267,7 +376,7 @@ export const MESSAGE = defineEntity({
 	invariants: [
 		{
 			id: "message.wakes",
-			text: "A message wakes its recipient.",
+			text: "A message wakes its recipient. Mail read at a dispatch is named by the turn that read it, and a continuation of that turn carries it, so a crash or a hold never loses a message a turn had not finished handling.",
 			enforcedBy: [],
 		},
 	],

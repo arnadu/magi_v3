@@ -71,8 +71,8 @@ Each MongoDB collection, what it holds and the one component whose code writes i
 | `mailbox` | message | `mm-state` |  |
 | `conversationMessages` | turn (its messages, step by step) | `mm-state` |  |
 | `llmCallLog` | llm-call | `mm-agent-loop` | `cp-scheduler` (retention pruning) |
-| `agentTurnStats` | turn (its statistics) | `mm-agent-loop` |  |
-| `missionStats` | Lifetime totals per agent | `mm-agent-loop` |  |
+| `agentTurnStats` | turn (its record: status, mail consumed, continuation, what it did; from model-call-gate-2a no money) | `mm-agent-loop` |  |
+| `missionStats` | Lifetime totals per agent (replaced by `spendTotals` and removed in model-call-gate-2a, ADR-0046) | `mm-agent-loop` |  |
 | `missionAnomalies` | Anomalies: crashes, timeouts, failed deliveries, resource alerts | `mm-state` | `cp-oversight` (anomalies the control plane detects) |
 | `objectivesGoals` | objective | `mm-state` |  |
 | `objectivesEvents` | task (and KPI, cost and allocation events) | `mm-state` |  |

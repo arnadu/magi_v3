@@ -253,6 +253,21 @@ saved one (`LATEST_MENTAL_MAP_SORT`, by `savedAt` — never by turn number) or t
 used, compacted documents included, so the counter never goes back (#102). The tools patch the in-memory copy for
 the rest of the turn. No other state survives between sessions.
 
+**Unfinished turns (decided, ADR-0047; deliverable `work-continuation`).** A turn cut short by a
+crash, a deploy, a suspend or a spending hold is continued from what is stored, never waited for
+in memory:
+
+- the dispatcher writes the turn record (`agentTurnStats`), naming the mail it consumes, in the
+  same transaction that marks that mail read;
+- at the daemon's next start, or when the hold lifts, a new turn continues it from the stored
+  conversation, with the same mail and a note saying it was interrupted; one transaction closes
+  the old turn as `continued`;
+- a sub-agent (Investigate, Research, the image agent) is continued from its own stored steps,
+  with the same arguments and what remains of its budgets; a background job stopped by a hold is
+  restarted when it lifts and continues its sub-agents by the call id its script gives;
+- a turn interrupted a third time is closed as `failed` and the operator is alerted;
+- the turn record is updated field by field, and holds no money (ADR-0046).
+
 ---
 
 ## 5. Prompt Construction
@@ -447,6 +462,14 @@ and every running turn and Research sub-loop waits before its next LLM call (`be
 until the cap is raised. Background jobs' LLM calls through the Tool API are charged to their
 agent and refused while paused (see `docs/spend-limits.md`). The copilot assesses soft alerts and
 decides whether to intervene.
+
+**Decided, not yet built (ADR-0046 as amended, ADR-0047).** Every model call goes through one gate,
+which checks every limit against the totals in `spendTotals` (the only place money is kept) before
+the call. A money limit reached opens one hold per limit (`holds`), told to the operator once; the
+refused call is not made, the turn stops as `held` and is continued from stored state when the
+limit is raised; a background job stops as `held` and is restarted; the control copilot is held
+the same way. The in-memory accumulators, `waitForBudget` and `budgetPaused` described above are
+replaced.
 
 The mission-wide cap can also be set as `mission.maxCostUsd` in team config, which takes
 precedence over the `MAX_COST_USD` env var and — unlike the env var, re-derived fresh from the
@@ -905,7 +928,9 @@ Do not write tests for prompt wording, LLM tool selection choices, or report con
 
 **LLM call log** (`llmCallLog` MongoDB collection): every `runInnerLoop` call records model, token
 counts (input, output, cache read, cache write), cost, agentId, missionId, turnNumber, and whether
-it was a reflection call. Query with `npm run cli:usage`.
+it was a reflection call. Query with `npm run cli:usage`. Decided (ADR-0046, branch 2a): one row
+per attempt, inserted as `sent` before the request and completed after it, in the same
+transaction as the totals it moves; the full input and output of every call come with branch 2d.
 
 Retention policy (`pruneOldLogEntries`, control plane, at start and every 30 minutes): full
 entries (system prompt, message array, model response) are kept for 1 day, then `input` and

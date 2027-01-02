@@ -1,7 +1,12 @@
 # ADR-0046: One gate for every model call, one ledger, one evaluation of limits
 
 **Status:** Proposed (2026-12-26), for the sponsor's reading, then the Software Factory's review.
-Roadmap deliverable `model-call-gate`.
+Roadmap deliverable `model-call-gate`. **Amended 2027-01-01** with the sponsor: a held turn is
+stopped and continued from stored state (ADR-0047), not suspended in memory; background jobs and
+the control copilot are held too; the ledger's data model is settled (`spendTotals` holds all
+money, `missionStats` is removed, one call-log row per attempt written before the call); holds
+are one per episode of a limit; branch 2 is split into 2a to 2d. Sections 2, 4 and 5, the order
+of work, the catalog changes and the consequences are rewritten accordingly.
 **Relates to:** ADR-0019 (objectives and cost allocation), ADR-0023 (the pi-ai patch for
 OpenRouter's cost), ADR-0040 (work queues), ADR-0042 (suspend holds),
 `docs/plans/configuration-redesign.md` (the configuration service, which later serves the
@@ -96,17 +101,31 @@ the tool returns the error to the agent.
 
 ### 2. One ledger, with totals moved by every call
 
-Each call writes, in one MongoDB transaction:
+**One row per attempt, written before the request.** The gate inserts the call's row in
+`llmCallLog` with the payer, the model and the input, in state `sent`, before the request leaves;
+a retry is a new row. When the provider answers or the attempt fails, the same row is completed
+(`answered` or `failed`: output, tokens, cost, time). A crash leaves a `sent` row, visible with its
+cost unknown, which the reconciliation can price by its id.
 
-- its row in `llmCallLog` (as today: who, model, tokens, cost, time; full input and output kept
-  for the retention period);
-- an increment of the running totals it belongs to, in a new collection `spendTotals`: per
-  agent, mission, operator (copilots), queue, objective, task, and per day for each of these.
+**The completion and the totals are one MongoDB transaction.** Completing the row matches it only
+while it is still `sent`, so a completion written twice counts once. In the same transaction the
+call adds its cost, tokens and count to the running totals it belongs to, in a new collection
+`spendTotals`: one document per scope and period.
 
-Pruning the log never touches the totals. The lifetime totals start from an opening balance per
-agent taken from today's `missionStats` (the log holds no rows before 2026-10-20); history before
-that stays as approximate as it is. `agentTurnStats` keeps its per-turn detail and reads its cost
-from the same write; `missionStats`' cost fields become a view of `spendTotals`.
+- **Scopes:** the agent, the mission, the operator (the control copilot), and the turn; later the
+  job, the queue, the objective and the task.
+- **Periods:** lifetime, the UTC day and the hour. The hours serve the windows read from turns
+  today (the last 24 hours, the spend-spike alert).
+- So a turn's call moves at most eight documents: the agent and the mission, each for its
+  lifetime, day and hour, and the turn's total.
+
+**All money is in `spendTotals`, and only there.** The turn record (`agentTurnStats`) keeps what
+the turn did and no money (ADR-0047); the per-turn limit, the transcripts and the Trace tab read
+the turn's total. `missionStats` is removed: its lifetime totals open the lifetime totals (the
+log holds no rows before 2026-10-20, so history before that stays as approximate as it is), past
+turns' costs are copied once into turn totals, and its other fields (turn count, consecutive
+empty turns) come from the turn records. A script rebuilds `missionStats` from `spendTotals`, so
+that reverting branch 2a stays possible. Pruning the log never touches the totals.
 
 **Cost.** The provider's reported cost is the truth: OpenRouter's `usage.cost` (with the upstream
 cost when our own key is used), read by pi-ai 1.x; for Anthropic called directly, exact token
@@ -169,31 +188,54 @@ compile when a case is missing, and each with a test driving all five results:
 | Result | The agent loop (turns, reflection, sub-agents, the image agent) | The Tool API's job path | The control copilot's runtime |
 |---|---|---|---|
 | `turn-limit` | one last call with no tools, as sub-agents do, then the turn ends with its reason | — | ends its turn, says why |
-| `held` | waits, then makes the same call when the hold lifts | refused: the job fails, its schedule re-runs it | tells the operator why it stopped |
-| `provider-exhausted` | waits, as `held` | refused | tells the operator |
+| `held` | the turn stops as `held`, with its sub-agents, and is continued from stored state when the hold lifts (ADR-0047) | answered `held`: the job stops as `held` and is restarted when the hold lifts | the same as an agent: its turn is held, its messages wait |
+| `provider-exhausted` | as `held` | as `held` | as `held` |
 | `unrecorded` | uses the answer; the next call is refused | same | same |
 
-Calls made by tools decide nothing: they turn a refusal into an error that reaches the loop
-running them (in a turn: it waits or ends the turn; in a job: the job fails).
+Calls made by tools decide nothing. A tool that makes one call returns "not done: held by
+<limit>" and the turn is then held; a sub-agent's loop is held with its caller; BrowseWeb's refusal
+fails the browse step, and the agent runs it again after the continuation; an upload is processed
+without its vision steps (ADR-0047, section 7). A refused call leaves no trace in the
+conversation.
 
 ### 5. Holds
 
-**A hold is suspended in memory, recorded in the database.** The waiting turn stays as it is: the
-agent sees nothing, and when the hold lifts the same call is made with the same context. A
-daemon restart during a hold loses the waiting call only, like any running turn: every step is
-already stored (`turn.persisted-per-step`), and the agent's unread mail gives it a new turn that
-continues from the stored conversation. No end-and-resume mechanism is added.
+**A hold is stored, and what it stopped is stored with it.** Nothing waits in memory: a held turn
+ends as `held`, a held job as `held`, each naming its hold, and when the hold lifts they are
+continued from stored state by the mechanism that also continues them after a crash (ADR-0047).
+A restart or a suspend during a hold needs nothing more.
 
-- **The record.** The gate writes each hold to a new collection `holds`: the payer, the limit, its
-  value and the spend, when it began, when it was lifted and by whom. The record drives the
-  cockpit, the notice and the history; it is not the turn's state. After a restart a payer still
-  over its limit is held again, from the totals.
-- **The notice.** Each new hold reaches the operator once (the cockpit, and the mission's
-  mail to `user`), naming the agent, the limit, and what lifts it.
-- **Lifting.** The waiting call re-evaluates its limits every 30 seconds; raising the limit lifts
-  the hold. The mission's in-memory `budgetPaused` flag is replaced by the same records.
-- **Time held does not count** against the turn's wall-clock limit (`armRunTimeout`,
-  `orchestrator-dispatch.ts`), which exists to stop hung calls.
+- **What a hold is.** The record of one episode of a reached money limit that actually stopped
+  something: it is opened when the gate refuses a call or a dispatch, not when the spend crosses
+  the limit. A limit has many holds over time and at most one open (a unique index on the open
+  hold per limit); a hold has one limit; a hold stops many things (a mission cap's hold stops
+  every agent). Two limits reached at once are two holds: what is stopped names the first found,
+  and when that one lifts the check finds the second.
+- **Its key.** Each limit has a stable id, shared with the total it is measured against:
+  `mission:<id> / agent:<id> / lifetime`, `mission:<id> / mission / lifetime`,
+  `operator:<user> / copilot / lifetime`, later `mission:<id> / queue:<id> / <day>`. "Is it
+  reached?" is the limit's value (from the configuration) against the total under that id; "is it
+  held?" is the open hold under that id. When the configuration redesign moves limits into one
+  service, they keep their ids.
+- **The record.** A new collection `holds`, not the configuration, which operators and copilots
+  edit and which keeps revisions: a hold there would read as a configuration change, a save and
+  the gate could overwrite each other, and restoring a revision would bring old holds back. Each
+  hold: the limit's id, its value and the spend when opened, when it began, `notifiedAt`, when it
+  was lifted and by whom. Lifted holds are kept as history for the mission's lifetime, and
+  deleted with the mission's other data at a reset.
+- **The notice.** Each new hold reaches the operator once (the cockpit, the limit-breach anomaly,
+  and the mission's mail to `user`), naming the agent, the limit, and what lifts it.
+- **Lifting.** Only by the limit no longer being reached: raised (`mission.set-spend-cap`,
+  `mission.change-config`, the copilot's cap), or in branch 3 its period rolled over or the
+  provider's credit returned. There is no "lift" switch, since lifting a limit still reached would
+  spend past it. The gate re-checks right after any change of a limit, inside the operation that
+  changes it, and every minute as a backstop. The dispatcher, the job runner and the copilot
+  daemon then continue what the hold stopped. The mission's in-memory `budgetPaused` flag is
+  replaced by the records.
+- **Not a hold:** an operator's pause (`active: false`, in the configuration), and a failure to
+  record spend. While the database cannot be written, no hold can be written either: nothing
+  runs, the one cost that could not be written goes to the daemon's log, becomes an anomaly when
+  the database is back, and is caught by the daily reconciliation.
 - **Only money limits hold.** The per-turn limits end the turn, since they exist to stop a
   runaway turn; a hold and a raise would only let it continue.
 
@@ -233,11 +275,23 @@ Four branches in a row, each reviewed and merged before the next:
 
 1. **pi-ai 1.x**, alone: the upgrade, the patch removed, the model checks moved to the new
    registry. Built on 1.12.0, released since (ADR-0023, amendment).
-2. **The gate and the ledger**: the gate, `spendTotals` with the opening balances, recording that
-   fails closed, the one evaluation of limits, every caller through the gate, BrowseWeb's client,
-   the build test.
-3. **Holds and queues**: `holds`, the notice, the provider hold, time held excluded from the
-   turn's wall-clock, queues registered with their budgets.
+2. **The gate and the ledger**, in four deliverables. `work-continuation` (ADR-0047) comes
+   between 2a and 2b.
+   - **2a, the gate and the ledger:** one module; the payer; one `llmCallLog` row per attempt,
+     written before and completed after, with the totals in one transaction; `spendTotals` with
+     the opening balances and the turn totals; `missionStats` removed, with its rebuild script;
+     recording that fails closed. Limits behave as today. The build test, with BrowseWeb as its
+     one exception.
+   - **2b, one evaluation of limits, and holds:** the evaluation, `holds`, the notice, the
+     re-check after a change of a limit, jobs and the control copilot held. Needs
+     `work-continuation`.
+   - **2c, BrowseWeb through the gate:** Stagehand's client (`AISdkClient` with the `llmClient`
+     option; the installed Stagehand refuses our default vision model's provider otherwise), and
+     the exception removed from the build test.
+   - **2d, the complete call log:** the full input and output of every call, and their
+     retention.
+3. **The provider and queues**: the provider hold, queues registered with their budgets, holds
+   lifted when a period rolls over.
 4. **In view**: the spend-against-limits read, the Limits tab and the work-queues card, the daily
    reconciliation.
 
@@ -258,7 +312,7 @@ Made with this ADR (`packages/agent-config/src/baseline/`, the review pipeline's
   item, later objective and task per period; each set by the actor above the one it binds) and
   `limit.one-evaluation` (one evaluation behind every check and every figure shown).
 - **Entity `agent`**: `held` splits into `held-budget` (naming the limit) and `held-provider`; both
-  also entered from `running` (a turn waits at a call); `held-provider` → `idle` by the operator,
+  also entered from `running` (the turn stops as held, ADR-0047); `held-provider` → `idle` by the operator,
   the admin, or the platform when the provider's credit returns.
 - **Invariants on `llm-call`**: `llm-call.through-gate` (no model call outside the gate; a planted
   one fails the build); `llm-call.payer-named` (every call names its payer: account, agent, run,
@@ -269,7 +323,8 @@ Made with this ADR (`packages/agent-config/src/baseline/`, the review pipeline's
   reaches the operator once.
 - **`agent.within-budget`** rewritten at call level: no model call is made once a limit that
   governs it is reached.
-- **`agent.turn-ends`**: time held does not count against the turn's time.
+- **`agent.turn-ends`**: a held turn is not running; its continuation has its own time
+  (amended: the clause on time held is removed).
 - **`cost.allocate`** (sponsor's decision D1): kept only for moving `unallocated` spend to a task
   afterwards; `overhead` is never moved.
 - **`work-item.within-budget`** and **`queue.set-limits`** (decision D2): the budget is enforced by
@@ -278,9 +333,13 @@ Made with this ADR (`packages/agent-config/src/baseline/`, the review pipeline's
   near a limit). Its home (`cp-mission-ops`, while half of it is in the monitor,
   `monitor-routes/budget.ts`) is settled when the read is built, in branch 4.
 - **Journey J-10**, "Watch and control cost": a step for being told of a hold.
-- **Stores**: `spendTotals` and `holds` (new, owner `mm-agent-loop`) are added to the catalog's
-  stores with their collections, in branch 2 and 3; `missionStats`' cost fields become a view.
-  The new entity `limit` names them in its store description meanwhile.
+- **Stores**: `spendTotals` (branch 2a) and `holds` (branch 2b), owner `mm-agent-loop`, are added
+  to the catalog's stores with their collections when built; `missionStats` is removed in 2a. The
+  entity `limit` names them in its store description meanwhile.
+- **Amendment (2027-01-01)**: `llm-call` gains the state `sent` (planned) and one row per attempt;
+  `limit` gains `limit.stable-id` and `limit.hold-lifecycle`; `llm.call`, `mission.set-spend-cap`
+  and `mission.change-config` say what a refusal does and that a change of a limit re-checks the
+  holds. The turn, agent, job and message changes are ADR-0047's.
 - **Corrections now**, independent of the build: `llm-call.recorded` and `llm-call.cost-counted`
   claim to be enforced, but BrowseWeb's calls are neither recorded nor counted, and a cost is lost
   when its write fails or the daemon crashes mid-turn: both are marked unenforced until the gate
@@ -296,8 +355,8 @@ stays with the configuration refactoring. The catalog gap "Configuration and spe
 
 - One place to read and to change how spend is counted and stopped; every figure the operator
   sees is the figure the gate enforces.
-- A database outage stops all model calls: spending cannot outrun its record. The agents wait,
-  as they would for a hold; the operator is alerted.
+- A database outage stops all model calls: spending cannot outrun its record. Nothing runs until
+  it is back; the operator is alerted.
 - Agents must name an objective and a task for each call; `unallocated` keeps that from blocking
   work, and the share of unallocated spend becomes a figure the operator sees.
 - The first MongoDB transactions in the codebase (the configuration service will use them too):
@@ -309,7 +368,10 @@ stays with the configuration refactoring. The catalog gap "Configuration and spe
 - **Rejected: refusing a call in advance** when its worst case would cross a limit. A reached
   limit is handled gracefully by the hold anyway; refusing early adds a calculation and stops
   agents short of their cap.
-- **Rejected: ending a held turn and resuming it in a new one.** Suspending the turn needs less
-  code, and a restart during a hold already takes the existing path of any interrupted turn.
-- **Rejected: holding background jobs.** A job has a 30-minute limit and is re-run by its schedule;
-  holding it gains nothing.
+- **Reversed by the amendment: suspending a held turn in memory.** First chosen as needing less
+  code, on the assumption that a restart during a hold would take an existing path. It does not
+  exist: mail is read at dispatch, so no new turn would start. Ending the held turn and continuing
+  it from stored state is one mechanism for holds and crashes alike (ADR-0047).
+- **Reversed by the amendment: failing held background jobs.** A failed job loses the paid steps
+  of its sub-agents and waits for its schedule; a held job is restarted when the hold lifts and
+  continues its sub-agents (ADR-0047).
