@@ -45,7 +45,9 @@ export interface TurnOutcome {
 }
 
 /** The status and reason the turn is closed with. */
-export function turnCloseFor(o: TurnOutcome): Omit<TurnClose, "git"> {
+export function turnCloseFor(
+	o: TurnOutcome,
+): Pick<TurnClose, "status" | "endedBy"> {
 	if (o.hardLimit)
 		return {
 			status: "failed",
