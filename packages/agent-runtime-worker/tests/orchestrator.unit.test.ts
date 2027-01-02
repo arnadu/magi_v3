@@ -185,6 +185,28 @@ function makeMockRunner(opts: {
 	};
 }
 
+/**
+ * Turn records over the mock mailbox: a dispatch takes the agent's unread mail
+ * and marks it read, as the real one does in a transaction.
+ */
+function mailboxTurnRecords(
+	mailboxRepo: ReturnType<typeof makeMockMailbox>["repo"],
+): OrchestratorConfig["turnRecords"] {
+	let turnNumber = 0;
+	return {
+		dispatch: vi.fn(async (agentId: string) => {
+			const mail = await mailboxRepo.listUnread(agentId);
+			if (mail.length === 0) return null;
+			await mailboxRepo.markRead(
+				mail.map((m) => m.id),
+				agentId,
+			);
+			turnNumber++;
+			return { turnNumber, mail };
+		}),
+	};
+}
+
 /** Minimal OrchestratorConfig (no daemon, no step, no TTY). */
 function buildConfig(
 	teamConfig: TeamConfig,
@@ -195,6 +217,7 @@ function buildConfig(
 	return {
 		teamConfig,
 		mailboxRepo,
+		turnRecords: mailboxTurnRecords(mailboxRepo),
 		conversationRepo: {
 			load: vi.fn(async () => []),
 			append: vi.fn(async () => {}),
@@ -991,5 +1014,48 @@ describe("teardownOnExit", () => {
 				}
 			).teardown,
 		).toHaveBeenCalledTimes(1);
+	});
+});
+
+// ---------------------------------------------------------------------------
+// ADR-0047: a turn starts with its mail in one write
+// ---------------------------------------------------------------------------
+
+describe("dispatch through the turn records (ADR-0047)", () => {
+	it("starts the turn the dispatch reserved, and never marks mail read itself", async () => {
+		const tc = makeTeamConfig(["agent-a"]);
+		const { repo } = makeMockMailbox({ "agent-a": ["task"] });
+		const mail = await repo.listUnread("agent-a");
+		let taken = false;
+		const turnRecords = {
+			dispatch: vi.fn(async () => {
+				if (taken) return null;
+				taken = true;
+				repo.hasUnread.mockImplementation(async () => false);
+				return { turnNumber: 42, mail };
+			}),
+		};
+		const turns: unknown[] = [];
+		mockRunAgent.mockImplementation(async (_id: string, turn: unknown) => {
+			turns.push(turn);
+		});
+		await runOrchestrationLoop(buildConfig(tc, repo, { turnRecords }));
+		expect(turnRecords.dispatch).toHaveBeenCalledWith("agent-a");
+		expect(turns).toEqual([{ turnNumber: 42, mail }]);
+		expect(repo.markRead).not.toHaveBeenCalled();
+	});
+
+	it("starts nothing when the dispatch finds the mail already taken", async () => {
+		const tc = makeTeamConfig(["agent-a"]);
+		const { repo } = makeMockMailbox({ "agent-a": ["task"] });
+		const turnRecords = {
+			dispatch: vi.fn(async () => {
+				repo.hasUnread.mockImplementation(async () => false);
+				return null;
+			}),
+		};
+		await runOrchestrationLoop(buildConfig(tc, repo, { turnRecords }));
+		expect(turnRecords.dispatch).toHaveBeenCalled();
+		expect(mockRunAgent).not.toHaveBeenCalled();
 	});
 });

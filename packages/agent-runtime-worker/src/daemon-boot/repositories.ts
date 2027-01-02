@@ -8,6 +8,7 @@ import { createMongoLlmCallLogRepository } from "../llm-call-log.js";
 import { createMongoMailboxRepository } from "../mailbox.js";
 import { createMongoMissionConfigRepository } from "../mission-config.js";
 import { createMongoObjectivesRepository } from "../objectives/repository.js";
+import { createMongoTurnRecords } from "../turn-records.js";
 import type { BootContext } from "./context.js";
 
 export function constructRepositories(
@@ -18,6 +19,7 @@ export function constructRepositories(
 	| "conversationRepo"
 	| "llmCallLog"
 	| "statsCollector"
+	| "turnRecords"
 	| "missionConfigRepo"
 	| "objectivesRepo"
 > {
@@ -26,6 +28,7 @@ export function constructRepositories(
 		conversationRepo: createMongoConversationRepository(ctx.db),
 		llmCallLog: createMongoLlmCallLogRepository(ctx.db),
 		statsCollector: new StatsCollector(createMongoAgentStatsRepository(ctx.db)),
+		turnRecords: createMongoTurnRecords(ctx.db, ctx.missionId),
 		missionConfigRepo: createMongoMissionConfigRepository(ctx.db),
 		objectivesRepo: createMongoObjectivesRepository(ctx.db),
 	};

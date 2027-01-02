@@ -33,6 +33,7 @@ import { createMongoMailboxRepository } from "../src/mailbox.js";
 import { createMongoMissionConfigRepository } from "../src/mission-config.js";
 import { connectMongo } from "../src/mongo.js";
 import { runOrchestrationLoop } from "../src/orchestrator.js";
+import { createMongoTurnRecords } from "../src/turn-records.js";
 import { WorkspaceManager } from "../src/workspace-manager.js";
 import { TEST_MODEL } from "./test-models.js";
 
@@ -136,6 +137,7 @@ describe("integration: enforceLimits reads the agent's hard limit fresh, not fro
 				{
 					teamConfig,
 					mailboxRepo,
+					turnRecords: createMongoTurnRecords(db, missionId),
 					conversationRepo,
 					statsCollector,
 					missionConfig,

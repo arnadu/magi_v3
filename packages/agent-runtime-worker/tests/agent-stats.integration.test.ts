@@ -39,6 +39,7 @@ import type { MailboxMessage } from "../src/mailbox.js";
 import { createMongoMailboxRepository } from "../src/mailbox.js";
 import { connectMongo } from "../src/mongo.js";
 import { runOrchestrationLoop } from "../src/orchestrator.js";
+import { createMongoTurnRecords } from "../src/turn-records.js";
 import { WorkspaceManager } from "../src/workspace-manager.js";
 import { TEST_MODEL } from "./test-models.js";
 
@@ -136,6 +137,7 @@ describe("integration: StatsCollector matches llmCallLog on a real run", () => {
 				{
 					teamConfig,
 					mailboxRepo,
+					turnRecords: createMongoTurnRecords(db, missionId),
 					conversationRepo,
 					llmCallLog,
 					statsCollector,
@@ -243,7 +245,7 @@ describe("readMissionSnapshot + incrementLifetimeCostOnly against real MongoDB",
 
 		// Agent "alpha": persisted lifetime cost from a completed turn, plus a
 		// second turn currently running (not yet finalized).
-		await collector.startTurn(missionId, "alpha", 0, false);
+		await collector.startTurn(missionId, "alpha", 0);
 		await collector.recordLlmCall("alpha", {
 			inputTokens: 10,
 			outputTokens: 5,
@@ -252,7 +254,7 @@ describe("readMissionSnapshot + incrementLifetimeCostOnly against real MongoDB",
 			costUsd: 1.5,
 		});
 		await collector.endTurn("alpha", DONE);
-		await collector.startTurn(missionId, "alpha", 1, false);
+		await collector.startTurn(missionId, "alpha", 1);
 		await collector.recordLlmCall("alpha", {
 			inputTokens: 10,
 			outputTokens: 5,
@@ -262,7 +264,12 @@ describe("readMissionSnapshot + incrementLifetimeCostOnly against real MongoDB",
 		});
 
 		// Agent "beta": a reflection call, recorded outside the turn lifecycle.
-		await collector.recordOutOfTurnCost(missionId, "beta", 0.4, "reflection");
+		await collector.recordOutOfTurnCost(
+			missionId,
+			"beta",
+			0.4,
+			"background job",
+		);
 
 		// A second, independent collector instance (simulating a fresh daemon
 		// process reading the same mission) must see exactly the same totals —
@@ -290,7 +297,7 @@ describe("readMissionSnapshot + incrementLifetimeCostOnly against real MongoDB",
 
 		// A turn that records spend and never reaches endTurn (the process died).
 		const crashed = new StatsCollector(statsRepo);
-		await crashed.startTurn(missionId, "gamma", 0, false);
+		await crashed.startTurn(missionId, "gamma", 0);
 		await crashed.recordLlmCall("gamma", {
 			inputTokens: 10,
 			outputTokens: 5,
@@ -301,7 +308,7 @@ describe("readMissionSnapshot + incrementLifetimeCostOnly against real MongoDB",
 
 		// A fresh daemon starts the next turn; a late duplicate close follows.
 		const fresh = new StatsCollector(statsRepo);
-		await fresh.startTurn(missionId, "gamma", 1, false);
+		await fresh.startTurn(missionId, "gamma", 1);
 		expect(
 			await statsRepo.closeTurn(
 				{ missionId, agentId: "gamma", turnNumber: 0 },
@@ -326,7 +333,7 @@ describe("readMissionSnapshot + incrementLifetimeCostOnly against real MongoDB",
 		client ??= conn.client;
 		const statsRepo = createMongoAgentStatsRepository(conn.db);
 		const collector = new StatsCollector(statsRepo);
-		await collector.startTurn(missionId, "delta", 0, false);
+		await collector.startTurn(missionId, "delta", 0);
 		await Promise.all(
 			Array.from({ length: 20 }, (_, i) =>
 				i % 2 === 0

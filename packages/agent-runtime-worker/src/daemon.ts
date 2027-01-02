@@ -145,6 +145,7 @@ type DataLayer = Pick<
 	| "conversationRepo"
 	| "llmCallLog"
 	| "statsCollector"
+	| "turnRecords"
 	| "spendLimit"
 	| "missionConfigRepo"
 	| "objectivesRepo"
@@ -379,6 +380,7 @@ async function runAndShutdown(ctx: RunningMission): Promise<void> {
 			{
 				teamConfig: ctx.teamConfig,
 				mailboxRepo,
+				turnRecords: ctx.turnRecords,
 				conversationRepo: ctx.conversationRepo,
 				llmCallLog: ctx.llmCallLog,
 				statsCollector: ctx.statsCollector,

@@ -24,6 +24,7 @@ import {
 	createMongoConversationRepository,
 	createMongoLlmCallLogRepository,
 	createMongoMailboxRepository,
+	createMongoTurnRecords,
 	failureBackoffMs,
 	type LlmCallLogRepository,
 	resolveModel,
@@ -249,6 +250,7 @@ async function runWatchLoop(
 	const statsCollector = new StatsCollector(
 		createMongoAgentStatsRepository(db),
 	);
+	const turnRecords = createMongoTurnRecords(db, missionId);
 	const model = resolveModel(modelId);
 
 	let teamConfig: TeamConfig;
@@ -359,36 +361,30 @@ async function runWatchLoop(
 
 		if (signal.aborted) break;
 
-		const messages = await mailboxRepo.listUnread(agentId).catch(() => []);
-		if (messages.length === 0) continue;
-
 		const capStop = await copilotCapReached(db, missionId);
 		if (capStop) {
+			const over = await mailboxRepo.listUnread(agentId).catch(() => []);
+			if (over.length === 0) continue;
 			pushEvent("copilot-error", { errorMessage: capStop });
-			await markTurnRead(mailboxRepo, agentId, messages);
+			await markCapRead(mailboxRepo, agentId, over);
 			continue;
 		}
+		// The turn record and its mail's read marks are one write (ADR-0047).
+		const turn = await turnRecords.dispatch(agentId).catch((e: unknown) => {
+			console.error(
+				`[copilot-daemon] dispatch failed { missionId: "${missionId}", error: "${(e as Error).message}" } — the mail stays unread and is retried at the next wakeup`,
+			);
+			return null;
+		});
+		if (!turn) continue;
 		busyRef.current = true;
 		try {
-			await runCopilotTurn(turnDeps, messages, signal);
-			await markTurnRead(mailboxRepo, agentId, messages);
+			await runCopilotTurn(turnDeps, turn, signal);
 			failedTurns = 0;
 		} catch (e) {
 			if (!signal.aborted) {
 				failedTurns++;
-				if (failedTurns >= MAX_ATTEMPTS_PER_BATCH) {
-					// A batch that keeps failing is set aside, not retried forever (CST-3).
-					await markTurnRead(mailboxRepo, agentId, messages);
-					pushEvent("copilot-error", {
-						errorMessage: `The copilot could not process ${messages.length} message(s) after ${failedTurns} attempts and set them aside: ${(e as Error).message}`,
-					});
-					console.error(
-						`[copilot-daemon] Gave up on a batch after ${failedTurns} failed turns { missionId: "${missionId}", messages: ${messages.length}, error: "${(e as Error).message}" } — marked read`,
-					);
-					failedTurns = 0;
-				} else {
-					await afterFailedTurn(failedTurns, e, pushEvent, signal);
-				}
+				await afterFailedTurn(failedTurns, e, pushEvent, signal);
 			}
 		} finally {
 			busyRef.current = false;
@@ -403,9 +399,6 @@ async function runWatchLoop(
 		}
 	}
 }
-
-/** Consecutive failed turns on one batch before it is marked read and reported. */
-const MAX_ATTEMPTS_PER_BATCH = 3;
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -491,8 +484,8 @@ async function afterFailedTurn(
 	await sleepMs(backoffMs, signal);
 }
 
-/** Read only after a successful turn — at-least-once; marking first lost the message on a mid-turn crash (CD1). */
-async function markTurnRead(
+/** Over the spend cap the batch is dropped, marked read so it does not loop (COPCAP1). */
+async function markCapRead(
 	mailboxRepo: { markRead: (ids: string[], agentId: string) => Promise<void> },
 	agentId: string,
 	messages: Array<{ id: string }>,
@@ -504,7 +497,7 @@ async function markTurnRead(
 		)
 		.catch((err: Error) =>
 			console.error(
-				`[copilot-daemon] failed to mark ${messages.length} message(s) read: ${err.message} — they will be re-delivered`,
+				`[copilot-daemon] failed to mark ${messages.length} message(s) over the spend cap read: ${err.message} — they are dropped again at the next wakeup`,
 			),
 		);
 }

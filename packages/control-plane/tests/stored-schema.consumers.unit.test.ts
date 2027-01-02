@@ -35,7 +35,7 @@ async function runOneTurn(
 	agentId: string,
 ): Promise<void> {
 	const stats = new StatsCollector(createMongoAgentStatsRepository(db));
-	await stats.startTurn(missionId, agentId, 1, false);
+	await stats.startTurn(missionId, agentId, 1);
 	await stats.recordLlmCall(agentId, {
 		inputTokens: 1000,
 		outputTokens: 200,

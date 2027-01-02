@@ -501,6 +501,8 @@ export async function reflectSession(
 	agentId: string,
 	missionId: string,
 	input: {
+		/** The reflecting turn's number, reserved above every earlier one (#102). */
+		turnNumber: number;
 		sessionMessages: Message[];
 		history: StoredMessage[];
 		getMentalMap: () => string;
@@ -511,13 +513,10 @@ export async function reflectSession(
 		) => Parameters<typeof runReflection>[3]["onLlmCall"];
 	},
 ): Promise<StoredMessage[]> {
-	// The agent's highest turn ever, not the live history's: the summary then
-	// lands above every earlier number and compaction covers the whole
-	// session, even for an agent whose counter once went back (#102).
-	const lastTurnNumber = await ctx.conversationRepo.lastTurnNumber(
-		agentId,
-		missionId,
-	);
+	// runReflection writes its summary one above the session it reflects on and
+	// compacts below that: passing the number before the reflecting turn's puts
+	// the summary at the turn itself, above every earlier number, so the whole
+	// previous session is compacted and the turn's own messages follow it.
 	const previousSummaries = input.history
 		.filter((sm) => sm.message.role === "summary")
 		.map((sm) => (sm.message as SummaryMessage).content);
@@ -526,10 +525,10 @@ export async function reflectSession(
 		getMentalMap: input.getMentalMap,
 		setMentalMap: input.setMentalMap,
 		conversationRepo: ctx.conversationRepo,
-		turnNumber: lastTurnNumber,
+		turnNumber: input.turnNumber - 1,
 		previousSummaries,
 		onMessage: ctx.onMessage ? (msg) => ctx.onMessage?.(msg, []) : undefined,
-		onLlmCall: input.makeOnLlmCall(lastTurnNumber + 1, true),
+		onLlmCall: input.makeOnLlmCall(input.turnNumber, true),
 	});
 	return ctx.conversationRepo.load(agentId, missionId);
 }

@@ -28,6 +28,7 @@ import {
 	loadTeamConfig,
 } from "@magi/agent-config";
 import { config as dotenvConfig } from "dotenv";
+import { createMongoTurnRecords } from "./turn-records.js";
 
 // Load .env from the repo root (two levels up from packages/agent-runtime-worker/).
 dotenvConfig({
@@ -190,6 +191,7 @@ async function main(): Promise<void> {
 
 	const { client, db } = await connectMongo(mongoUri);
 	const mailboxRepo = createMongoMailboxRepository(db, teamConfig.mission.id);
+	const turnRecords = createMongoTurnRecords(db, teamConfig.mission.id);
 	const conversationRepo = createMongoConversationRepository(db);
 	const statsCollector = new StatsCollector(
 		createMongoAgentStatsRepository(db),
@@ -230,6 +232,7 @@ async function main(): Promise<void> {
 			{
 				teamConfig,
 				mailboxRepo,
+				turnRecords,
 				conversationRepo,
 				statsCollector,
 				llmCallLog,

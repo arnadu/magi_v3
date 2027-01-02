@@ -15,6 +15,7 @@ import type { ObjectivesRepository } from "../objectives/repository.js";
 import type { PlatformTaskRunner } from "../platform-tasks.js";
 import type { ToolApiServer } from "../tool-api-server.js";
 import type { MagiTool } from "../tools.js";
+import type { TurnRecords } from "../turn-records.js";
 import type { UsageAccumulator } from "../usage.js";
 import type { WorkspaceGit } from "../workspace-git.js";
 import type { WorkspaceManager } from "../workspace-manager.js";
@@ -35,6 +36,7 @@ export interface BootContext {
 	conversationRepo: ConversationRepository;
 	llmCallLog: LlmCallLogRepository;
 	statsCollector: StatsCollector;
+	turnRecords: TurnRecords;
 	/** Each agent's lifetime cap over everything charged to it: turns, jobs, sub-agents (agent-spend-limit.ts). */
 	spendLimit: AgentSpendLimit;
 	missionConfigRepo: MissionConfigRepository;

@@ -61,27 +61,15 @@ export function createLlmCallHook(
 					},
 				});
 			}
-			if (ctx.statsCollector) {
-				if (isReflection) {
-					// Reflection has no active turn to attribute to (it runs before
-					// startTurn) — record its cost against lifetime totals directly so
-					// missionStats/the mission-wide cap don't under-count real spend.
-					await ctx.statsCollector.recordOutOfTurnCost(
-						missionId,
-						agentId,
-						cost.totalCostUsd,
-						"reflection",
-					);
-				} else {
-					await ctx.statsCollector.recordLlmCall(agentId, {
-						inputTokens: usage.input,
-						outputTokens: usage.output,
-						cacheReadTokens: usage.cacheRead,
-						cacheWriteTokens: usage.cacheWrite,
-						costUsd: cost.totalCostUsd,
-					});
-				}
-			}
+			// Reflection is part of the turn it opens (ADR-0046): its calls count
+			// in the turn record like any other.
+			await ctx.statsCollector?.recordLlmCall(agentId, {
+				inputTokens: usage.input,
+				outputTokens: usage.output,
+				cacheReadTokens: usage.cacheRead,
+				cacheWriteTokens: usage.cacheWrite,
+				costUsd: cost.totalCostUsd,
+			});
 		};
 	};
 }

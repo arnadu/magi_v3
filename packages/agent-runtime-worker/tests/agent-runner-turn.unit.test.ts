@@ -3,8 +3,8 @@
  * decomposing it (code-quality plan, step 2). The LLM loop is mocked; the
  * tools, mailbox tool, mental map and prompt code are real. They pin what a
  * turn does around the loop: tool filtering, the supervisor fallback, how a
- * hard limit and a crash finalize the turn, and the conversation-recovery
- * retry.
+ * hard limit and a crash finalize the turn, and the unreadable-history
+ * recovery.
  */
 import type { TeamConfig } from "@magi/agent-config";
 import type { AssistantMessage, Message } from "@mariozechner/pi-ai";
@@ -108,6 +108,7 @@ function harness(
 		},
 		statsCollector: {
 			startTurn: async () => {},
+			noteReflection: async () => {},
 			endTurn: async (
 				_agent: string,
 				close: { status: string; endedBy: { kind: string } },
@@ -138,6 +139,11 @@ const fromSupervisor = [
 	},
 ];
 
+/** The turn the dispatcher would start: the next number above the history. */
+function turnOf(mail: typeof fromSupervisor | never[], turnNumber = 1) {
+	return { turnNumber, mail };
+}
+
 beforeEach(() => {
 	loopCalls.length = 0;
 	loopImpl = async () => ({ messages: [], turnCount: 0 });
@@ -150,7 +156,7 @@ describe("runAgent tools", () => {
 			agent: { disabledTools: ["FetchUrl", "ExtraTool"] },
 			additionalTools: [extra],
 		});
-		await runAgent("a1", [], h.ctx as never);
+		await runAgent("a1", turnOf([]), h.ctx as never);
 		const names = (loopCalls[0].tools as Tool[]).map((t) => t.name);
 		expect(names).not.toContain("FetchUrl");
 		expect(names).toContain("ExtraTool");
@@ -169,7 +175,7 @@ describe("runAgent supervisor fallback", () => {
 			);
 			return { messages: [msg], turnCount: 1 };
 		};
-		await runAgent("a1", fromSupervisor, h.ctx as never);
+		await runAgent("a1", turnOf(fromSupervisor), h.ctx as never);
 		expect(h.posts).toEqual([
 			expect.objectContaining({
 				to: ["user"],
@@ -190,7 +196,7 @@ describe("runAgent supervisor fallback", () => {
 			});
 			return { messages: [assistant("Sent.")], turnCount: 2 };
 		};
-		await runAgent("a1", fromSupervisor, h.ctx as never);
+		await runAgent("a1", turnOf(fromSupervisor), h.ctx as never);
 		expect(h.posts.map((p) => p.subject)).toEqual(["Report"]);
 	});
 
@@ -199,7 +205,7 @@ describe("runAgent supervisor fallback", () => {
 		loopImpl = async () => ({ messages: [assistant("ok")], turnCount: 1 });
 		await runAgent(
 			"a1",
-			[{ ...fromSupervisor[0], from: "peer" }],
+			turnOf([{ ...fromSupervisor[0], from: "peer" }]),
 			h.ctx as never,
 		);
 		expect(h.posts).toEqual([]);
@@ -221,7 +227,9 @@ describe("runAgent turn finalization", () => {
 				value: 2,
 			} as never);
 		};
-		await expect(runAgent("a1", [], h.ctx as never)).resolves.toBeUndefined();
+		await expect(
+			runAgent("a1", turnOf([]), h.ctx as never),
+		).resolves.toBeUndefined();
 		expect(h.endTurns).toEqual(["failed:limit"]);
 	});
 
@@ -230,7 +238,9 @@ describe("runAgent turn finalization", () => {
 		loopImpl = async () => {
 			throw new Error("boom");
 		};
-		await expect(runAgent("a1", [], h.ctx as never)).rejects.toThrow("boom");
+		await expect(runAgent("a1", turnOf([]), h.ctx as never)).rejects.toThrow(
+			"boom",
+		);
 		expect(h.endTurns).toEqual(["interrupted:thrown"]);
 	});
 
@@ -240,7 +250,7 @@ describe("runAgent turn finalization", () => {
 			messages: [assistant("", { stopReason: "aborted" })],
 			turnCount: 1,
 		});
-		await runAgent("a1", [], h.ctx as never);
+		await runAgent("a1", turnOf([]), h.ctx as never);
 		expect(h.endTurns).toEqual(["interrupted:model-error"]);
 	});
 
@@ -252,7 +262,7 @@ describe("runAgent turn finalization", () => {
 			],
 			turnCount: 1,
 		});
-		await runAgent("a1", [], h.ctx as never);
+		await runAgent("a1", turnOf([]), h.ctx as never);
 		expect(h.endTurns).toEqual(["interrupted:model-error"]);
 	});
 
@@ -261,13 +271,13 @@ describe("runAgent turn finalization", () => {
 		const off = new AbortController();
 		off.abort();
 		loopImpl = async () => ({ messages: [], turnCount: 0 });
-		await runAgent("a1", [], shut.ctx as never, off.signal);
+		await runAgent("a1", turnOf([]), shut.ctx as never, off.signal);
 		expect(shut.endTurns).toEqual(["interrupted:shutdown"]);
 
 		const timed = harness();
 		const late = new AbortController();
 		late.abort(turnStop("timeout", "past 4 h"));
-		await runAgent("a1", [], timed.ctx as never, late.signal);
+		await runAgent("a1", turnOf([]), timed.ctx as never, late.signal);
 		expect(timed.endTurns).toEqual(["failed:timeout"]);
 	});
 });
@@ -279,89 +289,46 @@ describe("runAgent conversation recovery", () => {
 			"messages.3.content.0: unexpected `tool_use_id` found in tool_result",
 	});
 
-	it("compacts the history and retries once on a structure error at the first call", async () => {
-		const h = harness({
-			history: [
-				{
-					turnNumber: 4,
-					message: {
-						role: "user",
-						content: "earlier",
-						timestamp: 0,
-					} as Message,
-				},
-			],
-		});
-		loopImpl = async (cfg) => {
-			if (loopCalls.length === 1)
-				return { messages: [structureError], turnCount: 1 };
-			const msg = assistant("Recovered.");
-			await (cfg.onMessage as (m: Message, all: Message[]) => Promise<void>)(
-				msg,
-				[msg],
-			);
-			return { messages: [msg], turnCount: 1 };
-		};
-		await runAgent("a1", [], h.ctx as never);
-		expect(loopCalls).toHaveLength(2);
+	const earlier = (turnNumber: number) => ({
+		history: [
+			{
+				turnNumber,
+				message: {
+					role: "user",
+					content: "earlier",
+					timestamp: 0,
+				} as Message,
+			},
+		],
+	});
+
+	it("compacts the history on a structure error at the first call, and ends the turn to be continued", async () => {
+		const h = harness(earlier(4));
+		loopImpl = async () => ({ messages: [structureError], turnCount: 1 });
+		await runAgent("a1", turnOf([], 5), h.ctx as never);
+		expect(loopCalls).toHaveLength(1);
+		// The recovery summary lands above the turn (6), and everything below it,
+		// the failed attempt included, is compacted.
 		expect(h.compacts).toEqual([6]);
-		// The retry's first assistant message starts the call sequence again.
-		expect(h.appended.at(-1)).toMatchObject({ callSeq: 0 });
+		expect(h.endTurns).toEqual(["interrupted:history-unreadable"]);
 	});
 
-	it("finalizes from the retry's outcome, not the failed first attempt", async () => {
-		const h = harness({
-			history: [
-				{
-					turnNumber: 2,
-					message: { role: "user", content: "x", timestamp: 0 } as Message,
-				},
-			],
-		});
-		loopImpl = async () => {
-			if (loopCalls.length === 1)
-				return { messages: [structureError], turnCount: 1 };
-			return {
-				messages: [assistant("", { stopReason: "aborted" })],
-				turnCount: 1,
-			};
-		};
-		await runAgent("a1", [], h.ctx as never);
-		expect(h.endTurns).toEqual(["interrupted:model-error"]);
+	it("does not report an interrupted turn to the supervisor: its continuation answers", async () => {
+		const h = harness(earlier(2));
+		loopImpl = async () => ({ messages: [structureError], turnCount: 1 });
+		await runAgent("a1", turnOf(fromSupervisor, 3), h.ctx as never);
+		expect(h.posts).toEqual([]);
 	});
 
-	it("the supervisor fallback reports the retry's error, not the first attempt's", async () => {
-		const h = harness({
-			history: [
-				{
-					turnNumber: 2,
-					message: { role: "user", content: "x", timestamp: 0 } as Message,
-				},
-			],
-		});
-		loopImpl = async () => {
-			if (loopCalls.length === 1)
-				return { messages: [structureError], turnCount: 1 };
-			return {
-				messages: [
-					assistant("", { stopReason: "error", errorMessage: "overloaded" }),
-				],
-				turnCount: 1,
-			};
-		};
-		await runAgent("a1", fromSupervisor, h.ctx as never);
-		expect(h.posts[0].body).toContain("overloaded");
-	});
-
-	it("does not retry on the agent's very first turn", async () => {
+	it("does not compact on the agent's very first turn", async () => {
 		const h = harness();
 		loopImpl = async () => ({ messages: [structureError], turnCount: 1 });
-		await runAgent("a1", [], h.ctx as never);
+		await runAgent("a1", turnOf([]), h.ctx as never);
 		expect(loopCalls).toHaveLength(1);
 		expect(h.compacts).toEqual([]);
 	});
 
-	it("does not retry when tools already ran (the error came from this session)", async () => {
+	it("does not compact when tools already ran (the error came from this session)", async () => {
 		const h = harness({
 			history: [
 				{
@@ -371,7 +338,45 @@ describe("runAgent conversation recovery", () => {
 			],
 		});
 		loopImpl = async () => ({ messages: [structureError], turnCount: 2 });
-		await runAgent("a1", [], h.ctx as never);
+		await runAgent("a1", turnOf([]), h.ctx as never);
 		expect(loopCalls).toHaveLength(1);
+	});
+});
+
+describe("runAgent reflection numbering", () => {
+	it("writes the summary at the dispatched turn and compacts everything below it", async () => {
+		const h = harness({
+			history: [
+				{
+					turnNumber: 4,
+					message: assistant("long session", {
+						usage: {
+							input: 190_000,
+							output: 5,
+							cacheRead: 0,
+							cacheWrite: 0,
+						} as AssistantMessage["usage"],
+					}),
+				},
+			],
+		});
+		let reflected = false;
+		const noteReflection = vi.fn(async () => {});
+		(h.ctx.statsCollector as Record<string, unknown>).noteReflection =
+			noteReflection;
+		loopImpl = async () => {
+			if (!reflected) {
+				reflected = true;
+				return { messages: [assistant("The summary.")], turnCount: 1 };
+			}
+			return { messages: [assistant("ok")], turnCount: 1 };
+		};
+		await runAgent("a1", turnOf([], 5), h.ctx as never);
+		const summary = h.appended.find(
+			(d) => (d.message as { role: string }).role === "summary",
+		);
+		expect(summary).toMatchObject({ turnNumber: 5 });
+		expect(h.compacts).toEqual([5]);
+		expect(noteReflection).toHaveBeenCalledWith("a1");
 	});
 });

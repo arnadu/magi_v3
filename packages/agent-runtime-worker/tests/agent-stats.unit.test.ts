@@ -57,7 +57,7 @@ describe("StatsCollector", () => {
 	}
 
 	it("writes a running turn doc on startTurn", async () => {
-		await collector.startTurn(MISSION, AGENT, 0, false);
+		await collector.startTurn(MISSION, AGENT, 0);
 		const doc = turnDoc();
 		expect(doc?.status).toBe("running");
 		expect(doc?.llmCallCount).toBe(0);
@@ -66,7 +66,7 @@ describe("StatsCollector", () => {
 
 	it("closes a stale 'running' turn left over from a crash as interrupted when the next turn starts, counting its cost once", async () => {
 		// Turn 0 starts, spends, and never finalizes (its process died).
-		await collector.startTurn(MISSION, AGENT, 0, false);
+		await collector.startTurn(MISSION, AGENT, 0);
 		await collector.recordLlmCall(AGENT, {
 			inputTokens: 1,
 			outputTokens: 1,
@@ -77,7 +77,7 @@ describe("StatsCollector", () => {
 		expect(turnDoc(0)?.status).toBe("running");
 
 		// Turn 1 starting is proof turn 0 is no longer really running.
-		await collector.startTurn(MISSION, AGENT, 1, false);
+		await collector.startTurn(MISSION, AGENT, 1);
 		expect(turnDoc(0)?.status).toBe("interrupted");
 		expect(turnDoc(0)?.endedBy?.kind).toBe("crash");
 		expect(turnDoc(0)?.completedAt).toBeInstanceOf(Date);
@@ -89,17 +89,17 @@ describe("StatsCollector", () => {
 	});
 
 	it("does not reconcile a turn that already finalized normally", async () => {
-		await collector.startTurn(MISSION, AGENT, 0, false);
+		await collector.startTurn(MISSION, AGENT, 0);
 		await collector.endTurn(AGENT, DONE);
 		expect(turnDoc(0)?.status).toBe("complete");
 
-		await collector.startTurn(MISSION, AGENT, 1, false);
+		await collector.startTurn(MISSION, AGENT, 1);
 		// Still 'complete', not overwritten.
 		expect(turnDoc(0)?.status).toBe("complete");
 	});
 
 	it("aggregates LLM calls and tracks peak context", async () => {
-		await collector.startTurn(MISSION, AGENT, 0, false);
+		await collector.startTurn(MISSION, AGENT, 0);
 		await collector.recordLlmCall(AGENT, {
 			inputTokens: 100,
 			outputTokens: 20,
@@ -124,7 +124,7 @@ describe("StatsCollector", () => {
 	});
 
 	it("counts tools, errors, and extracts files / messages / urls", async () => {
-		await collector.startTurn(MISSION, AGENT, 0, false);
+		await collector.startTurn(MISSION, AGENT, 0);
 		await collector.recordToolResult(AGENT, {
 			toolName: "Bash",
 			args: { command: "ls" },
@@ -190,7 +190,7 @@ describe("StatsCollector", () => {
 		]) {
 			expect(toolCountKey(bad)).toBe("other");
 		}
-		await collector.startTurn(MISSION, AGENT, 0, false);
+		await collector.startTurn(MISSION, AGENT, 0);
 		await collector.recordToolResult(AGENT, {
 			toolName: "llmCallCount.$x",
 			args: {},
@@ -202,7 +202,7 @@ describe("StatsCollector", () => {
 	});
 
 	it("closes the turn once: a second close adds nothing", async () => {
-		await collector.startTurn(MISSION, AGENT, 0, false);
+		await collector.startTurn(MISSION, AGENT, 0);
 		await collector.recordLlmCall(AGENT, {
 			inputTokens: 1,
 			outputTokens: 1,
@@ -226,7 +226,7 @@ describe("StatsCollector", () => {
 	});
 
 	it("finalizes the turn and increments lifetime totals exactly once", async () => {
-		await collector.startTurn(MISSION, AGENT, 0, false);
+		await collector.startTurn(MISSION, AGENT, 0);
 		await collector.recordLlmCall(AGENT, {
 			inputTokens: 10,
 			outputTokens: 5,
@@ -257,21 +257,21 @@ describe("StatsCollector", () => {
 
 	it("tracks consecutive zero-output turns and resets on output", async () => {
 		// Turn 0: no files, no messages → streak 1
-		await collector.startTurn(MISSION, AGENT, 0, false);
+		await collector.startTurn(MISSION, AGENT, 0);
 		await collector.endTurn(AGENT, DONE);
 		expect(
 			(await repo.loadMission(MISSION, AGENT))?.consecutiveZeroOutputTurns,
 		).toBe(1);
 
 		// Turn 1: still nothing → streak 2
-		await collector.startTurn(MISSION, AGENT, 1, false);
+		await collector.startTurn(MISSION, AGENT, 1);
 		await collector.endTurn(AGENT, DONE);
 		expect(
 			(await repo.loadMission(MISSION, AGENT))?.consecutiveZeroOutputTurns,
 		).toBe(2);
 
 		// Turn 2: sends a message → streak resets to 0
-		await collector.startTurn(MISSION, AGENT, 2, false);
+		await collector.startTurn(MISSION, AGENT, 2);
 		await collector.recordToolResult(AGENT, {
 			toolName: "PostMessage",
 			args: { to: ["user"], subject: "hi", body: "there" },
@@ -301,7 +301,7 @@ describe("StatsCollector", () => {
 
 		// A zero-output turn continues the streak from the persisted value —
 		// endTurn reads it fresh internally, not from any in-memory cache.
-		await fresh.startTurn(MISSION, AGENT, 5, false);
+		await fresh.startTurn(MISSION, AGENT, 5);
 		await fresh.endTurn(AGENT, DONE);
 		const mission = await repo.loadMission(MISSION, AGENT);
 		expect(mission?.consecutiveZeroOutputTurns).toBe(3);
@@ -312,7 +312,7 @@ describe("StatsCollector", () => {
 		// Simulates two daemon processes (or a daemon restart) sharing one repo —
 		// there is no in-memory cache to go stale between them.
 		const other = new StatsCollector(repo);
-		await other.startTurn(MISSION, AGENT, 0, false);
+		await other.startTurn(MISSION, AGENT, 0);
 		await other.recordLlmCall(AGENT, {
 			inputTokens: 1,
 			outputTokens: 1,
@@ -332,7 +332,7 @@ describe("StatsCollector", () => {
 	it("readMissionSnapshot combines persisted lifetime cost with each agent's in-flight turn cost", async () => {
 		// Agent "a": a finished prior turn (persisted) plus a currently running turn.
 		seedLifetime(data, { agentId: "a", lifetimeCostUsd: 1.0 });
-		await collector.startTurn(MISSION, "a", 1, false);
+		await collector.startTurn(MISSION, "a", 1);
 		await collector.recordLlmCall("a", {
 			inputTokens: 1,
 			outputTokens: 1,
@@ -358,22 +358,22 @@ describe("StatsCollector", () => {
 	});
 
 	it("recordOutOfTurnCost persists lifetime cost without touching lifetimeTurnCount", async () => {
-		await collector.recordOutOfTurnCost(MISSION, AGENT, 0.75, "reflection");
+		await collector.recordOutOfTurnCost(MISSION, AGENT, 0.75, "background job");
 		const mission = await repo.loadMission(MISSION, AGENT);
 		expect(mission?.lifetimeCostUsd).toBeCloseTo(0.75, 10);
 		expect(mission?.lifetimeLlmCallCount).toBe(1);
 		expect(mission?.lifetimeTurnCount).toBe(0);
 
 		// A second reflection call accumulates rather than overwriting.
-		await collector.recordOutOfTurnCost(MISSION, AGENT, 0.25, "reflection");
+		await collector.recordOutOfTurnCost(MISSION, AGENT, 0.25, "background job");
 		const updated = await repo.loadMission(MISSION, AGENT);
 		expect(updated?.lifetimeCostUsd).toBeCloseTo(1.0, 10);
 		expect(updated?.lifetimeLlmCallCount).toBe(2);
 	});
 
 	it("isolates concurrent agents by id", async () => {
-		await collector.startTurn(MISSION, "a", 0, false);
-		await collector.startTurn(MISSION, "b", 0, false);
+		await collector.startTurn(MISSION, "a", 0);
+		await collector.startTurn(MISSION, "b", 0);
 		await collector.recordLlmCall("a", {
 			inputTokens: 1,
 			outputTokens: 1,

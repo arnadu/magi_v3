@@ -50,6 +50,7 @@ const model = TEST_MODEL;
 
 import { connectMongo } from "../src/mongo.js";
 import { runOrchestrationLoop } from "../src/orchestrator.js";
+import { createMongoTurnRecords } from "../src/turn-records.js";
 import { WorkspaceManager } from "../src/workspace-manager.js";
 
 // REFLECTION_THRESHOLD=500: any real FetchUrl session exceeds this even with
@@ -173,6 +174,7 @@ describe("integration: reflection and context compaction", () => {
 				{
 					teamConfig,
 					mailboxRepo,
+					turnRecords: createMongoTurnRecords(db, missionId),
 					conversationRepo,
 					model,
 					workdir: tmpDir,
@@ -211,6 +213,7 @@ describe("integration: reflection and context compaction", () => {
 				{
 					teamConfig,
 					mailboxRepo,
+					turnRecords: createMongoTurnRecords(db, missionId),
 					conversationRepo,
 					model,
 					workdir: tmpDir,

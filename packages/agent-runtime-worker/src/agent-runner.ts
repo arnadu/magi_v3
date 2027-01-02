@@ -31,6 +31,8 @@ import {
 	formatMessages,
 } from "./prompt.js";
 import type { AclPolicy, MagiTool } from "./tools.js";
+import type { DispatchedTurn } from "./turn-records.js";
+import { turnCloseFor } from "./turn-stop.js";
 import type { AgentIdentity } from "./workspace-manager.js";
 
 // ---------------------------------------------------------------------------
@@ -235,7 +237,7 @@ export async function forceCompactSession(
  */
 export async function runAgent(
 	agentId: string,
-	messages: MailboxMessage[],
+	turn: DispatchedTurn,
 	ctx: AgentRunContext,
 	signal?: AbortSignal,
 ): Promise<void> {
@@ -243,14 +245,19 @@ export async function runAgent(
 	if (!agent) throw new Error(`Agent "${agentId}" not found in team config`);
 	const missionId = ctx.teamConfig.mission.id;
 	const { workdir, sharedDir } = ctx.identity;
+	const messages = turn.mail;
 
+	// Before reflection, so its model calls are counted in this turn.
+	await ctx.statsCollector?.startTurn(missionId, agentId, turn.turnNumber);
 	const makeOnLlmCall = createLlmCallHook(ctx, missionId, agentId);
 	const { state, previousMessages, reflectionTriggered } = await prepareTurn(
 		ctx,
 		agent,
 		missionId,
+		turn.turnNumber,
 		makeOnLlmCall,
 	);
+	if (reflectionTriggered) await ctx.statsCollector?.noteReflection(agentId);
 	const hooks = createTurnHooks(
 		ctx,
 		agent,
@@ -288,15 +295,6 @@ export async function runAgent(
 		);
 	}
 
-	const supervisorId = agent.supervisor ?? "user";
-	const supervisorTriggered = messages.some((m) => m.from === supervisorId);
-	await ctx.statsCollector?.startTurn(
-		missionId,
-		agentId,
-		state.turnNumber,
-		reflectionTriggered,
-	);
-
 	// A hard limit is a deliberate stop: the turn closes as failed, with the
 	// limit, and nothing is re-thrown (the limit check already alerted). How
 	// every other end is recorded: turnCloseFor (turn-stop.ts).
@@ -325,16 +323,7 @@ export async function runAgent(
 			previousMessages,
 			hooks.onLlmCallFor,
 		);
-		if (supervisorTriggered && !state.postedToSupervisor && !signal?.aborted) {
-			await postSupervisorFallback(ctx, {
-				missionId,
-				agentId,
-				supervisorId,
-				incoming: messages,
-				lastAssistantText: state.lastAssistantText,
-				loopMessages: run.messages,
-			});
-		}
+		await answerSupervisorIfSilent(ctx, agent, messages, state, run, signal);
 	} catch (e) {
 		if (e instanceof LimitExceededError) {
 			hardLimit = e.message;
@@ -354,6 +343,7 @@ export async function runAgent(
 				signal,
 				messages: run?.messages ?? [],
 				lastCallAborted: run?.lastCallAborted ?? false,
+				historyUnreadable: run?.historyUnreadable ?? false,
 				hardLimit,
 				thrown,
 				modelId: ctx.model.id,
@@ -361,6 +351,41 @@ export async function runAgent(
 		});
 		await closeBrowser();
 	}
+}
+
+/**
+ * A supervisor who wrote and got no answer gets the turn's last text (or its
+ * error) instead. A turn that ends interrupted is continued (ADR-0047): its
+ * continuation answers, so no report of the interruption is sent.
+ */
+async function answerSupervisorIfSilent(
+	ctx: AgentRunContext,
+	agent: TeamConfig["agents"][number],
+	messages: DispatchedTurn["mail"],
+	state: { postedToSupervisor: boolean; lastAssistantText: string },
+	run: Awaited<ReturnType<typeof runWithRecovery>>,
+	signal: AbortSignal | undefined,
+): Promise<void> {
+	const supervisorId = agent.supervisor ?? "user";
+	if (!messages.some((m) => m.from === supervisorId)) return;
+	if (state.postedToSupervisor || signal?.aborted) return;
+	const continued =
+		turnCloseFor({
+			signal,
+			messages: run.messages,
+			lastCallAborted: run.lastCallAborted,
+			historyUnreadable: run.historyUnreadable,
+			modelId: ctx.model.id,
+		}).status === "interrupted";
+	if (continued) return;
+	await postSupervisorFallback(ctx, {
+		missionId: ctx.teamConfig.mission.id,
+		agentId: agent.id,
+		supervisorId,
+		incoming: messages,
+		lastAssistantText: state.lastAssistantText,
+		loopMessages: run.messages,
+	});
 }
 
 /**

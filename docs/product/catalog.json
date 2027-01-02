@@ -184,9 +184,10 @@
 				"models.ts",
 				"openrouter-pricing.ts",
 				"retry-backoff.ts",
-				"agent-stats.ts",
+				"agent-stats*",
 				"turn-stop.ts",
 				"mongo-transaction.ts",
+				"turn-records.ts",
 				"usage.ts",
 				"mental-map*",
 				"skills.ts"

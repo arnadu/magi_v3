@@ -30,6 +30,7 @@ import type { MailboxMessage } from "../src/mailbox.js";
 import { createMongoMailboxRepository } from "../src/mailbox.js";
 import { connectMongo } from "../src/mongo.js";
 import { runOrchestrationLoop } from "../src/orchestrator.js";
+import { createMongoTurnRecords } from "../src/turn-records.js";
 import type { AgentIdentity } from "../src/workspace-manager.js";
 import { WorkspaceManager } from "../src/workspace-manager.js";
 import { TEST_MODEL } from "./test-models.js";
@@ -132,6 +133,7 @@ describe("integration: multi-agent word count + conversation persistence", () =>
 				{
 					teamConfig,
 					mailboxRepo,
+					turnRecords: createMongoTurnRecords(db, missionId),
 					conversationRepo,
 					model: TEST_MODEL,
 					workdir: tmpDir,

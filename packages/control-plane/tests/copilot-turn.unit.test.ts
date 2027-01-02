@@ -67,7 +67,11 @@ describe("runCopilotTurn", () => {
 			},
 		);
 		await expect(
-			runCopilotTurn(d.deps, [], new AbortController().signal),
+			runCopilotTurn(
+				d.deps,
+				{ turnNumber: 1, mail: [] },
+				new AbortController().signal,
+			),
 		).resolves.toBeUndefined();
 		expect(signalSeen?.aborted).toBe(true);
 		expect(JSON.stringify(d.events)).toMatch(
@@ -79,7 +83,11 @@ describe("runCopilotTurn", () => {
 		const d = deps(1);
 		runAgent.mockRejectedValue(new Error("provider down"));
 		await expect(
-			runCopilotTurn(d.deps, [], new AbortController().signal),
+			runCopilotTurn(
+				d.deps,
+				{ turnNumber: 1, mail: [] },
+				new AbortController().signal,
+			),
 		).rejects.toThrow("provider down");
 	});
 });

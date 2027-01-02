@@ -9,7 +9,6 @@ import { entryTrigger } from "@magi/agent-config";
 import type { AgentConfig } from "@magi/agent-config";
 import type { Message } from "@mariozechner/pi-ai";
 import { runAgent } from "./agent-runner.js";
-import type { MailboxMessage } from "./mailbox.js";
 import type { OrchestratorConfig } from "./orchestrator.js";
 import {
 	postUserLine,
@@ -18,6 +17,7 @@ import {
 	type UserInput,
 } from "./orchestrator-setup.js";
 import { createErrorCooldown } from "./retry-backoff.js";
+import type { DispatchedTurn } from "./turn-records.js";
 import { turnStop } from "./turn-stop.js";
 import type { AgentIdentity } from "./workspace-manager.js";
 
@@ -213,19 +213,15 @@ export class Dispatcher {
 			// concurrent pass may have started the agent, or it may have been paused.
 			if (this.active.has(agent.id)) continue;
 			if ((await this.switchedOff()).has(agent.id)) continue;
-			if (!(await mailboxRepo.hasUnread(agent.id))) continue;
-			const messages = await mailboxRepo.listUnread(agent.id);
-			if (messages.length === 0) continue;
-			await mailboxRepo.markRead(
-				messages.map((m) => m.id),
-				agent.id,
-			);
-			this.startRun(agent, messages);
+			// The turn record and its mail's read marks are one write (ADR-0047).
+			const turn = await config.turnRecords.dispatch(agent.id);
+			if (!turn) continue;
+			this.startRun(agent, turn);
 		}
 	}
 
 	/** Start one agent's turn without awaiting it. */
-	private startRun(agent: AgentConfig, messages: MailboxMessage[]): void {
+	private startRun(agent: AgentConfig, turn: DispatchedTurn): void {
 		const { config, signal } = this.deps;
 		const agentId = agent.id;
 		const identity = this.deps.identities.get(agentId);
@@ -243,11 +239,11 @@ export class Dispatcher {
 		);
 		console.log(
 			`\n[orchestrator] Running ${agent.name ?? agentId}` +
-				` (${identity.linuxUser}) (${messages.length} message(s))`,
+				` (${identity.linuxUser}) (turn ${turn.turnNumber}, ${turn.mail.length} message(s))`,
 		);
 		const promise = runAgent(
 			agentId,
-			messages,
+			turn,
 			{
 				...this.deps.agentCtx,
 				identity,

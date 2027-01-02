@@ -34,6 +34,8 @@ export interface TurnOutcome {
 	messages: Message[];
 	/** The loop's last call was cut by its own per-call deadline. */
 	lastCallAborted: boolean;
+	/** The first call failed on the stored history's structure (compacted since). */
+	historyUnreadable?: boolean;
 	/** A per-turn hard limit ended it (LimitExceededError). */
 	hardLimit?: string;
 	/** The runner threw this (a store failure, a bug). */
@@ -65,6 +67,15 @@ export function turnCloseFor(o: TurnOutcome): Omit<TurnClose, "git"> {
 		return {
 			status: "interrupted",
 			endedBy: { kind: "thrown", detail: o.thrown.message },
+		};
+	if (o.historyUnreadable)
+		return {
+			status: "interrupted",
+			endedBy: {
+				kind: "history-unreadable",
+				detail:
+					"the stored conversation could not be replayed and was compacted",
+			},
 		};
 	if (o.lastCallAborted)
 		return {

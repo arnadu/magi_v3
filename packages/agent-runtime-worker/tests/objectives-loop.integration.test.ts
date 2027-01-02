@@ -34,6 +34,7 @@ import { connectMongo } from "../src/mongo.js";
 import { migrateLegacyObjectivesStore } from "../src/objectives/migrate-legacy-store.js";
 import { createMongoObjectivesRepository } from "../src/objectives/repository.js";
 import { runOrchestrationLoop } from "../src/orchestrator.js";
+import { createMongoTurnRecords } from "../src/turn-records.js";
 import { WorkspaceManager } from "../src/workspace-manager.js";
 import { TEST_MODEL } from "./test-models.js";
 
@@ -110,6 +111,7 @@ describe("integration: objectives spine end-to-end (template path)", () => {
 				{
 					teamConfig,
 					mailboxRepo,
+					turnRecords: createMongoTurnRecords(db, missionId),
 					conversationRepo,
 					statsCollector,
 					objectivesRepo,

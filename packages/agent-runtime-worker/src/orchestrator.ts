@@ -18,6 +18,7 @@ import {
 	type UserInput,
 } from "./orchestrator-setup.js";
 import type { MagiTool } from "./tools.js";
+import type { TurnRecords } from "./turn-records.js";
 import type { WorkspaceGit } from "./workspace-git.js";
 import type { WorkspaceManager } from "./workspace-manager.js";
 
@@ -28,6 +29,8 @@ import type { WorkspaceManager } from "./workspace-manager.js";
 export interface OrchestratorConfig {
 	teamConfig: TeamConfig;
 	mailboxRepo: MailboxRepository;
+	/** Starts each turn with its mail, in one transaction (ADR-0047). */
+	turnRecords: TurnRecords;
 	conversationRepo: ConversationRepository;
 	/** Optional LLM call audit log — written for every LLM call across all agents. */
 	llmCallLog?: LlmCallLogRepository;

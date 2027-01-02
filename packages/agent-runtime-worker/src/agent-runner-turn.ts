@@ -77,7 +77,7 @@ export interface TurnState {
 	 * copy at or before it, and the copies are not repeated on every message.
 	 */
 	lastStoredMentalMap: string | null;
-	/** Conversation turn; the recovery retry moves it past the compacted history. */
+	/** Conversation turn, reserved at dispatch. */
 	turnNumber: number;
 	/** Which LLM call of the turn we are on: -1 before the first, then 0, 1, 2… */
 	callSeq: number;
@@ -97,13 +97,15 @@ export interface PreparedTurn {
 
 /**
  * Load the conversation and the mental map, reflect on the previous session
- * if it is due (never on a first wakeup), pick the turn number and sync the
- * daemon-managed objectives section into the mental map.
+ * if it is due (never on a first wakeup) and sync the daemon-managed
+ * objectives section into the mental map. The turn number was reserved at
+ * dispatch (turn-records.ts).
  */
 export async function prepareTurn(
 	ctx: AgentRunContext,
 	agent: AgentConfig,
 	missionId: string,
+	turnNumber: number,
 	makeOnLlmCall: MakeOnLlmCall,
 ): Promise<PreparedTurn> {
 	const agentId = agent.id;
@@ -127,7 +129,7 @@ export async function prepareTurn(
 	const state: TurnState = {
 		mentalMapHtml: storedMap ?? initMentalMap(agent, sharedDir, workdir),
 		lastStoredMentalMap: storedMap,
-		turnNumber: 0,
+		turnNumber,
 		callSeq: -1,
 		postedToSupervisor: false,
 		lastAssistantText: "",
@@ -152,6 +154,7 @@ export async function prepareTurn(
 			history = await reflectSession(ctx, agentId, missionId, {
 				sessionMessages,
 				history,
+				turnNumber,
 				getMentalMap: () => state.mentalMapHtml,
 				setMentalMap,
 				makeOnLlmCall,
@@ -159,10 +162,6 @@ export async function prepareTurn(
 		});
 	}
 
-	// From every document the agent ever wrote, not just load()'s live
-	// history: compaction must never make the counter go back (#102).
-	state.turnNumber =
-		(await ctx.conversationRepo.lastTurnNumber(agentId, missionId)) + 1;
 	const synced = await syncObjectivesSection(
 		ctx,
 		missionId,
@@ -483,10 +482,15 @@ function createImageToolFor(
 }
 
 export interface LoopRun {
-	/** The messages of the attempt that counts: the retry when one ran (the supervisor fallback reads them). */
+	/** The loop's messages (the supervisor fallback reads them). */
 	messages: Message[];
-	/** That attempt's last call was cut short by the loop's own per-call deadline. */
+	/** The last call was cut short by the loop's own per-call deadline. */
 	lastCallAborted: boolean;
+	/**
+	 * The first call failed on the stored history's structure; the history was
+	 * compacted, and the turn ends interrupted, to be continued (ADR-0047).
+	 */
+	historyUnreadable: boolean;
 }
 
 /**
@@ -502,7 +506,8 @@ function endedByDeadline(messages: Message[]): boolean {
  * Run the inner loop. When the very first LLM call fails on the stored
  * history's structure (a tool_use/tool_result mismatch, same-role messages),
  * no tool has run, so the history itself is at fault: force-compact it and
- * retry once with a clean slate. The retry's outcome is the turn's outcome.
+ * end the turn as unreadable. Its continuation starts from the compacted
+ * history, carrying the turn's mail again.
  */
 export async function runWithRecovery(
 	ctx: AgentRunContext,
@@ -523,41 +528,25 @@ export async function runWithRecovery(
 	// turnCount === 1 guarantees nothing follows the erroring message.
 	const lastMsg = result.messages.at(-1);
 	const latestAssistant = lastMsg?.role === "assistant" ? lastMsg : undefined;
-	if (
-		!(
-			result.turnCount === 1 &&
-			latestAssistant &&
-			isConversationStructureError(latestAssistant) &&
-			state.turnNumber > 0
-		)
-	) {
-		return {
-			messages: result.messages,
-			lastCallAborted: endedByDeadline(result.messages),
-		};
+	const historyUnreadable =
+		result.turnCount === 1 &&
+		latestAssistant !== undefined &&
+		isConversationStructureError(latestAssistant) &&
+		previousMessages.length > 0;
+	if (historyUnreadable) {
+		console.error(
+			`[runAgent] ${agentId}: conversation structure error on first LLM call { missionId: "${missionId}", turn: ${state.turnNumber} } — history compacted; the turn ends interrupted and is continued`,
+		);
+		await forceCompactSession(
+			agentId,
+			missionId,
+			state.turnNumber,
+			ctx.conversationRepo,
+		);
 	}
-	console.error(
-		`[runAgent] ${agentId}: conversation structure error on first LLM call — ` +
-			`force-compacting history and retrying`,
-	);
-	await forceCompactSession(
-		agentId,
-		missionId,
-		state.turnNumber,
-		ctx.conversationRepo,
-	);
-	const cleanHistory = await ctx.conversationRepo.load(agentId, missionId);
-	state.turnNumber =
-		(await ctx.conversationRepo.lastTurnNumber(agentId, missionId)) + 1;
-	state.callSeq = -1;
-	// Same tool set as the first attempt (audit R1).
-	const retry = await runInnerLoop({
-		...loop,
-		previousMessages: convertToLlm(cleanHistory),
-		onLlmCall: onLlmCallFor(state.turnNumber),
-	});
 	return {
-		messages: retry.messages,
-		lastCallAborted: endedByDeadline(retry.messages),
+		messages: result.messages,
+		lastCallAborted: endedByDeadline(result.messages),
+		historyUnreadable,
 	};
 }

@@ -50,6 +50,7 @@ import { createMongoMailboxRepository } from "../src/mailbox.js";
 import { connectMongo } from "../src/mongo.js";
 import { runOrchestrationLoop } from "../src/orchestrator.js";
 import { runGit } from "../src/safe-git.js";
+import { createMongoTurnRecords } from "../src/turn-records.js";
 import type { AgentIdentity } from "../src/workspace-manager.js";
 import { WorkspaceManager } from "../src/workspace-manager.js";
 import { TEST_MODEL } from "./test-models.js";
@@ -214,6 +215,7 @@ describe("integration: agent skills — skill creation and discovery", () => {
 				{
 					teamConfig,
 					mailboxRepo,
+					turnRecords: createMongoTurnRecords(db, missionId),
 					conversationRepo,
 					model: TEST_MODEL,
 					workdir: tmpDir,

@@ -51,6 +51,7 @@ import type { MailboxMessage } from "../src/mailbox.js";
 import { createMongoMailboxRepository } from "../src/mailbox.js";
 import { connectMongo } from "../src/mongo.js";
 import { runOrchestrationLoop } from "../src/orchestrator.js";
+import { createMongoTurnRecords } from "../src/turn-records.js";
 import { WorkspaceManager } from "../src/workspace-manager.js";
 import { TEST_MODEL, TEST_VISION_MODEL } from "./test-models.js";
 
@@ -374,6 +375,7 @@ describe("integration: data factory end-to-end (Sprint 12)", () => {
 					{
 						teamConfig,
 						mailboxRepo,
+						turnRecords: createMongoTurnRecords(db, missionId),
 						conversationRepo,
 						llmCallLog,
 						model: TEST_MODEL,

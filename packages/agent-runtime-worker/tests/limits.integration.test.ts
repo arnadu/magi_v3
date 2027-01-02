@@ -27,6 +27,7 @@ import type { LimitAlert } from "../src/limits.js";
 import { createMongoMailboxRepository } from "../src/mailbox.js";
 import { connectMongo } from "../src/mongo.js";
 import { runOrchestrationLoop } from "../src/orchestrator.js";
+import { createMongoTurnRecords } from "../src/turn-records.js";
 import { WorkspaceManager } from "../src/workspace-manager.js";
 import { TEST_MODEL } from "./test-models.js";
 
@@ -101,6 +102,7 @@ describe("integration: hard-limit enforcement aborts a turn", () => {
 				{
 					teamConfig,
 					mailboxRepo,
+					turnRecords: createMongoTurnRecords(db, missionId),
 					conversationRepo,
 					statsCollector,
 					model,

@@ -7,7 +7,7 @@
 import {
 	type AgentRunContext,
 	type AssistantMessage,
-	type MailboxMessage,
+	type DispatchedTurn,
 	type Message,
 	runAgent,
 } from "@magi/agent-runtime-worker";
@@ -26,12 +26,12 @@ export interface CopilotTurnDeps {
 /** runAgent, where an error caused by the guard's own stop is a stop, not a failed turn to retry. */
 async function runAgentUnlessStopped(
 	agentId: string,
-	messages: MailboxMessage[],
+	turn: DispatchedTurn,
 	ctx: AgentRunContext,
 	guard: { signal: AbortSignal; stopReason: () => string | null },
 ): Promise<void> {
 	try {
-		await runAgent(agentId, messages, ctx, guard.signal);
+		await runAgent(agentId, turn, ctx, guard.signal);
 	} catch (e) {
 		if (guard.stopReason() === null) throw e;
 	}
@@ -40,12 +40,12 @@ async function runAgentUnlessStopped(
 /**
  * One copilot turn under its guard (CST-3): the spend cap is re-checked after
  * every LLM call, and the turn is stopped at the cap or at its wall-clock
- * bound. A stopped turn is reported to the cockpit and ends normally — its
- * messages count as handled.
+ * bound. A stopped turn is reported to the cockpit and closed as failed,
+ * with its mail read.
  */
 export async function runCopilotTurn(
 	deps: CopilotTurnDeps,
-	messages: MailboxMessage[],
+	turn: DispatchedTurn,
 	lifetime: AbortSignal,
 ): Promise<void> {
 	const { pushEvent } = deps;
@@ -54,11 +54,13 @@ export async function runCopilotTurn(
 		userId: deps.userId,
 		parent: lifetime,
 	});
-	console.log(`[copilot-daemon] Starting turn (${messages.length} message(s))`);
+	console.log(
+		`[copilot-daemon] Starting turn ${turn.turnNumber} (${turn.mail.length} message(s))`,
+	);
 	try {
 		await runAgentUnlessStopped(
 			deps.agentId,
-			messages,
+			turn,
 			{
 				...deps.ctx,
 				onMessage: async (msg: Message) => {
