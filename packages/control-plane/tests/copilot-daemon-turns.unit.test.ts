@@ -65,7 +65,7 @@ afterEach(() => {
 	vi.mocked(checkCopilotSpendCap).mockReset();
 });
 
-describe("copilot turns (ADR-0047)", () => {
+describe("turn.no-silent-loss: copilot turns", () => {
 	it("continues an interrupted turn before taking new mail", async () => {
 		let left: number | null = 5;
 		const { s } = step({

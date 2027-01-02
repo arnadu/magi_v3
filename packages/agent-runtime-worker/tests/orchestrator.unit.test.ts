@@ -1126,7 +1126,7 @@ describe("dispatch through the turn records (ADR-0047)", () => {
 	});
 });
 
-describe("continuing an interrupted turn (ADR-0047)", () => {
+describe("turn.no-silent-loss: continuing an interrupted turn (ADR-0047)", () => {
 	/** Turn records over the mock mailbox with one interrupted turn of agent-a. */
 	function withInterrupted(
 		repo: ReturnType<typeof makeMockMailbox>["repo"],

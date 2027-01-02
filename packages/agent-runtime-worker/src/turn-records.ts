@@ -18,6 +18,7 @@ import {
 } from "@magi/agent-config";
 import type { ClientSession, Collection, Db } from "mongodb";
 import { freshTurn } from "./agent-stats.js";
+import { markReadInTransaction } from "./mailbox.js";
 import { inTransaction } from "./mongo-transaction.js";
 
 /** Interruptions in one chain of continued turns before it is failed. */
@@ -135,17 +136,14 @@ export function createMongoTurnRecords(db: Db, missionId: string): TurnRecords {
 						},
 						{ session },
 					);
-					const read = await mailbox.updateMany(
-						{
-							missionId,
-							to: agentId,
-							id: { $in: ids },
-							readBy: { $ne: agentId },
-						},
-						{ $addToSet: { readBy: agentId } },
-						{ session },
+					const read = await markReadInTransaction(
+						db,
+						session,
+						missionId,
+						agentId,
+						ids,
 					);
-					if (read.modifiedCount !== ids.length) throw new MailTaken();
+					if (read !== ids.length) throw new MailTaken();
 					return { turnNumber, mail };
 				});
 			} catch (e) {

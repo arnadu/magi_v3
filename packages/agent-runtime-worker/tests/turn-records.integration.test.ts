@@ -41,7 +41,7 @@ describe("turn records: dispatch (ADR-0047)", () => {
 		});
 	}
 
-	it("writes the turn with its mail and marks exactly that mail read", async () => {
+	it("turn.dispatch-recorded: writes the turn with its mail and marks exactly that mail read", async () => {
 		const a = await post("one");
 		const b = await post("two");
 		const turn = await createMongoTurnRecords(db, missionId).dispatch(agentId);

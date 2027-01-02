@@ -6,7 +6,7 @@ import {
 	type TeamConfig,
 } from "@magi/agent-config";
 import { Type } from "@sinclair/typebox";
-import type { Db } from "mongodb";
+import type { ClientSession, Db } from "mongodb";
 import type { MagiTool, ToolResult } from "./tools.js";
 import { truncate } from "./tools.js";
 
@@ -98,6 +98,31 @@ function ensureMailboxIndexes(db: Db): void {
 				),
 			);
 	}
+}
+
+/**
+ * Mark exactly these messages read by the agent inside a caller's transaction
+ * (the dispatch of a turn, ADR-0047); only those still unread are changed, and
+ * the count changed is returned so the caller can tell another reader took one.
+ */
+export async function markReadInTransaction(
+	db: Db,
+	session: ClientSession,
+	missionId: string,
+	agentId: string,
+	messageIds: string[],
+): Promise<number> {
+	const read = await storedCollection(db, "mailbox").updateMany(
+		{
+			missionId,
+			to: agentId,
+			id: { $in: messageIds },
+			readBy: { $ne: agentId },
+		},
+		{ $addToSet: { readBy: agentId } },
+		{ session },
+	);
+	return read.modifiedCount;
 }
 
 /**

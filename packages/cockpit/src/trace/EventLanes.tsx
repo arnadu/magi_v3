@@ -1,4 +1,4 @@
-import type { MessageEvent, TurnCost } from "../data";
+import { isAnomalousTurn, type MessageEvent, type TurnCost } from "../data";
 import { inspectKeyHandler } from "./inspect-key";
 import {
 	CHART_W,
@@ -9,7 +9,7 @@ import {
 	PAD_R,
 } from "./trace-geometry";
 
-/** The marker lanes under the cost plot: files written, messages, scheduled wakeups, aborted turns. */
+/** The marker lanes under the cost plot: files written, messages, scheduled wakeups, failed and interrupted turns. */
 export function EventLanes({
 	agents,
 	series,
@@ -26,7 +26,7 @@ export function EventLanes({
 	onInspectTurn: (agent: string, turn: number) => void;
 }) {
 	const fileTurns = series.filter((t) => (t.gitChangedFiles?.length ?? 0) > 0);
-	const anomalyTurns = series.filter((t) => t.status === "aborted");
+	const anomalyTurns = series.filter(isAnomalousTurn);
 	const wakeupEvents = messageEvents.filter((m) => m.from === "scheduler");
 	const agentMessageEvents = messageEvents.filter(
 		(m) => m.from !== "scheduler",
@@ -115,7 +115,7 @@ export function EventLanes({
 					onKeyDown={inspectKeyHandler(onInspectTurn, t.agentId, t.turnNumber)}
 				>
 					<title>
-						{`${t.agentId} · turn ${t.turnNumber} aborted · ${new Date(t.completedAt).toLocaleString()} — click to inspect`}
+						{`${t.agentId} · turn ${t.turnNumber} ${t.status} · ${new Date(t.completedAt).toLocaleString()} — click to inspect`}
 					</title>
 				</circle>
 			))}

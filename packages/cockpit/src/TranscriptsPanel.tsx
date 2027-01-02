@@ -117,7 +117,19 @@ export function TurnRow({
 		>
 			<div className="turn-hd">
 				<span className="turn-n">#{t.turnNumber}</span>
-				<span className={`turn-st st-${t.status}`}>{t.status}</span>
+				<span
+					className={`turn-st st-${t.status}`}
+					title={
+						t.endedBy
+							? `${t.endedBy.kind}${t.endedBy.detail ? `: ${t.endedBy.detail}` : ""}`
+							: undefined
+					}
+				>
+					{t.status}
+					{t.endedBy && t.endedBy.kind !== "normal"
+						? ` · ${t.endedBy.kind}`
+						: ""}
+				</span>
 				<span className="turn-cost">{fmtUsd(t.costUsd)}</span>
 			</div>
 			<div className="turn-meta">
@@ -125,6 +137,15 @@ export function TurnRow({
 				{fmtTok(t.peakContextTokens)} peak
 				{errs > 0 ? ` · ${errs} err` : ""}
 			</div>
+			{(t.continues !== undefined || t.continuedBy !== undefined) && (
+				<div className="turn-chain">
+					{t.continues !== undefined ? `continues #${t.continues}` : ""}
+					{t.continues !== undefined && t.continuedBy !== undefined
+						? " · "
+						: ""}
+					{t.continuedBy !== undefined ? `continued in #${t.continuedBy}` : ""}
+				</div>
+			)}
 			{tools && <div className="turn-tools">{tools}</div>}
 		</button>
 	);

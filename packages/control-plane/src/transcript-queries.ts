@@ -19,6 +19,7 @@ import {
 	type SummaryMessage,
 	storedCollection,
 	type TranscriptEntry,
+	type TurnEnd,
 } from "@magi/agent-config";
 import type { Db } from "mongodb";
 
@@ -32,6 +33,11 @@ export interface TurnSummary {
 	peakContextTokens: number;
 	toolCalls: Record<string, number>;
 	toolErrors: Record<string, number>;
+	/** How the turn ended, and the chain of continued turns (ADR-0047). */
+	endedBy?: TurnEnd;
+	continues?: number;
+	continuedBy?: number;
+	interruptions?: number;
 }
 
 export async function queryTurns(
@@ -53,6 +59,10 @@ export async function queryTurns(
 		peakContextTokens: t.peakContextTokens ?? 0,
 		toolCalls: t.toolCalls ?? {},
 		toolErrors: t.toolErrors ?? {},
+		...(t.endedBy ? { endedBy: t.endedBy } : {}),
+		...(t.continues !== undefined ? { continues: t.continues } : {}),
+		...(t.continuedBy !== undefined ? { continuedBy: t.continuedBy } : {}),
+		...(t.interruptions ? { interruptions: t.interruptions } : {}),
 	}));
 }
 

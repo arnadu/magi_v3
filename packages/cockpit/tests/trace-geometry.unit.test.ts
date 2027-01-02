@@ -99,3 +99,16 @@ describe("inspectKeyHandler", () => {
 		expect(prevented).toBe(2);
 	});
 });
+
+describe("isAnomalousTurn (ADR-0047)", () => {
+	it("marks failed, interrupted and legacy aborted turns, not complete, running or continued ones", async () => {
+		const { isAnomalousTurn } = await import("../src/data");
+		const of = (status: TurnCost["status"]) => isAnomalousTurn({ status });
+		expect(
+			["failed", "interrupted", "aborted"].map((s) => of(s as never)),
+		).toEqual([true, true, true]);
+		expect(
+			["complete", "running", "continued"].map((s) => of(s as never)),
+		).toEqual([false, false, false]);
+	});
+});

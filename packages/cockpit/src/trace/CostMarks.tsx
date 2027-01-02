@@ -1,4 +1,4 @@
-import type { TurnCost } from "../data";
+import { isAnomalousTurn, type TurnCost } from "../data";
 import { inspectKeyHandler } from "./inspect-key";
 import {
 	type CostPoint,
@@ -44,7 +44,7 @@ export function CostMarks({
 			{boxes.map((b) => {
 				const h = boxHeight(b.turn.llmCallCount);
 				const y = sy(b.cumBefore);
-				const aborted = b.turn.status === "aborted";
+				const aborted = isAnomalousTurn(b.turn);
 				const natW = b.x2 - b.x1;
 				const w = Math.max(MIN_BOX_WIDTH_PX, natW);
 				const x = (b.x1 + b.x2) / 2 - w / 2;
@@ -73,7 +73,7 @@ export function CostMarks({
 						)}
 					>
 						<title>
-							{`${b.turn.agentId} · turn ${b.turn.turnNumber} · ${b.turn.llmCallCount} LLM call${b.turn.llmCallCount === 1 ? "" : "s"} · peak ctx ${fmtCompact(b.turn.peakContextTokens)} · ${fmtUsd(b.turn.costUsd)}${aborted ? " · ABORTED" : ""} — click to inspect`}
+							{`${b.turn.agentId} · turn ${b.turn.turnNumber} · ${b.turn.llmCallCount} LLM call${b.turn.llmCallCount === 1 ? "" : "s"} · peak ctx ${fmtCompact(b.turn.peakContextTokens)} · ${fmtUsd(b.turn.costUsd)}${aborted ? ` · ${b.turn.status.toUpperCase()}` : ""} — click to inspect`}
 						</title>
 					</rect>
 				);

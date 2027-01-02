@@ -329,7 +329,7 @@ describe("readMissionSnapshot + incrementLifetimeCostOnly against real MongoDB",
 		if (conn.client !== client) await conn.client.close();
 	}, 30_000);
 
-	it("20 concurrent steps give exact counters, and two concurrent closes count the turn once (turn.record-incremental)", async () => {
+	it("turn.record-incremental: 20 concurrent steps give exact counters, and two concurrent closes count the turn once", async () => {
 		const conn = await connectMongo(MONGODB_URI);
 		client ??= conn.client;
 		const statsRepo = createMongoAgentStatsRepository(conn.db);

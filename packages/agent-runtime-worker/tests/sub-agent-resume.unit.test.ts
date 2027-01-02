@@ -59,7 +59,7 @@ const user = (at: number): Message => ({
 	timestamp: at,
 });
 
-describe("resumeFrom", () => {
+describe("turn.sub-agent-continued: resumeFrom", () => {
 	it("counts the turns, time and cost already spent", () => {
 		const steps: SubAgentStep[] = [
 			{ message: user(1_000), subAgent: { tool: "Investigate" } },

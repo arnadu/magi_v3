@@ -1077,8 +1077,19 @@ h2.sec {
 .st-complete {
 	color: var(--mut);
 }
-.st-aborted {
+.st-aborted,
+.st-failed {
 	color: var(--bad);
+}
+.st-interrupted {
+	color: var(--warn);
+}
+.st-continued {
+	color: var(--mut);
+}
+.turn-chain {
+	font-size: 11px;
+	color: var(--mut);
 }
 .turn-cost {
 	margin-left: auto;

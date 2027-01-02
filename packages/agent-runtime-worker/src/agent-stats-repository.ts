@@ -248,8 +248,9 @@ async function closeInTransaction(
 			0,
 			(completedAt.getTime() - turn.startedAt.getTime()) / 1000,
 		);
+		// The status filter is written out: only a running turn is closed.
 		const claimed = await turns.updateOne(
-			running(key),
+			{ ...key, status: "running" },
 			{
 				$set: {
 					status: close.status,

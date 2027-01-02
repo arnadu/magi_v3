@@ -356,7 +356,7 @@ describe("Investigate", () => {
 	});
 });
 
-describe("Investigate continued from its stored steps (ADR-0047 §4)", () => {
+describe("turn.sub-agent-continued: Investigate continued from its stored steps", () => {
 	const call = (id: string, at: number) =>
 		({
 			...reply(""),

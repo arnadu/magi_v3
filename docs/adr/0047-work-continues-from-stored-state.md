@@ -1,8 +1,9 @@
 # ADR-0047: Unfinished work continues from stored state
 
-**Status:** Proposed (2027-01-01), agreed with the sponsor in conversation, for the Software
-Factory's review. Roadmap deliverables `work-continuation-docs` (this ADR and its catalog
-changes) and `work-continuation` (the code).
+**Status:** Accepted (2027-01-02). Sections 1-5 and the call ids of section 6 are built
+(`work-continuation`); the held state of turns and jobs, and holding the control copilot's
+messages at its cap, come with ADR-0046 branch 2b. Roadmap deliverables `work-continuation-docs`
+(this ADR and its catalog changes) and `work-continuation` (the code).
 **Relates to:** ADR-0046 (the model-call gate, whose section 5 this replaces on how a held turn
 waits), ADR-0039 (sub-agents' budgets), ADR-0042 (a suspend holds), ADR-0033 (background jobs),
 ADR-0017 (the call log).
@@ -184,6 +185,28 @@ Made with this ADR (`packages/agent-config/src/baseline/`):
   continuation.
 - **Operation `llm.call`**: what each kind of caller does when refused (section 7).
 - **Journey J-10**: raising a limit lifts the hold and the work goes on where it stopped.
+
+## Implementation notes (2027-01-02)
+
+Choices made while building, within the decision:
+
+- **A call cut off by the run's own abort has no stored result.** Before, the loop stored the
+  result a tool returned after the run was aborted (for Investigate, an "aborted" error), so a
+  continued turn would have found the call answered and never continued the sub-agent. The loop
+  now leaves such a call open; the continuation finishes it (a sub-agent) or gives it the lost
+  result (any other tool). A call that had not started when the abort came still gets "not
+  run".
+- **An image job stopped by its caller's abort is marked `interrupted`** in its manifest, beside
+  its `partial` status, so a continued call resumes it instead of reporting it as finished.
+- **A job's call id** is stored as the sub-agent's `parentToolUseId`, prefixed `jobcall:`, and
+  looked up within the job's own agent, **job** and mission: a restarted job keeps its id
+  (`job-recovery.ts`), a new run of the same script starts its sub-agents afresh.
+- **The first stored step of a sub-agent** carries `subAgent` (the tool, the reference commit,
+  the image job): a continuation reads its budgets from the steps after the last such marker, so
+  a sub-agent that started over is not charged for its earlier run twice.
+- **One function chooses the next turn** (`nextTurn`, `turn-records.ts`) for the dispatcher and
+  the control copilot alike; a crashed turn is closed only by the start-up pass (`closeCrashed`),
+  never when another turn starts.
 
 ## Order of work
 

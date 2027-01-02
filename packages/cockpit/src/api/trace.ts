@@ -24,7 +24,14 @@ export interface TurnCost {
 	costUsd: number;
 	llmCallCount: number;
 	peakContextTokens: number;
-	status: "running" | "complete" | "aborted";
+	/** `aborted`: a turn recorded before ADR-0047; never continued. */
+	status:
+		| "running"
+		| "complete"
+		| "failed"
+		| "interrupted"
+		| "continued"
+		| "aborted";
 	gitChangedFiles?: { path: string; status: string }[];
 }
 
@@ -33,6 +40,15 @@ export interface TurnCost {
  * anomaly markers. Only finalized turns (with a settled cost + duration) are
  * returned.
  */
+/** A turn that did not end as planned: failed, interrupted, or (legacy) aborted. */
+export function isAnomalousTurn(t: Pick<TurnCost, "status">): boolean {
+	return (
+		t.status === "failed" ||
+		t.status === "interrupted" ||
+		t.status === "aborted"
+	);
+}
+
 export function fetchCostSeries(missionId: string): Promise<TurnCost[]> {
 	return api<TurnCost[]>(
 		`/missions/${encodeURIComponent(missionId)}/cost-series`,

@@ -15,6 +15,12 @@ export interface TurnSummary {
 	peakContextTokens: number;
 	toolCalls: Record<string, number>;
 	toolErrors: Record<string, number>;
+	/** How the turn ended (kind: normal, limit, model-error, shutdown, crash, …). */
+	endedBy?: { kind: string; detail?: string };
+	/** The turn it continues, and the turn that continued it (ADR-0047). */
+	continues?: number;
+	continuedBy?: number;
+	interruptions?: number;
 }
 
 /** A pi-ai message, rendered defensively (shape varies by role/provider). */

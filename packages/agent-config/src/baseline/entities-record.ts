@@ -150,25 +150,53 @@ export const TURN = defineEntity({
 		{
 			id: "turn.no-silent-loss",
 			text: "An unfinished turn (held or interrupted) is continued from its stored steps by a new turn, with the mail it consumed; it is never silently dropped, replayed from the start or kept waiting in memory. A turn interrupted before its first step is given the same mail again. A turn interrupted a third time is closed as failed and the operator is told.",
-			enforcedBy: [],
+			enforcedBy: [
+				{
+					kind: "runtime",
+					where:
+						"agent-runtime-worker/src/turn-records.ts: nextTurn, continueTurn; agent-runtime-worker/src/agent-stats.ts: closeCrashed; agent-runtime-worker/src/turn-continuation.ts: continuationTask",
+				},
+				{ kind: "test" },
+			],
 			decidedBy: "ADR-0047",
 		},
 		{
 			id: "turn.dispatch-recorded",
 			text: "A turn's record, naming the mail it consumes, is written in the same transaction that marks that mail read, before the turn's first model call: mail is never read without a turn that holds it.",
-			enforcedBy: [],
+			enforcedBy: [
+				{
+					kind: "runtime",
+					where:
+						"agent-runtime-worker/src/turn-records.ts: dispatch (one transaction with the mail's read marks)",
+				},
+				{ kind: "test" },
+			],
 			decidedBy: "ADR-0047",
 		},
 		{
 			id: "turn.record-incremental",
 			text: "The turn record is updated field by field as each step happens (counters added, lists appended), never rewritten whole from the daemon's memory. It holds no money: a turn's cost is its total in `spendTotals`, moved by each call (`llm-call.cost-counted`).",
-			enforcedBy: [],
+			enforcedBy: [
+				{
+					kind: "runtime",
+					where:
+						"agent-runtime-worker/src/agent-stats-repository.ts: addLlmCall, addToolResult, closeInTransaction",
+				},
+				{ kind: "test" },
+			],
 			decidedBy: "ADR-0047",
 		},
 		{
 			id: "turn.sub-agent-continued",
 			text: "A sub-agent cut off with its caller (Investigate and its repair step, Research, the image agent) is continued from its own stored steps with the same arguments and what is left of its budgets; the image agent reopens its job folder. What cannot be stored (a browser session, a shell command cut off mid-run) comes back as a lost result, never repeated silently.",
-			enforcedBy: [],
+			enforcedBy: [
+				{
+					kind: "runtime",
+					where:
+						"agent-runtime-worker/src/tools/sub-agent-resume.ts: resumeFrom, runOrContinue; agent-runtime-worker/src/turn-continuation.ts: finishSubAgents; agent-runtime-worker/src/images/image-job.ts: open",
+				},
+				{ kind: "test" },
+			],
 			decidedBy: "ADR-0047",
 		},
 	],

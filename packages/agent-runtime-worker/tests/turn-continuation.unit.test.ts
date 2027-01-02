@@ -128,7 +128,7 @@ describe("continuationTask", () => {
 	});
 });
 
-describe("finishSubAgents (ADR-0047 §4)", () => {
+describe("turn.sub-agent-continued: finishSubAgents", () => {
 	const call = (id: string, name: string): StoredMessage => ({
 		turnNumber: 3,
 		message: {

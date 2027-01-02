@@ -253,20 +253,32 @@ saved one (`LATEST_MENTAL_MAP_SORT`, by `savedAt` — never by turn number) or t
 used, compacted documents included, so the counter never goes back (#102). The tools patch the in-memory copy for
 the rest of the turn. No other state survives between sessions.
 
-**Unfinished turns (decided, ADR-0047; deliverable `work-continuation`).** A turn cut short by a
-crash, a deploy, a suspend or a spending hold is continued from what is stored, never waited for
-in memory:
+**Unfinished turns (ADR-0047).** A turn cut short by a crash, a deploy, a suspend, an error or a
+model error is continued from what is stored, never waited for in memory:
 
 - the dispatcher writes the turn record (`agentTurnStats`), naming the mail it consumes, in the
-  same transaction that marks that mail read;
-- at the daemon's next start, or when the hold lifts, a new turn continues it from the stored
-  conversation, with the same mail and a note saying it was interrupted; one transaction closes
-  the old turn as `continued`;
-- a sub-agent (Investigate, Research, the image agent) is continued from its own stored steps,
-  with the same arguments and what remains of its budgets; a background job stopped by a hold is
-  restarted when it lifts and continues its sub-agents by the call id its script gives;
-- a turn interrupted a third time is closed as `failed` and the operator is alerted;
-- the turn record is updated field by field, and holds no money (ADR-0046).
+  same transaction that marks that mail read (`turn-records.ts` `dispatch`);
+- a turn ends `complete`, `failed` (a limit, the wall clock, an operator stop) or `interrupted`
+  (a shutdown, a crash found at the next start, a thrown error, a model error, an unreadable
+  history), with `endedBy` saying which;
+- an interrupted turn is continued before the agent's new mail: at the next start, at the next
+  dispatch pass, or when a model error's cooldown ends. One transaction closes the old turn
+  `continued` and starts the new one with the same mail; its task is a platform note
+  (`prompts/continuation.md`) saying why the turn stopped (for a model error: its kind, the model
+  and the provider's message) and what was in progress, with the mail again if it is no longer
+  in the live history;
+- a sub-agent (Investigate, Research, the image agent) cut off with its turn is continued from
+  its own stored steps, with the same arguments and what remains of its budgets, before the
+  agent's first call; a background job's sub-agent call may be named (`X-Magi-Call-Id`,
+  `magi_tool` `call_id=`), so a restarted job continues it, or gets its answer at no cost;
+- a turn interrupted a third time is closed `failed` and the operator is alerted;
+- the control copilot's turns use the same records and the same choice of the next turn;
+- the turn record is updated field by field as each step happens, and its cost is added to
+  `missionStats` once, in the transaction that closes it. Turns recorded before this keep the
+  status `aborted`, never continued.
+
+Holds (a turn or job stopped by a money limit, and resumed when it lifts) are decided (ADR-0046,
+branch 2b), not built.
 
 ---
 
