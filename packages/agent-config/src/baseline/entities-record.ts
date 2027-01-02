@@ -382,3 +382,105 @@ export const MESSAGE = defineEntity({
 	],
 	notes: "Read or unread per recipient.",
 });
+
+/** A script an agent runs in the background, as itself. */
+export const JOB = defineEntity({
+	id: "job",
+	name: "Background job",
+	store: {
+		kind: "other",
+		where:
+			"Files under `shared/jobs/`; the daemon's private record is authoritative",
+	},
+	states: [
+		{ id: "pending", meaning: "Submitted, not started" },
+		{ id: "running", meaning: "Running as its author" },
+		{
+			id: "held",
+			meaning:
+				"Stopped cleanly when the Tool API answered that a money limit holds its author; it names the hold and is neither restarted nor duplicated by a schedule while held (ADR-0047)",
+			planned: true,
+		},
+		{ id: "done", meaning: "Finished" },
+		{ id: "failed", meaning: "Finished with an error, or lost" },
+		{ id: "cancelled", meaning: "Stopped on request while running" },
+	],
+	transitions: [
+		{
+			from: null,
+			event: "submit",
+			to: "pending",
+			actors: ["AG", "PLT"],
+			note: "PLT: a job schedule",
+		},
+		{
+			from: "pending",
+			event: "started, as its author",
+			to: "running",
+			actors: ["PLT"],
+		},
+		{
+			from: "running",
+			event: "finished",
+			to: "done",
+			actors: ["PLT"],
+			note: "The author is told",
+		},
+		{
+			from: "running",
+			event: "finished with an error",
+			to: "failed",
+			actors: ["PLT"],
+			note: "The author is told",
+		},
+		{
+			from: "running",
+			event: "daemon restarted, job lost",
+			to: "failed",
+			actors: ["PLT"],
+			note: "A job still running after the restart stays `running`",
+		},
+		{
+			from: "running",
+			event: "a money limit refuses one of its model calls",
+			to: "held",
+			actors: ["PLT"],
+			note: "The Tool API answers `held` and the daemon records the job held, with its hold, in its own record and the status file; the script stops cleanly",
+		},
+		{
+			from: "held",
+			event: "the hold is lifted",
+			to: "running",
+			actors: ["PLT"],
+			note: "Restarted, same script, author and id. A sub-agent it called is continued from its stored steps, found by the call id the script gives each Tool API call, only within the job's agent and mission",
+		},
+		{
+			from: "running",
+			event: "cancel",
+			to: "cancelled",
+			actors: ["MC"],
+			note: "The operator is told",
+		},
+		{
+			from: null,
+			event: "restart a failed or cancelled job, as a new job",
+			to: "pending",
+			actors: ["MC"],
+			note: "Same script and author as the original",
+		},
+	],
+	invariants: [
+		{
+			id: "job.as-author",
+			text: "A job runs as its author, with no secrets, whether its author submitted it or scheduled it; a job schedule names only its author.",
+			enforcedBy: [],
+			decidedBy: "ADR-0033",
+		},
+		{
+			id: "job.held-continues",
+			text: "A job that a hold stops waits as `held` and is restarted once when the hold lifts; a schedule that fires meanwhile starts no second copy. A sub-agent it had called is continued from its stored steps, never run again from the start.",
+			enforcedBy: [],
+			decidedBy: "ADR-0047",
+		},
+	],
+});
