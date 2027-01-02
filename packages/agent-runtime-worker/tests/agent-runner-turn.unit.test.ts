@@ -380,3 +380,64 @@ describe("runAgent reflection numbering", () => {
 		expect(noteReflection).toHaveBeenCalledWith("a1");
 	});
 });
+
+describe("runAgent continuation and mental map (ADR-0047)", () => {
+	it("stores a mental-map edit with the tool result that made it", async () => {
+		const h = harness({
+			agent: { initialMentalMap: '<h1>Map</h1><p id="notes">old</p>' },
+		});
+		loopImpl = async (cfg) => {
+			const tools = cfg.tools as Tool[];
+			const update = tools.find((t) => t.name === "mental_map_update");
+			await update?.execute("t1", {
+				target_id: "notes",
+				mode: "replace",
+				content: "new",
+			});
+			const onMessage = cfg.onMessage as (
+				m: Message,
+				all: Message[],
+			) => Promise<void>;
+			await onMessage(
+				{
+					role: "toolResult",
+					toolCallId: "t1",
+					toolName: "mental_map_update",
+					content: [{ type: "text", text: "Updated #notes" }],
+					isError: false,
+					timestamp: 0,
+				} as Message,
+				[],
+			);
+			return { messages: [], turnCount: 1 };
+		};
+		await runAgent("a1", turnOf([]), h.ctx as never);
+		const stored = h.appended.find(
+			(d) => (d.message as { role: string }).role === "toolResult",
+		);
+		expect(stored?.mentalMapHtml).toContain('<p id="notes">new</p>');
+	});
+
+	it("gives a continuing turn the continuation note as its task", async () => {
+		const h = harness();
+		loopImpl = async () => ({ messages: [assistant("ok")], turnCount: 1 });
+		await runAgent(
+			"a1",
+			{
+				turnNumber: 6,
+				mail: fromSupervisor,
+				continuation: {
+					continues: 5,
+					endedBy: { kind: "model-error", detail: "test-model: overloaded" },
+					interruptions: 1,
+				},
+			},
+			h.ctx as never,
+		);
+		const task = loopCalls[0]?.task as string;
+		expect(task).toContain("continues your turn 5");
+		expect(task).toContain("test-model: overloaded");
+		// Turn 5 is not in the (empty) live history: the mail comes again.
+		expect(task).toContain("Please do it.");
+	});
+});

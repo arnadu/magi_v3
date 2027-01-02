@@ -22,6 +22,7 @@ import {
 	syncObjectivesSection,
 } from "./agent-runner-phases.js";
 import { workOrderEnv } from "./agent-runner-work-orders.js";
+import type { StoredMessage } from "./conversation-repository.js";
 import { tryCreateCreateImageTool } from "./images/create-image-tool.js";
 import {
 	eventCostUsd,
@@ -57,8 +58,8 @@ import { createFileTools } from "./tools.js";
 const CTX_LIMIT = 200_000;
 
 /**
- * The mental map to store with the next assistant message: the current one if it differs from
- * the last stored copy (which it then becomes), otherwise nothing.
+ * The mental map to store with the next message: the current one if it differs from the last
+ * stored copy (which it then becomes), otherwise nothing.
  */
 export function takeChangedMentalMap(
 	state: Pick<TurnState, "mentalMapHtml" | "lastStoredMentalMap">,
@@ -91,6 +92,8 @@ type OnLlmCall = (event: LlmCallEvent) => Promise<void>;
 
 export interface PreparedTurn {
 	state: TurnState;
+	/** The live history as loaded (after reflection, if it ran). */
+	history: StoredMessage[];
 	previousMessages: Message[];
 	reflectionTriggered: boolean;
 }
@@ -180,6 +183,7 @@ export async function prepareTurn(
 
 	return {
 		state,
+		history,
 		previousMessages: convertToLlm(history),
 		reflectionTriggered,
 	};
@@ -272,8 +276,17 @@ export function createTurnHooks(
 				},
 			]);
 		} else {
+			// A mental-map tool's edit is stored with its result, not with the
+			// next answer: a crash in between must not lose it (ADR-0047).
+			const mentalMapHtml =
+				msg.role === "toolResult" ? takeChangedMentalMap(state) : undefined;
 			await ctx.conversationRepo.append(agentId, missionId, [
-				{ turnNumber: state.turnNumber, callSeq: state.callSeq, message: msg },
+				{
+					turnNumber: state.turnNumber,
+					callSeq: state.callSeq,
+					...(mentalMapHtml !== undefined ? { mentalMapHtml } : {}),
+					message: msg,
+				},
 			]);
 		}
 		await ctx.onMessage?.(msg, allMessages);

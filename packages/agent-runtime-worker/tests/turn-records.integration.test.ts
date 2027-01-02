@@ -104,4 +104,108 @@ describe("turn records: dispatch (ADR-0047)", () => {
 		const mail = await db.collection("mailbox").findOne({ missionId });
 		expect(mail?.readBy).toEqual([agentId]);
 	});
+
+	async function interruptedTurn(
+		turnNumber: number,
+		mailIds: string[],
+		endedBy: { kind: string; detail?: string },
+		interruptions = 0,
+	) {
+		await db.collection("agentTurnStats").insertOne({
+			missionId,
+			agentId,
+			turnNumber,
+			status: "interrupted",
+			endedBy,
+			consumedMail: mailIds,
+			interruptions,
+			startedAt: new Date(),
+		});
+	}
+
+	it("continues an interrupted turn with its mail, under a new number", async () => {
+		const a = await post("the work");
+		await db
+			.collection("mailbox")
+			.updateOne({ id: a.id }, { $addToSet: { readBy: agentId } });
+		await interruptedTurn(3, [a.id], { kind: "crash" });
+		const records = createMongoTurnRecords(db, missionId);
+		expect(await records.interrupted(agentId)).toBe(3);
+		const result = await records.continueTurn(agentId, 3);
+		expect(result && "turn" in result ? result.turn : null).toMatchObject({
+			turnNumber: 4,
+			continuation: { continues: 3, interruptions: 1 },
+		});
+		if (!result || !("turn" in result)) throw new Error("not continued");
+		expect(result.turn.mail.map((m) => m.id)).toEqual([a.id]);
+		const old = await db
+			.collection("agentTurnStats")
+			.findOne({ missionId, agentId, turnNumber: 3 });
+		expect(old).toMatchObject({ status: "continued", continuedBy: 4 });
+		const next = await db
+			.collection("agentTurnStats")
+			.findOne({ missionId, agentId, turnNumber: 4 });
+		expect(next).toMatchObject({
+			status: "running",
+			continues: 3,
+			consumedMail: [a.id],
+			interruptions: 1,
+		});
+		expect(await records.interrupted(agentId)).toBeNull();
+	});
+
+	it("two callers continuing the same turn: one wins", async () => {
+		await interruptedTurn(0, [], { kind: "shutdown" });
+		const records = createMongoTurnRecords(db, missionId);
+		const results = await Promise.all([
+			records.continueTurn(agentId, 0),
+			records.continueTurn(agentId, 0),
+		]);
+		expect(results.filter((r) => r !== null)).toHaveLength(1);
+		expect(
+			await db
+				.collection("agentTurnStats")
+				.countDocuments({ missionId, status: "running" }),
+		).toBe(1);
+	});
+
+	it("fails the chain at the third interruption, and starts nothing", async () => {
+		await interruptedTurn(
+			7,
+			["m1"],
+			{ kind: "model-error", detail: "x: overloaded" },
+			2,
+		);
+		const result = await createMongoTurnRecords(db, missionId).continueTurn(
+			agentId,
+			7,
+		);
+		expect(result).toEqual({
+			failed: {
+				turnNumber: 7,
+				consumedMail: ["m1"],
+				endedBy: {
+					kind: "third-interruption",
+					detail: "model-error: x: overloaded",
+				},
+			},
+		});
+		expect(
+			await db
+				.collection("agentTurnStats")
+				.findOne({ missionId, turnNumber: 7 }),
+		).toMatchObject({ status: "failed", interruptions: 3 });
+		expect(
+			await db.collection("agentTurnStats").countDocuments({ missionId }),
+		).toBe(1);
+	});
+
+	it("does not count an unreadable history as an interruption", async () => {
+		await interruptedTurn(2, [], { kind: "history-unreadable" }, 2);
+		const result = await createMongoTurnRecords(db, missionId).continueTurn(
+			agentId,
+			2,
+		);
+		expect(result && "turn" in result).toBe(true);
+	});
 });

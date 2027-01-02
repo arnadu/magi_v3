@@ -249,6 +249,9 @@ export async function runOrchestrationLoop(
 	});
 
 	try {
+		// Turns left running by a process that is gone are interrupted; the
+		// first pass continues them, before any new mail (ADR-0047).
+		await config.statsCollector?.closeCrashed(teamConfig.mission.id);
 		await dispatcher.dispatchReady();
 		if (config.waitForMail) {
 			await runDaemonMode(config.waitForMail, dispatcher, maxRuns, signal);
@@ -310,7 +313,7 @@ async function runCliMode(
 			await dispatcher.dispatchReady();
 			continue;
 		}
-		if (await dispatcher.anyAgentHasUnreadMail()) {
+		if (await dispatcher.anyAgentHasWork()) {
 			await dispatcher.dispatchReady();
 			// Nothing started (maxRuns reached or every agent paused): stop.
 			if (dispatcher.active.size === 0) break;

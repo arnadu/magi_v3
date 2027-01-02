@@ -16,6 +16,7 @@ const PROMPTS_DIR = new URL("../prompts/", import.meta.url);
 
 export type PromptFile =
 	| "browse-agent.md"
+	| "continuation.md"
 	| "image-agent.md"
 	| "image-critique.md"
 	| "image-describe.md"

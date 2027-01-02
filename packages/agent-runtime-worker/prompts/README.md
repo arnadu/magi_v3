@@ -2,7 +2,8 @@
 
 The text MAGI itself sends to a model: the mission copilot's system prompt and
 starting mental map, the Research sub-agent, reflection, BrowseWeb's browser
-agent, the image description/OCR prompts, and the notes appended to every
+agent, the image description/OCR prompts, the note that starts a continued
+turn, and the notes appended to every
 agent's system prompt. A team's own agent prompts are not here — they live in
 its config YAML (`config/teams/`).
 

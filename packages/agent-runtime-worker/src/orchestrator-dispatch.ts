@@ -17,7 +17,11 @@ import {
 	type UserInput,
 } from "./orchestrator-setup.js";
 import { createErrorCooldown } from "./retry-backoff.js";
-import type { DispatchedTurn } from "./turn-records.js";
+import {
+	type DispatchedTurn,
+	type FailedChain,
+	MAX_INTERRUPTIONS,
+} from "./turn-records.js";
 import { turnStop } from "./turn-stop.js";
 import type { AgentIdentity } from "./workspace-manager.js";
 
@@ -49,7 +53,7 @@ export class Dispatcher {
 	// a step/budget gate for a later agent; two independent passes would ask
 	// that gate twice for one dispatch (caught by TC-4's "exactly 2 step
 	// calls"). A call that arrives mid-pass is coalesced into one more pass.
-	private dispatchInFlight = false;
+	private passInFlight: Promise<void> | undefined;
 	private dispatchAgainRequested = false;
 	private retryTimer: NodeJS.Timeout | undefined;
 
@@ -92,27 +96,44 @@ export class Dispatcher {
 		});
 	}
 
-	async dispatchReady(): Promise<void> {
-		if (this.dispatchInFlight) {
+	/**
+	 * Run dispatch passes until none was asked for meanwhile. A call made while
+	 * a pass runs asks for one more and waits for it: returning at once let the
+	 * CLI loop see no running agent and stop while that pass was still about to
+	 * start one.
+	 */
+	dispatchReady(): Promise<void> {
+		if (this.passInFlight) {
 			this.dispatchAgainRequested = true;
-			return;
+			return this.passInFlight;
 		}
-		this.dispatchInFlight = true;
-		try {
-			do {
-				this.dispatchAgainRequested = false;
-				await this.dispatchOnePass();
-			} while (this.dispatchAgainRequested);
-		} finally {
-			this.dispatchInFlight = false;
-		}
+		this.passInFlight = (async () => {
+			try {
+				do {
+					this.dispatchAgainRequested = false;
+					await this.dispatchOnePass();
+				} while (this.dispatchAgainRequested);
+			} finally {
+				this.passInFlight = undefined;
+			}
+		})();
+		return this.passInFlight;
 	}
 
-	async anyAgentHasUnreadMail(): Promise<boolean> {
+	/** Some agent has unread mail or an interrupted turn to continue. */
+	async anyAgentHasWork(): Promise<boolean> {
 		for (const agent of this.deps.config.teamConfig.agents) {
-			if (await this.deps.config.mailboxRepo.hasUnread(agent.id)) return true;
+			if (await this.hasWork(agent.id)) return true;
 		}
 		return false;
+	}
+
+	private async hasWork(agentId: string): Promise<boolean> {
+		const { config } = this.deps;
+		return (
+			(await config.turnRecords.interrupted(agentId)) !== null ||
+			(await config.mailboxRepo.hasUnread(agentId))
+		);
 	}
 
 	private get missionId(): string {
@@ -146,7 +167,7 @@ export class Dispatcher {
 	 */
 	private async checkIdle(): Promise<void> {
 		if (this.active.size > 0 || this.deps.signal?.aborted) return;
-		if (await this.anyAgentHasUnreadMail()) {
+		if (await this.anyAgentHasWork()) {
 			await this.dispatchReady();
 		} else {
 			this.deps.config.onIdle?.();
@@ -199,25 +220,65 @@ export class Dispatcher {
 
 	private async dispatchOnePass(): Promise<void> {
 		const { config, signal, maxRuns } = this.deps;
-		const { mailboxRepo } = config;
 		if (signal?.aborted) return;
 		await this.flushInputBuffer();
 		const off = await this.switchedOff();
 		for (const agent of config.teamConfig.agents) {
 			if (this.skips(agent, off)) continue;
 			if (this.runs >= maxRuns) break;
-			// No permits are taken for an agent with nothing to read.
-			if (!(await mailboxRepo.hasUnread(agent.id))) continue;
+			// No permits are taken for an agent with nothing to do.
+			if (!(await this.hasWork(agent.id))) continue;
 			if (!(await this.passGates(agent))) return;
-			// Re-check after yielding at the gates: the mail may have been read, a
-			// concurrent pass may have started the agent, or it may have been paused.
+			// Re-check after yielding at the gates: a concurrent pass may have
+			// started the agent, or it may have been paused. The turn records
+			// decide whether there is still something to start.
 			if (this.active.has(agent.id)) continue;
 			if ((await this.switchedOff()).has(agent.id)) continue;
-			// The turn record and its mail's read marks are one write (ADR-0047).
-			const turn = await config.turnRecords.dispatch(agent.id);
+			const turn = await this.nextTurn(agent.id);
 			if (!turn) continue;
 			this.startRun(agent, turn);
 		}
+	}
+
+	/**
+	 * The agent's next turn: the continuation of its interrupted turn if it
+	 * has one (its new mail waits for the next turn), else a turn with its
+	 * unread mail. Both are one write with the turn record (ADR-0047).
+	 */
+	private async nextTurn(agentId: string): Promise<DispatchedTurn | null> {
+		const { turnRecords } = this.deps.config;
+		const interrupted = await turnRecords.interrupted(agentId);
+		if (interrupted === null) return turnRecords.dispatch(agentId);
+		const result = await turnRecords.continueTurn(agentId, interrupted);
+		if (result === null) return null;
+		if ("turn" in result) return result.turn;
+		this.reportFailedChain(agentId, result.failed);
+		return turnRecords.dispatch(agentId);
+	}
+
+	/** A turn interrupted for the last time: failed, and the operator alerted. */
+	private reportFailedChain(agentId: string, failed: FailedChain): void {
+		const { config } = this.deps;
+		const message =
+			`Agent "${agentId}" was interrupted ${MAX_INTERRUPTIONS} times on the same work ` +
+			`(turn ${failed.turnNumber}, last: ${failed.endedBy.detail}); the turn is closed as ` +
+			`failed and its mail (${failed.consumedMail.join(", ") || "none"}) stays read. ` +
+			`Investigate with ReadAgentSessionDetail before deciding what to do with it.`;
+		console.error(`[orchestrator] ${message}`);
+		config.onAgentError?.(agentId, message);
+		config.anomalyRecorder
+			?.record({
+				missionId: this.missionId,
+				category: "agent-crash",
+				severity: "hard",
+				agentId,
+				message,
+			})
+			.catch((e: Error) =>
+				console.error(
+					`[orchestrator] failed to record the failed-chain anomaly { agentId: "${agentId}", turn: ${failed.turnNumber} }: ${e.message} — the alert is only in this log`,
+				),
+			);
 	}
 
 	/** Start one agent's turn without awaiting it. */

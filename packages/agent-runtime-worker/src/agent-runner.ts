@@ -31,6 +31,7 @@ import {
 	formatMessages,
 } from "./prompt.js";
 import type { AclPolicy, MagiTool } from "./tools.js";
+import { continuationTask } from "./turn-continuation.js";
 import type { DispatchedTurn } from "./turn-records.js";
 import { turnCloseFor } from "./turn-stop.js";
 import type { AgentIdentity } from "./workspace-manager.js";
@@ -250,13 +251,8 @@ export async function runAgent(
 	// Before reflection, so its model calls are counted in this turn.
 	await ctx.statsCollector?.startTurn(missionId, agentId, turn.turnNumber);
 	const makeOnLlmCall = createLlmCallHook(ctx, missionId, agentId);
-	const { state, previousMessages, reflectionTriggered } = await prepareTurn(
-		ctx,
-		agent,
-		missionId,
-		turn.turnNumber,
-		makeOnLlmCall,
-	);
+	const { state, history, previousMessages, reflectionTriggered } =
+		await prepareTurn(ctx, agent, missionId, turn.turnNumber, makeOnLlmCall);
 	if (reflectionTriggered) await ctx.statsCollector?.noteReflection(agentId);
 	const hooks = createTurnHooks(
 		ctx,
@@ -284,7 +280,9 @@ export async function runAgent(
 			state.mentalMapHtml,
 			ctx.teamConfig.mission.timezone,
 		);
-	const task = formatMessages(messages);
+	const task = turn.continuation
+		? continuationTask({ ...turn, continuation: turn.continuation }, history)
+		: formatMessages(messages);
 	if (process.env.DEBUG_SESSIONS === "1") {
 		printSessionDebug(
 			agentId,

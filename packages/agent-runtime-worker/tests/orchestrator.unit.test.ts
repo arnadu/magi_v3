@@ -204,6 +204,8 @@ function mailboxTurnRecords(
 			turnNumber++;
 			return { turnNumber, mail };
 		}),
+		interrupted: vi.fn(async () => null),
+		continueTurn: vi.fn(async () => null),
 	};
 }
 
@@ -942,6 +944,66 @@ describe("LLM-error cooldown (issue #55)", () => {
 		// waited for the cooldown.
 		expect(startedAt[1] - startedAt[0]).toBeGreaterThanOrEqual(140);
 	});
+
+	it("continues the turn a model error interrupted only when its cooldown ends (ADR-0047)", async () => {
+		const tc = makeTeamConfig(["agent-a"]);
+		const { repo } = makeMockMailbox({ "agent-a": ["task"] });
+		const base = mailboxTurnRecords(repo);
+		let interruptedTurn: number | null = null;
+		const continuation = {
+			turnNumber: 2,
+			mail: [],
+			continuation: {
+				continues: 1,
+				endedBy: { kind: "model-error" as const, detail: "m: overloaded" },
+				interruptions: 1,
+			},
+		};
+		const turnRecords = {
+			...base,
+			interrupted: vi.fn(async () => interruptedTurn),
+			continueTurn: vi.fn(async () => {
+				interruptedTurn = null;
+				return { turn: continuation };
+			}),
+		};
+		const ac = new AbortController();
+		const started: Array<{ at: number; turn: unknown }> = [];
+		const t0 = Date.now();
+		mockRunAgent.mockImplementation(
+			async (
+				_id: string,
+				turn: unknown,
+				ctx: { onMessage?: (m: unknown) => Promise<void> },
+			) => {
+				started.push({ at: Date.now() - t0, turn });
+				if (started.length === 1) {
+					await ctx.onMessage?.({
+						role: "assistant",
+						content: [],
+						stopReason: "error",
+						errorMessage: "overloaded",
+						timestamp: Date.now(),
+					});
+					// The runner closes such a turn as interrupted (turn-stop.ts).
+					interruptedTurn = 1;
+				} else ac.abort();
+			},
+		);
+		await runOrchestrationLoop(
+			buildConfig(tc, repo, {
+				turnRecords,
+				waitForMail: () => new Promise<void>((r) => setTimeout(r, 5)),
+				errorCooldownMs: () => 150,
+			}),
+			ac.signal,
+		);
+		expect(started).toHaveLength(2);
+		expect(started[1]?.turn).toBe(continuation);
+		expect(
+			(started[1]?.at ?? 0) - (started[0]?.at ?? 0),
+		).toBeGreaterThanOrEqual(140);
+	});
 });
 
 // ---------------------------------------------------------------------------
@@ -1034,6 +1096,8 @@ describe("dispatch through the turn records (ADR-0047)", () => {
 				repo.hasUnread.mockImplementation(async () => false);
 				return { turnNumber: 42, mail };
 			}),
+			interrupted: vi.fn(async () => null),
+			continueTurn: vi.fn(async () => null),
 		};
 		const turns: unknown[] = [];
 		mockRunAgent.mockImplementation(async (_id: string, turn: unknown) => {
@@ -1053,9 +1117,126 @@ describe("dispatch through the turn records (ADR-0047)", () => {
 				repo.hasUnread.mockImplementation(async () => false);
 				return null;
 			}),
+			interrupted: vi.fn(async () => null),
+			continueTurn: vi.fn(async () => null),
 		};
 		await runOrchestrationLoop(buildConfig(tc, repo, { turnRecords }));
 		expect(turnRecords.dispatch).toHaveBeenCalled();
 		expect(mockRunAgent).not.toHaveBeenCalled();
+	});
+});
+
+describe("continuing an interrupted turn (ADR-0047)", () => {
+	/** Turn records over the mock mailbox with one interrupted turn of agent-a. */
+	function withInterrupted(
+		repo: ReturnType<typeof makeMockMailbox>["repo"],
+		result: "continued" | "failed",
+	) {
+		const base = mailboxTurnRecords(repo);
+		let pending = true;
+		const continuation = {
+			turnNumber: 8,
+			mail: [],
+			continuation: {
+				continues: 7,
+				endedBy: { kind: "crash" as const },
+				interruptions: 1,
+			},
+		};
+		return {
+			...base,
+			interrupted: vi.fn(async (agentId: string) =>
+				pending && agentId === "agent-a" ? 7 : null,
+			),
+			continueTurn: vi.fn(async () => {
+				pending = false;
+				return result === "continued"
+					? { turn: continuation }
+					: {
+							failed: {
+								turnNumber: 7,
+								consumedMail: ["x1"],
+								endedBy: {
+									kind: "third-interruption" as const,
+									detail: "crash",
+								},
+							},
+						};
+			}),
+			continuation,
+		};
+	}
+
+	it("closes crashed turns before the first dispatch, then continues before new mail", async () => {
+		const tc = makeTeamConfig(["agent-a"]);
+		const { repo } = makeMockMailbox({ "agent-a": ["new mail"] });
+		const turnRecords = withInterrupted(repo, "continued");
+		const order: string[] = [];
+		const statsCollector = {
+			closeCrashed: vi.fn(async () => {
+				order.push("closeCrashed");
+				return 1;
+			}),
+		};
+		const turns: Array<{ turnNumber: number }> = [];
+		mockRunAgent.mockImplementation(
+			async (_id: string, turn: { turnNumber: number }) => {
+				order.push(`run ${turn.turnNumber}`);
+				turns.push(turn);
+			},
+		);
+		await runOrchestrationLoop(
+			buildConfig(tc, repo, {
+				turnRecords,
+				statsCollector: statsCollector as never,
+			}),
+		);
+		expect(order[0]).toBe("closeCrashed");
+		// The continuation first; the new mail waits for the next turn.
+		expect(turns[0]).toBe(turnRecords.continuation);
+		expect(turns[1]?.turnNumber).toBe(1);
+	});
+
+	it("does not continue a paused agent", async () => {
+		const tc = makeTeamConfig(["agent-a"]);
+		const { repo } = makeMockMailbox({});
+		const turnRecords = withInterrupted(repo, "continued");
+		await runOrchestrationLoop(
+			buildConfig(tc, repo, {
+				turnRecords,
+				inactiveAgents: async () => new Set(["agent-a"]),
+			}),
+		);
+		expect(turnRecords.continueTurn).not.toHaveBeenCalled();
+		expect(mockRunAgent).not.toHaveBeenCalled();
+	});
+
+	it("alerts at the third interruption and starts the agent's new mail", async () => {
+		const tc = makeTeamConfig(["agent-a"]);
+		const { repo } = makeMockMailbox({ "agent-a": ["new mail"] });
+		const turnRecords = withInterrupted(repo, "failed");
+		const anomalyRecorder = makeMockAnomalyRecorder();
+		const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+		const turns: Array<{ turnNumber: number }> = [];
+		mockRunAgent.mockImplementation(
+			async (_id: string, turn: { turnNumber: number }) => {
+				turns.push(turn);
+			},
+		);
+		await runOrchestrationLoop(
+			buildConfig(tc, repo, { turnRecords, anomalyRecorder }),
+		);
+		errSpy.mockRestore();
+		expect(anomalyRecorder.record).toHaveBeenCalledWith(
+			expect.objectContaining({
+				category: "agent-crash",
+				severity: "hard",
+				agentId: "agent-a",
+				message: expect.stringContaining("x1"),
+			}),
+		);
+		expect(turns).toHaveLength(1);
+		expect(turns[0]).toMatchObject({ turnNumber: 1 });
+		expect(turns[0]).not.toHaveProperty("continuation");
 	});
 });

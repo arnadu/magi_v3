@@ -238,6 +238,7 @@ export const COMPONENTS: readonly Component<ComponentId>[] = [
 			"turn-stop.ts",
 			"mongo-transaction.ts",
 			"turn-records.ts",
+			"turn-continuation.ts",
 			"usage.ts",
 			"mental-map*",
 			"skills.ts",

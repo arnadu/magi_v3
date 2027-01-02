@@ -46,6 +46,7 @@ describe("loadPrompt", () => {
 	it("has a file for every prompt name, and a name for every prompt file", () => {
 		const names: PromptFile[] = [
 			"browse-agent.md",
+			"continuation.md",
 			"image-agent.md",
 			"image-critique.md",
 			"image-describe.md",

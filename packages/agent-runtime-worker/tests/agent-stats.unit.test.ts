@@ -56,6 +56,27 @@ describe("StatsCollector", () => {
 		) as AgentTurnStats | undefined;
 	}
 
+	it("closeCrashed interrupts every turn left running in the mission, counting each cost once", async () => {
+		await collector.startTurn(MISSION, "a", 0);
+		await collector.recordLlmCall("a", {
+			inputTokens: 1,
+			outputTokens: 1,
+			cacheReadTokens: 0,
+			cacheWriteTokens: 0,
+			costUsd: 0.5,
+		});
+		await collector.startTurn(MISSION, "b", 3);
+		const fresh = new StatsCollector(repo);
+		expect(await fresh.closeCrashed(MISSION)).toBe(2);
+		expect(turnDoc(0, "a")).toMatchObject({
+			status: "interrupted",
+			endedBy: { kind: "crash" },
+		});
+		expect(turnDoc(3, "b")?.status).toBe("interrupted");
+		expect(await fresh.closeCrashed(MISSION)).toBe(0);
+		expect((await repo.loadMission(MISSION, "a"))?.lifetimeCostUsd).toBe(0.5);
+	});
+
 	it("writes a running turn doc on startTurn", async () => {
 		await collector.startTurn(MISSION, AGENT, 0);
 		const doc = turnDoc();

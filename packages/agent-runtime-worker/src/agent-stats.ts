@@ -188,6 +188,27 @@ export class StatsCollector {
 		);
 	}
 
+	/**
+	 * At startup, before the first dispatch: every turn still `running` was
+	 * left by a process that is gone (the pid lock guarantees it), so it is
+	 * closed as interrupted by a crash, to be continued (ADR-0047).
+	 */
+	async closeCrashed(missionId: string): Promise<number> {
+		const stale = await this.repo.listRunningInMission(missionId);
+		for (const key of stale) {
+			await this.repo.closeTurn(key, {
+				status: "interrupted",
+				endedBy: { kind: "crash", detail: "its process ended mid-turn" },
+			});
+		}
+		if (stale.length > 0) {
+			console.warn(
+				`[agent-stats] closed ${stale.length} turn(s) left running in ${missionId} as interrupted, to be continued`,
+			);
+		}
+		return stale.length;
+	}
+
 	/** The running turn began by reflecting on the previous session. */
 	async noteReflection(agentId: string): Promise<void> {
 		await this.write(agentId, "mark the turn as reflected", (k) =>
