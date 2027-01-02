@@ -559,3 +559,16 @@ def test_a_briefing_written_at_an_older_commit_says_how_to_read_the_code_it_show
     w.run([{**ITEM, "id": "cs-2", "commit": "a" * 40}])
     assert w.calls[1]["briefing"].startswith("The repository is at a later commit than this briefing")
     assert "git show aaaaaaaaaaaa:<path>" in w.calls[1]["briefing"]
+
+
+def test_each_investigation_of_an_item_has_its_own_call_id(w):
+    """A restarted run asks the same investigation under the same name (ADR-0047): the first and
+    the re-check must differ, and both pass the Tool API's call-id rule."""
+    import re as _re
+    w.kind("alert")
+    out, _ = w.run([ITEM], recheck=EVERY)
+    ids = [c["call_id"] for c in w.calls]
+    assert len(ids) == 2 and ids[0] != ids[1]
+    assert all(_re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", i) for i in ids)
+    again, _ = w.run([ITEM], recheck=EVERY)
+    assert [c["call_id"] for c in w.calls[2:]] == ids

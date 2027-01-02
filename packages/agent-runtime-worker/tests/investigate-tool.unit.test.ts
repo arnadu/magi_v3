@@ -8,6 +8,7 @@ import { join } from "node:path";
 import type { AssistantMessage, Context } from "@mariozechner/pi-ai";
 import { Type } from "@sinclair/typebox";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { SubAgentStep } from "../src/conversation-repository.js";
 import { CLAUDE_SONNET } from "../src/models.js";
 import {
 	createInvestigateTool,
@@ -352,6 +353,89 @@ describe("Investigate", () => {
 		});
 		expect(r.isError).toBe(true);
 		expect(contexts).toHaveLength(0);
+	});
+});
+
+describe("Investigate continued from its stored steps (ADR-0047 §4)", () => {
+	const call = (id: string, at: number) =>
+		({
+			...reply(""),
+			content: [
+				{ type: "toolCall", id, name: "Bash", arguments: { command: "ls" } },
+			],
+			stopReason: "toolUse",
+			timestamp: at,
+			usage: {
+				...reply("").usage,
+				cost: { ...reply("").usage.cost, total: 0.02 },
+			},
+		}) as AssistantMessage;
+	const stored = (commit = COMMIT): SubAgentStep[] => [
+		{
+			message: { role: "user", content: "the task", timestamp: 1_000 },
+			subAgent: {
+				tool: "Investigate",
+				reference: { name: "magi-v3", commit },
+			},
+		},
+		{ message: call("c1", 2_000) },
+		{
+			message: {
+				role: "toolResult",
+				toolCallId: "c1",
+				toolName: "Bash",
+				content: [{ type: "text", text: "a.ts" }],
+				isError: false,
+				timestamp: 3_000,
+			},
+		},
+		{ message: call("c2", 4_000) },
+	];
+	const args = {
+		question: "Q?",
+		answer_schema: SCHEMA,
+		reference: "magi-v3",
+		max_turns: 5,
+	};
+
+	it("resumes after its last step, with a lost result for the cut-off call and its turns already counted", async () => {
+		const { tool, contexts, steps } = setup([ok]);
+		const r = await tool.continueFrom?.("t1", args, stored());
+		const out = JSON.parse((r?.content[0] as { text: string }).text);
+		expect(out.continued).toBe(true);
+		expect(out.turns).toBe(3);
+		expect(out.cost_usd).toBeGreaterThanOrEqual(0.04);
+		expect(contexts).toHaveLength(1);
+		const sent = contexts[0].messages;
+		expect(sent[0]).toMatchObject({ role: "user", content: "the task" });
+		const lost = sent.find(
+			(m) => m.role === "toolResult" && m.toolCallId === "c2",
+		);
+		expect(JSON.stringify(lost)).toContain("Tool result was lost");
+		expect(JSON.stringify(sent.at(-1))).toContain("interrupted");
+		expect(contexts[0].systemPrompt).toContain("5 turns");
+		expect(steps.some((s) => s.msg.role === "toolResult")).toBe(true);
+		expect(steps.every((s) => s.start === undefined)).toBe(true);
+	});
+
+	it("answers from a stored final answer without a model call", async () => {
+		const { tool, contexts } = setup([ok]);
+		const done = [...stored().slice(0, 3), { message: reply(ok) }];
+		const r = await tool.continueFrom?.("t1", args, done);
+		expect(r?.isError).toBeFalsy();
+		const out = JSON.parse((r?.content[0] as { text: string }).text);
+		expect(out.answer.verdict).toBe("false-positive");
+		expect(contexts).toHaveLength(0);
+	});
+
+	it("starts over, and says why, when the reference copy moved to another commit", async () => {
+		const { tool, contexts, steps } = setup([ok]);
+		const r = await tool.continueFrom?.("t1", args, stored("b".repeat(40)));
+		const out = JSON.parse((r?.content[0] as { text: string }).text);
+		expect(out.restarted).toMatch(/moved from b+ to a+/);
+		expect(out.turns).toBe(1);
+		expect(contexts[0].messages).toHaveLength(1);
+		expect(steps[0].start?.reference?.commit).toBe(COMMIT);
 	});
 });
 

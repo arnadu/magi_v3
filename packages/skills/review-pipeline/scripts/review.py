@@ -334,7 +334,8 @@ def _review_item(item, kind, ref, investigate, budget, recheck: bool) -> tuple:
         if usd:
             extra["max_usd"] = usd
         out = investigate(question=question, answer_schema=kind.schema, skill_file=kind.skill,
-                          briefing=briefing, reference=ref.name, **extra)
+                          briefing=briefing, reference=ref.name,
+                          call_id=call_id_of(iid, ref.commit, stage), **extra)
         if out.get("incomplete"):
             inc = out["incomplete"]
             raise Incomplete(f"{stage} ran out of {inc.get('reason')}: {inc.get('note', '')}",
@@ -397,6 +398,13 @@ def refused(e: Exception, budget: Budget) -> bool:
     budget.halted = "spend cap"
     budget.stopped = budget.halted
     return True
+
+
+def call_id_of(iid: str, commit: str | None, stage: str) -> str:
+    """The name of one investigation within the run: a run restarted after a crash asks it again
+    under the same name, and the Tool API continues it or returns its answer at no cost."""
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", str(iid))[:80]
+    return f"{safe}:{(commit or 'none')[:12]}:{re.sub(r'[^a-z-]', '_', stage)[:20]}"
 
 
 def briefing_of(item: dict, ref) -> str:

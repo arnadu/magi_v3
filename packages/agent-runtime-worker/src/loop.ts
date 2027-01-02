@@ -271,12 +271,18 @@ async function runToolCalls(
 	const toolCalls = answer.content.filter((c) => c.type === "toolCall");
 	if (toolCalls.length === 0) return false;
 	for (const block of toolCalls) {
+		const abortedBefore = config.signal?.aborted ?? false;
 		const executed = await executeToolCall(
 			config.tools,
 			block,
 			config.signal,
 			config.toolTimeoutMs ?? 120_000,
 		);
+		// Cut off by the run's own abort (shutdown, wall clock, operator): its
+		// result is not stored, so the call stays open for the turn's
+		// continuation to finish it (a sub-agent continues from its steps) or
+		// to mark it lost (ADR-0047 §4). A call that never started says so.
+		if (!abortedBefore && config.signal?.aborted) continue;
 		const repeatedFailures = consecutiveIdenticalFailures(messages, executed);
 		const toolResult = withRepeatNote(executed, repeatedFailures);
 		await push(toolResult);

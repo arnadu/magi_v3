@@ -9,6 +9,7 @@ import {
 import {
 	buildTurnTools,
 	createTurnHooks,
+	openTurnState,
 	prepareTurn,
 	runWithRecovery,
 } from "./agent-runner-turn.js";
@@ -31,7 +32,7 @@ import {
 	formatMessages,
 } from "./prompt.js";
 import type { AclPolicy, MagiTool } from "./tools.js";
-import { continuationTask } from "./turn-continuation.js";
+import { continuationTask, finishSubAgents } from "./turn-continuation.js";
 import type { DispatchedTurn } from "./turn-records.js";
 import { turnCloseFor } from "./turn-stop.js";
 import type { AgentIdentity } from "./workspace-manager.js";
@@ -236,24 +237,22 @@ export async function forceCompactSession(
  * The agent uses its private workdir and all file tool operations are checked
  * against its permittedPaths (ACL enforcement).
  */
-export async function runAgent(
-	agentId: string,
-	turn: DispatchedTurn,
+/**
+ * A turn's state, hooks and tools, its interrupted sub-agents finished when it
+ * continues one, and its history loaded (reflection first when due).
+ */
+async function setUpTurn(
 	ctx: AgentRunContext,
-	signal?: AbortSignal,
-): Promise<void> {
-	const agent = ctx.teamConfig.agents.find((a) => a.id === agentId);
-	if (!agent) throw new Error(`Agent "${agentId}" not found in team config`);
-	const missionId = ctx.teamConfig.mission.id;
-	const { workdir, sharedDir } = ctx.identity;
-	const messages = turn.mail;
-
+	agent: TeamConfig["agents"][number],
+	missionId: string,
+	turn: DispatchedTurn,
+	signal: AbortSignal | undefined,
+) {
+	const agentId = agent.id;
 	// Before reflection, so its model calls are counted in this turn.
 	await ctx.statsCollector?.startTurn(missionId, agentId, turn.turnNumber);
 	const makeOnLlmCall = createLlmCallHook(ctx, missionId, agentId);
-	const { state, history, previousMessages, reflectionTriggered } =
-		await prepareTurn(ctx, agent, missionId, turn.turnNumber, makeOnLlmCall);
-	if (reflectionTriggered) await ctx.statsCollector?.noteReflection(agentId);
+	const state = await openTurnState(ctx, agent, missionId, turn.turnNumber);
 	const hooks = createTurnHooks(
 		ctx,
 		agent,
@@ -270,6 +269,40 @@ export async function runAgent(
 		state,
 		hooks,
 	);
+	// Before the history is repaired: an interrupted sub-agent is finished
+	// from its stored steps, not given a lost result (ADR-0047 §4).
+	if (turn.continuation)
+		await finishSubAgents(
+			ctx,
+			{ agentId, missionId, oldTurn: turn.continuation.continues },
+			tools,
+			signal,
+		);
+	const { history, previousMessages, reflectionTriggered } = await prepareTurn(
+		ctx,
+		agent,
+		missionId,
+		state,
+		makeOnLlmCall,
+	);
+	if (reflectionTriggered) await ctx.statsCollector?.noteReflection(agentId);
+	return { state, hooks, tools, closeBrowser, history, previousMessages };
+}
+
+export async function runAgent(
+	agentId: string,
+	turn: DispatchedTurn,
+	ctx: AgentRunContext,
+	signal?: AbortSignal,
+): Promise<void> {
+	const agent = ctx.teamConfig.agents.find((a) => a.id === agentId);
+	if (!agent) throw new Error(`Agent "${agentId}" not found in team config`);
+	const missionId = ctx.teamConfig.mission.id;
+	const { workdir, sharedDir } = ctx.identity;
+	const messages = turn.mail;
+
+	const { state, hooks, tools, closeBrowser, history, previousMessages } =
+		await setUpTurn(ctx, agent, missionId, turn, signal);
 
 	// The system prompt is static per agent and session (cacheable); the mental
 	// map and the current time go in the dynamic context, re-read on every

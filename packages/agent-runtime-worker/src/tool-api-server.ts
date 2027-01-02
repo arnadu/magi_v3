@@ -38,8 +38,9 @@ import {
 	type IncomingMessage,
 	type ServerResponse,
 } from "node:http";
-import type { EntryTag, TeamConfig } from "@magi/agent-config";
+import type { EntryTag, SubAgentStart, TeamConfig } from "@magi/agent-config";
 import type { Message, Model } from "@mariozechner/pi-ai";
+import type { SubAgentStep } from "./conversation-repository.js";
 import { eventCostUsd, type LlmCallMeter } from "./llm-meter.js";
 import type { MailboxRepository } from "./mailbox.js";
 import { createMailboxTools } from "./mailbox.js";
@@ -59,6 +60,7 @@ import {
 	type SecurityAlertsClient,
 } from "./tools/security-alerts.js";
 import type { SubAgentHooks } from "./tools/sub-agent-hooks.js";
+import { runOrContinue } from "./tools/sub-agent-resume.js";
 import type { AclPolicy, MagiTool } from "./tools.js";
 import type { AgentIdentity } from "./workspace-manager.js";
 
@@ -89,10 +91,26 @@ export function toolTimeoutMs(
  * AbortSignal used to hold the request open forever and the documented 504 never happened,
  * audit TA2).
  */
+function sendJson(res: ServerResponse, status: number, body: unknown): void {
+	res.writeHead(status, { "Content-Type": "application/json" });
+	res.end(JSON.stringify(body));
+}
+
+/** A job's name for its call: the header's value, prefixed; none without one. */
+function jobCallId(
+	header: string | string[] | undefined,
+): string | undefined | "invalid" {
+	if (header === undefined) return undefined;
+	if (typeof header !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(header))
+		return "invalid";
+	return `jobcall:${header}`;
+}
+
 async function executeWithTimeout(
 	tool: MagiTool,
 	callId: string,
 	args: Record<string, unknown>,
+	steps: SubAgentStep[],
 ): Promise<
 	| { result: Awaited<ReturnType<MagiTool["execute"]>> }
 	| { failure: "timeout" }
@@ -111,7 +129,7 @@ async function executeWithTimeout(
 	});
 	try {
 		const outcome = await Promise.race([
-			tool.execute(callId, args, ac.signal),
+			runOrContinue(tool, callId, args, steps, ac.signal),
 			timeout,
 		]);
 		if (outcome === "timeout") return { failure: "timeout" };
@@ -148,7 +166,14 @@ export interface ToolApiSpend {
 		jobId: string,
 		toolUseId: string,
 		msg: Message,
+		start?: SubAgentStart,
 	) => Promise<void>;
+	/** The stored steps of a job's sub-agent call, to continue it (ADR-0047 §4). */
+	loadSteps: (
+		agentId: string,
+		jobId: string,
+		toolUseId: string,
+	) => Promise<SubAgentStep[]>;
 }
 
 /**
@@ -164,8 +189,8 @@ export function jobSubAgentHooks(
 ): SubAgentHooks {
 	return {
 		costOf: (event) => eventCostUsd(event, loopModel),
-		onMessage: (toolUseId, msg) =>
-			spend.recordStep(agentId, jobId, toolUseId, msg),
+		onMessage: (toolUseId, msg, start) =>
+			spend.recordStep(agentId, jobId, toolUseId, msg, start),
 		onLlmCall: spend.meterFor(agentId),
 		beforeLlmCall: async () => {
 			const refused = await spend.refusal(agentId);
@@ -266,16 +291,14 @@ export class ToolApiServer {
 	): Promise<void> {
 		// Only POST is valid.
 		if (req.method !== "POST") {
-			res.writeHead(405, { "Content-Type": "application/json" });
-			res.end(JSON.stringify({ error: "method not allowed" }));
+			sendJson(res, 405, { error: "method not allowed" });
 			return;
 		}
 
 		// Parse URL: /tools/<name>
 		const match = (req.url ?? "").match(/^\/tools\/([^/?]+)/);
 		if (!match) {
-			res.writeHead(404, { "Content-Type": "application/json" });
-			res.end(JSON.stringify({ error: "not found — use /tools/<name>" }));
+			sendJson(res, 404, { error: "not found — use /tools/<name>" });
 			return;
 		}
 		const toolName = decodeURIComponent(match[1]);
@@ -286,10 +309,17 @@ export class ToolApiServer {
 		const rawToken = tokenMatch?.[1] ?? "";
 		const ctx = this.tokens.get(rawToken);
 		if (!ctx) {
-			res.writeHead(401, { "Content-Type": "application/json" });
-			res.end(
-				JSON.stringify({ error: "unauthorized — invalid or expired token" }),
-			);
+			sendJson(res, 401, { error: "unauthorized — invalid or expired token" });
+			return;
+		}
+
+		// A job may name its call, so a repeated call (the job restarted after a
+		// crash) continues the sub-agent of the first one (ADR-0047 §4).
+		const callName = jobCallId(req.headers["x-magi-call-id"]);
+		if (callName === "invalid") {
+			sendJson(res, 400, {
+				error: "X-Magi-Call-Id must be 1-128 of A-Z a-z 0-9 . _ : -",
+			});
 			return;
 		}
 
@@ -298,8 +328,7 @@ export class ToolApiServer {
 		try {
 			params = await readJson(req);
 		} catch {
-			res.writeHead(400, { "Content-Type": "application/json" });
-			res.end(JSON.stringify({ error: "invalid JSON body" }));
+			sendJson(res, 400, { error: "invalid JSON body" });
 			return;
 		}
 
@@ -309,12 +338,9 @@ export class ToolApiServer {
 			? await this.spend.refusal(ctx.acl.agentId)
 			: null;
 		if (refused) {
-			res.writeHead(503, { "Content-Type": "application/json" });
-			res.end(
-				JSON.stringify({
-					error: `tool ${toolName} refused: ${refused}; retry after the cap is raised`,
-				}),
-			);
+			sendJson(res, 503, {
+				error: `tool ${toolName} refused: ${refused}; retry after the cap is raised`,
+			});
 			return;
 		}
 
@@ -327,48 +353,43 @@ export class ToolApiServer {
 					jobSubAgentHooks(this.spend, ctx.acl.agentId, ctx.jobId, this.model),
 			) ?? null;
 		if (!tool) {
-			res.writeHead(404, { "Content-Type": "application/json" });
-			res.end(JSON.stringify({ error: `unknown tool: ${toolName}` }));
+			sendJson(res, 404, { error: `unknown tool: ${toolName}` });
 			return;
 		}
 
 		// Background-job scripts send whatever JSON they built; hold them to the
 		// same schema the LLM is held to (LP2/MB1) instead of letting a wrong
 		// shape throw inside the tool as a 500.
-		const callId = randomUUID();
+		const callId = callName ?? randomUUID();
 		const checked = checkToolArguments(tool, {
 			id: callId,
 			name: toolName,
 			arguments: params,
 		});
 		if (!checked.ok) {
-			res.writeHead(400, { "Content-Type": "application/json" });
-			res.end(JSON.stringify({ error: checked.message }));
+			sendJson(res, 400, { error: checked.message });
 			return;
 		}
 
-		const run = await executeWithTimeout(tool, callId, checked.args);
+		// Value matches only, scoped to this job, its agent and the mission.
+		const steps = callName
+			? await this.spend.loadSteps(ctx.acl.agentId, ctx.jobId, callId)
+			: [];
+		const run = await executeWithTimeout(tool, callId, checked.args, steps);
 		if ("failure" in run) {
 			const timedOut = run.failure === "timeout";
-			res.writeHead(timedOut ? 504 : 500, {
-				"Content-Type": "application/json",
-			});
-			res.end(
-				JSON.stringify({
-					error: timedOut ? `tool ${toolName} timed out` : run.error,
-				}),
-			);
+			const error = timedOut ? `tool ${toolName} timed out` : run.error;
+			sendJson(res, timedOut ? 504 : 500, { error });
 			return;
 		}
 		const { result } = run;
-
-		res.writeHead(200, { "Content-Type": "application/json" });
-		if (result.isError) {
-			const text = result.content.map((c) => c.text).join("");
-			res.end(JSON.stringify({ error: text }));
-		} else {
-			res.end(JSON.stringify({ result: { content: result.content } }));
-		}
+		sendJson(
+			res,
+			200,
+			result.isError
+				? { error: result.content.map((c) => c.text).join("") }
+				: { result: { content: result.content } },
+		);
 	}
 
 	// ---------------------------------------------------------------------------

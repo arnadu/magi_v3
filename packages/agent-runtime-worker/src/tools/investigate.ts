@@ -16,10 +16,12 @@
 import {
 	PLATFORM_REFERENCE_NAME_RE,
 	PLATFORM_TASK_ROOT,
+	type SubAgentStart,
 } from "@magi/agent-config";
 import type { AssistantMessage, Message, Model } from "@mariozechner/pi-ai";
 import { Type } from "@sinclair/typebox";
 import { Ajv, type ErrorObject, type ValidateFunction } from "ajv";
+import type { SubAgentStep } from "../conversation-repository.js";
 import type { LlmCallMeter } from "../llm-meter.js";
 import { type CompleteFn, runInnerLoop, type WindDownReason } from "../loop.js";
 import { loadPrompt } from "../prompts.js";
@@ -33,6 +35,7 @@ import {
 } from "../tools.js";
 import { containResearchPaths } from "./research.js";
 import type { SubAgentHooks } from "./sub-agent-hooks.js";
+import { CONTINUE_NOTE, type Resume, resumeFrom } from "./sub-agent-resume.js";
 
 /** Model calls one investigation may make (its shell calls included) before it must answer. */
 export const INVESTIGATE_DEFAULT_TURNS = 15;
@@ -367,22 +370,33 @@ async function investigate(
 		spentUsd: () => number;
 	},
 	validate: ValidateFunction,
+	/** Continuing from stored steps: its budgets count what they already used. */
+	resume?: Resume,
 ): Promise<Outcome> {
-	const first = await runInnerLoop({
-		...common,
-		task,
-		tools: [shell],
-		maxTurns: budget.maxTurns,
-		finalStep: {
-			timeBudgetMs: budget.timeBudgetMs,
-			costBudgetUsd: budget.maxUsd,
-			spentUsd: budget.spentUsd,
-			notice: (reason) =>
-				loadPrompt("investigate-final-step.md", {
-					budget: budgetSpent(reason, budget),
-				}),
-		},
-	});
+	const used = resume ?? { turnsUsed: 0, msUsed: 0, usdUsed: 0 };
+	const first: {
+		messages: Message[];
+		turnCount: number;
+		windDown?: WindDownReason;
+	} = resume?.finished
+		? { messages: resume.messages, turnCount: 0 }
+		: await runInnerLoop({
+				...common,
+				...(resume ? { previousMessages: resume.messages } : {}),
+				task: resume ? CONTINUE_NOTE : task,
+				tools: [shell],
+				maxTurns: Math.max(1, budget.maxTurns - used.turnsUsed),
+				finalStep: {
+					timeBudgetMs: Math.max(0, budget.timeBudgetMs - used.msUsed),
+					costBudgetUsd: budget.maxUsd,
+					spentUsd: () => used.usdUsed + budget.spentUsd(),
+					notice: (reason) =>
+						loadPrompt("investigate-final-step.md", {
+							budget: budgetSpent(reason, budget),
+						}),
+				},
+			});
+	const turns = used.turnsUsed + first.turnCount;
 	const failed = callFailure(first.messages);
 	if (failed) return { error: failed };
 	const text = finalText(first.messages);
@@ -392,14 +406,13 @@ async function investigate(
 				note: textBeforeAnswer(text) || "(no explanation given)",
 			}
 		: undefined;
-	const done = (answer: unknown, turns: number): Outcome => ({
+	const done = (answer: unknown, turnCount: number): Outcome => ({
 		answer,
-		turns,
+		turns: turnCount,
 		...(incomplete ? { incomplete } : {}),
 	});
 	let answer = extractJson(text);
-	if (answer !== undefined && validate(answer))
-		return done(answer, first.turnCount);
+	if (answer !== undefined && validate(answer)) return done(answer, turns);
 	const why =
 		answer === undefined
 			? "no JSON value was found"
@@ -415,10 +428,31 @@ async function investigate(
 	if (repairFailed) return { error: repairFailed };
 	answer = extractJson(finalText(repair.messages));
 	if (answer !== undefined && validate(answer))
-		return done(answer, first.turnCount + repair.turnCount);
+		return done(answer, turns + repair.turnCount);
 	return {
 		error: `the answer did not match the schema after one repair (${answer === undefined ? "no JSON value" : describeErrors(validate.errors)}). Narrow the question or simplify the schema.`,
 	};
+}
+
+/**
+ * Why continuing is not possible: the stored steps read a commit the
+ * reference copy has moved past, so they describe other code.
+ */
+function movedReference(
+	resume: Resume | undefined,
+	ref: Prepared["reference"],
+): string | undefined {
+	const was = resume?.start?.reference?.commit;
+	if (!resume || !ref || !was || was === ref.commit) return undefined;
+	return `the reference copy moved from ${was} to ${ref.commit} since the interrupted investigation, so it started over`;
+}
+
+function continuedFields(
+	resume: Resume | undefined,
+	restarted: string | undefined,
+): { continued?: true; restarted?: string } {
+	if (restarted) return { restarted };
+	return resume ? { continued: true } : {};
 }
 
 export function createInvestigateTool(
@@ -429,6 +463,75 @@ export function createInvestigateTool(
 	// First error only: collecting every error of a large hostile value can exhaust memory.
 	const ajv = new Ajv({ strict: false });
 	const shell = opts.shell ?? createBashTool(opts.workdir, acl);
+
+	/** One investigation, fresh or continued from its stored steps (ADR-0047 §4). */
+	const run = async (
+		id: string,
+		args: Args,
+		signal: AbortSignal | undefined,
+		steps?: SubAgentStep[],
+	): Promise<ToolResult> => {
+		const p = await prepare(args, acl, ajv, shell, signal);
+		if ("error" in p) return err(`Investigate: ${p.error}`);
+		const ref = p.reference;
+		const stored = steps ? resumeFrom(steps) : undefined;
+		const restarted = movedReference(stored, ref);
+		const resume = restarted ? undefined : stored;
+		const maxTurns = args.max_turns ?? INVESTIGATE_DEFAULT_TURNS;
+		const timeBudgetMs = opts.timeBudgetMs ?? INVESTIGATE_TIME_BUDGET_MS;
+		const systemPrompt = loadPrompt("investigate.md", {
+			skill: p.skill || NO_SKILL,
+			turns: String(maxTurns),
+			minutes: String(Math.max(1, Math.round(timeBudgetMs / 60_000))),
+		});
+		const { hooks } = opts;
+		for (const lost of resume?.lost ?? []) await hooks.onMessage(id, lost);
+		const start: SubAgentStart = {
+			tool: "Investigate",
+			...(ref ? { reference: { name: ref.name, commit: ref.commit } } : {}),
+		};
+		let marked = resume !== undefined;
+		const spend = spendCounter(hooks);
+		const outcome = await investigate(
+			{
+				model,
+				getSystemPrompt: () => systemPrompt,
+				signal,
+				onMessage: async (msg: Message) => {
+					await hooks.onMessage(id, msg, marked ? undefined : start);
+					marked = true;
+				},
+				onLlmCall: spend.meter,
+				beforeLlmCall: hooks.beforeLlmCall,
+				completeFn: opts.completeFn,
+			},
+			buildTask(p, args.answer_schema),
+			shell,
+			{
+				maxTurns,
+				timeBudgetMs,
+				maxUsd: args.max_usd ?? INVESTIGATE_DEFAULT_MAX_USD,
+				spentUsd: spend.total,
+			},
+			p.validate,
+			resume,
+		);
+		const costUsd = roundUsd((resume?.usdUsed ?? 0) + spend.total());
+		// The cost travels with an error too: a caller keeping a budget counts it.
+		if ("error" in outcome)
+			return err(`Investigate: ${outcome.error} (cost_usd ${costUsd})`);
+		const result = {
+			answer: outcome.answer,
+			reference: ref ? { name: ref.name, commit: ref.commit } : null,
+			turns: outcome.turns,
+			cost_usd: costUsd,
+			...(outcome.incomplete ? { incomplete: outcome.incomplete } : {}),
+			...continuedFields(resume, restarted),
+		};
+		return {
+			content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
+		};
+	};
 
 	return {
 		name: "Investigate",
@@ -441,54 +544,8 @@ export function createInvestigateTool(
 		parameters: PARAMS,
 		maxRuntimeMs: () => INVESTIGATE_MAX_RUNTIME_MS,
 
-		async execute(id, rawArgs, signal) {
-			const args = rawArgs as Args;
-			const p = await prepare(args, acl, ajv, shell, signal);
-			if ("error" in p) return err(`Investigate: ${p.error}`);
-			const maxTurns = args.max_turns ?? INVESTIGATE_DEFAULT_TURNS;
-			const timeBudgetMs = opts.timeBudgetMs ?? INVESTIGATE_TIME_BUDGET_MS;
-			const systemPrompt = loadPrompt("investigate.md", {
-				skill: p.skill || NO_SKILL,
-				turns: String(maxTurns),
-				minutes: String(Math.max(1, Math.round(timeBudgetMs / 60_000))),
-			});
-			const { hooks } = opts;
-			const spend = spendCounter(hooks);
-			const outcome = await investigate(
-				{
-					model,
-					getSystemPrompt: () => systemPrompt,
-					signal,
-					onMessage: async (msg: Message) => hooks.onMessage(id, msg),
-					onLlmCall: spend.meter,
-					beforeLlmCall: hooks.beforeLlmCall,
-					completeFn: opts.completeFn,
-				},
-				buildTask(p, args.answer_schema),
-				shell,
-				{
-					maxTurns,
-					timeBudgetMs,
-					maxUsd: args.max_usd ?? INVESTIGATE_DEFAULT_MAX_USD,
-					spentUsd: spend.total,
-				},
-				p.validate,
-			);
-			const costUsd = roundUsd(spend.total());
-			// The cost travels with an error too: a caller keeping a budget counts it.
-			if ("error" in outcome)
-				return err(`Investigate: ${outcome.error} (cost_usd ${costUsd})`);
-			const ref = p.reference;
-			const result = {
-				answer: outcome.answer,
-				reference: ref ? { name: ref.name, commit: ref.commit } : null,
-				turns: outcome.turns,
-				cost_usd: costUsd,
-				...(outcome.incomplete ? { incomplete: outcome.incomplete } : {}),
-			};
-			return {
-				content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
-			};
-		},
+		execute: (id, rawArgs, signal) => run(id, rawArgs as Args, signal),
+		continueFrom: (id, rawArgs, steps, signal) =>
+			run(id, rawArgs as Args, signal, steps),
 	};
 }

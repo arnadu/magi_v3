@@ -184,6 +184,10 @@ jobs:
         run: |
           cd tests/review_pipeline
           python3 -m pytest -q
+      - name: magi_tool (the Tool API client, with a stubbed transport)
+        run: |
+          cd tests/run_background
+          python3 -m pytest -q
       - name: magi-admin (the shared folder's access lists, on a temporary tree)
         run: |
           cd tests/magi_admin

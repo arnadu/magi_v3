@@ -12,7 +12,7 @@
  */
 
 import { resolve } from "node:path";
-import type { AssistantMessage, Model } from "@mariozechner/pi-ai";
+import type { AssistantMessage, Message, Model } from "@mariozechner/pi-ai";
 import { Type } from "@sinclair/typebox";
 import type { LlmCallMeter } from "../llm-meter.js";
 import { runInnerLoop } from "../loop.js";
@@ -30,6 +30,7 @@ import {
 } from "./research-cache.js";
 import { tryCreateSearchWebTool } from "./search-web.js";
 import type { SubAgentHooks } from "./sub-agent-hooks.js";
+import { CONTINUE_NOTE, type Resume, resumeFrom } from "./sub-agent-resume.js";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -294,15 +295,21 @@ interface ResearchLoopDeps {
 
 /**
  * One research sub-loop. BrowseWeb is stateful (a browser session): a fresh
- * handle per call, closed whether the sub-loop succeeds or fails.
+ * handle per call, closed whether the sub-loop succeeds or fails. Continued
+ * from stored steps (ADR-0047 §4), it starts from them with what is left of
+ * its turns and time; a browser session is not restored.
  */
 async function runResearchLoop(
 	deps: ResearchLoopDeps,
 	run: { task: string; systemPrompt: string },
 	signal: AbortSignal | undefined,
 	toolUseId: string,
-): Promise<Awaited<ReturnType<typeof runInnerLoop>>> {
+	resume?: Resume,
+): Promise<{ messages: Message[]; turnCount: number }> {
 	const { hooks } = deps;
+	if (resume?.finished) return { messages: resume.messages, turnCount: 0 };
+	for (const lost of resume?.lost ?? []) await hooks.onMessage(toolUseId, lost);
+	let marked = resume !== undefined;
 	const browseHandle = deps.disabled.has("BrowseWeb")
 		? undefined
 		: tryCreateBrowseWebTool(deps.visionModel, deps.sharedDir);
@@ -310,14 +317,18 @@ async function runResearchLoop(
 		return await runInnerLoop({
 			model: deps.model,
 			getSystemPrompt: () => run.systemPrompt,
-			task: run.task,
+			...(resume ? { previousMessages: resume.messages } : {}),
+			task: resume ? CONTINUE_NOTE : run.task,
 			tools: browseHandle
 				? [...deps.statelessTools, browseHandle.tool]
 				: deps.statelessTools,
 			signal,
-			maxTurns: RESEARCH_MAX_TURNS,
+			maxTurns: Math.max(1, RESEARCH_MAX_TURNS - (resume?.turnsUsed ?? 0)),
 			finalStep: {
-				timeBudgetMs: RESEARCH_TIME_BUDGET_MS,
+				timeBudgetMs: Math.max(
+					0,
+					RESEARCH_TIME_BUDGET_MS - (resume?.msUsed ?? 0),
+				),
 				notice: (reason) =>
 					loadPrompt("research-final-step.md", {
 						budget:
@@ -326,7 +337,14 @@ async function runResearchLoop(
 								: `your ${RESEARCH_TIME_BUDGET_MS / 60_000} minutes`,
 					}),
 			},
-			onMessage: async (msg) => hooks.onMessage(toolUseId, msg),
+			onMessage: async (msg) => {
+				await hooks.onMessage(
+					toolUseId,
+					msg,
+					marked ? undefined : { tool: "Research" },
+				);
+				marked = true;
+			},
 			onLlmCall: hooks.onLlmCall,
 			beforeLlmCall: hooks.beforeLlmCall,
 		});
@@ -334,6 +352,14 @@ async function runResearchLoop(
 		await browseHandle?.close();
 	}
 }
+
+// A type alias, not an interface: it is read from a Record<string, unknown>.
+type ResearchArgs = {
+	question: string;
+	max_age_hours?: number;
+	context_files?: string[];
+	output_path?: string;
+};
 
 /**
  * Create the Research agentic tool.
@@ -380,7 +406,7 @@ export function createResearchTool(
 		hooks: opts.hooks,
 	};
 
-	return {
+	const tool: MagiTool = {
 		name: "Research",
 		operation: "web.research",
 		description: researchDescription(sharedDir),
@@ -390,70 +416,75 @@ export function createResearchTool(
 		// rather than left running unobserved.
 		maxRuntimeMs: () => RESEARCH_MAX_RUNTIME_MS,
 
-		async execute(id, rawArgs, signal) {
-			const args = rawArgs as {
-				question: string;
-				max_age_hours?: number;
-				context_files?: string[];
-				output_path?: string;
-			};
-			const question = args.question?.trim();
-			if (!question) return toolErr("Research: question is required");
-
-			const contextFiles = args.context_files ?? [];
-			const outputPath = args.output_path;
-
-			const contained = containResearchPaths(acl.permittedPaths ?? [], [
-				...contextFiles,
-				...(outputPath ? [outputPath] : []),
-			]);
-			if ("rejected" in contained) {
-				return toolErr(
-					`Research: path not within permitted paths: ${contained.rejected}`,
-				);
-			}
-			const { rootOf } = contained;
-			const writeOutput = (text: string): void => {
-				if (outputPath) writeFinding(rootOf, outputPath, text);
-			};
-
-			// Context files mean a fresh answer: the cache is skipped.
-			const contextMode = contextFiles.length > 0;
-			if (!contextMode) {
-				const cached = readCachedFinding(
-					sharedDir,
-					question,
-					args.max_age_hours ?? DEFAULT_MAX_AGE_HOURS,
-				);
-				if (cached) {
-					writeOutput(cached.answer);
-					return ok(`${cached.header}\n\n${cached.answer}`);
-				}
-			}
-
-			const run = {
-				task: researchTask(
-					question,
-					contextMode ? readContextSections(rootOf, contextFiles) : [],
-				),
-				systemPrompt: researchSystemPrompt(sharedDir, contextMode),
-			};
-			let loopResult: Awaited<ReturnType<typeof runInnerLoop>>;
-			try {
-				loopResult = await runResearchLoop(loop, run, signal, id as string);
-			} catch (e) {
-				return toolErr(
-					`Research sub-loop failed: ${e instanceof Error ? e.message : String(e)}`,
-				);
-			}
-
-			const finding = extractFinding(loopResult.messages);
-			if (!finding) {
-				return toolErr(noFindingMessage(loopResult.turnCount));
-			}
-			writeOutput(finding);
-			cacheFinding(sharedDir, question, finding, acl.agentId);
-			return ok(finding);
-		},
+		execute: (id, rawArgs, signal) => research(id, rawArgs, signal),
+		continueFrom: (id, rawArgs, steps, signal) =>
+			research(id, rawArgs, signal, resumeFrom(steps)),
 	};
+	return tool;
+
+	async function research(
+		id: string,
+		rawArgs: Record<string, unknown>,
+		signal: AbortSignal | undefined,
+		resume?: Resume,
+	): Promise<ToolResult> {
+		const args = rawArgs as ResearchArgs;
+		const question = args.question?.trim();
+		if (!question) return toolErr("Research: question is required");
+
+		const contextFiles = args.context_files ?? [];
+		const outputPath = args.output_path;
+
+		const contained = containResearchPaths(acl.permittedPaths ?? [], [
+			...contextFiles,
+			...(outputPath ? [outputPath] : []),
+		]);
+		if ("rejected" in contained) {
+			return toolErr(
+				`Research: path not within permitted paths: ${contained.rejected}`,
+			);
+		}
+		const { rootOf } = contained;
+		const writeOutput = (text: string): void => {
+			if (outputPath) writeFinding(rootOf, outputPath, text);
+		};
+
+		// Context files mean a fresh answer: the cache is skipped.
+		const contextMode = contextFiles.length > 0;
+		if (!contextMode) {
+			const cached = readCachedFinding(
+				sharedDir,
+				question,
+				args.max_age_hours ?? DEFAULT_MAX_AGE_HOURS,
+			);
+			if (cached) {
+				writeOutput(cached.answer);
+				return ok(`${cached.header}\n\n${cached.answer}`);
+			}
+		}
+
+		const run = {
+			task: researchTask(
+				question,
+				contextMode ? readContextSections(rootOf, contextFiles) : [],
+			),
+			systemPrompt: researchSystemPrompt(sharedDir, contextMode),
+		};
+		let loopResult: { messages: Message[]; turnCount: number };
+		try {
+			loopResult = await runResearchLoop(loop, run, signal, id, resume);
+		} catch (e) {
+			return toolErr(
+				`Research sub-loop failed: ${e instanceof Error ? e.message : String(e)}`,
+			);
+		}
+
+		const finding = extractFinding(loopResult.messages);
+		if (!finding) {
+			return toolErr(noFindingMessage(loopResult.turnCount));
+		}
+		writeOutput(finding);
+		cacheFinding(sharedDir, question, finding, acl.agentId);
+		return ok(finding);
+	}
 }

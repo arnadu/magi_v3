@@ -9,6 +9,7 @@
 import {
 	type AgentConfig,
 	DEFAULT_IMAGE_AGENT_MODEL_ID,
+	type SubAgentStart,
 } from "@magi/agent-config";
 import type { AssistantMessage, Message } from "@mariozechner/pi-ai";
 import {
@@ -91,7 +92,6 @@ type MakeOnLlmCall = ReturnType<typeof createLlmCallHook>;
 type OnLlmCall = (event: LlmCallEvent) => Promise<void>;
 
 export interface PreparedTurn {
-	state: TurnState;
 	/** The live history as loaded (after reflection, if it ran). */
 	history: StoredMessage[];
 	previousMessages: Message[];
@@ -99,20 +99,46 @@ export interface PreparedTurn {
 }
 
 /**
- * Load the conversation and the mental map, reflect on the previous session
- * if it is due (never on a first wakeup) and sync the daemon-managed
- * objectives section into the mental map. The turn number was reserved at
- * dispatch (turn-records.ts).
+ * The turn's state: its mental map as last stored and the turn number
+ * reserved at dispatch (turn-records.ts).
+ */
+export async function openTurnState(
+	ctx: AgentRunContext,
+	agent: AgentConfig,
+	missionId: string,
+	turnNumber: number,
+): Promise<TurnState> {
+	const { workdir, sharedDir } = ctx.identity;
+	const storedMap = await ctx.conversationRepo.loadMostRecentMentalMap(
+		agent.id,
+		missionId,
+	);
+	return {
+		mentalMapHtml: storedMap ?? initMentalMap(agent, sharedDir, workdir),
+		lastStoredMentalMap: storedMap,
+		turnNumber,
+		callSeq: -1,
+		postedToSupervisor: false,
+		lastAssistantText: "",
+	};
+}
+
+/**
+ * Load the conversation (every call left without a result is given a lost
+ * one), reflect on the previous session if it is due (never on a first
+ * wakeup) and sync the daemon-managed objectives section into the mental
+ * map.
  */
 export async function prepareTurn(
 	ctx: AgentRunContext,
 	agent: AgentConfig,
 	missionId: string,
-	turnNumber: number,
+	state: TurnState,
 	makeOnLlmCall: MakeOnLlmCall,
 ): Promise<PreparedTurn> {
 	const agentId = agent.id;
-	const { workdir, sharedDir } = ctx.identity;
+	const { turnNumber } = state;
+	const { sharedDir } = ctx.identity;
 	let history = await loadRepairedHistory(
 		ctx.conversationRepo,
 		agentId,
@@ -124,19 +150,6 @@ export async function prepareTurn(
 		(sm) => sm.message.role !== "summary",
 	);
 	const sessionMessages = nonSummaryHistory.map((sm) => sm.message as Message);
-
-	const storedMap = await ctx.conversationRepo.loadMostRecentMentalMap(
-		agentId,
-		missionId,
-	);
-	const state: TurnState = {
-		mentalMapHtml: storedMap ?? initMentalMap(agent, sharedDir, workdir),
-		lastStoredMentalMap: storedMap,
-		turnNumber,
-		callSeq: -1,
-		postedToSupervisor: false,
-		lastAssistantText: "",
-	};
 	const setMentalMap = (html: string) => {
 		state.mentalMapHtml = html;
 		ctx.onMentalMapUpdate?.(agentId, html);
@@ -182,7 +195,6 @@ export async function prepareTurn(
 	if (filled !== null) setMentalMap(filled);
 
 	return {
-		state,
 		history,
 		previousMessages: convertToLlm(history),
 		reflectionTriggered,
@@ -390,13 +402,18 @@ export function buildTurnTools(
 		permittedPaths: [sharedDir],
 		linuxUser,
 	};
-	const appendSubLoop = async (toolUseId: string, msg: Message) => {
+	const appendSubLoop = async (
+		toolUseId: string,
+		msg: Message,
+		start?: SubAgentStart,
+	) => {
 		await ctx.conversationRepo.append(agentId, missionId, [
 			{
 				turnNumber: state.turnNumber,
 				callSeq: state.callSeq,
 				parentToolUseId: toolUseId,
 				message: msg,
+				...(start ? { subAgent: start } : {}),
 			},
 		]);
 	};

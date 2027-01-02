@@ -228,9 +228,22 @@ export function createJobSpend(
 				: ctx.spendLimit.refusal(agentId),
 		// Turn 0 is outside any turn, as the meter logs these calls; parentToolUseId
 		// keeps the steps out of the agent's own history, as a turn's sub-agent steps.
-		recordStep: (agentId, jobId, toolUseId, message) =>
+		recordStep: (agentId, jobId, toolUseId, message, start) =>
 			ctx.conversationRepo.append(agentId, ctx.missionId, [
-				{ turnNumber: 0, parentToolUseId: toolUseId, jobId, message },
+				{
+					turnNumber: 0,
+					parentToolUseId: toolUseId,
+					jobId,
+					message,
+					...(start ? { subAgent: start } : {}),
+				},
 			]),
+		loadSteps: (agentId, jobId, toolUseId) =>
+			ctx.conversationRepo.loadSubAgentSteps(
+				agentId,
+				ctx.missionId,
+				toolUseId,
+				jobId,
+			),
 	};
 }

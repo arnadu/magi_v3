@@ -21,6 +21,18 @@ export interface SummaryMessage {
  */
 export const LATEST_MENTAL_MAP_SORT = { savedAt: -1, _id: -1 } as const;
 
+/**
+ * On a sub-agent's first stored step: which tool ran it and what it needs to
+ * be continued from its steps (ADR-0047 §4).
+ */
+export interface SubAgentStart {
+	tool: "Investigate" | "Research" | "CreateImage";
+	/** Investigate: the reference copy it read; a moved commit means starting over. */
+	reference?: { name: string; commit: string };
+	/** CreateImage: the job folder under `shared/images/` it writes to. */
+	imageJobId?: string;
+}
+
 export interface ConversationDoc {
 	agentId: string;
 	missionId: string;
@@ -49,4 +61,6 @@ export interface ConversationDoc {
 	parentToolUseId?: string;
 	/** For a background job's sub-agent (turnNumber 0, outside any turn): the job's id. */
 	jobId?: string;
+	/** On a sub-agent's first step. */
+	subAgent?: SubAgentStart;
 }

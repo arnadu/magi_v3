@@ -11,8 +11,14 @@
  */
 
 import { randomBytes } from "node:crypto";
+import { lstatSync } from "node:fs";
 import { join } from "node:path";
-import { mkdirInside, readInside, writeFileInside } from "../safe-path.js";
+import {
+	mkdirInside,
+	readInside,
+	resolveInside,
+	writeFileInside,
+} from "../safe-path.js";
 
 export const IMAGES_DIR = "images";
 export const JOB_ID_RE = /^img-\d{8}-[0-9a-f]{16}$/;
@@ -80,6 +86,8 @@ export interface JobManifest {
 	parent?: { jobId: string; candidate: number };
 	status: JobStatus;
 	statusDetail?: string;
+	/** Stopped by its caller's abort (shutdown or time limit): a continued call resumes it. */
+	interrupted?: boolean;
 	candidates: CandidateRecord[];
 	critiques: CritiqueRecord[];
 	summary?: string;
@@ -170,6 +178,25 @@ export class ImageJob {
 		);
 		job.save();
 		return job;
+	}
+
+	/**
+	 * Reopens a job this daemon created, to continue it (ADR-0047 §4). Every
+	 * agent can write under `shared/`, so the folder and its manifest must
+	 * still be the daemon's own files, not links: a manifest an agent wrote
+	 * could understate what the job has spent.
+	 */
+	static open(sharedDir: string, jobId: string): ImageJob {
+		const dir = resolveInside(sharedDir, join(IMAGES_DIR, jobId));
+		const uid = process.getuid?.();
+		for (const path of [dir, join(dir, MANIFEST)]) {
+			const st = lstatSync(path);
+			if (st.isSymbolicLink() || (uid !== undefined && st.uid !== uid))
+				throw new Error(
+					`${join(IMAGES_DIR, jobId)} is not this daemon's own job folder`,
+				);
+		}
+		return new ImageJob(sharedDir, readJobManifest(sharedDir, jobId), dir);
 	}
 
 	path(file: string): string {

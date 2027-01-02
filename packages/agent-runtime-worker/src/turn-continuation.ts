@@ -5,13 +5,19 @@
  * as that turn's first message; when it is no longer in the live history
  * (reflection or the unreadable-history recovery compacted it, or the turn
  * stopped before its first step was stored) the note carries the mail again.
+ *
+ * Before the note, the old turn's interrupted sub-agents are finished from
+ * their stored steps (finishSubAgents).
  */
 
 import type { TurnEnd } from "@magi/agent-config";
 import type { AssistantMessage, ToolResultMessage } from "@mariozechner/pi-ai";
+import type { AgentRunContext } from "./agent-runner.js";
 import type { StoredMessage } from "./conversation-repository.js";
 import { formatMessages } from "./prompt.js";
 import { loadPrompt } from "./prompts.js";
+import { runOrContinue } from "./tools/sub-agent-resume.js";
+import type { MagiTool, ToolResult } from "./tools.js";
 import type { DispatchedTurn } from "./turn-records.js";
 
 /** The longest a tool call's arguments are quoted in the note. */
@@ -101,4 +107,81 @@ export function continuationTask(
 		inProgress: inProgressOf(history, continues),
 		mail,
 	});
+}
+
+/** A tool's run limit when it names none: the loop's default. */
+const DEFAULT_TOOL_RUNTIME_MS = 120_000;
+
+/**
+ * Finish the sub-agents an interrupted turn left running (ADR-0047 §4): each
+ * call of that turn with no result, whose tool can continue and has stored
+ * steps, is continued from them, and its result stored in that turn, after
+ * its call. A call that cannot be finished is left to the history repair,
+ * which records its result as lost.
+ */
+export async function finishSubAgents(
+	ctx: Pick<AgentRunContext, "conversationRepo" | "statsCollector">,
+	where: { agentId: string; missionId: string; oldTurn: number },
+	tools: MagiTool[],
+	signal: AbortSignal | undefined,
+): Promise<void> {
+	const { agentId, missionId, oldTurn } = where;
+	const repo = ctx.conversationRepo;
+	const history = await repo.load(agentId, missionId);
+	const answered = new Set(
+		history
+			.map((sm) => sm.message)
+			.filter((m): m is ToolResultMessage => m.role === "toolResult")
+			.map((m) => m.toolCallId),
+	);
+	const unanswered = history
+		.filter(
+			(sm) => sm.turnNumber === oldTurn && sm.message.role === "assistant",
+		)
+		.flatMap((sm) => (sm.message as AssistantMessage).content)
+		.filter((b) => b.type === "toolCall" && !answered.has(b.id));
+	for (const call of unanswered) {
+		if (call.type !== "toolCall" || signal?.aborted) continue;
+		const tool = tools.find((t) => t.name === call.name);
+		if (!tool?.continueFrom) continue;
+		const steps = await repo.loadSubAgentSteps(agentId, missionId, call.id);
+		if (steps.length === 0) continue;
+		const args = (call.arguments ?? {}) as Record<string, unknown>;
+		const limit = AbortSignal.timeout(
+			tool.maxRuntimeMs?.(args) ?? DEFAULT_TOOL_RUNTIME_MS,
+		);
+		let result: ToolResult;
+		try {
+			result = await runOrContinue(
+				tool,
+				call.id,
+				args,
+				steps,
+				signal ? AbortSignal.any([signal, limit]) : limit,
+			);
+		} catch (e) {
+			console.error(
+				`[turn-continuation] ${agentId}: continuing ${call.name} (${call.id}) of turn ${oldTurn} failed { missionId: "${missionId}" }: ${(e as Error).message} — its result is recorded as lost`,
+			);
+			continue;
+		}
+		await repo.append(agentId, missionId, [
+			{
+				turnNumber: oldTurn,
+				message: {
+					role: "toolResult",
+					toolCallId: call.id,
+					toolName: call.name,
+					content: result.content,
+					isError: result.isError ?? false,
+					timestamp: Date.now(),
+				} as ToolResultMessage,
+			},
+		]);
+		await ctx.statsCollector?.recordToolResult(agentId, {
+			toolName: call.name,
+			args,
+			isError: result.isError ?? false,
+		});
+	}
 }

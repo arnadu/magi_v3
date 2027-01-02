@@ -223,3 +223,71 @@ describe("Research cache containment (shared/research is agent-writable)", () =>
 		expect(idx.map((e: { slug: string }) => e.slug)).toEqual(["fresh-1"]);
 	});
 });
+
+describe("Research continued from its stored steps (ADR-0047 §4)", () => {
+	const answer = (text: string, calls: { id: string }[] = []) =>
+		({
+			role: "assistant",
+			content: [
+				...(text ? [{ type: "text", text }] : []),
+				...calls.map((c) => ({
+					type: "toolCall",
+					id: c.id,
+					name: "FetchUrl",
+					arguments: {},
+				})),
+			],
+			api: "openai-completions",
+			provider: "openrouter",
+			model: "m",
+			usage: {
+				input: 1,
+				output: 1,
+				cacheRead: 0,
+				cacheWrite: 0,
+				totalTokens: 2,
+				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+			},
+			stopReason: calls.length ? "toolUse" : "stop",
+			timestamp: 2,
+		}) as const;
+	const first = {
+		message: { role: "user" as const, content: "task", timestamp: 1 },
+		subAgent: { tool: "Research" as const },
+	};
+
+	it("returns a finding it had already written, without a model call", async () => {
+		const out = join(workdir, "finding.md");
+		const r = await tool().continueFrom?.(
+			"t1",
+			{ question: "q-finished", output_path: out },
+			[first, { message: answer("The rate is 4.5%.") as never }],
+		);
+		expect(r?.isError).toBeFalsy();
+		expect(text(r as never)).toContain("The rate is 4.5%.");
+		expect(readFileSync(out, "utf-8")).toContain("The rate is 4.5%.");
+	});
+
+	it("stores a lost result for a call cut off in flight before resuming", async () => {
+		const recorded = recordingHooks();
+		const t = createResearchTool(
+			model,
+			shared,
+			{
+				agentId: "a1",
+				linuxUser: "magi-w1",
+				permittedPaths: [workdir, shared],
+			},
+			{ hooks: recorded.hooks },
+		);
+		// The stub model cannot answer, so the resumed loop fails after the lost result is stored.
+		await t.continueFrom?.("t1", { question: "q-open" }, [
+			first,
+			{ message: answer("", [{ id: "f1" }]) as never },
+		]);
+		const lost = recorded.steps.find(
+			(s) => s.msg.role === "toolResult" && s.msg.toolCallId === "f1",
+		);
+		expect(JSON.stringify(lost?.msg)).toContain("Tool result was lost");
+	});
+});

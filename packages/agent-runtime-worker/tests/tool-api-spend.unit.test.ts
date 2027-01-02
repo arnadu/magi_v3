@@ -231,3 +231,119 @@ describe("ToolApiServer while the mission is budget-paused", () => {
 		}
 	});
 });
+
+describe("a job's named call (X-Magi-Call-Id, ADR-0047 §4)", () => {
+	const finished = [
+		{
+			message: { role: "user", content: "task", timestamp: 1 },
+			subAgent: { tool: "Investigate" },
+		},
+		{
+			message: {
+				role: "assistant",
+				content: [{ type: "text", text: '```json\n{"verdict":"ok"}\n```' }],
+				api: "openai-completions",
+				provider: "openrouter",
+				model: "m",
+				usage: {
+					input: 1,
+					output: 1,
+					cacheRead: 0,
+					cacheWrite: 0,
+					totalTokens: 2,
+					cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+				},
+				stopReason: "stop",
+				timestamp: 2,
+			},
+		},
+	];
+
+	async function serve(loadSteps: ReturnType<typeof vi.fn>) {
+		const server = new ToolApiServer(
+			CLAUDE_SONNET,
+			CLAUDE_HAIKU,
+			"/tmp/magi-tool-api-callid",
+			{ post: async () => {} } as never,
+			{ mission: { id: "m1", name: "t" }, agents: [{ id: "a1" }] } as never,
+			{
+				meterFor: () => async () => {},
+				refusal: async () => null,
+				recordStep: async () => {},
+				loadSteps: loadSteps as never,
+			},
+		);
+		const port = await freePort();
+		server.listen(port);
+		await new Promise((r) => setTimeout(r, 50));
+		const token = server.issueToken(
+			{ agentId: "a1", linuxUser: "magi-w1", permittedPaths: ["/tmp"] },
+			{ workdir: "/tmp", sharedDir: "/tmp", linuxUser: "magi-w1" },
+			"job-1",
+		);
+		const call = (headers: Record<string, string>) =>
+			fetch(`http://127.0.0.1:${port}/tools/investigate`, {
+				method: "POST",
+				headers: {
+					Authorization: `Bearer ${token}`,
+					"Content-Type": "application/json",
+					...headers,
+				},
+				body: JSON.stringify({
+					question: "q",
+					answer_schema: { type: "object" },
+				}),
+			});
+		return { server, call };
+	}
+
+	it("refuses a malformed call id before anything runs", async () => {
+		const loadSteps = vi.fn(async () => []);
+		const { server, call } = await serve(loadSteps);
+		try {
+			const r = await call({ "X-Magi-Call-Id": "a b/../c" });
+			expect(r.status).toBe(400);
+			expect(loadSteps).not.toHaveBeenCalled();
+		} finally {
+			server.stop();
+		}
+	});
+
+	it("looks up the steps of this job's agent and job only, and answers a finished call from them at no cost", async () => {
+		const loadSteps = vi.fn(async () => finished);
+		const { server, call } = await serve(loadSteps);
+		try {
+			const r = await call({ "X-Magi-Call-Id": "CR-9:abc:investigation" });
+			expect(r.status).toBe(200);
+			expect(loadSteps).toHaveBeenCalledWith(
+				"a1",
+				"job-1",
+				"jobcall:CR-9:abc:investigation",
+			);
+			const body = (await r.json()) as {
+				result: { content: { text: string }[] };
+			};
+			const out = JSON.parse(body.result.content[0].text);
+			expect(out).toMatchObject({ answer: { verdict: "ok" }, continued: true });
+		} finally {
+			server.stop();
+		}
+	});
+});
+
+describe("createJobSpend.loadSteps", () => {
+	it("reads a job's steps by value: this mission, agent, job and call", async () => {
+		const s = spendCtx({ spentUsd: 1, capUsd: 5 });
+		const loadSubAgentSteps = vi.fn(async () => []);
+		(
+			s.ctx.conversationRepo as unknown as Record<string, unknown>
+		).loadSubAgentSteps = loadSubAgentSteps;
+		await createJobSpend(s.ctx).loadSteps("a1", "job-7", "jobcall:x");
+		expect(loadSubAgentSteps).toHaveBeenCalledWith(
+			"a1",
+			"m1",
+			"jobcall:x",
+			"job-7",
+		);
+	});
+});

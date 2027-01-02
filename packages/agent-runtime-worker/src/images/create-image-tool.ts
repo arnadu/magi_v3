@@ -10,13 +10,15 @@
  */
 
 import { basename, join, resolve } from "node:path";
-import type { ImageKind } from "@magi/agent-config";
+import type { ImageKind, SubAgentStart } from "@magi/agent-config";
 import { IMAGE_KINDS } from "@magi/agent-config";
 import type { Message, Model } from "@mariozechner/pi-ai";
 import { Type } from "@sinclair/typebox";
+import type { SubAgentStep } from "../conversation-repository.js";
 import type { CompleteFn, LlmCallMeter } from "../llm-meter.js";
 import { readInside } from "../safe-path.js";
 import { findPermittedBase } from "../tools/inspect-image.js";
+import { type Resume, resumeFrom } from "../tools/sub-agent-resume.js";
 import type { MagiTool, ToolResult } from "../tools.js";
 import {
 	type ImageJobOutcome,
@@ -33,7 +35,12 @@ import {
 	MAX_REFERENCE_IMAGES,
 	validateReferences,
 } from "./image-client.js";
-import { readJobCandidate, readJobManifest } from "./image-job.js";
+import {
+	ImageJob,
+	type JobManifest,
+	readJobCandidate,
+	readJobManifest,
+} from "./image-job.js";
 import { createPreviewRenderer, type RenderPreviews } from "./image-preview.js";
 
 export const DEFAULT_OPTIONS = 3;
@@ -61,7 +68,11 @@ export interface CreateImageToolOptions {
 	allowedKinds?: readonly ImageKind[];
 	meter?: LlmCallMeter;
 	beforeLlmCall?: () => Promise<void>;
-	onSubLoopMessage?: (toolUseId: string, msg: Message) => Promise<void>;
+	onSubLoopMessage?: (
+		toolUseId: string,
+		msg: Message,
+		start?: SubAgentStart,
+	) => Promise<void>;
 	/** null: no previews; absent: Chromium when installed. */
 	renderPreviews?: RenderPreviews | null;
 	completeFn?: CompleteFn;
@@ -331,56 +342,108 @@ export function createCreateImageTool(opts: CreateImageToolOptions): MagiTool {
 	const roots = [opts.workdir, opts.sharedDir];
 	// The tool is built once per turn, so this is the turn's image spend.
 	const turn = { jobs: 0, usd: 0 };
-	return {
+	const tool: MagiTool = {
 		name: "CreateImage",
 		operation: "image.create",
 		description: description(),
 		parameters: PARAMS,
 		maxRuntimeMs: () => CREATE_IMAGE_MAX_RUNTIME_MS,
-		async execute(toolUseId, raw, signal) {
-			const a = raw as CreateImageArgs;
-			const problem = argumentProblem(a, opts.allowedKinds);
-			if (problem) return err(`CreateImage: ${problem}`);
-			let req: ImageJobRequest;
-			try {
-				req = buildRequest(a, await gatherReferences(a, opts, roots, render));
-			} catch (e) {
-				return err(`CreateImage: ${(e as Error).message}`);
-			}
-			let outcome: ImageJobOutcome;
-			try {
-				outcome = await runImageJob(
-					{
-						agentModel: opts.agentModel,
-						sharedDir: opts.sharedDir,
-						agentId: opts.agentId,
-						...(opts.allowedKinds ? { allowedKinds: opts.allowedKinds } : {}),
-						meter: opts.meter,
-						beforeLlmCall: opts.beforeLlmCall,
-						onSubLoopMessage: opts.onSubLoopMessage
-							? (msg) =>
-									opts.onSubLoopMessage?.(toolUseId, msg) ?? Promise.resolve()
-							: undefined,
-						completeFn: opts.completeFn,
-						generate: opts.generate,
-						renderPreviews: render,
-					},
-					req,
-					signal,
-				);
-			} catch (e) {
-				return err(
-					`CreateImage: could not start the job: ${(e as Error).message}`,
-				);
-			}
-			turn.jobs++;
-			turn.usd += outcome.manifest.totals.totalUsd;
-			const text = outcomeText(opts.sharedDir, outcome, turn);
-			return outcome.manifest.status === "failed"
-				? err(text)
-				: { content: [{ type: "text", text }] };
-		},
+		execute: (toolUseId, raw, signal) => createImage(toolUseId, raw, signal),
+		continueFrom: (toolUseId, raw, steps, signal) =>
+			createImage(toolUseId, raw, signal, steps),
 	};
+	return tool;
+
+	/** One job, fresh or continued from its folder and stored steps (ADR-0047 §4). */
+	async function createImage(
+		toolUseId: string,
+		raw: Record<string, unknown>,
+		signal: AbortSignal | undefined,
+		steps?: SubAgentStep[],
+	): Promise<ToolResult> {
+		const a = raw as CreateImageArgs;
+		const problem = argumentProblem(a, opts.allowedKinds);
+		if (problem) return err(`CreateImage: ${problem}`);
+		let req: ImageJobRequest;
+		try {
+			req = buildRequest(a, await gatherReferences(a, opts, roots, render));
+		} catch (e) {
+			return err(`CreateImage: ${(e as Error).message}`);
+		}
+		const continued = steps ? reopen(opts.sharedDir, steps) : undefined;
+		let outcome: ImageJobOutcome;
+		// A job that had finished lost only its result: report it, nothing runs.
+		const m = continued?.job.manifest;
+		if (continued && m?.status !== "running" && !m?.interrupted)
+			return reported(continued.job.manifest, continued.job.relDir);
+		try {
+			outcome = await runImageJob(
+				{
+					agentModel: opts.agentModel,
+					sharedDir: opts.sharedDir,
+					agentId: opts.agentId,
+					...(opts.allowedKinds ? { allowedKinds: opts.allowedKinds } : {}),
+					meter: opts.meter,
+					beforeLlmCall: opts.beforeLlmCall,
+					onSubLoopMessage: opts.onSubLoopMessage
+						? (msg, start) =>
+								opts.onSubLoopMessage?.(toolUseId, msg, start) ??
+								Promise.resolve()
+						: undefined,
+					completeFn: opts.completeFn,
+					generate: opts.generate,
+					renderPreviews: render,
+				},
+				req,
+				signal,
+				continued,
+			);
+		} catch (e) {
+			return err(
+				`CreateImage: could not start the job: ${(e as Error).message}`,
+			);
+		}
+		return reported(outcome.manifest, outcome.jobDir, outcome.contactSheet);
+	}
+
+	function reported(
+		manifest: JobManifest,
+		jobDir: string,
+		contactSheet?: string,
+	): ToolResult {
+		turn.jobs++;
+		turn.usd += manifest.totals.totalUsd;
+		const text = outcomeText(
+			opts.sharedDir,
+			{ manifest, jobDir, ...(contactSheet ? { contactSheet } : {}) },
+			turn,
+		);
+		return manifest.status === "failed"
+			? err(text)
+			: { content: [{ type: "text", text }] };
+	}
+}
+
+/**
+ * The job an interrupted call was running, reopened from its folder; none
+ * when its steps name no job or the folder is not the daemon's own (it then
+ * starts again).
+ */
+function reopen(
+	sharedDir: string,
+	steps: SubAgentStep[],
+): { job: ImageJob; resume: Resume } | undefined {
+	const resume = resumeFrom(steps);
+	const jobId = resume.start?.imageJobId;
+	if (!jobId) return undefined;
+	try {
+		return { job: ImageJob.open(sharedDir, jobId), resume };
+	} catch (e) {
+		console.error(
+			`[create-image] cannot continue image job ${jobId}: ${(e as Error).message} — a new job is started instead`,
+		);
+		return undefined;
+	}
 }
 
 /** The tool when OpenRouter is configured (image models are served there only). */

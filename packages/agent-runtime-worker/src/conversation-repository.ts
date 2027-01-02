@@ -1,6 +1,7 @@
 import {
 	type ConversationDoc,
 	LATEST_MENTAL_MAP_SORT,
+	type SubAgentStart,
 	type SummaryMessage,
 	storedCollection,
 } from "@magi/agent-config";
@@ -58,6 +59,14 @@ export interface StoredMessage {
 	parentToolUseId?: string;
 	/** A background job's sub-agent step (turnNumber 0): the job's id. */
 	jobId?: string;
+	/** On a sub-agent's first step: what it needs to be continued (ADR-0047 §4). */
+	subAgent?: SubAgentStart;
+}
+
+/** A sub-agent's stored step, as it is continued from. */
+export interface SubAgentStep {
+	message: Message;
+	subAgent?: SubAgentStart;
 }
 
 export interface ConversationRepository {
@@ -90,6 +99,17 @@ export interface ConversationRepository {
 	 * (#102: a counter that restarted at 0 reused turn numbers).
 	 */
 	lastTurnNumber(agentId: string, missionId: string): Promise<number>;
+	/**
+	 * A sub-agent's stored steps, oldest first: those of the agent's own tool
+	 * call `parentToolUseId`, or with `jobId`, of that background job's call.
+	 * Matched on values only, scoped to the agent and the mission.
+	 */
+	loadSubAgentSteps(
+		agentId: string,
+		missionId: string,
+		parentToolUseId: string,
+		jobId?: string,
+	): Promise<SubAgentStep[]>;
 	/**
 	 * Full-text search through ALL stored messages (including compacted and
 	 * reflection) for this agent+mission. Used by AnalyzeMemories to recover
@@ -129,6 +149,19 @@ function ensureConversationIndexes(col: Collection<ConversationDoc>): void {
 		.catch((e: unknown) =>
 			console.warn(
 				`[conversation-repository] Failed to create missionId/savedAt index: ${(e as Error).message} — mission-wide history search falls back to a collection scan`,
+			),
+		);
+
+	// A sub-agent's steps, read when it is continued (ADR-0047 §4); only its
+	// steps carry a parentToolUseId, so the index holds nothing else.
+	col
+		.createIndex(
+			{ agentId: 1, missionId: 1, parentToolUseId: 1 },
+			{ partialFilterExpression: { parentToolUseId: { $exists: true } } },
+		)
+		.catch((e: unknown) =>
+			console.warn(
+				`[conversation-repository] Failed to create the sub-agent steps index: ${(e as Error).message} — continuing a sub-agent falls back to a scan of the agent's messages`,
 			),
 		);
 
@@ -241,6 +274,7 @@ export function createMongoConversationRepository(
 								? { parentToolUseId: sm.parentToolUseId }
 								: {}),
 							...(sm.jobId !== undefined ? { jobId: sm.jobId } : {}),
+							...(sm.subAgent !== undefined ? { subAgent: sm.subAgent } : {}),
 						});
 						inserted = true;
 					} catch (e: unknown) {
@@ -265,6 +299,22 @@ export function createMongoConversationRepository(
 				{ sort: LATEST_MENTAL_MAP_SORT },
 			);
 			return doc?.mentalMapHtml ?? null;
+		},
+
+		async loadSubAgentSteps(agentId, missionId, parentToolUseId, jobId) {
+			const docs = await col
+				.find({
+					agentId,
+					missionId,
+					parentToolUseId,
+					jobId: jobId === undefined ? { $exists: false } : jobId,
+				})
+				.sort({ turnNumber: 1, seqInTurn: 1, savedAt: 1 })
+				.toArray();
+			return docs.map((d) => ({
+				message: d.message as Message,
+				...(d.subAgent ? { subAgent: d.subAgent } : {}),
+			}));
 		},
 
 		async lastTurnNumber(agentId, missionId) {

@@ -57,7 +57,8 @@ describe("runInnerLoop stops once the run signal is aborted", () => {
 		});
 		expect(llmCalls).toBe(1);
 		expect(toolRuns).toBe(1);
-		expect(messages.at(-1)?.role).toBe("toolResult");
+		// The call the abort cut off stays open for the turn's continuation (ADR-0047 §4).
+		expect(messages.at(-1)?.role).toBe("assistant");
 	});
 
 	it("records an abort error for tools that had not started when the signal fired", async () => {
@@ -90,7 +91,8 @@ describe("runInnerLoop stops once the run signal is aborted", () => {
 		});
 		expect(runs).toBe(1);
 		const results = messages.filter((m) => m.role === "toolResult");
-		expect(results).toHaveLength(2);
-		expect(JSON.stringify(results[1])).toMatch(/Run aborted/);
+		expect(results).toHaveLength(1);
+		expect(results[0]).toMatchObject({ toolCallId: "b" });
+		expect(JSON.stringify(results[0])).toMatch(/Run aborted/);
 	});
 });

@@ -1,6 +1,7 @@
 import {
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	rmSync,
 	symlinkSync,
 	writeFileSync,
@@ -9,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AssistantMessage } from "@mariozechner/pi-ai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SubAgentStep } from "../src/conversation-repository.js";
 import {
 	buildRequest,
 	createCreateImageTool,
@@ -17,7 +19,11 @@ import {
 	tryCreateCreateImageTool,
 } from "../src/images/create-image-tool.js";
 import type { GenerateImageRequest } from "../src/images/image-client.js";
-import { ImageJob } from "../src/images/image-job.js";
+import {
+	ImageJob,
+	type JobManifest,
+	readJobManifest,
+} from "../src/images/image-job.js";
 import { CLAUDE_SONNET } from "../src/models.js";
 
 const PNG = Buffer.from("iVBORw0KGgo=", "base64");
@@ -206,6 +212,71 @@ describe("CreateImage turn spend", () => {
 		);
 		const second = text(await t.execute("2", { brief: "a fern" }));
 		expect(second).toMatch(/across 2 job\(s\)/);
+	});
+});
+
+describe("CreateImage continued from its folder and stored steps (ADR-0047 §4)", () => {
+	const JOB = "img-20261113-0123456789abcdef";
+	const steps = (jobId = JOB): SubAgentStep[] => [
+		{
+			message: { role: "user", content: "the image task", timestamp: 1 },
+			subAgent: { tool: "CreateImage", imageJobId: jobId },
+		},
+	];
+	const job = (over: Partial<JobManifest> = {}) => {
+		const j = ImageJob.create(
+			shared,
+			{
+				createdBy: "designer",
+				brief: "a leaf",
+				options: 1,
+				budget: { maxImages: 8, maxUsd: 1.5 },
+			},
+			JOB,
+		);
+		Object.assign(j.manifest, over);
+		j.save();
+		return j;
+	};
+	const listJobs = () => readdirSync(join(shared, "images"));
+
+	it("reports a job that had finished, without a model call", async () => {
+		job({ status: "complete" });
+		let calls = 0;
+		const t = tool({
+			completeFn: async () => {
+				calls++;
+				return finishOnly();
+			},
+		});
+		const out = await t.continueFrom?.("1", { brief: "a leaf" }, steps());
+		expect(text(out as never)).toContain(`Image job ${JOB} — complete`);
+		expect(calls).toBe(0);
+	});
+
+	it("resumes an interrupted job in its own folder, from its stored steps", async () => {
+		job({ status: "partial", interrupted: true, statusDetail: "aborted" });
+		const seen: string[] = [];
+		const t = tool({
+			completeFn: async (_m, ctx) => {
+				seen.push(JSON.stringify(ctx.messages));
+				return finishOnly();
+			},
+		});
+		await t.continueFrom?.("1", { brief: "a leaf" }, steps());
+		expect(listJobs()).toEqual([JOB]);
+		expect(seen[0]).toContain("the image task");
+		expect(seen[0]).toContain("interrupted");
+		expect(readJobManifest(shared, JOB).interrupted).toBeUndefined();
+	});
+
+	it("starts a new job when the stored one's folder is gone", async () => {
+		const t = tool();
+		const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+		await t.continueFrom?.("1", { brief: "a leaf" }, steps());
+		spy.mockRestore();
+		expect(listJobs()).toHaveLength(1);
+		expect(listJobs()[0]).not.toBe(JOB);
 	});
 });
 

@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	contactSheetHtml,
 	ImageJob,
@@ -52,6 +52,40 @@ describe("image job folder", () => {
 		const other = "img-20261113-fedcba9876543210";
 		symlinkSync(outside, join(shared, "images", other));
 		expect(() => ImageJob.create(shared, init, other)).toThrow();
+	});
+
+	it("reopens its own job folder with its manifest, to continue it (ADR-0047 §4)", () => {
+		const job = ImageJob.create(shared, init, ID);
+		job.addCandidate(
+			{ mimeType: "image/png", bytes: PNG },
+			{
+				model: "m",
+				prompt: "p",
+				references: [],
+				costUsd: 0.1,
+				costEstimated: false,
+			},
+		);
+		const again = ImageJob.open(shared, ID);
+		expect(again.manifest.candidates).toHaveLength(1);
+		expect(again.relDir).toBe(job.relDir);
+	});
+
+	it("refuses to reopen a job folder that is a link, even one inside the shared folder", () => {
+		const real = ImageJob.create(shared, init, ID);
+		const other = "img-20261113-fedcba9876543210";
+		symlinkSync(join(shared, real.relDir), join(shared, "images", other));
+		expect(() => ImageJob.open(shared, other)).toThrow(/not this daemon's own/);
+	});
+
+	it("refuses to reopen a job folder another user owns", () => {
+		ImageJob.create(shared, init, ID);
+		const spy = vi.spyOn(process, "getuid").mockReturnValue(123_456);
+		try {
+			expect(() => ImageJob.open(shared, ID)).toThrow(/not this daemon's own/);
+		} finally {
+			spy.mockRestore();
+		}
 	});
 
 	it("refuses a planted images/ symlink that leaves the shared folder", () => {

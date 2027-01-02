@@ -20,6 +20,7 @@ Environment (injected by daemon when running as a background job):
 
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 
@@ -38,15 +39,22 @@ class ToolError(Exception):
     """Raised when the tool API returns an error field."""
 
 
+_CALL_ID_RE = re.compile(r"[A-Za-z0-9._:-]{1,128}")
+
+
 def call_tool(name: str, **params) -> dict:
     """POST /tools/<name> with JSON params; waits up to 135 s. See call_tool_timeout."""
     return call_tool_timeout(name, 135, params)
 
 
-def call_tool_timeout(name: str, timeout_s: float, params: dict) -> dict:
+def call_tool_timeout(name: str, timeout_s: float, params: dict, call_id: str | None = None) -> dict:
     """
     POST /tools/<name> with JSON params and return the parsed response, waiting up to
     timeout_s (a sub-agent such as investigate or research runs for minutes).
+
+    call_id names a sub-agent call within this job (letters, digits and . _ : -, at most 128):
+    when the job is restarted and makes the same call again, the sub-agent continues from its
+    stored steps, or returns its stored answer at no cost, instead of starting over.
 
     Raises:
         ToolError: if the server returns {"error": "..."}.
@@ -57,16 +65,16 @@ def call_tool_timeout(name: str, timeout_s: float, params: dict) -> dict:
         raise RuntimeError("MAGI_TOOL_TOKEN is not set — run this script via the daemon")
 
     body = json.dumps(params).encode("utf-8")
-    req = urllib.request.Request(
-        f"{_url}/tools/{name}",
-        data=body,
-        headers={
-            "Content-Type": "application/json",
-            "Content-Length": str(len(body)),
-            "Authorization": f"Bearer {_token}",
-        },
-        method="POST",
-    )
+    headers = {
+        "Content-Type": "application/json",
+        "Content-Length": str(len(body)),
+        "Authorization": f"Bearer {_token}",
+    }
+    if call_id is not None:
+        if not _CALL_ID_RE.fullmatch(call_id):
+            raise ValueError(f"call_id {call_id!r}: letters, digits and . _ : - only, at most 128")
+        headers["X-Magi-Call-Id"] = call_id
+    req = urllib.request.Request(f"{_url}/tools/{name}", data=body, headers=headers, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=timeout_s) as resp:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- URL is the loopback tool API server; no user input reaches scheme or host
             data = json.loads(resp.read())
@@ -95,6 +103,7 @@ def research(
     max_age_hours: int = 12,
     context_files: list[str] | None = None,
     output_path: str | None = None,
+    call_id: str | None = None,
 ) -> dict:
     """
     Delegate a research question to the Research agentic sub-loop.
@@ -104,6 +113,8 @@ def research(
         max_age_hours:  Cache freshness threshold (0 = always fresh).
         context_files:  Paths to files injected as context (SearchWeb disabled).
         output_path:    Write the finding text to this file as well.
+        call_id:        Names this call within the job, so a restarted job continues it
+                        (see call_tool_timeout).
     """
     kwargs: dict = {"question": question, "max_age_hours": max_age_hours}
     if context_files:
@@ -112,7 +123,7 @@ def research(
     if output_path:
         kwargs["output_path"] = output_path
     # Research may run 10 minutes (its maxRuntimeMs, which the Tool API honours).
-    return call_tool_timeout("research", 11 * 60, kwargs)
+    return call_tool_timeout("research", 11 * 60, kwargs, call_id)
 
 
 def investigate(
@@ -123,6 +134,7 @@ def investigate(
     reference: str | None = None,
     max_turns: int | None = None,
     max_usd: float | None = None,
+    call_id: str | None = None,
 ) -> dict:
     """
     One question to a clean-context sub-agent (the Investigate tool); returns
@@ -131,6 +143,8 @@ def investigate(
     before finishing: its answer is then what it had, and the note says what it did not finish.
     Raises ToolError when the answer does not match the schema after its repair turn; the error
     ends with "(cost_usd <n>)", what the failed investigation cost.
+    call_id names this call within the job, so a restarted job continues it (see
+    call_tool_timeout).
     """
     params: dict = {"question": question, "answer_schema": answer_schema}
     for key, value in (("skill_file", skill_file), ("briefing", briefing),
@@ -139,7 +153,7 @@ def investigate(
         if value is not None:
             params[key] = value
     # Investigate answers within 5 minutes; its maxRuntimeMs backstop is 10, honoured by the Tool API.
-    data = call_tool_timeout("investigate", 11 * 60, params)
+    data = call_tool_timeout("investigate", 11 * 60, params, call_id)
     return json.loads(data["result"]["content"][0]["text"])
 
 

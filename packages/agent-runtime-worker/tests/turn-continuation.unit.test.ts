@@ -4,9 +4,13 @@
  * longer in the live history.
  */
 import type { AssistantMessage, Message } from "@mariozechner/pi-ai";
-import { describe, expect, it } from "vitest";
-import type { StoredMessage } from "../src/conversation-repository.js";
-import { continuationTask } from "../src/turn-continuation.js";
+import { describe, expect, it, vi } from "vitest";
+import type {
+	StoredMessage,
+	SubAgentStep,
+} from "../src/conversation-repository.js";
+import type { MagiTool } from "../src/tools.js";
+import { continuationTask, finishSubAgents } from "../src/turn-continuation.js";
 
 const mail = [
 	{
@@ -121,5 +125,120 @@ describe("continuationTask", () => {
 	it("leaves no placeholder unfilled", () => {
 		const task = continuationTask(turnOf({ kind: "thrown", detail: "x" }), []);
 		expect(task).not.toMatch(/\{\{\w+\}\}/);
+	});
+});
+
+describe("finishSubAgents (ADR-0047 §4)", () => {
+	const call = (id: string, name: string): StoredMessage => ({
+		turnNumber: 3,
+		message: {
+			role: "assistant",
+			content: [{ type: "toolCall", id, name, arguments: { question: "q" } }],
+			api: "openai-completions",
+			provider: "openrouter",
+			model: "m",
+			usage: {
+				input: 1,
+				output: 1,
+				cacheRead: 0,
+				cacheWrite: 0,
+				totalTokens: 2,
+				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+			},
+			stopReason: "toolUse",
+			timestamp: 1,
+		} as AssistantMessage,
+	});
+	const stepsOf: Record<string, SubAgentStep[]> = {
+		inv: [{ message: { role: "user", content: "task", timestamp: 1 } }],
+	};
+	function setup(history: StoredMessage[]) {
+		const appended: StoredMessage[] = [];
+		const recorded: unknown[] = [];
+		const ctx = {
+			conversationRepo: {
+				load: async () => history,
+				loadSubAgentSteps: async (_a: string, _m: string, id: string) =>
+					stepsOf[id] ?? [],
+				append: async (_a: string, _m: string, msgs: StoredMessage[]) =>
+					void appended.push(...msgs),
+			},
+			statsCollector: {
+				recordToolResult: async (_a: string, r: unknown) =>
+					void recorded.push(r),
+			},
+		} as never;
+		const investigate = {
+			name: "Investigate",
+			execute: vi.fn(),
+			continueFrom: vi.fn(async () => ({
+				content: [{ type: "text" as const, text: "answer" }],
+			})),
+		} as unknown as MagiTool;
+		const bash = { name: "Bash", execute: vi.fn() } as unknown as MagiTool;
+		return {
+			ctx,
+			appended,
+			recorded,
+			tools: [investigate, bash],
+			investigate,
+			bash,
+		};
+	}
+
+	it("continues an open sub-agent call from its steps and stores its result at the old turn", async () => {
+		const s = setup([call("inv", "Investigate")]);
+		await finishSubAgents(
+			s.ctx,
+			{ agentId: "a1", missionId: "m", oldTurn: 3 },
+			s.tools,
+			undefined,
+		);
+		expect(s.investigate.continueFrom).toHaveBeenCalledWith(
+			"inv",
+			{ question: "q" },
+			stepsOf.inv,
+			expect.anything(),
+		);
+		expect(s.appended).toEqual([
+			expect.objectContaining({
+				turnNumber: 3,
+				message: expect.objectContaining({
+					role: "toolResult",
+					toolCallId: "inv",
+				}),
+			}),
+		]);
+		expect(s.recorded).toHaveLength(1);
+	});
+
+	it("leaves alone a call that has a result, a tool that cannot continue, and a sub-agent with no steps", async () => {
+		const answered: StoredMessage = {
+			turnNumber: 3,
+			message: {
+				role: "toolResult",
+				toolCallId: "inv",
+				toolName: "Investigate",
+				content: [],
+				isError: false,
+				timestamp: 2,
+			},
+		};
+		const s = setup([
+			call("inv", "Investigate"),
+			answered,
+			call("sh", "Bash"),
+			call("none", "Investigate"),
+		]);
+		await finishSubAgents(
+			s.ctx,
+			{ agentId: "a1", missionId: "m", oldTurn: 3 },
+			s.tools,
+			undefined,
+		);
+		expect(s.investigate.continueFrom).not.toHaveBeenCalled();
+		expect(s.investigate.execute).not.toHaveBeenCalled();
+		expect(s.bash.execute).not.toHaveBeenCalled();
+		expect(s.appended).toEqual([]);
 	});
 });

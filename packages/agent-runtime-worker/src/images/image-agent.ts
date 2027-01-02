@@ -14,7 +14,7 @@
  * contact sheet describe what was made.
  */
 
-import type { ImageKind } from "@magi/agent-config";
+import type { ImageKind, SubAgentStart } from "@magi/agent-config";
 import type {
 	AssistantMessage,
 	Message,
@@ -24,6 +24,7 @@ import type {
 import type { CompleteFn, LlmCallMeter } from "../llm-meter.js";
 import { runInnerLoop } from "../loop.js";
 import { loadPrompt } from "../prompts.js";
+import { CONTINUE_NOTE, type Resume } from "../tools/sub-agent-resume.js";
 import {
 	GENERATE_TOOL_TIMEOUT_MS,
 	imageAgentTools,
@@ -71,7 +72,8 @@ export interface ImageAgentDeps {
 	meter?: LlmCallMeter;
 	/** The mission's spend-cap pause, before each sub-agent call and each generation. */
 	beforeLlmCall?: () => Promise<void>;
-	onSubLoopMessage?: (msg: Message) => Promise<void>;
+	/** Stores each step; the first carries the job folder, to continue it (ADR-0047 §4). */
+	onSubLoopMessage?: (msg: Message, start?: SubAgentStart) => Promise<void>;
 	completeFn?: CompleteFn;
 	generate?: (req: GenerateImageRequest) => Promise<GenerateImageResult>;
 	renderPreviews?: RenderPreviews;
@@ -136,7 +138,7 @@ function finalStatus(
 	run: JobRun,
 	loopError: string | undefined,
 	callerAborted: boolean,
-): Pick<JobManifest, "status" | "statusDetail"> {
+): Pick<JobManifest, "status" | "statusDetail" | "interrupted"> {
 	const some = run.job.manifest.candidates.length > 0;
 	const partial = some ? "partial" : "failed";
 	if (loopError) return { status: partial, statusDetail: loopError };
@@ -144,6 +146,7 @@ function finalStatus(
 		return {
 			status: partial,
 			statusDetail: "aborted (time limit or shutdown)",
+			interrupted: true,
 		};
 	}
 	if (run.stopDetail) return { status: partial, statusDetail: run.stopDetail };
@@ -163,20 +166,32 @@ export async function runImageJob(
 	deps: ImageAgentDeps,
 	req: ImageJobRequest,
 	signal?: AbortSignal,
+	/** Continuing a job from its folder and stored steps (ADR-0047 §4). */
+	continued?: { job: ImageJob; resume: Resume },
 ): Promise<ImageJobOutcome> {
-	const job = ImageJob.create(
-		deps.sharedDir,
-		{
-			createdBy: deps.agentId,
-			brief: req.brief,
-			options: req.options,
-			...(req.kind ? { kind: req.kind } : {}),
-			...(req.aspectRatio ? { aspectRatio: req.aspectRatio } : {}),
-			budget: { maxImages: req.maxImages, maxUsd: req.maxUsd },
-			...(req.parent ? { parent: req.parent } : {}),
-		},
-		deps.jobId,
-	);
+	const job =
+		continued?.job ??
+		ImageJob.create(
+			deps.sharedDir,
+			{
+				createdBy: deps.agentId,
+				brief: req.brief,
+				options: req.options,
+				...(req.kind ? { kind: req.kind } : {}),
+				...(req.aspectRatio ? { aspectRatio: req.aspectRatio } : {}),
+				budget: { maxImages: req.maxImages, maxUsd: req.maxUsd },
+				...(req.parent ? { parent: req.parent } : {}),
+			},
+			deps.jobId,
+		);
+	const resume = continued?.resume;
+	if (continued) {
+		job.manifest.status = "running";
+		delete job.manifest.statusDetail;
+		delete job.manifest.interrupted;
+	}
+	for (const lost of resume?.lost ?? []) await deps.onSubLoopMessage?.(lost);
+	let marked = resume !== undefined;
 	const run = new JobRun(deps, req, job);
 	const finishCtl = new AbortController();
 	const loopSignal = signal
@@ -192,14 +207,21 @@ export async function runImageJob(
 					menu: menuText(deps.allowedKinds),
 					maxTurns: IMAGE_AGENT_MAX_TURNS,
 				}),
-			task: imageAgentTask(req),
+			...(resume ? { previousMessages: resume.messages } : {}),
+			task: resume ? CONTINUE_NOTE : imageAgentTask(req),
 			tools: imageAgentTools(run),
 			signal: loopSignal,
-			maxTurns: IMAGE_AGENT_MAX_TURNS,
+			maxTurns: Math.max(1, IMAGE_AGENT_MAX_TURNS - (resume?.turnsUsed ?? 0)),
 			toolTimeoutMs: GENERATE_TOOL_TIMEOUT_MS,
 			onMessage: deps.onSubLoopMessage
 				? async (msg) => {
-						await deps.onSubLoopMessage?.(msg);
+						await deps.onSubLoopMessage?.(
+							msg,
+							marked
+								? undefined
+								: { tool: "CreateImage", imageJobId: job.manifest.jobId },
+						);
+						marked = true;
 					}
 				: undefined,
 			onLlmCall: run.meterAgentCall,
@@ -222,6 +244,7 @@ export async function runImageJob(
 	}
 
 	const m = job.manifest;
+	delete m.interrupted;
 	Object.assign(m, finalStatus(run, loopError, signal?.aborted ?? false));
 	if (!m.summary) {
 		const closing = lastAssistantText(messages);

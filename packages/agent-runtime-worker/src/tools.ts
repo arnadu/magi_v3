@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import type { EntryTag } from "@magi/agent-config";
 import { type TSchema, Type } from "@sinclair/typebox";
 import { execa } from "execa";
+import type { SubAgentStep } from "./conversation-repository.js";
 
 // ---------------------------------------------------------------------------
 // Shared types
@@ -39,6 +40,16 @@ export interface MagiTool {
 	 * call's signal.
 	 */
 	maxRuntimeMs?(args: Record<string, unknown>): number;
+	/**
+	 * A sub-agent tool carries on from its stored steps after its turn or job
+	 * was interrupted (ADR-0047 §4), called with the interrupted call's args.
+	 */
+	continueFrom?(
+		toolCallId: string,
+		args: Record<string, unknown>,
+		steps: SubAgentStep[],
+		signal?: AbortSignal,
+	): Promise<ToolResult>;
 }
 
 // ---------------------------------------------------------------------------
