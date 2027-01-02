@@ -18,6 +18,7 @@ import {
 	type UserInput,
 } from "./orchestrator-setup.js";
 import { createErrorCooldown } from "./retry-backoff.js";
+import { turnStop } from "./turn-stop.js";
 import type { AgentIdentity } from "./workspace-manager.js";
 
 // Per-dispatch wall-clock timeout: abort a hung agent run after this many
@@ -290,7 +291,12 @@ export class Dispatcher {
 			console.warn(
 				`[orchestrator] ${agentId} exceeded ${maxRunMs / 1000}s wall-clock limit — aborting`,
 			);
-			ctrl.abort();
+			ctrl.abort(
+				turnStop(
+					"timeout",
+					`the turn ran past its ${maxRunMs / 1000}s wall-clock limit`,
+				),
+			);
 			config.anomalyRecorder
 				?.record({
 					missionId: this.missionId,

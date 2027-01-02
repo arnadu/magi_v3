@@ -25,6 +25,7 @@ import {
 	STALE_TURNS,
 	turnsSinceLastAttribution,
 } from "./objectives/attribution.js";
+import { type TurnOutcome, turnCloseFor } from "./turn-stop.js";
 
 /**
  * The daemon-managed #my-objectives section, re-rendered from the objectives
@@ -103,7 +104,7 @@ export function printSessionDebug(
 /**
  * The per-check limit enforcer (live config reads, ADR-0018). Rules are built
  * from the agent's `limits` layered over conservative soft defaults; a no-op
- * without a stats collector (the rules read its turn accumulator and fresh
+ * without a stats collector (the rules read the running turn's record and fresh
  * lifetime totals). Soft alerts fire at most once per rule per turn; a hard
  * breach alerts and throws LimitExceededError so the inner loop stops before
  * the next LLM call or tool round. `getTurnNumber` is read live so the
@@ -123,7 +124,7 @@ export function createLimitEnforcer(
 	const agentId = agent.id;
 	const firedSoftLimits = new Set<string>();
 	return async () => {
-		const turn = stats.getTurn(agentId);
+		const turn = await stats.readTurn(agentId);
 		if (!turn) return;
 		// Read the agent's current `limits` fresh — a cockpit edit takes effect
 		// on the very next check. A transient read failure falls back to the
@@ -213,8 +214,9 @@ export async function postSupervisorFallback(
 
 /**
  * Close the turn, whatever its outcome: checkpoint the shared workspace
- * (git-commit-on-sleep, so an aborted turn's partial work is kept), finalize
- * the turn statistics (an aborted run still cost money), then attribute the
+ * (git-commit-on-sleep, so an unfinished turn's partial work is kept), close
+ * the turn record with its status and reason (an unfinished run still cost
+ * money, and its totals reach the lifetime totals once), then attribute the
  * turn's cost to the tasks the agent updated (ADR-0019) from a fresh
  * lifetime read. Attribution failures never break the turn.
  */
@@ -227,20 +229,17 @@ export async function finalizeTurn(
 		missionId: string;
 		agentId: string;
 		turnNumber: number;
-		aborted: boolean;
+		outcome: TurnOutcome;
 	},
 ): Promise<void> {
 	const git =
 		(await ctx.commitWorkspace?.(`turn: ${p.agentId}/${p.turnNumber}`)) ??
 		undefined;
-	// Captured before endTurn() drops the accumulator.
-	const turnSnapshot = ctx.statsCollector?.getTurn(p.agentId);
-	await ctx.statsCollector?.endTurn(
-		p.agentId,
-		p.aborted ? "aborted" : "complete",
-		git ?? undefined,
-	);
-	if (!ctx.objectivesRepo || !ctx.statsCollector || !turnSnapshot) return;
+	const closed = await ctx.statsCollector?.endTurn(p.agentId, {
+		...turnCloseFor(p.outcome),
+		...(git ? { git } : {}),
+	});
+	if (!ctx.objectivesRepo || !ctx.statsCollector || !closed) return;
 	try {
 		const freshLifetime = await ctx.statsCollector.readLifetime(
 			p.missionId,
@@ -248,10 +247,10 @@ export async function finalizeTurn(
 		);
 		await attributeTurnCost(ctx.objectivesRepo, p.missionId, {
 			agentId: p.agentId,
-			turnNumber: turnSnapshot.turnNumber,
-			windowStart: turnSnapshot.startedAt,
+			turnNumber: closed.turnNumber,
+			windowStart: closed.startedAt,
 			windowEnd: new Date(),
-			lifetimeCostUsd: freshLifetime?.lifetimeCostUsd ?? turnSnapshot.costUsd,
+			lifetimeCostUsd: freshLifetime?.lifetimeCostUsd ?? closed.costUsd,
 		});
 	} catch (e) {
 		console.error("[agent-runner] cost attribution failed", {

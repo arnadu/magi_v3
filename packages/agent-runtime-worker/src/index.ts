@@ -127,5 +127,6 @@ export {
 	PolicyViolationError,
 	verifyIsolation,
 } from "./tools.js";
+export { type TurnStop, turnStop } from "./turn-stop.js";
 export type { AgentIdentity, WorkspaceLayout } from "./workspace-manager.js";
 export { WorkspaceManager } from "./workspace-manager.js";

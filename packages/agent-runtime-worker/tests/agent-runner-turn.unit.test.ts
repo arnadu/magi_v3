@@ -32,6 +32,7 @@ vi.mock("../src/tools/search-web.js", () => ({
 
 const { runAgent } = await import("../src/agent-runner.js");
 const { LimitExceededError } = await import("../src/limits.js");
+const { turnStop } = await import("../src/turn-stop.js");
 
 type Tool = {
 	name: string;
@@ -107,10 +108,14 @@ function harness(
 		},
 		statsCollector: {
 			startTurn: async () => {},
-			endTurn: async (_agent: string, status: string) => {
-				endTurns.push(status);
+			endTurn: async (
+				_agent: string,
+				close: { status: string; endedBy: { kind: string } },
+			) => {
+				endTurns.push(`${close.status}:${close.endedBy.kind}`);
+				return null;
 			},
-			getTurn: () => undefined,
+			readTurn: async () => null,
 			readLifetime: async () => null,
 			recordToolResult: async () => {},
 			recordLlmCall: async () => {},
@@ -202,7 +207,7 @@ describe("runAgent supervisor fallback", () => {
 });
 
 describe("runAgent turn finalization", () => {
-	it("a hard limit ends the turn as aborted without throwing", async () => {
+	it("a hard limit ends the turn as failed, with the limit, without throwing", async () => {
 		const h = harness();
 		loopImpl = async () => {
 			throw new LimitExceededError({
@@ -217,26 +222,53 @@ describe("runAgent turn finalization", () => {
 			} as never);
 		};
 		await expect(runAgent("a1", [], h.ctx as never)).resolves.toBeUndefined();
-		expect(h.endTurns).toEqual(["aborted"]);
+		expect(h.endTurns).toEqual(["failed:limit"]);
 	});
 
-	it("any other error still finalizes the turn, then propagates", async () => {
+	it("any other error closes the turn as interrupted, to be continued, then propagates", async () => {
 		const h = harness();
 		loopImpl = async () => {
 			throw new Error("boom");
 		};
 		await expect(runAgent("a1", [], h.ctx as never)).rejects.toThrow("boom");
-		expect(h.endTurns).toEqual(["complete"]);
+		expect(h.endTurns).toEqual(["interrupted:thrown"]);
 	});
 
-	it("a last call cut short by the loop's own deadline counts as aborted", async () => {
+	it("a last call cut short by the loop's own deadline is a model error, to be continued", async () => {
 		const h = harness();
 		loopImpl = async () => ({
 			messages: [assistant("", { stopReason: "aborted" })],
 			turnCount: 1,
 		});
 		await runAgent("a1", [], h.ctx as never);
-		expect(h.endTurns).toEqual(["aborted"]);
+		expect(h.endTurns).toEqual(["interrupted:model-error"]);
+	});
+
+	it("a provider error that ends the turn is a model error, to be continued", async () => {
+		const h = harness();
+		loopImpl = async () => ({
+			messages: [
+				assistant("", { stopReason: "error", errorMessage: "502 upstream" }),
+			],
+			turnCount: 1,
+		});
+		await runAgent("a1", [], h.ctx as never);
+		expect(h.endTurns).toEqual(["interrupted:model-error"]);
+	});
+
+	it("a shutdown is an interruption; a deliberate stop on the signal is a failure", async () => {
+		const shut = harness();
+		const off = new AbortController();
+		off.abort();
+		loopImpl = async () => ({ messages: [], turnCount: 0 });
+		await runAgent("a1", [], shut.ctx as never, off.signal);
+		expect(shut.endTurns).toEqual(["interrupted:shutdown"]);
+
+		const timed = harness();
+		const late = new AbortController();
+		late.abort(turnStop("timeout", "past 4 h"));
+		await runAgent("a1", [], timed.ctx as never, late.signal);
+		expect(timed.endTurns).toEqual(["failed:timeout"]);
 	});
 });
 
@@ -295,7 +327,7 @@ describe("runAgent conversation recovery", () => {
 			};
 		};
 		await runAgent("a1", [], h.ctx as never);
-		expect(h.endTurns).toEqual(["aborted"]);
+		expect(h.endTurns).toEqual(["interrupted:model-error"]);
 	});
 
 	it("the supervisor fallback reports the retry's error, not the first attempt's", async () => {

@@ -297,12 +297,14 @@ export async function runAgent(
 		reflectionTriggered,
 	);
 
-	// A hard limit is a deliberate stop: the turn finalizes as 'aborted' and
-	// nothing is re-thrown. The alert was already routed by the limit check.
-	let limitAborted = false;
-	let lastCallAborted = false;
+	// A hard limit is a deliberate stop: the turn closes as failed, with the
+	// limit, and nothing is re-thrown (the limit check already alerted). How
+	// every other end is recorded: turnCloseFor (turn-stop.ts).
+	let run: Awaited<ReturnType<typeof runWithRecovery>> | undefined;
+	let hardLimit: string | undefined;
+	let thrown: Error | undefined;
 	try {
-		const run = await runWithRecovery(
+		run = await runWithRecovery(
 			ctx,
 			agentId,
 			missionId,
@@ -323,7 +325,6 @@ export async function runAgent(
 			previousMessages,
 			hooks.onLlmCallFor,
 		);
-		lastCallAborted = run.lastCallAborted;
 		if (supervisorTriggered && !state.postedToSupervisor && !signal?.aborted) {
 			await postSupervisorFallback(ctx, {
 				missionId,
@@ -335,17 +336,28 @@ export async function runAgent(
 			});
 		}
 	} catch (e) {
-		if (!(e instanceof LimitExceededError)) throw e;
-		limitAborted = true;
-		console.warn(
-			`[runAgent] ${agentId}: turn ${state.turnNumber} aborted by hard limit — ${e.message}`,
-		);
+		if (e instanceof LimitExceededError) {
+			hardLimit = e.message;
+			console.warn(
+				`[runAgent] ${agentId}: turn ${state.turnNumber} ended by hard limit — ${e.message}`,
+			);
+		} else {
+			thrown = e as Error;
+			throw e;
+		}
 	} finally {
 		await finalizeTurn(ctx, {
 			missionId,
 			agentId,
 			turnNumber: state.turnNumber,
-			aborted: limitAborted || signal?.aborted === true || lastCallAborted,
+			outcome: {
+				signal,
+				messages: run?.messages ?? [],
+				lastCallAborted: run?.lastCallAborted ?? false,
+				hardLimit,
+				thrown,
+				modelId: ctx.model.id,
+			},
 		});
 		await closeBrowser();
 	}

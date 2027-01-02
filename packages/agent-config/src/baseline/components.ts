@@ -235,6 +235,8 @@ export const COMPONENTS: readonly Component<ComponentId>[] = [
 			"openrouter-pricing.ts",
 			"retry-backoff.ts",
 			"agent-stats.ts",
+			"turn-stop.ts",
+			"mongo-transaction.ts",
 			"usage.ts",
 			"mental-map*",
 			"skills.ts",

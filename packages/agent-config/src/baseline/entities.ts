@@ -201,7 +201,7 @@ const agent = defineEntity({
 			event: "cooldown ends",
 			to: "idle",
 			actors: ["PLT"],
-			note: "Dispatched again without new mail if mail is still unread",
+			note: "Its interrupted turn is continued, told the error (ADR-0047)",
 		},
 		{
 			from: "idle",

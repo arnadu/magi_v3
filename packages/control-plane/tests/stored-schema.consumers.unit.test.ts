@@ -43,7 +43,10 @@ async function runOneTurn(
 		cacheWriteTokens: 0,
 		costUsd: 0.25,
 	});
-	await stats.endTurn(agentId);
+	await stats.endTurn(agentId, {
+		status: "complete",
+		endedBy: { kind: "normal" },
+	});
 }
 
 describe("agentTurnStats / missionStats: StatsCollector → readers", () => {

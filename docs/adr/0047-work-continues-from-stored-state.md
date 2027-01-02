@@ -49,7 +49,7 @@ migration for no change in behaviour). One document per turn:
 
 | Field | Meaning |
 |---|---|
-| `status` | `running`, `held`, `complete`, `failed`, `aborted` (interrupted), `continued` |
+| `status` | `running`, `held`, `complete`, `failed`, `interrupted`, `continued`; `aborted` stays on turns closed before this ADR (closed, never continued) |
 | `consumedMail` | the ids of the messages this turn read |
 | `continues` / `continuedBy` | the turn it continues, the turn that continued it |
 | `interruptions` | how many times this work was interrupted (carried to the continuation) |
@@ -85,6 +85,10 @@ its hold lifts. Continuing it:
   ends.
 - **At daemon start**, unfinished turns are continued before the first dispatch, one per agent
   (`agent.one-turn`). A turn whose agent is held is set `held` instead and waits for the hold.
+- **A model error** (a provider error after the retries, a call past its deadline) also
+  interrupts the turn (amended 2027-01-02 with the sponsor). Once the agent's error cooldown ends,
+  the turn is continued, and the continuation's note names the error: its kind, the model and the
+  provider's message, so the agent can change what it does. It counts as an interruption.
 - **A turn interrupted a third time** (`interruptions` reaches 3) is closed as `failed` and the
   operator is alerted, naming the agent, the turn and its mail: something in it keeps crashing
   the daemon. A hold is not an interruption and does not count.

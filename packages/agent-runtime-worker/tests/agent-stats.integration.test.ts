@@ -28,6 +28,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
 	createMongoAgentStatsRepository,
 	StatsCollector,
+	type TurnClose,
 } from "../src/agent-stats.js";
 import { createMongoConversationRepository } from "../src/conversation-repository.js";
 import {
@@ -42,6 +43,7 @@ import { WorkspaceManager } from "../src/workspace-manager.js";
 import { TEST_MODEL } from "./test-models.js";
 
 const model = TEST_MODEL;
+const DONE: TurnClose = { status: "complete", endedBy: { kind: "normal" } };
 
 const MONGODB_URI = process.env.MONGODB_URI;
 if (!MONGODB_URI)
@@ -249,7 +251,7 @@ describe("readMissionSnapshot + incrementLifetimeCostOnly against real MongoDB",
 			cacheWriteTokens: 0,
 			costUsd: 1.5,
 		});
-		await collector.endTurn("alpha");
+		await collector.endTurn("alpha", DONE);
 		await collector.startTurn(missionId, "alpha", 1, false);
 		await collector.recordLlmCall("alpha", {
 			inputTokens: 10,
@@ -278,10 +280,10 @@ describe("readMissionSnapshot + incrementLifetimeCostOnly against real MongoDB",
 		expect(betaLifetime?.lifetimeTurnCount).toBe(0);
 		expect(betaLifetime?.lifetimeLlmCallCount).toBe(1);
 
-		await collector.endTurn("alpha");
+		await collector.endTurn("alpha", DONE);
 	}, 30_000);
 
-	it("adds a crashed turn's spend to the lifetime total when the next turn reconciles it, exactly once (AS1)", async () => {
+	it("adds a crashed turn's spend to the lifetime total when the next turn closes it, exactly once (AS1)", async () => {
 		const conn = await connectMongo(MONGODB_URI);
 		client ??= conn.client;
 		const statsRepo = createMongoAgentStatsRepository(conn.db);
@@ -297,12 +299,15 @@ describe("readMissionSnapshot + incrementLifetimeCostOnly against real MongoDB",
 			costUsd: 0.7,
 		});
 
-		// A fresh daemon starts the next turn; a late duplicate reconcile follows.
+		// A fresh daemon starts the next turn; a late duplicate close follows.
 		const fresh = new StatsCollector(statsRepo);
 		await fresh.startTurn(missionId, "gamma", 1, false);
-		expect(await statsRepo.reconcileStaleRunning(missionId, "gamma", 1)).toBe(
-			0,
-		);
+		expect(
+			await statsRepo.closeTurn(
+				{ missionId, agentId: "gamma", turnNumber: 0 },
+				{ status: "interrupted", endedBy: { kind: "crash" } },
+			),
+		).toBeNull();
 
 		const lifetime = await fresh.readLifetime(missionId, "gamma");
 		expect(lifetime?.lifetimeCostUsd).toBeCloseTo(0.7, 8);
@@ -310,8 +315,56 @@ describe("readMissionSnapshot + incrementLifetimeCostOnly against real MongoDB",
 		const [turn0] = (
 			await statsRepo.queryTurns({ missionId, agentId: "gamma" })
 		).filter((t) => t.turnNumber === 0);
-		expect(turn0.status).toBe("aborted");
-		await fresh.endTurn("gamma");
+		expect(turn0.status).toBe("interrupted");
+		expect(turn0.endedBy?.kind).toBe("crash");
+		await fresh.endTurn("gamma", DONE);
+		if (conn.client !== client) await conn.client.close();
+	}, 30_000);
+
+	it("20 concurrent steps give exact counters, and two concurrent closes count the turn once (turn.record-incremental)", async () => {
+		const conn = await connectMongo(MONGODB_URI);
+		client ??= conn.client;
+		const statsRepo = createMongoAgentStatsRepository(conn.db);
+		const collector = new StatsCollector(statsRepo);
+		await collector.startTurn(missionId, "delta", 0, false);
+		await Promise.all(
+			Array.from({ length: 20 }, (_, i) =>
+				i % 2 === 0
+					? collector.recordLlmCall("delta", {
+							inputTokens: 10,
+							outputTokens: 1,
+							cacheReadTokens: i,
+							cacheWriteTokens: 0,
+							costUsd: 0.01,
+						})
+					: collector.recordToolResult("delta", {
+							toolName: "WriteFile",
+							args: { path: `/shared/f${i}.md` },
+							isError: i % 3 === 0,
+						}),
+			),
+		);
+		const turn = await collector.readTurn("delta");
+		expect(turn?.llmCallCount).toBe(10);
+		expect(turn?.inputTokens).toBe(100);
+		expect(turn?.costUsd).toBeCloseTo(0.1, 8);
+		expect(turn?.peakContextTokens).toBe(10 + 18);
+		expect(turn?.toolCalls).toEqual({ WriteFile: 10 });
+		expect(turn?.toolErrors).toEqual({ WriteFile: 3 });
+		expect(turn?.filesWritten).toHaveLength(10);
+
+		const key = { missionId, agentId: "delta", turnNumber: 0 };
+		const closes = await Promise.all([
+			statsRepo.closeTurn(key, DONE),
+			statsRepo.closeTurn(key, {
+				status: "interrupted",
+				endedBy: { kind: "crash" },
+			}),
+		]);
+		expect(closes.filter((c) => c !== null)).toHaveLength(1);
+		const lifetime = await statsRepo.loadMission(missionId, "delta");
+		expect(lifetime?.lifetimeCostUsd).toBeCloseTo(0.1, 8);
+		expect(lifetime?.lifetimeTurnCount).toBe(1);
 		if (conn.client !== client) await conn.client.close();
 	}, 30_000);
 });

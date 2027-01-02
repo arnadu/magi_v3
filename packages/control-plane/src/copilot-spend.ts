@@ -10,6 +10,8 @@
 import {
 	createMongoAgentStatsRepository,
 	StatsCollector,
+	type TurnStop,
+	turnStop,
 } from "@magi/agent-runtime-worker";
 import type { Db } from "mongodb";
 import { getCopilotSpendCap } from "./users.js";
@@ -84,17 +86,22 @@ export function createCopilotTurnGuard(opts: {
 } {
 	const ac = new AbortController();
 	let reason: string | null = null;
-	const stop = (why: string) => {
+	// A deliberate stop carries its reason on the signal, so the turn record
+	// tells it from a shutdown (which is continued at the next start).
+	const stop = (why: string, kind?: TurnStop["turnStop"]) => {
 		if (ac.signal.aborted) return;
 		reason = why;
-		ac.abort();
+		ac.abort(kind ? turnStop(kind, why) : undefined);
 	};
 	const onParent = () => stop("the control plane is shutting down");
 	opts.parent.addEventListener("abort", onParent, { once: true });
 	const maxMs = opts.maxTurnMs ?? COPILOT_MAX_TURN_MS;
 	const timer = setTimeout(
 		() =>
-			stop(`the turn ran past its ${Math.round(maxMs / 60_000)}-minute limit`),
+			stop(
+				`the turn ran past its ${Math.round(maxMs / 60_000)}-minute limit`,
+				"timeout",
+			),
 		maxMs,
 	);
 	return {
@@ -110,7 +117,7 @@ export function createCopilotTurnGuard(opts: {
 					return null;
 				},
 			);
-			if (capped) stop(capped);
+			if (capped) stop(capped, "limit");
 		},
 		stopReason: () => reason,
 		dispose() {

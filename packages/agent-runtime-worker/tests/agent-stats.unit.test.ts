@@ -1,170 +1,59 @@
 import type { Db } from "mongodb";
 import { beforeEach, describe, expect, it } from "vitest";
+import { fakeDb } from "../../control-plane/tests/support/fake-db.js";
 import {
 	type AgentStatsRepository,
 	type AgentTurnStats,
 	createMongoAgentStatsRepository,
 	type MissionStats,
 	StatsCollector,
+	type TurnClose,
+	toolCountKey,
 } from "../src/agent-stats.js";
 
-// ---------------------------------------------------------------------------
-// In-memory fake repository — exercises the collector's aggregation logic
-// without MongoDB. Mirrors the upsert (keyed) + $inc semantics of the real repo.
-// ---------------------------------------------------------------------------
-
-class FakeStatsRepository implements AgentStatsRepository {
-	turns = new Map<string, AgentTurnStats>();
-	missions = new Map<string, MissionStats>();
-
-	private turnKey(s: {
-		missionId: string;
-		agentId: string;
-		turnNumber: number;
-	}): string {
-		return `${s.missionId}|${s.agentId}|${s.turnNumber}`;
-	}
-	private missionKey(missionId: string, agentId: string): string {
-		return `${missionId}|${agentId}`;
-	}
-
-	async upsertTurn(stats: AgentTurnStats): Promise<void> {
-		// Store a deep copy so later in-memory mutation does not change history.
-		this.turns.set(this.turnKey(stats), structuredClone(stats));
-	}
-
-	async incrementMission(delta: {
-		missionId: string;
-		agentId: string;
-		costUsd: number;
-		llmCallCount: number;
-		consecutiveZeroOutputTurns: number;
-		lastTurnAt: Date;
-	}): Promise<MissionStats> {
-		const key = this.missionKey(delta.missionId, delta.agentId);
-		const prior = this.missions.get(key);
-		const next: MissionStats = {
-			missionId: delta.missionId,
-			agentId: delta.agentId,
-			lifetimeCostUsd: (prior?.lifetimeCostUsd ?? 0) + delta.costUsd,
-			lifetimeLlmCallCount:
-				(prior?.lifetimeLlmCallCount ?? 0) + delta.llmCallCount,
-			lifetimeTurnCount: (prior?.lifetimeTurnCount ?? 0) + 1,
-			consecutiveZeroOutputTurns: delta.consecutiveZeroOutputTurns,
-			lastTurnAt: delta.lastTurnAt,
-		};
-		this.missions.set(key, next);
-		return next;
-	}
-
-	async loadMission(
-		missionId: string,
-		agentId: string,
-	): Promise<MissionStats | null> {
-		return this.missions.get(this.missionKey(missionId, agentId)) ?? null;
-	}
-
-	async incrementLifetimeCostOnly(delta: {
-		missionId: string;
-		agentId: string;
-		costUsd: number;
-		llmCallCount: number;
-	}): Promise<MissionStats> {
-		const key = this.missionKey(delta.missionId, delta.agentId);
-		const prior = this.missions.get(key);
-		const next: MissionStats = {
-			missionId: delta.missionId,
-			agentId: delta.agentId,
-			lifetimeCostUsd: (prior?.lifetimeCostUsd ?? 0) + delta.costUsd,
-			lifetimeLlmCallCount:
-				(prior?.lifetimeLlmCallCount ?? 0) + delta.llmCallCount,
-			lifetimeTurnCount: prior?.lifetimeTurnCount ?? 0,
-			consecutiveZeroOutputTurns: prior?.consecutiveZeroOutputTurns ?? 0,
-			lastTurnAt: prior?.lastTurnAt ?? new Date(),
-		};
-		this.missions.set(key, next);
-		return next;
-	}
-
-	async readMissionSnapshot(
-		missionId: string,
-	): Promise<
-		Array<{ agentId: string; lifetimeCostUsd: number; turnCostUsd: number }>
-	> {
-		const agentIds = new Set<string>();
-		for (const m of this.missions.values()) {
-			if (m.missionId === missionId) agentIds.add(m.agentId);
-		}
-		for (const t of this.turns.values()) {
-			if (t.missionId === missionId && t.status === "running") {
-				agentIds.add(t.agentId);
-			}
-		}
-		return [...agentIds].map((agentId) => {
-			const lifetimeCostUsd =
-				this.missions.get(this.missionKey(missionId, agentId))
-					?.lifetimeCostUsd ?? 0;
-			const turnCostUsd = [...this.turns.values()]
-				.filter(
-					(t) =>
-						t.missionId === missionId &&
-						t.agentId === agentId &&
-						t.status === "running",
-				)
-				.reduce((sum, t) => sum + t.costUsd, 0);
-			return { agentId, lifetimeCostUsd, turnCostUsd };
-		});
-	}
-
-	async queryTurns(filter: {
-		missionId: string;
-		agentId?: string;
-	}): Promise<AgentTurnStats[]> {
-		return [...this.turns.values()]
-			.filter(
-				(t) =>
-					t.missionId === filter.missionId &&
-					(filter.agentId === undefined || t.agentId === filter.agentId),
-			)
-			.sort((a, b) => a.turnNumber - b.turnNumber);
-	}
-
-	async reconcileStaleRunning(
-		missionId: string,
-		agentId: string,
-		currentTurnNumber: number,
-	): Promise<number> {
-		let count = 0;
-		for (const t of this.turns.values()) {
-			if (
-				t.missionId === missionId &&
-				t.agentId === agentId &&
-				t.status === "running" &&
-				t.turnNumber !== currentTurnNumber
-			) {
-				t.status = "aborted";
-				t.completedAt = new Date();
-				count++;
-			}
-		}
-		return count;
-	}
+// The real MongoDB repository over an in-memory fake database: the
+// collector's writes go through the same $inc / $push / $max updates and the
+// same close transaction as in production.
+function seedLifetime(
+	data: Record<string, Record<string, unknown>[]>,
+	m: Partial<MissionStats> & { agentId: string },
+): void {
+	data.missionStats ??= [];
+	data.missionStats.push({
+		missionId: MISSION,
+		lifetimeCostUsd: 0,
+		lifetimeLlmCallCount: 0,
+		lifetimeTurnCount: 0,
+		consecutiveZeroOutputTurns: 0,
+		lastTurnAt: new Date(),
+		...m,
+	});
 }
+
+const DONE: TurnClose = { status: "complete", endedBy: { kind: "normal" } };
 
 const MISSION = "m1";
 const AGENT = "analyst";
 
 describe("StatsCollector", () => {
-	let repo: FakeStatsRepository;
+	let repo: AgentStatsRepository;
 	let collector: StatsCollector;
+	let data: Record<string, Record<string, unknown>[]>;
 
 	beforeEach(() => {
-		repo = new FakeStatsRepository();
+		const fake = fakeDb();
+		data = fake.data;
+		repo = createMongoAgentStatsRepository(fake.db);
 		collector = new StatsCollector(repo);
 	});
 
-	function turnDoc(turnNumber = 0): AgentTurnStats | undefined {
-		return repo.turns.get(`${MISSION}|${AGENT}|${turnNumber}`);
+	function turnDoc(
+		turnNumber = 0,
+		agentId = AGENT,
+	): AgentTurnStats | undefined {
+		return (data.agentTurnStats ?? []).find(
+			(t) => t.agentId === agentId && t.turnNumber === turnNumber,
+		) as AgentTurnStats | undefined;
 	}
 
 	it("writes a running turn doc on startTurn", async () => {
@@ -175,27 +64,37 @@ describe("StatsCollector", () => {
 		expect(doc?.reflectionTriggered).toBe(false);
 	});
 
-	it("reconciles a stale 'running' turn left over from a crash/hang when the next turn starts", async () => {
-		// Turn 0 starts and never finalizes (simulating a crash or an
-		// unrecovered hang — no endTurn call).
+	it("closes a stale 'running' turn left over from a crash as interrupted when the next turn starts, counting its cost once", async () => {
+		// Turn 0 starts, spends, and never finalizes (its process died).
 		await collector.startTurn(MISSION, AGENT, 0, false);
+		await collector.recordLlmCall(AGENT, {
+			inputTokens: 1,
+			outputTokens: 1,
+			cacheReadTokens: 0,
+			cacheWriteTokens: 0,
+			costUsd: 0.4,
+		});
 		expect(turnDoc(0)?.status).toBe("running");
 
 		// Turn 1 starting is proof turn 0 is no longer really running.
 		await collector.startTurn(MISSION, AGENT, 1, false);
-		expect(turnDoc(0)?.status).toBe("aborted");
+		expect(turnDoc(0)?.status).toBe("interrupted");
+		expect(turnDoc(0)?.endedBy?.kind).toBe("crash");
 		expect(turnDoc(0)?.completedAt).toBeInstanceOf(Date);
+		expect(
+			(await repo.loadMission(MISSION, AGENT))?.lifetimeCostUsd,
+		).toBeCloseTo(0.4, 10);
 		// The NEW turn itself must not be touched by its own reconciliation pass.
 		expect(turnDoc(1)?.status).toBe("running");
 	});
 
 	it("does not reconcile a turn that already finalized normally", async () => {
 		await collector.startTurn(MISSION, AGENT, 0, false);
-		await collector.endTurn(AGENT, "complete");
+		await collector.endTurn(AGENT, DONE);
 		expect(turnDoc(0)?.status).toBe("complete");
 
 		await collector.startTurn(MISSION, AGENT, 1, false);
-		// Still 'complete', not overwritten to 'aborted'.
+		// Still 'complete', not overwritten.
 		expect(turnDoc(0)?.status).toBe("complete");
 	});
 
@@ -279,6 +178,53 @@ describe("StatsCollector", () => {
 		expect(doc?.urlsVisited).toEqual(["https://example.com"]);
 	});
 
+	it("counts a tool name that could address another field under 'other'", async () => {
+		expect(toolCountKey("Bash")).toBe("Bash");
+		for (const bad of [
+			"a.b",
+			"$set",
+			"",
+			"x".repeat(65),
+			"1abc",
+			"toolCalls.Bash",
+		]) {
+			expect(toolCountKey(bad)).toBe("other");
+		}
+		await collector.startTurn(MISSION, AGENT, 0, false);
+		await collector.recordToolResult(AGENT, {
+			toolName: "llmCallCount.$x",
+			args: {},
+			isError: true,
+		});
+		expect(turnDoc()?.toolCalls).toEqual({ other: 1 });
+		expect(turnDoc()?.toolErrors).toEqual({ other: 1 });
+		expect(turnDoc()?.llmCallCount).toBe(0);
+	});
+
+	it("closes the turn once: a second close adds nothing", async () => {
+		await collector.startTurn(MISSION, AGENT, 0, false);
+		await collector.recordLlmCall(AGENT, {
+			inputTokens: 1,
+			outputTokens: 1,
+			cacheReadTokens: 0,
+			cacheWriteTokens: 0,
+			costUsd: 0.3,
+		});
+		const key = { missionId: MISSION, agentId: AGENT, turnNumber: 0 };
+		expect(await repo.closeTurn(key, DONE)).not.toBeNull();
+		expect(
+			await repo.closeTurn(key, {
+				status: "interrupted",
+				endedBy: { kind: "crash" },
+			}),
+		).toBeNull();
+		expect(turnDoc()?.status).toBe("complete");
+		expect(
+			(await repo.loadMission(MISSION, AGENT))?.lifetimeCostUsd,
+		).toBeCloseTo(0.3, 10);
+		expect((await repo.loadMission(MISSION, AGENT))?.lifetimeTurnCount).toBe(1);
+	});
+
 	it("finalizes the turn and increments lifetime totals exactly once", async () => {
 		await collector.startTurn(MISSION, AGENT, 0, false);
 		await collector.recordLlmCall(AGENT, {
@@ -293,10 +239,11 @@ describe("StatsCollector", () => {
 			args: { path: "/shared/a.txt" },
 			isError: false,
 		});
-		await collector.endTurn(AGENT);
+		await collector.endTurn(AGENT, DONE);
 
 		const doc = turnDoc();
 		expect(doc?.status).toBe("complete");
+		expect(doc?.endedBy).toEqual({ kind: "normal" });
 		expect(doc?.completedAt).toBeInstanceOf(Date);
 		expect(doc?.durationSeconds).toBeGreaterThanOrEqual(0);
 
@@ -311,14 +258,14 @@ describe("StatsCollector", () => {
 	it("tracks consecutive zero-output turns and resets on output", async () => {
 		// Turn 0: no files, no messages → streak 1
 		await collector.startTurn(MISSION, AGENT, 0, false);
-		await collector.endTurn(AGENT);
+		await collector.endTurn(AGENT, DONE);
 		expect(
 			(await repo.loadMission(MISSION, AGENT))?.consecutiveZeroOutputTurns,
 		).toBe(1);
 
 		// Turn 1: still nothing → streak 2
 		await collector.startTurn(MISSION, AGENT, 1, false);
-		await collector.endTurn(AGENT);
+		await collector.endTurn(AGENT, DONE);
 		expect(
 			(await repo.loadMission(MISSION, AGENT))?.consecutiveZeroOutputTurns,
 		).toBe(2);
@@ -330,7 +277,7 @@ describe("StatsCollector", () => {
 			args: { to: ["user"], subject: "hi", body: "there" },
 			isError: false,
 		});
-		await collector.endTurn(AGENT);
+		await collector.endTurn(AGENT, DONE);
 		const mission = await repo.loadMission(MISSION, AGENT);
 		expect(mission?.consecutiveZeroOutputTurns).toBe(0);
 		expect(mission?.lifetimeTurnCount).toBe(3);
@@ -338,13 +285,11 @@ describe("StatsCollector", () => {
 
 	it("readLifetime reads persisted totals fresh — survives a restart with no pre-load step", async () => {
 		// Pre-seed a mission-stats doc as if a prior daemon had run two turns.
-		await repo.incrementMission({
-			missionId: MISSION,
+		seedLifetime(data, {
 			agentId: AGENT,
-			costUsd: 1.0,
-			llmCallCount: 10,
+			lifetimeCostUsd: 1.0,
+			lifetimeLlmCallCount: 10,
 			consecutiveZeroOutputTurns: 2,
-			lastTurnAt: new Date(),
 		});
 
 		// A brand-new collector (simulates a daemon restart) has no cache to warm —
@@ -357,7 +302,7 @@ describe("StatsCollector", () => {
 		// A zero-output turn continues the streak from the persisted value —
 		// endTurn reads it fresh internally, not from any in-memory cache.
 		await fresh.startTurn(MISSION, AGENT, 5, false);
-		await fresh.endTurn(AGENT);
+		await fresh.endTurn(AGENT, DONE);
 		const mission = await repo.loadMission(MISSION, AGENT);
 		expect(mission?.consecutiveZeroOutputTurns).toBe(3);
 		expect(mission?.lifetimeCostUsd).toBeCloseTo(1.0, 10);
@@ -375,7 +320,7 @@ describe("StatsCollector", () => {
 			cacheWriteTokens: 0,
 			costUsd: 2.5,
 		});
-		await other.endTurn(AGENT);
+		await other.endTurn(AGENT, DONE);
 
 		// A second, independent collector reads the same fresh total.
 		const second = new StatsCollector(repo);
@@ -386,14 +331,7 @@ describe("StatsCollector", () => {
 
 	it("readMissionSnapshot combines persisted lifetime cost with each agent's in-flight turn cost", async () => {
 		// Agent "a": a finished prior turn (persisted) plus a currently running turn.
-		await repo.incrementMission({
-			missionId: MISSION,
-			agentId: "a",
-			costUsd: 1.0,
-			llmCallCount: 1,
-			consecutiveZeroOutputTurns: 0,
-			lastTurnAt: new Date(),
-		});
+		seedLifetime(data, { agentId: "a", lifetimeCostUsd: 1.0 });
 		await collector.startTurn(MISSION, "a", 1, false);
 		await collector.recordLlmCall("a", {
 			inputTokens: 1,
@@ -403,14 +341,7 @@ describe("StatsCollector", () => {
 			costUsd: 0.5,
 		});
 		// Agent "b": only a persisted lifetime total, nothing running right now.
-		await repo.incrementMission({
-			missionId: MISSION,
-			agentId: "b",
-			costUsd: 3.0,
-			llmCallCount: 1,
-			consecutiveZeroOutputTurns: 0,
-			lastTurnAt: new Date(),
-		});
+		seedLifetime(data, { agentId: "b", lifetimeCostUsd: 3.0 });
 
 		const snapshot = await collector.readMissionSnapshot(MISSION);
 		const byAgent = new Map(snapshot.map((s) => [s.agentId, s]));
@@ -455,10 +386,10 @@ describe("StatsCollector", () => {
 			args: {},
 			isError: false,
 		});
-		expect(collector.getTurn("a")?.llmCallCount).toBe(1);
-		expect(collector.getTurn("a")?.toolCalls).toEqual({});
-		expect(collector.getTurn("b")?.llmCallCount).toBe(0);
-		expect(collector.getTurn("b")?.toolCalls).toEqual({ Bash: 1 });
+		expect((await collector.readTurn("a"))?.llmCallCount).toBe(1);
+		expect((await collector.readTurn("a"))?.toolCalls).toEqual({});
+		expect((await collector.readTurn("b"))?.llmCallCount).toBe(0);
+		expect((await collector.readTurn("b"))?.toolCalls).toEqual({ Bash: 1 });
 	});
 });
 

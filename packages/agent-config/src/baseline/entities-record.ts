@@ -25,13 +25,13 @@ export const TURN = defineEntity({
 		{
 			id: "failed",
 			meaning:
-				"Ended on a model error, a limit per turn, the wall-clock timeout, or a third interruption, with the reason recorded",
+				"Ended by a limit per turn, the wall-clock timeout, or a third interruption, with the reason recorded",
 		},
 		{
 			id: "interrupted",
 			meaning:
-				"Cut short by a crash, a deploy or a suspend of the mission; to be continued from its stored steps",
-			stored: "aborted",
+				"Cut short by a crash, a deploy or a suspend of the mission, an error thrown inside it, or a model error; to be continued from its stored steps",
+			stored: "interrupted",
 		},
 		{
 			id: "continued",
@@ -63,9 +63,16 @@ export const TURN = defineEntity({
 		},
 		{
 			from: "running",
-			event: "a model error, a limit per turn or the timeout",
+			event: "a limit per turn or the timeout",
 			to: "failed",
 			actors: ["PLT"],
+		},
+		{
+			from: "running",
+			event: "a model error, or an error thrown inside it",
+			to: "interrupted",
+			actors: ["PLT"],
+			note: "A model error is continued once its cooldown ends, and the continuation is told the error (ADR-0047)",
 		},
 		{
 			from: "running",
@@ -90,7 +97,8 @@ export const TURN = defineEntity({
 		},
 		{
 			from: "interrupted",
-			event: "the daemon starts, no limit holds the agent",
+			event:
+				"the daemon starts, the next dispatch pass, or a model error's cooldown ends; no limit holds the agent",
 			to: "continued",
 			actors: ["PLT"],
 		},
@@ -165,7 +173,7 @@ export const TURN = defineEntity({
 		},
 	],
 	notes:
-		"Its messages are in `conversationMessages`, one per step (a sub-agent's under its `parentToolUseId`); its model calls are `llm-call`s. The record (`agentTurnStats`) holds the status, the mail consumed, the links between a turn and its continuation and the count of interruptions, how it ended, and what it did (tools, errors, files written, messages sent, links visited, the git commit). The control copilot's turns are kept the same way.",
+		"Its messages are in `conversationMessages`, one per step (a sub-agent's under its `parentToolUseId`); its model calls are `llm-call`s. The record (`agentTurnStats`) holds the status, the mail consumed, the links between a turn and its continuation and the count of interruptions, how it ended, and what it did (tools, errors, files written, messages sent, links visited, the git commit). The control copilot's turns are kept the same way. Turns closed before ADR-0047 keep the stored status `aborted`: closed, never continued.",
 });
 
 /** One call to a model made on a mission's behalf. */

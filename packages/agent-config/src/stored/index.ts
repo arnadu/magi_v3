@@ -49,4 +49,7 @@ export type {
 	MissionStats,
 	SentMessage,
 	TouchedFile,
+	TurnEnd,
+	TurnEndKind,
+	TurnStatus,
 } from "./stats.js";

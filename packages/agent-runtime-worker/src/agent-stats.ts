@@ -1,39 +1,27 @@
 /**
- * Agent statistics — Sprint 24.
+ * The turn record and lifetime totals per agent.
  *
- * A three-layer statistics model that powers budget limits (Sprint 24), file
- * tracking (Sprint 25), and the outcome cockpit / trace viewer (Sprint 26):
+ *   - Per call    → `llmCallLog` (the audit trail, llm-call-log.ts)
+ *   - Per turn    → `agentTurnStats` (this module: the turn record, ADR-0047)
+ *   - Per agent   → `missionStats` (this module: lifetime totals)
  *
- *   - Per call    → `llmCallLog` (existing; raw audit trail, see llm-call-log.ts)
- *   - Per turn    → `agentTurnStats` (this module; one doc per agent wakeup)
- *   - Mission     → `missionStats` (this module; lifetime totals per agent)
+ * The turn record is written FIELD BY FIELD as each step happens: a model
+ * call adds to its counters, a tool result adds its counts and appends what it
+ * touched (`turn.record-incremental`). Nothing of a turn is kept in the
+ * daemon's memory but its key, so a crash loses at most the step in flight and
+ * two writers never overwrite each other.
  *
- * One `runAgent` call == one turn == one wakeup; `turnNumber` is the conversation
- * turn from ConversationRepository.
+ * A turn's totals reach `missionStats` exactly once: in the transaction that
+ * takes the turn out of `running` (complete, failed or interrupted), matched
+ * only while it is still running. A crash between the two writes can no
+ * longer lose or double them.
  *
- * Persistence is INCREMENTAL: `agentTurnStats` is upserted on every inner-loop
- * iteration (each LLM call and each tool result), keyed by
- * (missionId, agentId, turnNumber). A paused or crashed machine therefore loses
- * at most the current in-flight iteration, and a running turn is visible live to
- * the trace viewer. `missionStats` is incremented with `$inc` ONLY at turn end —
- * incrementing it per-iteration would double-count if a turn is replayed after a
- * restart, whereas an incomplete turn (one that never reached `endTurn`) never
- * contributed to the lifetime totals.
- *
- * The limits module reads the in-memory turn accumulator (`getTurn`) for the
- * turn currently in flight — that's a write-side staging buffer for the turn
- * doc, not a cache of anything durable, so it's always exactly as fresh as the
- * in-progress turn itself. Lifetime totals are a different matter: anything
- * checked against a limit reads `missionStats` FRESH from MongoDB at decision
- * time via `readLifetime()` / `readMissionSnapshot()` — there is deliberately
- * no in-memory cache of lifetime totals. An earlier version of this module
- * cached lifetime totals in memory (loaded once per daemon lifetime); that
- * cache was the root cause of a production bug where a mission's true spend
- * ($60+) was checked against a stale in-memory value ($7) after a daemon
- * restart. A DB read (low single-digit ms) is negligible next to LLM call
- * latency (seconds), so there is no real performance case for caching
- * verification-critical data — the correctness gained by never trusting a
- * cache is worth far more than the round-trip saved. Do not reintroduce one.
+ * Everything a limit is checked against is read fresh from MongoDB at
+ * decision time: the running turn (`readTurn`) and the lifetime totals
+ * (`readLifetime`, `readMissionSnapshot`). An earlier version cached lifetime
+ * totals in memory and checked a mission's true spend ($60+) against a stale
+ * $7 after a restart. A read costs milliseconds next to a model call's
+ * seconds. Do not reintroduce a cache.
  *
  * Collections: `agentTurnStats`, `missionStats`.
  */
@@ -44,12 +32,10 @@ import {
 	type SentMessage,
 	storedCollection,
 	type TouchedFile,
+	type TurnEnd,
 } from "@magi/agent-config";
-import type { Collection, Db } from "mongodb";
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
+import type { Db } from "mongodb";
+import { inTransaction } from "./mongo-transaction.js";
 
 export type { AgentTurnStats, MissionStats, SentMessage, TouchedFile };
 
@@ -70,29 +56,54 @@ export interface ToolResultStats {
 	isError: boolean;
 }
 
+export interface TurnKey {
+	missionId: string;
+	agentId: string;
+	turnNumber: number;
+}
+
+/** What one tool result adds to its turn's record. */
+export interface ToolResultDelta {
+	/** A field name: checked by `toolCountKey` before it reaches an update. */
+	countKey: string;
+	isError: boolean;
+	file?: TouchedFile;
+	message?: SentMessage;
+	url?: string;
+}
+
+/** How a turn leaves `running`. */
+export interface TurnClose {
+	status: "complete" | "failed" | "interrupted";
+	endedBy: TurnEnd;
+	git?: { commit: string; changedFiles: { path: string; status: string }[] };
+}
+
 // ---------------------------------------------------------------------------
 // Repository
 // ---------------------------------------------------------------------------
 
 export interface AgentStatsRepository {
-	/** Upsert the full turn document (keyed by missionId/agentId/turnNumber). */
-	upsertTurn(stats: AgentTurnStats): Promise<void>;
-	/** Apply lifetime deltas to a mission-stats doc; returns the new totals. */
-	incrementMission(delta: {
-		missionId: string;
-		agentId: string;
-		costUsd: number;
-		llmCallCount: number;
-		/** Replaces (does not increment) consecutiveZeroOutputTurns. */
-		consecutiveZeroOutputTurns: number;
-		lastTurnAt: Date;
-	}): Promise<MissionStats>;
+	/** Create the turn record if it does not exist yet. */
+	openTurn(turn: AgentTurnStats): Promise<void>;
+	/** Add one model call to a running turn's counters. */
+	addLlmCall(key: TurnKey, stats: LlmCallStats): Promise<void>;
+	/** Add one tool result to a running turn's counts and lists. */
+	addToolResult(key: TurnKey, delta: ToolResultDelta): Promise<void>;
+	/**
+	 * Take a running turn out of `running` and add its totals to the agent's
+	 * lifetime totals, in one transaction. Returns the closed turn, or null if
+	 * it was not running (already closed: nothing is added twice).
+	 */
+	closeTurn(key: TurnKey, close: TurnClose): Promise<AgentTurnStats | null>;
+	/** The turn record as stored, or null. */
+	loadTurn(key: TurnKey): Promise<AgentTurnStats | null>;
 	/** Load lifetime totals for an agent, or null if none recorded yet. */
 	loadMission(missionId: string, agentId: string): Promise<MissionStats | null>;
 	/**
-	 * Apply a lifetime cost delta outside the normal turn lifecycle (reflection
-	 * calls have no turn to attribute to). Unlike `incrementMission`, does not
-	 * touch `lifetimeTurnCount` or `consecutiveZeroOutputTurns`.
+	 * Apply a lifetime cost delta outside any turn (reflection before its
+	 * turn, a background job's call). Does not touch `lifetimeTurnCount` or
+	 * `consecutiveZeroOutputTurns`.
 	 */
 	incrementLifetimeCostOnly(delta: {
 		missionId: string;
@@ -101,9 +112,8 @@ export interface AgentStatsRepository {
 		llmCallCount: number;
 	}): Promise<MissionStats>;
 	/**
-	 * Snapshot every agent's persisted lifetime cost plus any currently in-flight
-	 * turn's cost so far, for a mission-wide total. Always reads fresh from
-	 * `missionStats` + `agentTurnStats` — never cached.
+	 * Every agent's persisted lifetime cost plus its running turn's cost so
+	 * far, for a mission-wide total. Always read fresh, never cached.
 	 */
 	readMissionSnapshot(
 		missionId: string,
@@ -115,63 +125,18 @@ export interface AgentStatsRepository {
 		missionId: string;
 		agentId?: string;
 	}): Promise<AgentTurnStats[]>;
-	/**
-	 * Mark any OTHER turn for this agent still stuck at status:'running' as
-	 * 'aborted'. Called at the start of a new turn — the orchestrator's `active`
-	 * map guarantees only one turn per agent is ever genuinely in flight, so a
-	 * new turn starting is proof any earlier 'running' doc is stale (its process
-	 * died, crashed, or hung past every timeout without the normal endTurn
-	 * finalize path ever running). Its cost and call count so far are added
-	 * to the lifetime totals, which only endTurn otherwise does. Returns the
-	 * count reconciled.
-	 */
-	reconcileStaleRunning(
+	/** The agent's turns still `running` other than `exceptTurn`, oldest first. */
+	listRunning(
 		missionId: string,
 		agentId: string,
-		currentTurnNumber: number,
-	): Promise<number>;
+		exceptTurn?: number,
+	): Promise<TurnKey[]>;
 }
 
-/**
- * Mark an agent's other "running" turns aborted, adding each one's cost to
- * the lifetime totals (AS1: a turn that never reached endTurn never added its
- * spend to missionStats, so it vanished from the lifetime total and the cap).
- * Each turn is claimed running → aborted on its own, so whoever flips it adds
- * the cost: exactly once, even if two reconciles race.
- */
-async function reconcileStaleTurns(
-	turns: Collection<AgentTurnStats>,
-	addLifetimeCost: AgentStatsRepository["incrementLifetimeCostOnly"],
-	q: { missionId: string; agentId: string; currentTurnNumber: number },
-): Promise<number> {
-	const { missionId, agentId } = q;
-	const stale = await turns
-		.find({
-			missionId,
-			agentId,
-			status: "running",
-			turnNumber: { $ne: q.currentTurnNumber },
-		})
-		.toArray();
-	let reconciled = 0;
-	for (const turn of stale) {
-		const claimed = await turns.findOneAndUpdate(
-			{ _id: turn._id, status: "running" },
-			{ $set: { status: "aborted", completedAt: new Date() } },
-		);
-		if (!claimed) continue;
-		reconciled++;
-		if (claimed.costUsd > 0 || claimed.llmCallCount > 0) {
-			await addLifetimeCost({
-				missionId,
-				agentId,
-				costUsd: claimed.costUsd,
-				llmCallCount: claimed.llmCallCount,
-			});
-		}
-	}
-	return reconciled;
-}
+const zeroOutputStreak = (turn: AgentTurnStats, prior: MissionStats | null) =>
+	turn.filesWritten.length > 0 || turn.messagesSent.length > 0
+		? 0
+		: (prior?.consecutiveZeroOutputTurns ?? 0) + 1;
 
 export function createMongoAgentStatsRepository(db: Db): AgentStatsRepository {
 	const turns = storedCollection(db, "agentTurnStats");
@@ -204,47 +169,112 @@ export function createMongoAgentStatsRepository(db: Db): AgentStatsRepository {
 			),
 		);
 
+	const running = (key: TurnKey) => ({ ...key, status: "running" as const });
+
 	return {
-		async upsertTurn(stats) {
-			const { missionId, agentId, turnNumber } = stats;
+		async openTurn(turn) {
+			const { missionId, agentId, turnNumber } = turn;
 			await turns.updateOne(
 				{ missionId, agentId, turnNumber },
-				{ $set: stats },
+				{ $setOnInsert: turn },
 				{ upsert: true },
 			);
 		},
 
-		async incrementMission(delta) {
-			const { missionId, agentId } = delta;
-			const result = await missions.findOneAndUpdate(
-				{ missionId, agentId },
-				{
-					$inc: {
-						lifetimeCostUsd: delta.costUsd,
-						lifetimeLlmCallCount: delta.llmCallCount,
-						lifetimeTurnCount: 1,
-					},
-					$set: {
-						consecutiveZeroOutputTurns: delta.consecutiveZeroOutputTurns,
-						lastTurnAt: delta.lastTurnAt,
-					},
-					$setOnInsert: { missionId, agentId },
+		async addLlmCall(key, stats) {
+			const context =
+				stats.inputTokens + stats.cacheReadTokens + stats.cacheWriteTokens;
+			await turns.updateOne(running(key), {
+				$inc: {
+					llmCallCount: 1,
+					inputTokens: stats.inputTokens,
+					outputTokens: stats.outputTokens,
+					cacheReadTokens: stats.cacheReadTokens,
+					cacheWriteTokens: stats.cacheWriteTokens,
+					costUsd: stats.costUsd,
 				},
-				{ upsert: true, returnDocument: "after" },
-			);
-			// returnDocument:"after" guarantees a document; fall back defensively.
-			const doc = result as MissionStats | null;
-			return (
-				doc ?? {
-					missionId,
-					agentId,
-					lifetimeCostUsd: delta.costUsd,
-					lifetimeLlmCallCount: delta.llmCallCount,
-					lifetimeTurnCount: 1,
-					consecutiveZeroOutputTurns: delta.consecutiveZeroOutputTurns,
-					lastTurnAt: delta.lastTurnAt,
-				}
-			);
+				$max: { peakContextTokens: context },
+			});
+		},
+
+		async addToolResult(key, d) {
+			const inc: Record<string, number> = { [`toolCalls.${d.countKey}`]: 1 };
+			if (d.isError) inc[`toolErrors.${d.countKey}`] = 1;
+			const push: Record<string, unknown> = {};
+			if (d.file) push.filesWritten = d.file;
+			if (d.message) push.messagesSent = d.message;
+			if (d.url) push.urlsVisited = d.url;
+			await turns.updateOne(running(key), {
+				$inc: inc,
+				...(Object.keys(push).length > 0 ? { $push: push } : {}),
+			});
+		},
+
+		async closeTurn(key, close) {
+			return inTransaction(db, async (session) => {
+				const turn = await turns.findOne(running(key), { session });
+				if (!turn) return null;
+				const completedAt = new Date();
+				const durationSeconds = Math.max(
+					0,
+					(completedAt.getTime() - turn.startedAt.getTime()) / 1000,
+				);
+				const claimed = await turns.updateOne(
+					running(key),
+					{
+						$set: {
+							status: close.status,
+							endedBy: close.endedBy,
+							completedAt,
+							durationSeconds,
+							...(close.git
+								? {
+										gitCommit: close.git.commit,
+										gitChangedFiles: close.git.changedFiles,
+									}
+								: {}),
+						},
+					},
+					{ session },
+				);
+				if (claimed.matchedCount === 0) return null;
+				const { missionId, agentId } = key;
+				const prior = await missions.findOne(
+					{ missionId, agentId },
+					{ session },
+				);
+				await missions.updateOne(
+					{ missionId, agentId },
+					{
+						$inc: {
+							lifetimeCostUsd: turn.costUsd,
+							lifetimeLlmCallCount: turn.llmCallCount,
+							lifetimeTurnCount: 1,
+						},
+						$set: {
+							consecutiveZeroOutputTurns: zeroOutputStreak(turn, prior),
+							lastTurnAt: completedAt,
+						},
+						$setOnInsert: { missionId, agentId },
+					},
+					{ upsert: true, session },
+				);
+				const { _id: _discarded, ...rest } = turn;
+				return {
+					...rest,
+					status: close.status,
+					endedBy: close.endedBy,
+					completedAt,
+					durationSeconds,
+				} as AgentTurnStats;
+			});
+		},
+
+		async loadTurn(key) {
+			const doc = await turns.findOne(key);
+			if (!doc) return null;
+			const { _id: _discarded, ...rest } = doc;
+			return rest as AgentTurnStats;
 		},
 
 		async loadMission(missionId, agentId) {
@@ -318,12 +348,23 @@ export function createMongoAgentStatsRepository(db: Db): AgentStatsRepository {
 			return docs.map(({ _id: _discarded, ...rest }) => rest as AgentTurnStats);
 		},
 
-		reconcileStaleRunning(missionId, agentId, currentTurnNumber) {
-			return reconcileStaleTurns(
-				turns,
-				(delta) => this.incrementLifetimeCostOnly(delta),
-				{ missionId, agentId, currentTurnNumber },
-			);
+		async listRunning(missionId, agentId, exceptTurn) {
+			const docs = await turns
+				.find({
+					missionId,
+					agentId,
+					status: "running",
+					...(exceptTurn !== undefined
+						? { turnNumber: { $ne: exceptTurn } }
+						: {}),
+				})
+				.sort({ turnNumber: 1 })
+				.toArray();
+			return docs.map((d) => ({
+				missionId,
+				agentId,
+				turnNumber: d.turnNumber,
+			}));
 		},
 	};
 }
@@ -336,8 +377,18 @@ export function createMongoAgentStatsRepository(db: Db): AgentStatsRepository {
 const FILE_WRITE_TOOLS = new Set(["WriteFile", "EditFile"]);
 /** Tools whose `url` argument is recorded as a visited URL. */
 const URL_TOOLS = new Set(["FetchUrl", "BrowseWeb"]);
+/**
+ * A tool name becomes a field name (`toolCalls.<name>`). The model chooses
+ * the name, so anything that could address another field (a dot, a `$`, an
+ * empty or huge key) is counted under `other` instead.
+ */
+const SAFE_COUNT_KEY = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 
-function freshTurn(
+export function toolCountKey(toolName: string): string {
+	return SAFE_COUNT_KEY.test(toolName) ? toolName : "other";
+}
+
+export function freshTurn(
 	missionId: string,
 	agentId: string,
 	turnNumber: number,
@@ -362,166 +413,132 @@ function freshTurn(
 		messagesSent: [],
 		urlsVisited: [],
 		reflectionTriggered,
+		interruptions: 0,
 	};
 }
 
+/** What one tool result adds to the record, from the tool's name and arguments. */
+export function toolResultDelta(stats: ToolResultStats): ToolResultDelta {
+	const { toolName, args, isError } = stats;
+	const delta: ToolResultDelta = { countKey: toolCountKey(toolName), isError };
+	if (FILE_WRITE_TOOLS.has(toolName) && typeof args.path === "string") {
+		delta.file = { path: args.path, tool: toolName };
+	}
+	if (toolName === "PostMessage") {
+		// PostMessage accepts `to` as one id or a list (models usually send a
+		// single string); both must count, or messages sent to one recipient
+		// vanish from the turn stats.
+		const to =
+			typeof args.to === "string"
+				? [args.to]
+				: Array.isArray(args.to)
+					? (args.to.filter((t) => typeof t === "string") as string[])
+					: [];
+		const subject = typeof args.subject === "string" ? args.subject : "";
+		delta.message = { to, subject };
+	}
+	if (URL_TOOLS.has(toolName) && typeof args.url === "string") {
+		delta.url = args.url;
+	}
+	return delta;
+}
+
 /**
- * Stateful per-agent statistics aggregator. One instance per daemon; it manages
- * in-memory state keyed by agentId so concurrent agents do not contend.
+ * Feeds each agent's running turn record. One instance per daemon; the only
+ * thing it keeps per agent is which turn is running (its key).
  *
  * Lifecycle per turn:
  *   startTurn() → recordLlmCall()/recordToolResult() (repeated) → endTurn()
  *
- * All record methods update the in-memory accumulator synchronously and persist
- * the turn document; persistence failures are logged but never throw into the
- * agent loop (statistics must not break a mission).
+ * A failed write is logged and never thrown into the agent loop (statistics
+ * must not break a mission).
  */
 export class StatsCollector {
-	private readonly turns = new Map<string, AgentTurnStats>();
+	private readonly current = new Map<string, TurnKey>();
 
 	constructor(private readonly repo: AgentStatsRepository) {}
 
-	private key(agentId: string): string {
-		return agentId;
-	}
-
-	/** Begin a new turn. Resets the in-memory turn accumulator. */
+	/**
+	 * Begin a turn: create its record if the dispatch has not, and close any
+	 * earlier turn of the agent still marked running (its process is gone:
+	 * the dispatcher runs one turn per agent) as interrupted by a crash.
+	 */
 	async startTurn(
 		missionId: string,
 		agentId: string,
 		turnNumber: number,
 		reflectionTriggered: boolean,
 	): Promise<void> {
-		const turn = freshTurn(missionId, agentId, turnNumber, reflectionTriggered);
-		this.turns.set(this.key(agentId), turn);
-
-		// Best-effort: reconcile any earlier turn for this agent still stuck at
-		// 'running' — a new turn starting proves it's stale (see
-		// reconcileStaleRunning's doc comment). Must never block/break this turn.
+		const key = { missionId, agentId, turnNumber };
+		this.current.set(agentId, key);
 		try {
-			const reconciled = await this.repo.reconcileStaleRunning(
-				missionId,
-				agentId,
-				turnNumber,
-			);
-			if (reconciled > 0) {
+			const stale = await this.repo.listRunning(missionId, agentId, turnNumber);
+			for (const s of stale) {
+				await this.repo.closeTurn(s, {
+					status: "interrupted",
+					endedBy: { kind: "crash", detail: "its process ended mid-turn" },
+				});
+			}
+			if (stale.length > 0) {
 				console.warn(
-					`[agent-stats] reconciled ${reconciled} stale 'running' turn(s) for ${agentId} in ${missionId}`,
+					`[agent-stats] closed ${stale.length} stale 'running' turn(s) for ${agentId} in ${missionId} as interrupted`,
 				);
 			}
 		} catch (e) {
 			console.error(
-				`[agent-stats] reconcileStaleRunning failed { missionId: ${missionId}, agentId: ${agentId} }: ${(e as Error).message}`,
+				`[agent-stats] closing stale running turns failed { missionId: ${missionId}, agentId: ${agentId} }: ${(e as Error).message} — they stay running until the next start`,
 			);
 		}
-
-		await this.persist(agentId);
+		await this.write(agentId, "create the turn record", (k) =>
+			this.repo.openTurn(
+				freshTurn(k.missionId, k.agentId, k.turnNumber, reflectionTriggered),
+			),
+		);
 	}
 
-	/** Accumulate one LLM call and persist. */
+	/** Add one LLM call to the running turn. */
 	async recordLlmCall(agentId: string, stats: LlmCallStats): Promise<void> {
-		const turn = this.turns.get(this.key(agentId));
-		if (!turn) return;
-		turn.llmCallCount += 1;
-		turn.inputTokens += stats.inputTokens;
-		turn.outputTokens += stats.outputTokens;
-		turn.cacheReadTokens += stats.cacheReadTokens;
-		turn.cacheWriteTokens += stats.cacheWriteTokens;
-		turn.costUsd += stats.costUsd;
-		const contextTokens =
-			stats.inputTokens + stats.cacheReadTokens + stats.cacheWriteTokens;
-		if (contextTokens > turn.peakContextTokens) {
-			turn.peakContextTokens = contextTokens;
-		}
-		await this.persist(agentId);
+		await this.write(agentId, "add a model call", (k) =>
+			this.repo.addLlmCall(k, stats),
+		);
 	}
 
-	/** Accumulate one tool result and persist. */
+	/** Add one tool result to the running turn. */
 	async recordToolResult(
 		agentId: string,
 		stats: ToolResultStats,
 	): Promise<void> {
-		const turn = this.turns.get(this.key(agentId));
-		if (!turn) return;
-		const { toolName, args, isError } = stats;
-		turn.toolCalls[toolName] = (turn.toolCalls[toolName] ?? 0) + 1;
-		if (isError) {
-			turn.toolErrors[toolName] = (turn.toolErrors[toolName] ?? 0) + 1;
-		}
-
-		if (FILE_WRITE_TOOLS.has(toolName) && typeof args.path === "string") {
-			turn.filesWritten.push({ path: args.path, tool: toolName });
-		}
-		if (toolName === "PostMessage") {
-			// PostMessage accepts `to` as one id or a list (models usually send
-			// a single string); both must count, or messages sent to one
-			// recipient vanish from the turn stats.
-			const to =
-				typeof args.to === "string"
-					? [args.to]
-					: Array.isArray(args.to)
-						? (args.to.filter((t) => typeof t === "string") as string[])
-						: [];
-			const subject = typeof args.subject === "string" ? args.subject : "";
-			turn.messagesSent.push({ to, subject });
-		}
-		if (URL_TOOLS.has(toolName) && typeof args.url === "string") {
-			turn.urlsVisited.push(args.url);
-		}
-		await this.persist(agentId);
+		await this.write(agentId, "add a tool result", (k) =>
+			this.repo.addToolResult(k, toolResultDelta(stats)),
+		);
 	}
 
 	/**
-	 * Finalize the turn: mark complete/aborted, write the final turn doc, and
-	 * increment lifetime totals in `missionStats` (exactly once per turn).
+	 * Close the running turn: its status and how it ended, and its totals
+	 * added to the lifetime totals, in one transaction (exactly once).
+	 * Returns the closed record, or null when nothing was closed.
 	 */
 	async endTurn(
 		agentId: string,
-		status: "complete" | "aborted" = "complete",
-		git?: { commit: string; changedFiles: { path: string; status: string }[] },
-	): Promise<void> {
-		const turn = this.turns.get(this.key(agentId));
-		if (!turn) return;
-		turn.completedAt = new Date();
-		turn.durationSeconds = Math.max(
-			0,
-			(turn.completedAt.getTime() - turn.startedAt.getTime()) / 1000,
-		);
-		turn.status = status;
-		if (git) {
-			turn.gitCommit = git.commit;
-			turn.gitChangedFiles = git.changedFiles;
-		}
-		await this.persist(agentId);
-
-		const producedOutput =
-			turn.filesWritten.length > 0 || turn.messagesSent.length > 0;
-
+		close: TurnClose,
+	): Promise<AgentTurnStats | null> {
+		const key = this.current.get(agentId);
+		if (!key) return null;
+		this.current.delete(agentId);
 		try {
-			const prior = await this.repo.loadMission(turn.missionId, agentId);
-			const consecutiveZeroOutputTurns = producedOutput
-				? 0
-				: (prior?.consecutiveZeroOutputTurns ?? 0) + 1;
-			await this.repo.incrementMission({
-				missionId: turn.missionId,
-				agentId,
-				costUsd: turn.costUsd,
-				llmCallCount: turn.llmCallCount,
-				consecutiveZeroOutputTurns,
-				lastTurnAt: turn.completedAt,
-			});
+			return await this.repo.closeTurn(key, close);
 		} catch (e) {
 			console.error(
-				`[agent-stats] failed to increment missionStats { missionId: ${turn.missionId}, agentId: ${agentId}, turnNumber: ${turn.turnNumber} }: ${(e as Error).message}`,
+				`[agent-stats] failed to close the turn { missionId: ${key.missionId}, agentId: ${agentId}, turnNumber: ${key.turnNumber}, status: ${close.status} }: ${(e as Error).message} — it stays running and is closed as interrupted at the agent's next turn`,
 			);
+			return null;
 		}
-
-		this.turns.delete(this.key(agentId));
 	}
 
-	/** Current in-memory turn accumulator (for limit checks). */
-	getTurn(agentId: string): Readonly<AgentTurnStats> | undefined {
-		return this.turns.get(this.key(agentId));
+	/** The running turn's record, read fresh (for limit checks). */
+	async readTurn(agentId: string): Promise<AgentTurnStats | null> {
+		const key = this.current.get(agentId);
+		return key ? this.repo.loadTurn(key) : null;
 	}
 
 	/**
@@ -551,8 +568,7 @@ export class StatsCollector {
 	/**
 	 * Record an LLM call made outside any turn — reflection (before
 	 * `startTurn`) or a background job's call through the Tool API — against
-	 * the agent's lifetime totals, which the mission cap reads. It bypasses the
-	 * turn-based increment entirely rather than waiting for endTurn.
+	 * the agent's lifetime totals, which the mission cap reads.
 	 */
 	async recordOutOfTurnCost(
 		missionId: string,
@@ -574,14 +590,18 @@ export class StatsCollector {
 		}
 	}
 
-	private async persist(agentId: string): Promise<void> {
-		const turn = this.turns.get(this.key(agentId));
-		if (!turn) return;
+	private async write(
+		agentId: string,
+		what: string,
+		op: (key: TurnKey) => Promise<void>,
+	): Promise<void> {
+		const key = this.current.get(agentId);
+		if (!key) return;
 		try {
-			await this.repo.upsertTurn(turn);
+			await op(key);
 		} catch (e) {
 			console.error(
-				`[agent-stats] failed to upsert agentTurnStats { missionId: ${turn.missionId}, agentId: ${agentId}, turnNumber: ${turn.turnNumber} }: ${(e as Error).message}`,
+				`[agent-stats] failed to ${what} { missionId: ${key.missionId}, agentId: ${agentId}, turnNumber: ${key.turnNumber} }: ${(e as Error).message} — the turn record misses this step`,
 			);
 		}
 	}

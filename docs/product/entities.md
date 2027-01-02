@@ -62,7 +62,7 @@ The agent loop is the operations `agent.dispatch`, `agent.turn` and `agent.refle
 | `idle` | dispatched: unread mail, within budget | `running` | PLT |  |
 | `running` | turn ends | `idle` | PLT |  |
 | `running` | turn ends on a model error | `cooling-down` | PLT |  |
-| `cooling-down` | cooldown ends | `idle` | PLT | Dispatched again without new mail if mail is still unread |
+| `cooling-down` | cooldown ends | `idle` | PLT | Its interrupted turn is continued, told the error (ADR-0047) |
 | `idle` | a money limit that governs it is reached | `held-budget` | PLT |  |
 | `running` | a money limit refuses a model call | `held-budget` | PLT | The call is not made; the turn is stored as `held` and nothing waits in memory (ADR-0047) |
 | `held-budget` | the limit is raised above the spend | `idle` | OP, CC, MC | Through `mission.set-spend-cap` or `mission.change-config`; a held turn is continued by a new turn from its stored steps, and the agent is running again |
@@ -214,15 +214,15 @@ Invariants:
 
 Stored as `agentTurnStats` (`AgentTurnStats`, field `status`).
 
-Its messages are in `conversationMessages`, one per step (a sub-agent's under its `parentToolUseId`); its model calls are `llm-call`s. The record (`agentTurnStats`) holds the status, the mail consumed, the links between a turn and its continuation and the count of interruptions, how it ended, and what it did (tools, errors, files written, messages sent, links visited, the git commit). The control copilot's turns are kept the same way.
+Its messages are in `conversationMessages`, one per step (a sub-agent's under its `parentToolUseId`); its model calls are `llm-call`s. The record (`agentTurnStats`) holds the status, the mail consumed, the links between a turn and its continuation and the count of interruptions, how it ended, and what it did (tools, errors, files written, messages sent, links visited, the git commit). The control copilot's turns are kept the same way. Turns closed before ADR-0047 keep the stored status `aborted`: closed, never continued.
 
 | State | Meaning |
 |---|---|
 | `running` | Dispatched; its steps are being stored as they happen |
 | `held` (planned) | Stopped at a model call that a money limit refused; the call was not made, its steps so far are stored, and it names its hold. Nothing of it waits in memory |
 | `completed` (stored as `complete`) | Ended normally |
-| `failed` | Ended on a model error, a limit per turn, the wall-clock timeout, or a third interruption, with the reason recorded |
-| `interrupted` (stored as `aborted`) | Cut short by a crash, a deploy or a suspend of the mission; to be continued from its stored steps |
+| `failed` | Ended by a limit per turn, the wall-clock timeout, or a third interruption, with the reason recorded |
+| `interrupted` (stored as `interrupted`) | Cut short by a crash, a deploy or a suspend of the mission, an error thrown inside it, or a model error; to be continued from its stored steps |
 | `continued` (planned) | Closed: a new turn, which it names, continues it from its stored conversation with the mail it consumed |
 
 | From | Event | To | Who | Note |
@@ -230,11 +230,12 @@ Its messages are in `conversationMessages`, one per step (a sub-agent's under it
 | — | dispatched | `running` | PLT | The turn record, naming the mail it consumes, is written in the same transaction that marks that mail read (`turn.dispatch-recorded`) |
 | — | continues a held or interrupted turn | `running` | PLT | One transaction closes the old turn as `continued` and creates this one with the old turn's mail and its count of interruptions; it starts from the stored conversation, with a note that it was interrupted and why |
 | `running` | ends normally | `completed` | PLT |  |
-| `running` | a model error, a limit per turn or the timeout | `failed` | PLT |  |
+| `running` | a limit per turn or the timeout | `failed` | PLT |  |
+| `running` | a model error, or an error thrown inside it | `interrupted` | PLT | A model error is continued once its cooldown ends, and the continuation is told the error (ADR-0047) |
 | `running` | a money limit refuses a model call | `held` | PLT | The gate opens the limit's hold, or names the one already open (`limit`) |
 | `held` | the hold is lifted | `continued` | PLT | The limit was raised (`mission.set-spend-cap`, `mission.change-config`, the copilot's cap), or in branch 3 its period rolled over or the provider's credit returned |
 | `running` | the daemon crashes, restarts or the mission is suspended | `interrupted` | PLT | Found at the daemon's next start, before the first dispatch |
-| `interrupted` | the daemon starts, no limit holds the agent | `continued` | PLT |  |
+| `interrupted` | the daemon starts, the next dispatch pass, or a model error's cooldown ends; no limit holds the agent | `continued` | PLT |  |
 | `interrupted` | the daemon starts while a money limit holds the agent | `held` | PLT |  |
 | `interrupted` | the daemon starts, and the turn is its third interruption | `failed` | PLT | The operator is told; the mail it consumed is named in the alert. Holds do not count: a hold is not a fault |
 

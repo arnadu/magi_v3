@@ -1,7 +1,7 @@
 /**
- * `agentTurnStats` (one doc per agent wakeup, upserted incrementally during
- * the turn) and `missionStats` (lifetime totals per agent, `$inc`-ed once at
- * turn end). Written by the worker's StatsCollector (agent-stats.ts); read by
+ * `agentTurnStats` (the turn record: one doc per turn, updated field by field
+ * as it runs) and `missionStats` (lifetime totals per agent, `$inc`-ed once,
+ * when a turn leaves `running`). Written by the worker's StatsCollector (agent-stats.ts); read by
  * limits, the cockpit trace/transcript routes, the mission summary and the
  * copilots. `llmCallLog` is pruned after its retention window; these are not,
  * so anything lifetime (spend caps, usage totals) reads them.
@@ -20,8 +20,40 @@ export interface SentMessage {
 }
 
 /**
- * Per-turn statistics. Persisted to `agentTurnStats`, keyed by
- * (missionId, agentId, turnNumber). Upserted incrementally; finalized at turn end.
+ * A turn's state (catalog entity `turn`, ADR-0047). `interrupted` is continued
+ * by a new turn; `continued` names that turn. `aborted` is the legacy value of
+ * turns closed before ADR-0047: closed, never continued.
+ */
+export type TurnStatus =
+	| "running"
+	| "complete"
+	| "failed"
+	| "interrupted"
+	| "continued"
+	| "aborted";
+
+/** Why a turn left `running`. */
+export type TurnEndKind =
+	| "normal"
+	| "limit"
+	| "timeout"
+	| "model-error"
+	| "shutdown"
+	| "crash"
+	| "thrown"
+	| "history-unreadable"
+	| "third-interruption";
+
+export interface TurnEnd {
+	kind: TurnEndKind;
+	/** The error text, the limit, the model: what the operator and the continuation are told. */
+	detail?: string;
+}
+
+/**
+ * The turn record. Persisted to `agentTurnStats`, keyed by
+ * (missionId, agentId, turnNumber). Updated field by field as each step
+ * happens, never rewritten whole (ADR-0047).
  */
 export interface AgentTurnStats {
 	missionId: string;
@@ -32,7 +64,16 @@ export interface AgentTurnStats {
 	completedAt?: Date;
 	/** Wall-clock duration in seconds. Set at turn end. */
 	durationSeconds?: number;
-	status: "running" | "complete" | "aborted";
+	status: TurnStatus;
+	/** How it ended; set when it leaves `running`. Absent on turns before ADR-0047. */
+	endedBy?: TurnEnd;
+	/** Ids of the mail this turn read, written at dispatch (ADR-0047). */
+	consumedMail?: string[];
+	/** The turn this one continues, and the turn that continued this one. */
+	continues?: number;
+	continuedBy?: number;
+	/** Interruptions of this work so far, carried to its continuation; the third ends it. */
+	interruptions?: number;
 
 	// LLM aggregates
 	llmCallCount: number;

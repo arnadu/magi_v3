@@ -2,7 +2,7 @@
  * Minimal in-memory Mongo fake for control-plane unit tests. Supports only
  * what the resource modules use: dotted paths; equality (Dates and ObjectIds
  * by value); $exists, $in, $nin, $ne, $gt, $gte, $lt, $lte, $or; $set / $unset / $inc /
- * $setOnInsert / $addToSet;
+ * $setOnInsert / $addToSet / $push / $max; sessions whose transaction just runs its work;
  * find/sort/skip/limit, findOne, findOneAndUpdate and updateOne (with upsert), updateMany, insertOne,
  * deleteOne, distinct; a two-stage `aggregate([{$match}, {$group: {_id, field: {$sum: "$path"}}}])`
  * (exactly resource-monitor.ts's windowed spend query — not a general aggregation engine).
@@ -169,6 +169,14 @@ function applyUpdate(doc: Doc, update: Doc, inserting = false): void {
 		const list = (getPath(doc, path) as unknown[] | undefined) ?? [];
 		if (!list.includes(value)) setPath(doc, path, [...list, value]);
 	}
+	for (const [path, value] of Object.entries((update.$push ?? {}) as Doc)) {
+		const list = (getPath(doc, path) as unknown[] | undefined) ?? [];
+		setPath(doc, path, [...list, value]);
+	}
+	for (const [path, value] of Object.entries((update.$max ?? {}) as Doc)) {
+		const now = getPath(doc, path) as number | undefined;
+		if (now === undefined || (value as number) > now) setPath(doc, path, value);
+	}
 }
 
 const copy = (d: Doc): Doc => structuredClone(d);
@@ -317,7 +325,16 @@ function collectionOver(docs: Doc[]) {
 export function fakeDb(initial: Record<string, Doc[]> = {}) {
 	const data: Record<string, Doc[]> = {};
 	for (const [name, docs] of Object.entries(initial)) data[name] = docs;
+	// A transaction runs its work once against the same arrays: the fake has
+	// no concurrency, so atomicity is not exercised here (integration tests do).
+	const client = {
+		startSession: () => ({
+			withTransaction: async <T>(work: (s: unknown) => Promise<T>) => work({}),
+			endSession: async () => {},
+		}),
+	};
 	const db = {
+		client,
 		collection(name: string) {
 			data[name] ??= [];
 			return collectionOver(data[name]);
